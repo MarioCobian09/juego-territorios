@@ -3,14 +3,13 @@
 > Archivo generado por `scripts/calibrar.ts`; no editar a mano.
 
 - **Fecha:** 2026-12-05
-- **Comando:** `corepack pnpm calibrate -- --partidas 2000`
+- **Comando:** `corepack pnpm calibrate --partidas 2000 --fecha 2026-12-05`
 - **Partidas:** 2000 por combinación (mapa × modo × jugadores), semillas 1…2000 (motor `createRng(semilla)`, bot `createRng(semilla ^ 0x9e3779b9)`); máximo 600 turnos.
 - **Configuración:** preset `recommended` (reparto aleatorio, colocación simultánea, defensor con el máximo de dados, ataque automático), `playGame` con `tiempoAgotadoCada: null` (Ruling J: sin tiempo agotado periódico).
-- **Tiempo total:** 20,7 min.
 
 **Limitación.** Los bots colocan todos los refuerzos en un solo territorio, atacan el par con mejor probabilidad si es ≥ 0,5 y fortifican al azar; no persiguen su misión. Las cifras son indicativas del grafo y de los bonos, no del juego de personas.
 
-**Definiciones.** *Turno* = campo `turn` del estado (un turno de un jugador). *Ronda* = `round` (todos jugaron una vez). *Control* de un continente = periodo continuo en que un mismo jugador posee todos sus territorios; su duración es la diferencia de `turn` entre el inicio y el fin (0 si se pierde en el mismo turno); un control vigente al terminar la partida cuenta hasta el turno final. Percentiles por rango más cercano. *Sin terminar* = sin ganador al llegar al máximo de turnos (no entran en duraciones). **SPEC-MAP-003 CA-5** se evalúa como: duración media de control de cada continente ≤ 2 × promedio de las duraciones medias de los continentes del mapa, con las partidas de conquista mundial.
+**Definiciones.** *Turno* = campo `turn` del estado (un turno de un jugador). *Ronda* = `round`: rondas completas (no cuenta la ronda en que termina la partida; la vuelta es sobre los jugadores activos). *Control* de un continente = periodo continuo en que un mismo jugador (nunca el neutral) posee todos sus territorios; su duración es la diferencia de `turn` entre el inicio y el fin (0 si se pierde en el mismo turno); un control vigente al terminar la partida cuenta hasta el turno final. Percentiles por rango más cercano («—» si no hay partidas terminadas). *Sin terminar* = sin ganador al llegar al máximo de turnos (no entran en duraciones). **SPEC-MAP-003 CA-5** se evalúa como: duración media de control de cada continente ≤ 2 × promedio de las duraciones medias de los continentes del mapa, con las partidas de conquista mundial, contando los controles vigentes al final; se informa también la cifra sin ellos.
 
 ## `mundo` (45 territorios, 7 continentes)
 
@@ -29,27 +28,27 @@
 
 ### Control de continentes (conquista mundial)
 
-Cada celda: veces que alguien lo completó · duración media de cada control (turnos).
+Cada celda: veces que alguien lo completó · duración media de cada control (turnos) · controles vigentes al terminar la partida · duración media sin esos vigentes.
 
 | Continente | Terr. / bono | 3 jug. | 4 jug. | 5 jug. | 6 jug. | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| `america-norte` | 8 / 5 | 9483 · 3,1 | 11638 · 2,9 | 11953 · 2,7 | 10866 · 2,6 | 43940 · 2,8 |
-| `mesoamerica` | 4 / 2 | 8713 · 5,1 | 11338 · 4,9 | 12007 · 4,8 | 11328 · 4,8 | 43386 · 4,9 |
-| `sudamerica` | 5 / 3 | 9971 · 4,1 | 12979 · 3,8 | 13495 · 3,6 | 12601 · 3,8 | 49046 · 3,8 |
-| `europa` | 8 / 5 | 9958 · 2,3 | 11776 · 2,1 | 11750 · 2,0 | 10679 · 2,0 | 44163 · 2,1 |
-| `africa` | 7 / 4 | 9773 · 3,5 | 12120 · 3,1 | 12204 · 3,0 | 11028 · 2,9 | 45125 · 3,1 |
-| `asia` | 9 / 7 | 9075 · 2,2 | 11083 · 2,0 | 11169 · 1,8 | 10019 · 1,8 | 41346 · 1,9 |
-| `oceania` | 4 / 2 | 6229 · 5,4 | 7991 · 5,4 | 8657 · 5,1 | 7975 · 5,2 | 30852 · 5,2 |
+| `america-norte` | 8 / 5 | 9483 · 3,1 · 2000 · 3,0 | 11638 · 2,9 · 2000 · 2,9 | 11953 · 2,7 · 2000 · 2,7 | 10866 · 2,6 · 2000 · 2,7 | 43940 · 2,8 · 8000 · 2,8 |
+| `mesoamerica` | 4 / 2 | 8713 · 5,1 · 2000 · 5,0 | 11338 · 4,9 · 2000 · 4,9 | 12007 · 4,8 · 2000 · 4,9 | 11328 · 4,8 · 2000 · 5,1 | 43386 · 4,9 · 8000 · 5,0 |
+| `sudamerica` | 5 / 3 | 9971 · 4,1 · 2000 · 4,0 | 12979 · 3,8 · 2000 · 3,9 | 13495 · 3,6 · 2000 · 3,8 | 12601 · 3,8 · 2000 · 4,0 | 49046 · 3,8 · 8000 · 3,9 |
+| `europa` | 8 / 5 | 9958 · 2,3 · 2000 · 2,1 | 11776 · 2,1 · 2000 · 2,0 | 11750 · 2,0 · 2000 · 1,9 | 10679 · 2,0 · 2000 · 1,9 | 44163 · 2,1 · 8000 · 2,0 |
+| `africa` | 7 / 4 | 9773 · 3,5 · 2000 · 3,2 | 12120 · 3,1 · 2000 · 3,1 | 12204 · 3,0 · 2000 · 3,0 | 11028 · 2,9 · 2000 · 3,0 | 45125 · 3,1 · 8000 · 3,1 |
+| `asia` | 9 / 7 | 9075 · 2,2 · 2000 · 2,1 | 11083 · 2,0 · 2000 · 1,9 | 11169 · 1,8 · 2000 · 1,8 | 10019 · 1,8 · 2000 · 1,8 | 41346 · 1,9 · 8000 · 1,9 |
+| `oceania` | 4 / 2 | 6229 · 5,4 · 2000 · 5,6 | 7991 · 5,4 · 2000 · 5,6 | 8657 · 5,1 · 2000 · 5,4 | 7975 · 5,2 · 2000 · 5,6 | 30852 · 5,2 · 8000 · 5,6 |
 
 ### SPEC-MAP-003 CA-5
 
-| Jugadores | Promedio (turnos) | Límite 2× | Continente más largo | Cumple |
-| --- | --- | --- | --- | --- |
-| 3 jug. | 3,7 | 7,4 | `oceania` (5,4; 1,5×) | sí |
-| 4 jug. | 3,4 | 6,9 | `oceania` (5,4; 1,6×) | sí |
-| 5 jug. | 3,3 | 6,5 | `oceania` (5,1; 1,6×) | sí |
-| 6 jug. | 3,3 | 6,6 | `oceania` (5,2; 1,6×) | sí |
-| **Total** | 3,4 | 6,8 | `oceania` (5,2; 1,5×) | sí |
+| Jugadores | Promedio (turnos) | Límite 2× | Continente más largo | Cumple | Promedio sin vigentes | Cumple sin vigentes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 jug. | 3,7 | 7,4 | `oceania` (5,4; 1,5×) | sí | 3,6 | sí |
+| 4 jug. | 3,4 | 6,9 | `oceania` (5,4; 1,6×) | sí | 3,5 | sí |
+| 5 jug. | 3,3 | 6,5 | `oceania` (5,1; 1,6×) | sí | 3,4 | sí |
+| 6 jug. | 3,3 | 6,6 | `oceania` (5,2; 1,6×) | sí | 3,4 | sí |
+| **Total** | 3,4 | 6,8 | `oceania` (5,2; 1,5×) | sí | 3,5 | sí |
 
 ### Tasa de victoria por misión (misiones secretas)
 
@@ -85,26 +84,26 @@ Tasa = victorias del poseedor / veces asignada. «Misión / otra» = cuántas de
 
 ### Control de continentes (conquista mundial)
 
-Cada celda: veces que alguien lo completó · duración media de cada control (turnos).
+Cada celda: veces que alguien lo completó · duración media de cada control (turnos) · controles vigentes al terminar la partida · duración media sin esos vigentes.
 
 | Continente | Terr. / bono | 3 jug. | 4 jug. | 5 jug. | 6 jug. | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| `america-norte` | 9 / 5 | 8720 · 3,4 | 11069 · 3,0 | 10866 · 2,9 | 10104 · 2,8 | 40759 · 3,0 |
-| `sudamerica` | 4 / 2 | 10574 · 4,4 | 13065 · 4,3 | 13096 · 4,3 | 12748 · 4,2 | 49483 · 4,3 |
-| `europa` | 7 / 5 | 12299 · 2,3 | 13762 · 2,1 | 13091 · 2,0 | 11891 · 1,9 | 51043 · 2,1 |
-| `africa` | 7 / 4 | 10044 · 3,4 | 11930 · 3,0 | 11515 · 2,9 | 10554 · 2,8 | 44043 · 3,0 |
-| `asia` | 11 / 7 | 8184 · 1,8 | 9317 · 1,7 | 8982 · 1,5 | 8144 · 1,5 | 34627 · 1,6 |
-| `oceania` | 5 / 3 | 6512 · 4,1 | 7994 · 4,1 | 8208 · 3,9 | 7972 · 3,9 | 30686 · 4,0 |
+| `america-norte` | 9 / 5 | 8720 · 3,4 · 2000 · 3,4 | 11069 · 3,0 · 2000 · 3,1 | 10866 · 2,9 · 2000 · 3,1 | 10104 · 2,8 · 2000 · 3,0 | 40759 · 3,0 · 8000 · 3,1 |
+| `sudamerica` | 4 / 2 | 10574 · 4,4 · 2000 · 4,4 | 13065 · 4,3 · 2000 · 4,4 | 13096 · 4,3 · 2000 · 4,5 | 12748 · 4,2 · 2000 · 4,5 | 49483 · 4,3 · 8000 · 4,5 |
+| `europa` | 7 / 5 | 12299 · 2,3 · 2000 · 2,1 | 13762 · 2,1 · 2000 · 2,0 | 13091 · 2,0 · 2000 · 1,9 | 11891 · 1,9 · 2000 · 1,9 | 51043 · 2,1 · 8000 · 2,0 |
+| `africa` | 7 / 4 | 10044 · 3,4 · 2000 · 3,2 | 11930 · 3,0 · 2000 · 3,0 | 11515 · 2,9 · 2000 · 2,9 | 10554 · 2,8 · 2000 · 2,8 | 44043 · 3,0 · 8000 · 3,0 |
+| `asia` | 11 / 7 | 8184 · 1,8 · 2000 · 1,8 | 9317 · 1,7 · 2000 · 1,7 | 8982 · 1,5 · 2000 · 1,6 | 8144 · 1,5 · 2000 · 1,5 | 34627 · 1,6 · 8000 · 1,6 |
+| `oceania` | 5 / 3 | 6512 · 4,1 · 2000 · 4,2 | 7994 · 4,1 · 2000 · 4,2 | 8208 · 3,9 · 2000 · 4,2 | 7972 · 3,9 · 2000 · 4,3 | 30686 · 4,0 · 8000 · 4,2 |
 
 ### SPEC-MAP-003 CA-5
 
-| Jugadores | Promedio (turnos) | Límite 2× | Continente más largo | Cumple |
-| --- | --- | --- | --- | --- |
-| 3 jug. | 3,2 | 6,5 | `sudamerica` (4,4; 1,4×) | sí |
-| 4 jug. | 3,0 | 6,0 | `sudamerica` (4,3; 1,4×) | sí |
-| 5 jug. | 2,9 | 5,8 | `sudamerica` (4,3; 1,5×) | sí |
-| 6 jug. | 2,8 | 5,7 | `sudamerica` (4,2; 1,5×) | sí |
-| **Total** | 3,0 | 6,0 | `sudamerica` (4,3; 1,4×) | sí |
+| Jugadores | Promedio (turnos) | Límite 2× | Continente más largo | Cumple | Promedio sin vigentes | Cumple sin vigentes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 jug. | 3,2 | 6,5 | `sudamerica` (4,4; 1,4×) | sí | 3,2 | sí |
+| 4 jug. | 3,0 | 6,0 | `sudamerica` (4,3; 1,4×) | sí | 3,1 | sí |
+| 5 jug. | 2,9 | 5,8 | `sudamerica` (4,3; 1,5×) | sí | 3,0 | sí |
+| 6 jug. | 2,8 | 5,7 | `sudamerica` (4,2; 1,5×) | sí | 3,0 | sí |
+| **Total** | 3,0 | 6,0 | `sudamerica` (4,3; 1,4×) | sí | 3,1 | sí |
 
 ### Tasa de victoria por misión (misiones secretas)
 
@@ -121,24 +120,3 @@ Tasa = victorias del poseedor / veces asignada. «Misión / otra» = cuántas de
 | `c-ocupar-24` | 2949 | 1013 | 34,4 % | 1,51 | 1013 / 0 | 63,2 % | 45,0 % | 28,1 % | 12,7 % |
 | `c-fortificar-18` | 2863 | 524 | 18,3 % | 0,81 | 522 / 2 | 36,8 % | 21,2 % | 14,4 % | 8,0 % |
 | `eliminar-jugador` | 12822 | 4142 | 32,3 % | 1,52 | 3794 / 348 | 32,3 % | 33,7 % | 33,6 % | 30,6 % |
-
-## Tiempo por combinación
-
-| Mapa | Modo | Jug. | Segundos |
-| --- | --- | --- | --- |
-| mundo | conquista | 3 | 94,0 |
-| mundo | conquista | 4 | 108,2 |
-| mundo | conquista | 5 | 109,7 |
-| mundo | conquista | 6 | 100,9 |
-| mundo | misiones | 3 | 59,7 |
-| mundo | misiones | 4 | 66,8 |
-| mundo | misiones | 5 | 58,5 |
-| mundo | misiones | 6 | 47,4 |
-| clasico | conquista | 3 | 84,0 |
-| clasico | conquista | 4 | 100,1 |
-| clasico | conquista | 5 | 98,4 |
-| clasico | conquista | 6 | 107,9 |
-| clasico | misiones | 3 | 57,7 |
-| clasico | misiones | 4 | 57,6 |
-| clasico | misiones | 5 | 50,2 |
-| clasico | misiones | 6 | 41,6 |
