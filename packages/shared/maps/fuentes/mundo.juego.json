@@ -1,0 +1,29 @@
+{
+  "camera": { "initialZoom": 1, "maxZoom": 4 },
+  "missions": [
+    { "id": "m-an-af", "type": "conquer-continents", "continents": ["america-norte", "africa"] },
+    { "id": "m-an-oc", "type": "conquer-continents", "continents": ["america-norte", "oceania"] },
+    { "id": "m-as-sa", "type": "conquer-continents", "continents": ["asia", "sudamerica"] },
+    { "id": "m-as-mc", "type": "conquer-continents", "continents": ["asia", "mesoamerica"] },
+    {
+      "id": "m-eu-sa-1",
+      "type": "conquer-continents",
+      "continents": ["europa", "sudamerica"],
+      "plusAny": 1
+    },
+    {
+      "id": "m-eu-oc-1",
+      "type": "conquer-continents",
+      "continents": ["europa", "oceania"],
+      "plusAny": 1
+    },
+    {
+      "id": "m-latam-af",
+      "type": "conquer-continents",
+      "continents": ["sudamerica", "mesoamerica", "africa"]
+    },
+    { "id": "m-ocupar-26", "type": "occupy-territories", "count": 26 },
+    { "id": "m-fortificar-19", "type": "occupy-fortified", "count": 19, "minArmies": 2 }
+  ],
+  "defaultOccupyMission": { "count": 26 }
+}

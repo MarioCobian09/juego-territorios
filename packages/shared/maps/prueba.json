@@ -1,0 +1,226 @@
+{
+  "id": "prueba",
+  "name": "Prueba",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "viewBox": [0, 0, 600, 400],
+  "territories": [
+    {
+      "id": "n1",
+      "name": "Norte 1",
+      "continent": "norte",
+      "labelPos": [60, 60],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "n2",
+      "name": "Norte 2",
+      "continent": "norte",
+      "labelPos": [150, 60],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "n3",
+      "name": "Norte 3",
+      "continent": "norte",
+      "labelPos": [240, 60],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "n4",
+      "name": "Norte 4",
+      "continent": "norte",
+      "labelPos": [60, 150],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "n5",
+      "name": "Norte 5",
+      "continent": "norte",
+      "labelPos": [150, 150],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "n6",
+      "name": "Norte 6",
+      "continent": "norte",
+      "labelPos": [240, 150],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "s1",
+      "name": "Sur 1",
+      "continent": "sur",
+      "labelPos": [60, 260],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "s2",
+      "name": "Sur 2",
+      "continent": "sur",
+      "labelPos": [150, 260],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "s3",
+      "name": "Sur 3",
+      "continent": "sur",
+      "labelPos": [240, 260],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "s4",
+      "name": "Sur 4",
+      "continent": "sur",
+      "labelPos": [60, 350],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "s5",
+      "name": "Sur 5",
+      "continent": "sur",
+      "labelPos": [150, 350],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "s6",
+      "name": "Sur 6",
+      "continent": "sur",
+      "labelPos": [240, 350],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "e1",
+      "name": "Este 1",
+      "continent": "este",
+      "labelPos": [380, 60],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "e2",
+      "name": "Este 2",
+      "continent": "este",
+      "labelPos": [470, 60],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "e3",
+      "name": "Este 3",
+      "continent": "este",
+      "labelPos": [560, 60],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "e4",
+      "name": "Este 4",
+      "continent": "este",
+      "labelPos": [380, 150],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "e5",
+      "name": "Este 5",
+      "continent": "este",
+      "labelPos": [470, 150],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "e6",
+      "name": "Este 6",
+      "continent": "este",
+      "labelPos": [560, 150],
+      "cardSymbol": "artillery"
+    }
+  ],
+  "adjacency": [
+    ["n1", "n2"],
+    ["n2", "n3"],
+    ["n4", "n5"],
+    ["n5", "n6"],
+    ["n1", "n4"],
+    ["n2", "n5"],
+    ["n3", "n6"],
+    ["s1", "s2"],
+    ["s2", "s3"],
+    ["s4", "s5"],
+    ["s5", "s6"],
+    ["s1", "s4"],
+    ["s2", "s5"],
+    ["s3", "s6"],
+    ["e1", "e2"],
+    ["e2", "e3"],
+    ["e4", "e5"],
+    ["e5", "e6"],
+    ["e1", "e4"],
+    ["e2", "e5"],
+    ["e3", "e6"],
+    [
+      "n4",
+      "s1",
+      {
+        "sea": true
+      }
+    ],
+    ["n3", "e1"],
+    ["s3", "e4"]
+  ],
+  "continents": [
+    {
+      "id": "norte",
+      "name": "Norte",
+      "bonus": 3
+    },
+    {
+      "id": "sur",
+      "name": "Sur",
+      "bonus": 2
+    },
+    {
+      "id": "este",
+      "name": "Este",
+      "bonus": 2
+    }
+  ],
+  "initialArmies": {
+    "2": 15,
+    "3": 12,
+    "4": 10,
+    "5": 8,
+    "6": 7
+  },
+  "missions": [
+    {
+      "id": "p-norte-sur",
+      "type": "conquer-continents",
+      "continents": ["norte", "sur"]
+    },
+    {
+      "id": "p-este-1",
+      "type": "conquer-continents",
+      "continents": ["este"],
+      "plusAny": 1
+    },
+    {
+      "id": "p-ocupar-10",
+      "type": "occupy-territories",
+      "count": 10
+    },
+    {
+      "id": "p-fortificar-8",
+      "type": "occupy-fortified",
+      "count": 8,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 10
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 2
+  },
+  "thumbnail": ""
+}

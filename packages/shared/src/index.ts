@@ -5,3 +5,6 @@ export const VERSION_MOTOR = "0.1.0";
 
 export type * from "./protocol/index";
 export { createRng, restoreRng } from "./engine/rng";
+export type * from "./maps/definicion";
+export { getMap, neighbors } from "./maps/registro";
+export { validateMap } from "./maps/validar";
