@@ -62,7 +62,7 @@ type GameEvent =
   | { type: "ARMIES_MOVED"; from: TerritoryId; to: TerritoryId; count: number; reason: "conquest" | "fortify" }
   | { type: "CARD_AWARDED"; player: PlayerId }              // público: solo indica que recibió una carta
   | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
-  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase }
+  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase | null }   // null en preparación; en simultánea y cuartel, uno por jugador pendiente
   | { type: "PLAYER_CONNECTION"; player: PlayerId; status: "connected" | "reconnecting" | "away" }
   | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number }     // dispara la cámara de batalla
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number }          // defensor elige dados
