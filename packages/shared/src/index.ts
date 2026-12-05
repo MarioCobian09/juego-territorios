@@ -8,3 +8,14 @@ export { createRng, restoreRng } from "./engine/rng";
 export type * from "./maps/definicion";
 export { getMap, neighbors } from "./maps/registro";
 export { validateMap } from "./maps/validar";
+export { applyAction } from "./engine/aplicar";
+export { applyPreset, createGame, PRESETS, toPublicState, validateConfig } from "./engine/partida";
+export {
+  activePlayers,
+  connectedOwned,
+  controlsContinent,
+  isAdjacent,
+  mapOf,
+  ownedBy,
+  threat,
+} from "./engine/consultas";
