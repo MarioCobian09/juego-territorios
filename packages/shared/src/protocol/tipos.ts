@@ -116,7 +116,12 @@ export type GameEvent =
       attackerLosses: number;
       defenderLosses: number;
     }
-  | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId }
+  | {
+      type: "TERRITORY_CONQUERED";
+      territory: TerritoryId;
+      by: PlayerId;
+      from: PlayerId | "neutral";
+    }
   | {
       type: "ARMIES_MOVED";
       from: TerritoryId;

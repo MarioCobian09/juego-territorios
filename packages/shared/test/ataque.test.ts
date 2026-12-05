@@ -593,3 +593,46 @@ describe("SPEC-REG-002", () => {
     expect(resultados[0]).toEqual(resultados[1]);
   });
 });
+
+describe("ola final de arreglos (Fase 0)", () => {
+  it('SPEC-ARQ-002: con 2 jugadores, conquistar un territorio neutral emite TERRITORY_CONQUERED con from = "neutral"', () => {
+    const s = enAtaque({
+      jugadores: 2,
+      duenos: duenos("p2", { n1: "p1", n4: "p1", n2: "neutral" }),
+      ejercitos: { n1: 5, n2: 1 },
+    });
+    const r = aplicarOk(s, "p1", atacar("n1", "n2", 3), rngFijo([6, 5, 4, 1]));
+    const conquista = r.events.find((e) => e.type === "TERRITORY_CONQUERED");
+    expect(conquista?.type === "TERRITORY_CONQUERED" && conquista.from).toBe("neutral");
+    expect(r.state.territories.n2?.owner).toBe("p1");
+    expect(r.events.some((e) => e.type === "PLAYER_ELIMINATED")).toBe(false);
+  });
+
+  it("HAND_UPDATED de una eliminación lleva copias: mutar la mano del evento no cambia el estado", () => {
+    const s = enAtaque({
+      duenos: duenos("p3", { n1: "p1", n4: "p1", n2: "p2" }),
+      ejercitos: { n1: 4, n2: 1 },
+      manos: { p1: ["c-n1"], p2: ["c-s1"] },
+    });
+    const r = applyAction(s, "p1", atacar("n1", "n2", 3), rngFijo([6, 5, 4, 1]));
+    if (!r.ok) throw new Error(r.error);
+    const ev = r.privateEvents.find((e) => e.event.type === "HAND_UPDATED")?.event;
+    if (ev?.type !== "HAND_UPDATED") throw new Error("falta HAND_UPDATED");
+    const antes = structuredClone(r.state.hands);
+    expect(ev.hand).not.toBe(r.state.hands.p1);
+    (ev.hand[0] as { symbol: string }).symbol = "wild";
+    ev.hand.push({ id: "falsa", territory: null, symbol: "wild" });
+    expect(r.state.hands).toEqual(antes);
+  });
+
+  it("CARD_DRAWN lleva una copia: mutar la carta del evento no cambia el estado", () => {
+    const s = con(enAtaque(), { conqueredThisTurn: true });
+    const d = drawTurnCard(s, "p1");
+    const ev = d.privateEvents[0]?.event;
+    if (ev?.type !== "CARD_DRAWN") throw new Error("falta CARD_DRAWN");
+    const antes = structuredClone(d.state.hands);
+    expect(ev.card).not.toBe(d.state.hands.p1?.[0]);
+    (ev.card as { symbol: string }).symbol = "wild";
+    expect(d.state.hands).toEqual(antes);
+  });
+});

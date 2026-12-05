@@ -470,3 +470,21 @@ describe("END_PHASE", () => {
     );
   });
 });
+
+describe("ola final de arreglos (Fase 0)", () => {
+  it("HAND_UPDATED de un canje lleva copias: mutar la mano del evento no cambia el estado", () => {
+    const s = estadoEnTurno({
+      duenos: { n1: "p1", n2: "p1", n3: "p1" },
+      manos: { p1: ["c-n1", "c-n2", "c-n3", "c-s1"] },
+    });
+    const r = applyAction(s, "p1", trade(["c-n1", "c-n2", "c-n3"], "n1"), rngFijo([]));
+    if (!r.ok) throw new Error(r.error);
+    const ev = r.privateEvents[0]?.event;
+    if (ev?.type !== "HAND_UPDATED") throw new Error("falta HAND_UPDATED");
+    const antes = structuredClone(r.state.hands);
+    expect(ev.hand).not.toBe(r.state.hands.p1);
+    (ev.hand[0] as { symbol: string }).symbol = "wild";
+    ev.hand.length = 0;
+    expect(r.state.hands).toEqual(antes);
+  });
+});

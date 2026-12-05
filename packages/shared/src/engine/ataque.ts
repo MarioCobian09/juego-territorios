@@ -142,7 +142,8 @@ function aplicarTirada(
 function conquistar(state: GameState, from: TerritoryId, to: TerritoryId, min: number): Resultado {
   const atacante = state.currentPlayer as PlayerId;
   const destino = state.territories[to] as Territorio;
-  const anterior = destino.owner as PlayerId;
+  // El dueño anterior puede ser el neutral (2 jugadores); el destino de un ataque nunca está vacío.
+  const anterior: PlayerId | "neutral" = destino.owner ?? "neutral";
   const origen = state.territories[from] as Territorio;
   let s: GameState = {
     ...state,
@@ -173,7 +174,10 @@ function conquistar(state: GameState, from: TerritoryId, to: TerritoryId, min: n
       by: atacante,
       cardsTransferred: recibidas.length,
     });
-    privateEvents.push({ player: atacante, event: { type: "HAND_UPDATED", hand: mano } });
+    privateEvents.push({
+      player: atacante,
+      event: { type: "HAND_UPDATED", hand: structuredClone(mano) },
+    });
   }
   return { state: s, events, privateEvents };
 }
@@ -329,6 +333,6 @@ export function drawTurnCard(state: GameState, p: PlayerId): Resultado {
       hands: { ...state.hands, [p]: [...(state.hands[p] ?? []), carta] },
     },
     events: [{ type: "CARD_AWARDED", player: p }],
-    privateEvents: [{ player: p, event: { type: "CARD_DRAWN", card: carta } }],
+    privateEvents: [{ player: p, event: { type: "CARD_DRAWN", card: structuredClone(carta) } }],
   };
 }

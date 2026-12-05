@@ -236,7 +236,9 @@ export const tradeCards: Manejador<"TRADE_CARDS"> = (state, playerId, action, rn
       tradeRequiredByElimination: state.tradeRequiredByElimination && mano.length >= 5,
     },
     events,
-    privateEvents: [{ player: playerId, event: { type: "HAND_UPDATED", hand: mano } }],
+    privateEvents: [
+      { player: playerId, event: { type: "HAND_UPDATED", hand: structuredClone(mano) } },
+    ],
   };
 };
 
