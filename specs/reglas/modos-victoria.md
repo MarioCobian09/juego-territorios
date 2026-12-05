@@ -81,14 +81,14 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 - Desempates: más ejércitos en total; después, mayor suma de bonos de los continentes que controla; después, quien jugó antes en el orden.
 
 ## 6. Criterios de aceptación
-- [ ] CA-1: Con misión `occupy-territories: 24`, al conquistar el territorio número 24 la partida termina en ese momento.
-- [ ] CA-2: Si B elimina a C durante su turno y la misión de A es "eliminar a C", A gana en ese momento.
-- [ ] CA-3: Ningún jugador recibe una misión para eliminarse a sí mismo.
-- [ ] CA-4: Un espectador nunca recibe información de las misiones antes de `GAME_OVER`.
-- [ ] CA-5: En Cuartel General corto con 4 jugadores, controlar 2 cuarteles enemigos sin el propio **no** da la victoria.
-- [ ] CA-6: Recuperar tu propio cuartel con 2 enemigos ya controlados (modo corto, 4 jugadores) da la victoria de inmediato.
-- [ ] CA-7: En límite de rondas, el empate en territorios se resuelve por el total de ejércitos.
-- [ ] CA-8: Los modos Objetivos secretos y Cuartel General no se pueden elegir con 2 jugadores.
+- [x] CA-1: Con misión `occupy-territories: 24`, al conquistar el territorio número 24 la partida termina en ese momento.
+- [x] CA-2: Si B elimina a C durante su turno y la misión de A es "eliminar a C", A gana en ese momento.
+- [x] CA-3: Ningún jugador recibe una misión para eliminarse a sí mismo.
+- [x] CA-4: Un espectador nunca recibe información de las misiones antes de `GAME_OVER`.
+- [x] CA-5: En Cuartel General corto con 4 jugadores, controlar 2 cuarteles enemigos sin el propio **no** da la victoria.
+- [x] CA-6: Recuperar tu propio cuartel con 2 enemigos ya controlados (modo corto, 4 jugadores) da la victoria de inmediato.
+- [x] CA-7: En límite de rondas, el empate en territorios se resuelve por el total de ejércitos.
+- [x] CA-8: Los modos Objetivos secretos y Cuartel General no se pueden elegir con 2 jugadores.
 
 ## 7. Preguntas abiertas
 - [ ] ¿Agregamos tipos de misión propios? Por ejemplo, "controlar N territorios costeros" o "mantener un continente durante 2 turnos seguidos".
@@ -101,3 +101,4 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 | 2026-12-05 | **Aceptada** para la Fase 0. Mazo de misiones de la partida = misiones del mapa + un `eliminate-player` por jugador, repartido sin reemplazo. El abandono del objetivo (§3.3) se implementa en la Fase 2, con las salas. |
 | 2026-12-05 | Precisiones de la Fase 0: cuarteles de eliminados cuentan; el desempate usa la suma de bonos; la victoria se evalúa con el mínimo de conquista movido. |
 | 2026-12-05 | Cierre de la Fase 0: §5, `rounds` tiene un tope de 500; más se rechaza con `INVALID_CONFIG`. |
+| 2026-12-05 | Cierre de la Fase 0: CA-1 a CA-8 en verde con pruebas del motor (`packages/shared/test`, buscar el ID del CA). |

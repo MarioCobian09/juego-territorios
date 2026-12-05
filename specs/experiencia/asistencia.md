@@ -78,10 +78,10 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 
 ## 9. Criterios de aceptación
 - [ ] CA-1: Un jugador nuevo completa su primer turno sin leer reglas, solo siguiendo los resaltados y mensajes.
-- [ ] CA-2: `attackOdds(3, 1)` coincide con el valor exacto calculado a mano (prueba con tolerancia de 1e-9).
-- [ ] CA-3: Con 5 cartas al iniciar el turno, el panel de canje se abre con el mejor grupo preseleccionado.
-- [ ] CA-4: Si no existe ningún ataque válido, el sistema lo indica y ofrece pasar a fortificar.
-- [ ] CA-5: Ninguna propuesta automática es una acción inválida (prueba de propiedades sobre estados aleatorios).
+- [x] CA-2: `attackOdds(3, 1)` coincide con el valor exacto calculado a mano (prueba con tolerancia de 1e-9).
+- [x] CA-3: Con 5 cartas al iniciar el turno, el panel de canje se abre con el mejor grupo preseleccionado.
+- [x] CA-4: Si no existe ningún ataque válido, el sistema lo indica y ofrece pasar a fortificar.
+- [x] CA-5: Ninguna propuesta automática es una acción inválida (prueba de propiedades sobre estados aleatorios).
 
 ## 10. Preguntas abiertas
 - [ ] ¿Las probabilidades son visibles para todos (incluidos los espectadores) o solo para el atacante? Se asume que para todos.
@@ -91,3 +91,4 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-05 | **Aceptada** para la Fase 0. `attackOdds(ejércitosOrigen, ejércitosDestino, stopAt = 1)`: el origen incluye el ejército que se queda; el defensor tira siempre el máximo. |
+| 2026-12-05 | Cierre de la Fase 0: CA-2 a CA-5 en verde con pruebas del motor. CA-1 es una prueba de usabilidad de la interfaz: queda para la Fase 1. |

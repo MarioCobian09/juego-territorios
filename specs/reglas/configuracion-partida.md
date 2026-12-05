@@ -51,10 +51,10 @@ type GameMode =
 El modo de juego se elige aparte del preset. Cualquier cambio manual convierte el preset en `custom`.
 
 ## 4. Criterios de aceptación
-- [ ] CA-1: Ninguna opción de `GameConfig` cambia las reglas del reglamento 2016 (refuerzos, dados, canjes, conquista, fortificación).
-- [ ] CA-2: La configuración no se puede modificar después de `LOBBY`.
-- [ ] CA-3: Una configuración inválida (por ejemplo, `maxPlayers` mayor que el del mapa, o el modo `headquarters` con 2 jugadores) se rechaza.
-- [ ] CA-4: Elegir "Oficial 2016" aplica exactamente los valores de la tabla §3.
+- [x] CA-1: Ninguna opción de `GameConfig` cambia las reglas del reglamento 2016 (refuerzos, dados, canjes, conquista, fortificación).
+- [x] CA-2: La configuración no se puede modificar después de `LOBBY`.
+- [x] CA-3: Una configuración inválida (por ejemplo, `maxPlayers` mayor que el del mapa, o el modo `headquarters` con 2 jugadores) se rechaza.
+- [x] CA-4: Elegir "Oficial 2016" aplica exactamente los valores de la tabla §3.
 
 ## Historial
 | Fecha | Cambio |
@@ -65,3 +65,4 @@ El modo de juego se elige aparte del preset. Cualquier cambio manual convierte e
 | 2026-12-05 | **Solo reglamento 2016** (ADR-0017): se eliminan el preset 1980 y las opciones `initialArmiesTable`, `territoryBonusLimit`, `conquestMinMove`, `fortify` y `cardTradeValues`; presets "Recomendado" y "Oficial 2016". |
 | 2026-12-05 | **Aceptada** para la Fase 0. Una configuración inválida se rechaza con `INVALID_CONFIG`. |
 | 2026-12-05 | Cierre de la Fase 0: topes de `validateConfig`, `turnTimerSeconds` ≤ 3600 y `rounds` ≤ 500; `UPDATE_CONFIG` rechaza un `maxPlayers` menor que los jugadores de la sala. |
+| 2026-12-05 | Cierre de la Fase 0: CA-1 a CA-4 en verde con pruebas del motor (`packages/shared/test`, buscar el ID del CA). |

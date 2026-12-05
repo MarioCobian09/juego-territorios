@@ -28,7 +28,7 @@ juego-territorios/
 
 ## Estado
 
-Fase 0: motor de reglas. El mapa `mundo` ya se genera y tiene vista previa animada (`cd tools/mapas && npm run vista`). Ya existe el monorepo pnpm (TypeScript, Vitest y ESLint) con el paquete `packages/shared`, donde se construye el motor; ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md).
+Fase 0 terminada: el motor de reglas completo (reglamento 2016, cuatro modos de victoria, asistencia, bots y calibración) vive en `packages/shared`; `corepack pnpm test` corre sus 346 pruebas y `corepack pnpm calibrate` la calibración de mapas. El mapa `mundo` tiene vista previa animada (`cd tools/mapas && npm run vista`). Siguiente: Fase 1 (mapa y juego local); ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md).
 
 Comandos (pnpm vía corepack):
 

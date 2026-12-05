@@ -106,8 +106,8 @@ Ver el catálogo y el orden de producción en [SPEC-MAP-002](catalogo-mapas.md).
 
 ## 6. Criterios de aceptación
 - [ ] CA-1: Agregar un mapa nuevo solo requiere el SVG y el JSON; no hay que cambiar código.
-- [ ] CA-2: Un mapa con una adyacencia hacia un territorio inexistente hace fallar `validate:maps` con un mensaje claro.
-- [ ] CA-3: Un mapa con una isla sin conexión hace fallar la validación.
+- [x] CA-2: Un mapa con una adyacencia hacia un territorio inexistente hace fallar `validate:maps` con un mensaje claro.
+- [x] CA-3: Un mapa con una isla sin conexión hace fallar la validación.
 
 ## Historial
 | Fecha | Cambio |
@@ -119,3 +119,4 @@ Ver el catálogo y el orden de producción en [SPEC-MAP-002](catalogo-mapas.md).
 | 2026-12-05 | Sin `#montanas`; recortes con polígonos a mano (`poly`, `minusPoly`) (ADR-0024). |
 | 2026-12-05 | Opción `escala` en una fuente: agranda una isla alrededor del centro de su caja. |
 | 2026-12-05 | **Aceptada** para la Fase 0. `packages/shared/maps/<id>.json` se exporta de `assets/mapas/<id>.datos.json` + `maps/fuentes/<id>.juego.json` (misiones y ajustes de juego). |
+| 2026-12-05 | Cierre de la Fase 0: CA-2 y CA-3 en verde (`validate:maps` y pruebas del validador). CA-1 se comprobará al agregar el siguiente mapa. |
