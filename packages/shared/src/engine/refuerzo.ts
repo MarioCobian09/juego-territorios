@@ -157,7 +157,7 @@ function cartasDeLaMano(state: GameState, p: PlayerId, cardIds: unknown): Card[]
 }
 
 /** El candidato más amenazado; desempata por menos ejércitos y luego por id. */
-function masAmenazado(state: GameState, candidatos: TerritoryId[]): TerritoryId | undefined {
+export function masAmenazado(state: GameState, candidatos: TerritoryId[]): TerritoryId | undefined {
   return [...candidatos].sort((a, b) => {
     const amenaza = threat(state, b) - threat(state, a);
     if (amenaza !== 0) return amenaza;

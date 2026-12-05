@@ -126,7 +126,7 @@ export type GameEvent =
     }
   | { type: "CARD_AWARDED"; player: PlayerId } // público: solo indica que recibió una carta
   | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
-  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase }
+  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase | null } // null en la preparación
   | {
       type: "PLAYER_CONNECTION";
       player: PlayerId;

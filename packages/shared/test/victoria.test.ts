@@ -443,6 +443,13 @@ describe("misiones secretas: reparto", () => {
     for (const m of Object.values(state.missions ?? {})) {
       expect(delMapa.some((x) => x === m)).toBe(false);
     }
+    // El evento MISSION_ASSIGNED lleva una copia: no comparte la referencia con el estado.
+    for (const e of asignadas) {
+      if (e.event.type !== "MISSION_ASSIGNED") continue;
+      const delEstado = state.missions?.[e.player];
+      expect(e.event.mission).toEqual(delEstado);
+      expect(e.event.mission).not.toBe(delEstado);
+    }
   });
 
   it("SPEC-REG-003 CA-4: un espectador no recibe información de las misiones antes de GAME_OVER", () => {
@@ -452,8 +459,8 @@ describe("misiones secretas: reparto", () => {
     const publico = JSON.stringify(toPublicState(state));
     const publicos = JSON.stringify(eventos);
     // (config.mode.type sí contiene la palabra "secret-missions": se busca la clave.)
-    expect(publico).not.toMatch(/"missions"s*:/);
-    expect(publicos).not.toMatch(/"missions"s*:/);
+    expect(publico).not.toMatch(/"missions"\s*:/);
+    expect(publicos).not.toMatch(/"missions"\s*:/);
     expect(publicos).not.toContain("MISSION");
     for (const m of Object.values(misiones)) {
       expect(publico).not.toContain(m.id);

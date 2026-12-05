@@ -286,6 +286,36 @@ function objetivoRonda(state: GameState, setup: Setup, p: PlayerId): number {
   return Math.min(2, pendientes(state, p) + setup.roundOwnPlaced);
 }
 
+/**
+ * Lo que `p` aún puede colocar ahora en `SETUP_PLACE`: propios y neutrales. En la simultánea,
+ * lo que le falta (propios y su parte de neutrales) si no confirmó; uno por uno, lo que le
+ * queda de su ronda si es su turno (1 propio, o hasta 2 + 1 neutral con 2 jugadores). Ceros
+ * en otro caso. Lo usan los manejadores de colocación y `validActions`.
+ */
+export function colocacionPendiente(
+  state: GameState,
+  p: PlayerId,
+): { propios: number; neutrales: number } {
+  const setup = state.setup;
+  const nada = { propios: 0, neutrales: 0 };
+  if (state.status !== "SETUP_PLACE" || !setup || !state.turnOrder.includes(p)) return nada;
+  const dos = esDosJugadores(state);
+  if (state.config.initialPlacement === "simultaneous") {
+    if (setup.confirmed.includes(p)) return nada;
+    return {
+      propios: pendientes(state, p) - oculto(state, setup, p, p),
+      neutrales: dos ? (setup.neutralShare[p] ?? 0) - oculto(state, setup, p, NEUTRAL) : 0,
+    };
+  }
+  if (state.currentPlayer !== p) return nada;
+  return {
+    propios: dos
+      ? objetivoRonda(state, setup, p) - setup.roundOwnPlaced
+      : Math.min(1, pendientes(state, p)),
+    neutrales: dos && setup.roundNeutralPlaced < 1 && setup.neutralToPlace > 0 ? 1 : 0,
+  };
+}
+
 /** Uno por uno: si el jugador actual completó su ronda, pasa el turno de colocación. */
 function quizaPasarTurno(state: GameState): { state: GameState; events: GameEvent[] } {
   const setup = state.setup as Setup;
@@ -315,18 +345,13 @@ export const placeSetup: Manejador<"PLACE"> = (state, playerId, action, rng, now
   if (!cantidadValida(count)) return rechazo("INVALID_COUNT");
 
   if (simultanea) {
-    if (count > pendientes(state, playerId) - oculto(state, setup, playerId, playerId)) {
-      return rechazo("INVALID_COUNT");
-    }
+    if (count > colocacionPendiente(state, playerId).propios) return rechazo("INVALID_COUNT");
     const propio = setup.hidden[playerId] ?? {};
     const hidden = { ...setup.hidden, [playerId]: { ...propio, [t]: (propio[t] ?? 0) + count } };
     return aceptada({ state: { ...state, setup: { ...setup, hidden } }, events: [] });
   }
 
-  const maximo = esDosJugadores(state)
-    ? objetivoRonda(state, setup, playerId) - setup.roundOwnPlaced
-    : Math.min(1, pendientes(state, playerId));
-  if (count > maximo) return rechazo("INVALID_COUNT");
+  if (count > colocacionPendiente(state, playerId).propios) return rechazo("INVALID_COUNT");
 
   const actual = state.territories[t] as Territorios[TerritoryId];
   const s: GameState = {
@@ -349,12 +374,10 @@ export const placeNeutral: Manejador<"PLACE_NEUTRAL"> = (state, playerId, action
   const simultanea = state.config.initialPlacement === "simultaneous";
   if (simultanea) {
     if (setup.confirmed.includes(playerId)) return rechazo("WRONG_PHASE");
-    const parte = setup.neutralShare[playerId] ?? 0;
-    if (oculto(state, setup, playerId, NEUTRAL) >= parte) return rechazo("WRONG_PHASE");
-  } else {
-    if (state.currentPlayer !== playerId) return rechazo("NOT_YOUR_TURN");
-    if (setup.roundNeutralPlaced >= 1 || setup.neutralToPlace === 0) return rechazo("WRONG_PHASE");
+  } else if (state.currentPlayer !== playerId) {
+    return rechazo("NOT_YOUR_TURN");
   }
+  if (colocacionPendiente(state, playerId).neutrales <= 0) return rechazo("WRONG_PHASE");
   const t = action.territory;
   if (!territorioValido(state, t)) return rechazo("INVALID_TERRITORY");
   if (state.territories[t]?.owner !== NEUTRAL) return rechazo("NOT_OWNER");
@@ -396,8 +419,7 @@ export const confirmPlacement: Manejador<"CONFIRM_PLACEMENT"> = (
   ) {
     return rechazo("WRONG_PHASE");
   }
-  const propios = pendientes(state, playerId) - oculto(state, setup, playerId, playerId);
-  const neutrales = (setup.neutralShare[playerId] ?? 0) - oculto(state, setup, playerId, NEUTRAL);
+  const { propios, neutrales } = colocacionPendiente(state, playerId);
   if (propios > 0 || neutrales > 0) return rechazo("INVALID_COUNT");
 
   const confirmed = [...setup.confirmed, playerId];
@@ -463,7 +485,12 @@ export function finishSetup(
     s = { ...base, missions };
     for (const p of base.turnOrder) {
       const m = missions[p];
-      if (m) privateEvents.push({ player: p, event: { type: "MISSION_ASSIGNED", mission: m } });
+      if (!m) continue;
+      // Copia: el evento no comparte referencias con el estado.
+      privateEvents.push({
+        player: p,
+        event: { type: "MISSION_ASSIGNED", mission: structuredClone(m) },
+      });
     }
   }
   const primero = s.turnOrder[0] as PlayerId;

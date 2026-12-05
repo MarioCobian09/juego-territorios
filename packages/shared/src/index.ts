@@ -21,3 +21,16 @@ export {
   threat,
 } from "./engine/consultas";
 export { hqTarget, missionProgress } from "./engine/victoria";
+export { attackOdds } from "./engine/probabilidades";
+export {
+  suggestAttackDice,
+  suggestBonusTerritory,
+  suggestConquestMove,
+  suggestDraftTerritory,
+  suggestFortifyCount,
+  suggestHq,
+  suggestReinforcements,
+  suggestTrade,
+} from "./engine/sugerencias";
+export { validActions } from "./engine/acciones-validas";
+export { applyTimeout } from "./engine/tiempo";
