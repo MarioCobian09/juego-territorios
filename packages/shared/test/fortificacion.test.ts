@@ -284,6 +284,30 @@ describe("fin de turno", () => {
     expect(r.state.round).toBe(1);
   });
 
+  it("con el mazo vacío, terminar el turno tras conquistar no roba carta", () => {
+    const s = con(partida(), { conqueredThisTurn: true, deck: [] });
+    const mano = structuredClone(s.hands.p1);
+    const r = aplicarOk(s, "p1", FIN, rngProhibido());
+    expect(r.events.some((e) => e.type === "CARD_AWARDED")).toBe(false);
+    expect(r.privateEvents).toEqual([]);
+    expect(r.state.hands.p1).toEqual(mano);
+    expect(r.state.deck).toEqual([]);
+    expect(r.state.currentPlayer).toBe("p2");
+  });
+
+  it("si checkRoundEnd termina la partida (turn-limit), endTurn se detiene sin empezar otro turno", () => {
+    const base = partida({ actual: "p3" });
+    const s = con(base, { config: { ...base.config, mode: { type: "turn-limit", rounds: 1 } } });
+    const r = aplicarOk(s, "p3", FIN, rngProhibido());
+    expect(r.state.status).toBe("GAME_OVER");
+    expect(r.state.round).toBe(1);
+    expect(r.state.currentPlayer).toBe("p3");
+    expect(r.state.turn).toBe(s.turn);
+    // p3 tiene 10 territorios; p1, 5; p2, 3.
+    expect(r.events).toEqual([{ type: "GAME_OVER", winner: "p3", reason: "turn-limit" }]);
+    expect(error(r.state, "p1", FIN)).toBe("INVALID_ACTION");
+  });
+
   it("endTurn no consume azar ni muta el estado y no toca turn (lo incrementa startTurn)", () => {
     const s = congelar(partida({ actual: "p2" }));
     const r = endTurn(s, rngProhibido(), 0);

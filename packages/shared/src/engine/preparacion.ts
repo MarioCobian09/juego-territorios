@@ -14,6 +14,7 @@ import type {
 import type { Manejador } from "./aplicar";
 import { mapOf } from "./consultas";
 import { startTurn } from "./refuerzo";
+import { pozoDeMisiones, repartirMisiones } from "./victoria";
 
 type Setup = NonNullable<GameState["setup"]>;
 type Territorios = GameState["territories"];
@@ -429,9 +430,12 @@ export const confirmPlacement: Manejador<"CONFIRM_PLACEMENT"> = (
 // --- Fin ---
 
 /**
- * Termina la preparación: borra `setup` y empieza el turno 1 del primero en el orden.
- * La Tarea 9 le agrega misiones y cuartel general (por eso recibe el RNG y devuelve
- * eventos privados).
+ * Termina la preparación y borra `setup`:
+ * - Cuartel general: pasa a `SETUP_HQ` sin jugador actual; el turno 1 empieza cuando todos
+ *   eligieron su cuartel (CHOOSE_HQ).
+ * - Misiones secretas: reparte las misiones (decisión 7; única parte que usa el RNG) y emite
+ *   MISSION_ASSIGNED privado a cada jugador, en orden de turno.
+ * - En los demás casos (y tras repartir misiones), empieza el turno 1 del primero en el orden.
  */
 export function finishSetup(
   state: GameState,
@@ -442,8 +446,63 @@ export function finishSetup(
   events: GameEvent[];
   privateEvents: { player: PlayerId; event: PrivateEvent }[];
 } {
-  void rng; // la Tarea 9 lo usa para las misiones
-  const primero = state.turnOrder[0] as PlayerId;
-  const r = startTurn({ ...state, setup: null }, primero, now);
-  return { state: r.state, events: r.events, privateEvents: [] };
+  const base: GameState = { ...state, setup: null };
+  const modo = state.config.mode.type;
+  if (modo === "headquarters") {
+    return {
+      state: { ...base, status: "SETUP_HQ", currentPlayer: null, phase: null, turnDeadline: null },
+      events: [],
+      privateEvents: [],
+    };
+  }
+
+  let s = base;
+  const privateEvents: { player: PlayerId; event: PrivateEvent }[] = [];
+  if (modo === "secret-missions") {
+    const missions = repartirMisiones(pozoDeMisiones(base), base.turnOrder, rng);
+    s = { ...base, missions };
+    for (const p of base.turnOrder) {
+      const m = missions[p];
+      if (m) privateEvents.push({ player: p, event: { type: "MISSION_ASSIGNED", mission: m } });
+    }
+  }
+  const primero = s.turnOrder[0] as PlayerId;
+  const r = startTurn(s, primero, now);
+  return { state: r.state, events: r.events, privateEvents };
 }
+
+// --- Cuartel general (SPEC-REG-003 §4.1) ---
+
+/**
+ * CHOOSE_HQ: en SETUP_HQ, cada jugador elige en secreto uno de sus territorios (se guarda en
+ * `pendingHqChoices`, que no es público). Cuando eligieron todos: `headquarters` público,
+ * HQ_REVEALED, se retiran del mazo las cartas de esos territorios y empieza el turno 1.
+ */
+export const chooseHq: Manejador<"CHOOSE_HQ"> = (state, playerId, action, _rng, now) => {
+  if (state.status !== "SETUP_HQ") return rechazo("WRONG_PHASE");
+  if (Object.hasOwn(state.pendingHqChoices, playerId)) return rechazo("WRONG_PHASE");
+  const t: unknown = action.territory;
+  if (!territorioValido(state, t)) return rechazo("INVALID_TERRITORY");
+  if (state.territories[t]?.owner !== playerId) return rechazo("NOT_OWNER");
+
+  const elecciones = { ...state.pendingHqChoices, [playerId]: t };
+  if (!state.turnOrder.every((p) => Object.hasOwn(elecciones, p))) {
+    return aceptada({ state: { ...state, pendingHqChoices: elecciones }, events: [] });
+  }
+
+  // Revelación simultánea.
+  const headquarters: Record<PlayerId, TerritoryId> = {};
+  for (const p of state.turnOrder) headquarters[p] = elecciones[p] as TerritoryId;
+  const retiradas = new Set(Object.values(headquarters).map((x) => `c-${x}`));
+  const revelado: GameState = {
+    ...state,
+    headquarters,
+    pendingHqChoices: {},
+    deck: state.deck.filter((c) => !retiradas.has(c.id)),
+  };
+  const r = startTurn(revelado, state.turnOrder[0] as PlayerId, now);
+  return aceptada({
+    state: r.state,
+    events: [{ type: "HQ_REVEALED", headquarters: { ...headquarters } }, ...r.events],
+  });
+};

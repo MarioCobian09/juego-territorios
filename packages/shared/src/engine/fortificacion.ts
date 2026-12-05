@@ -12,7 +12,7 @@ import type {
 } from "../protocol/tipos";
 import type { Manejador } from "./aplicar";
 import { drawTurnCard } from "./ataque";
-import { connectedOwned } from "./consultas";
+import { activePlayers, connectedOwned } from "./consultas";
 import { bloqueoDeTurno, startTurn } from "./refuerzo";
 import { checkRoundEnd } from "./victoria";
 
@@ -24,12 +24,13 @@ function rechazo(error: ErrorCode): ApplyResult {
 
 /** Siguiente jugador no eliminado en `turnOrder` después de `actual`, dando la vuelta. */
 function siguienteJugador(state: GameState, actual: PlayerId | null): PlayerId | null {
+  const activos = new Set(activePlayers(state));
   const orden = state.turnOrder;
   const n = orden.length;
   const i = actual === null ? -1 : orden.indexOf(actual);
   for (let paso = 1; paso <= n; paso++) {
     const p = orden[(i + paso + n) % n];
-    if (p !== undefined && state.players[p] && !state.players[p].eliminated) return p;
+    if (p !== undefined && activos.has(p)) return p;
   }
   return null;
 }
@@ -55,7 +56,7 @@ export function endTurn(
   if (siguiente === null) return { state: s, events, privateEvents: carta.privateEvents };
 
   // El primero de turnOrder entre los activos (activePlayers conserva el orden de turno).
-  const primero = s.turnOrder.find((p) => s.players[p] && !s.players[p].eliminated);
+  const primero = activePlayers(s)[0];
   if (siguiente === primero) {
     const ronda = checkRoundEnd({ ...s, round: s.round + 1 });
     s = ronda.state;

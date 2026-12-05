@@ -20,3 +20,4 @@ export {
   ownedBy,
   threat,
 } from "./engine/consultas";
+export { hqTarget, missionProgress } from "./engine/victoria";

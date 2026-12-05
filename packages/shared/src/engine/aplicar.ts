@@ -3,7 +3,7 @@
 // `rngState` solo cuando la acción se acepta.
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { pickColor, setReady, startGame, updateConfig } from "./partida";
-import { claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
+import { chooseHq, claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
 import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
 import { endFortify, fortify } from "./fortificacion";
@@ -96,16 +96,18 @@ export function applyAction(
     case "FORTIFY":
       r = fortify(state, playerId, action, rng, now);
       break;
-    // Aún sin implementar (modo Cuartel General)
+    // Cuartel General
     case "CHOOSE_HQ":
-      r = rechazo("WRONG_PHASE");
+      r = chooseHq(state, playerId, action, rng, now);
       break;
     default:
       r = rechazo("INVALID_ACTION"); // tipo desconocido
   }
 
   if (!r.ok) return r;
-  // Comprobación de victoria centralizada tras cada acción aceptada durante el turno.
+  // Comprobación de victoria centralizada tras cada acción aceptada durante el turno (incluye
+  // la que cierra la preparación o SETUP_HQ y deja la partida en IN_TURN). En SETUP_HQ no
+  // cambia ningún dueño, así que no hace falta comprobar ahí.
   if (r.state.status === "IN_TURN") {
     const v = checkVictory(r.state);
     r = { ...r, state: v.state, events: [...r.events, ...v.events] };
