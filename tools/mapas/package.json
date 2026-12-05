@@ -1,0 +1,26 @@
+{
+  "name": "@territorios/tools-mapas",
+  "private": true,
+  "type": "module",
+  "description": "Genera los mapas (SVG + datos) a partir de Natural Earth y ofrece una vista previa animada. Ver SPEC-MAP-001 §2.2 y ADR-0018.",
+  "scripts": {
+    "mundo": "node generar.mjs mundo",
+    "vista": "node servir.mjs",
+    "test": "node --test --test-concurrency=1 \"pruebas/*.test.mjs\"",
+    "test:mapa": "node --test pruebas/mapa.test.mjs",
+    "test:vista": "node --test pruebas/vista.test.mjs",
+    "test:mapa:clasico": "node probar.mjs clasico pruebas/mapa.test.mjs",
+    "test:vista:clasico": "node probar.mjs clasico pruebas/vista.test.mjs"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "polygon-clipping": "^0.15.7",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

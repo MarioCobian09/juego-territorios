@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+.DS_Store
+Thumbs.db
+
+# Capturas generadas por las pruebas del mapa
+tools/mapas/pruebas/capturas/
+# Espacio de trabajo de los subagentes
+.superpowers/

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa animada · El Mundo</title>
+<link rel="icon" href="data:,">
+<!--
+  Vista previa del mapa generado (no es el cliente del juego: ese usará PixiJS + GSAP, SPEC-UX-002).
+  Sirve para revisar el arte y el «sentir» de las animaciones con una partida de demostración:
+  entrada del tablero, olas, rutas que fluyen, fichas, cámara libre y una batalla cinemática.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a2a35; color: #eafcff;
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; }
+  #escena { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  #escena.arrastrando { cursor: grabbing; }
+  #camara { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #camara.moviendo { will-change: transform; }
+  #camara > svg { display: block; overflow: visible; }
+
+  /* ---- Tablero ---- */
+  .territorio { transition: fill .6s ease, filter .15s;
+    transform-box: fill-box; transform-origin: center; cursor: pointer; }
+  .territorio.hover { filter: brightness(1.12); }
+  .entrada .territorio { animation: surgir .8s cubic-bezier(.2, 1.5, .4, 1) both; }
+  @keyframes surgir { from { opacity: 0; transform: translateY(-18px) scale(.85); } }
+  #olas use { animation: ola 4.5s ease-in-out infinite alternate; }
+  @keyframes ola { from { transform: translate(-5px, 2px); opacity: .15; } to { transform: translate(5px, -2px); opacity: 1; } }
+  #rutas path { animation: fluir 1.1s linear infinite; }
+  @keyframes fluir { to { stroke-dashoffset: -14.2; } }
+  #nombres { opacity: 0; transition: opacity .3s; transform: translateY(22px); }
+  .con-nombres #nombres { opacity: 1; }
+  #bonos > g { transition: opacity .3s; }
+
+  /* ---- Fichas y efectos ---- */
+  .ficha { pointer-events: none; }
+  .ficha .cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
+  .ficha.pop .cuerpo { animation: pop .5s cubic-bezier(.3, 1.9, .5, 1); }
+  @keyframes pop { from { transform: scale(.3); } }
+  .ficha.golpe .cuerpo { animation: golpe .45s ease-out; }
+  @keyframes golpe { 15% { transform: translateX(-5px) rotate(-10deg); } 35% { transform: translateX(5px) rotate(8deg); }
+    55% { transform: translateX(-3px) rotate(-4deg); } 75% { transform: translateX(2px); } }
+  .flotante { font-weight: bold; font-size: 15px; paint-order: stroke; stroke: #13212a; stroke-width: 3; pointer-events: none;
+    animation: flotar 1s ease-out forwards; }
+  @keyframes flotar { to { transform: translateY(-34px); opacity: 0; } }
+  .onda { transform-box: fill-box; transform-origin: center; animation: onda .8s ease-out forwards; pointer-events: none; }
+  @keyframes onda { from { transform: scale(.1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+  /* ---- HUD ---- */
+  .hud { position: fixed; z-index: 5; }
+  /* Tarjetas solo informativas: no deben tapar el mapa para el cursor (los botones de #botones siguen activos). */
+  #jugadores, #fase, #ayuda { pointer-events: none; }
+  #jugadores { top: 14px; left: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .jugador { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; min-width: 190px;
+    background: rgba(6, 30, 38, .82); border: 2px solid rgba(255,255,255,.12); border-radius: 22px;
+    transition: transform .3s, border-color .3s, box-shadow .3s; }
+  .jugador.activo { transform: translateX(8px); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
+  .jugador .chip { width: 30px; height: 30px; border-radius: 50%; background: var(--c); border: 2px solid #fff;
+    display: grid; place-items: center; font-weight: bold; text-shadow: 0 1px 2px #000; }
+  .jugador .nombre { font-weight: bold; flex: 1; }
+  .jugador .datos { font-size: 12px; opacity: .85; text-align: right; line-height: 1.2; }
+  #fase { top: 12px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #fase .titulo { padding: 8px 34px; font-weight: bold; letter-spacing: 3px; font-size: 18px; color: #fff;
+    background: linear-gradient(#ffffff22, #00000033), var(--c, #2a6f7c); border: 2px solid #fff; border-radius: 6px;
+    clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%); text-shadow: 0 2px 3px #0008; transition: background .5s; }
+  #fase .sub { margin-top: 4px; font-size: 12px; letter-spacing: 2px; opacity: .8; }
+  #cartel { bottom: 18px; left: 50%; transform: translate(-50%, 30px); opacity: 0; transition: .25s;
+    display: flex; align-items: center; gap: 12px; padding: 8px 22px; border-radius: 26px;
+    background: rgba(6, 30, 38, .88); border: 2px solid var(--c, #7fe3f0); pointer-events: none; }
+  #cartel.visible { opacity: 1; transform: translate(-50%, 0); }
+  #cartel .t { font-weight: bold; font-size: 18px; letter-spacing: 2px; }
+  #cartel .c { font-size: 12px; opacity: .8; }
+  #cartel .chip { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+  /* Abajo a la izquierda (sobre la ayuda): ahí el mar está libre; en la esquina derecha tapaba Nueva Zelanda. */
+  #botones { left: 14px; bottom: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+  #botones button { pointer-events: auto; } /* solo los botones capturan el cursor; el espacio entre ellos deja pasar al mapa */
+  button { font: inherit; font-weight: bold; color: #eafcff; cursor: pointer; padding: 9px 16px; border-radius: 10px;
+    background: rgba(6, 30, 38, .88); border: 2px solid #7fe3f0; transition: transform .15s, background .15s; }
+  button:hover { transform: translateY(-2px); background: #0e3d4a; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button.principal { border-color: #ff7a59; background: linear-gradient(#ff7a59, #c9412c); font-size: 16px; }
+  #ayuda { left: 14px; bottom: 14px; font-size: 12px; opacity: .6; }
+
+  /* ---- Panel de batalla ---- */
+  #batalla { top: 84px; left: 50%; transform: translate(-50%, -30px) scale(.9); opacity: 0; transition: .35s cubic-bezier(.3,1.4,.5,1);
+    display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-radius: 16px;
+    background: rgba(4, 22, 28, .92); border: 2px solid rgba(255,255,255,.2); pointer-events: none; }
+  #batalla.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #batalla .lado { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; }
+  #batalla .quien { font-size: 13px; font-weight: bold; letter-spacing: 1px; }
+  #batalla .dados { display: flex; gap: 6px; height: 40px; }
+  #batalla .vs { font-size: 26px; font-weight: bold; color: #ffcf5a; text-shadow: 0 0 10px #ff9b2f; }
+  #batalla .prob { font-size: 12px; opacity: .85; }
+  .dado { width: 38px; height: 38px; border-radius: 8px; background: var(--c); border: 2px solid #fff;
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; box-shadow: inset 0 -4px 0 #0004, 0 3px 6px #0008;
+    transition: opacity .3s, filter .3s; }
+  .dado i { width: 7px; height: 7px; border-radius: 50%; background: #fff; place-self: center; opacity: 0; }
+  .dado i.on { opacity: 1; }
+  .dado.rodando { animation: rodar .12s linear infinite; }
+  @keyframes rodar { 50% { transform: rotate(18deg) translateY(-3px); } }
+  .dado.pierde { opacity: .35; filter: grayscale(1); }
+  .dado.gana { box-shadow: 0 0 0 3px #ffe27a, 0 0 14px #ffd23f; }
+  #pantallazo { position: fixed; inset: 0; background: radial-gradient(transparent 55%, #000a); opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 4; }
+  #pantallazo.visible { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="escena"><div id="camara"></div></div>
+<div id="pantallazo"></div>
+<div id="jugadores" class="hud"></div>
+<div id="fase" class="hud"><div class="titulo">CARGANDO</div><div class="sub"></div></div>
+<div id="batalla" class="hud">
+  <div class="lado atk"><div class="quien"></div><div class="dados"></div></div>
+  <div style="text-align:center"><div class="vs">VS</div><div class="prob"></div></div>
+  <div class="lado def"><div class="quien"></div><div class="dados"></div></div>
+</div>
+<div id="cartel" class="hud"><span class="chip"></span><div><div class="t"></div><div class="c"></div></div></div>
+<div id="botones" class="hud">
+  <button id="btn-batalla" class="principal">⚔ Batalla de demostración</button>
+  <button id="btn-nombres">Mostrar nombres</button>
+  <button id="btn-general">Vista general</button>
+  <button id="btn-repartir">Nueva partida</button>
+</div>
+<div id="ayuda" class="hud">Rueda: zoom · Arrastrar: mover · Clic: seleccionar · Doble clic: acercar · Esc: soltar</div>
+
+<script type="module">
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, el = document) => el.querySelector(s);
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Carga del mapa ----------
+// ?mapa=clasico carga otro mapa generado (por defecto, mundo).
+const mapaId = (new URLSearchParams(location.search).get("mapa") || "mundo").replace(/[^a-z0-9-]/g, "");
+const [svgTexto, datos] = await Promise.all([
+  fetch(`${mapaId}.svg`).then((r) => r.text()),
+  fetch(`${mapaId}.datos.json`).then((r) => r.json()),
+]);
+const camara = $("#camara");
+camara.innerHTML = svgTexto;
+const svg = camara.querySelector("svg");
+const W = datos.width, H = datos.height;
+const terr = Object.fromEntries(datos.territories.map((t) => [t.id, { ...t, el: svg.getElementById(t.id) }]));
+const cont = Object.fromEntries(datos.continents.map((c) => [c.id, c]));
+const vecinos = {};
+for (const [a, b] of datos.links) { (vecinos[a] ??= []).push(b); (vecinos[b] ??= []).push(a); }
+// Las olas se desfasan para que no se muevan al unísono.
+svg.querySelectorAll("#olas use").forEach((u) => (u.style.animationDelay = `${-(+u.dataset.f) * 4.5}s`));
+
+// Capas de juego encima del tablero
+const capa = (id) => { const g = document.createElementNS(NS, "g"); g.id = id; svg.appendChild(g); return g; };
+// La selección va justo después de #tierra: encima de territorios y contornos, debajo de montañas, nombres y fichas.
+const capaSeleccion = document.createElementNS(NS, "g");
+capaSeleccion.id = "capa-seleccion"; capaSeleccion.setAttribute("pointer-events", "none");
+svg.getElementById("tierra").after(capaSeleccion);
+const capaFlechas = capa("capa-flechas"), capaFichas = capa("capa-fichas"), capaEfectos = capa("capa-efectos");
+svg.insertAdjacentHTML("afterbegin", `<defs>
+  <linearGradient id="brillo-ficha" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="sombra-ficha" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#000" flood-opacity=".6"/></filter>
+</defs>`);
+
+// ---------- Partida de demostración ----------
+const JUGADORES = [
+  { nombre: "Tú", color: "#e8483b" },
+  { nombre: "Ana", color: "#3b7fe2" },
+  { nombre: "Luis", color: "#2fb36b" },
+  { nombre: "Sofi", color: "#f2b129" },
+];
+let estado, turno = 0;
+function shade(hex, w) {
+  const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return "#" + c.map((v) => Math.round(w >= 0 ? v + (255 - v) * w : v * (1 + w)).toString(16).padStart(2, "0")).join("");
+}
+const VARIANTES = [0, 0.1, -0.08, 0.05, -0.04, 0.14, -0.12];
+const colorDe = (id) => shade(JUGADORES[estado[id].dueno].color, VARIANTES[datos.territories.findIndex((t) => t.id === id) % VARIANTES.length]);
+
+function repartir() {
+  const ids = datos.territories.map((t) => t.id).sort(() => Math.random() - 0.5);
+  estado = {};
+  ids.forEach((id, i) => (estado[id] = { dueno: i % JUGADORES.length, ejercitos: 1 + Math.floor(Math.random() ** 1.6 * 9) }));
+}
+
+// ---------- Fichas (escudos con el número de ejércitos) ----------
+const ESCUDO = "M-13,-15 H13 V-3 C13,7 6,13 0,16 C-6,13 -13,7 -13,-3 Z";
+const fichas = {};
+function crearFicha(id) {
+  const [x, y] = terr[id].anchor;
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("class", "ficha");
+  g.setAttribute("transform", `translate(${x},${y})`);
+  g.innerHTML = `<g class="cuerpo" filter="url(#sombra-ficha)"><path class="escudo" d="${ESCUDO}" stroke="#fff" stroke-width="2.2"/>
+    <path d="${ESCUDO}" fill="url(#brillo-ficha)" transform="scale(.82)"/>
+    <text class="num" y="5" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff" stroke="#13212a" stroke-width="2.6" paint-order="stroke"></text></g>`;
+  capaFichas.appendChild(g);
+  fichas[id] = g;
+}
+function pintarFicha(id, animar) {
+  const f = fichas[id];
+  f.querySelector(".escudo").setAttribute("fill", JUGADORES[estado[id].dueno].color);
+  f.querySelector(".num").textContent = estado[id].ejercitos;
+  if (animar) reanimar(f, animar);
+}
+function reanimar(el, clase) { el.classList.remove(clase); void el.getBBox(); el.classList.add(clase); }
+function pintarTerritorio(id) { terr[id].el.style.fill = colorDe(id); }
+
+function flotante(id, texto, color) {
+  const [x, y] = terr[id].anchor;
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x + 14); t.setAttribute("y", y - 10);
+  t.setAttribute("class", "flotante"); t.setAttribute("fill", color);
+  t.textContent = texto;
+  capaEfectos.appendChild(t);
+  setTimeout(() => t.remove(), 1100);
+}
+function onda(id, color) {
+  const [x, y] = terr[id].anchor;
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 70);
+  c.setAttribute("fill", "none"); c.setAttribute("stroke", color); c.setAttribute("stroke-width", 6);
+  c.setAttribute("class", "onda");
+  capaEfectos.appendChild(c);
+  setTimeout(() => c.remove(), 900);
+}
+
+// ---------- HUD ----------
+function pintarHUD() {
+  $("#jugadores").innerHTML = JUGADORES.map((j, i) => {
+    const mios = Object.values(estado).filter((e) => e.dueno === i);
+    const ej = mios.reduce((s, e) => s + e.ejercitos, 0);
+    return `<div class="jugador ${i === turno ? "activo" : ""}" style="--c:${j.color}">
+      <div class="chip">${j.nombre[0]}</div><div class="nombre">${j.nombre}</div>
+      <div class="datos">${mios.length} territorios<br>${ej} ejércitos</div></div>`;
+  }).join("");
+  const j = JUGADORES[turno];
+  $("#fase").style.setProperty("--c", j.color);
+  $("#fase .titulo").textContent = "ATAQUE";
+  $("#fase .sub").textContent = `TURNO DE ${j.nombre.toUpperCase()}`;
+}
+
+// ---------- Cámara (transformación CSS: el navegador la anima sin repintar) ----------
+const cam = { s: 1, x: 0, y: 0 };
+let soltarCapa;
+function aplicar() { camara.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; }
+function moviendo() {
+  camara.classList.add("moviendo");
+  clearTimeout(soltarCapa);
+  soltarCapa = setTimeout(() => camara.classList.remove("moviendo"), 250); // al parar, se redibuja nítido
+}
+const ajuste = () => Math.min(innerWidth / W, innerHeight / H);
+function objetivoGeneral() { const s = ajuste(); return { s, x: (innerWidth - W * s) / 2, y: (innerHeight - H * s) / 2 }; }
+function objetivoEn([px, py], zoom) { const s = ajuste() * zoom; return { s, x: innerWidth / 2 - s * px, y: innerHeight / 2 - s * py }; }
+let animCam = 0;
+function volar(dest, ms = 900) {
+  const ini = { ...cam }, t0 = performance.now(), yo = ++animCam;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  return new Promise((ok) => {
+    (function paso(t) {
+      if (yo !== animCam) return ok();
+      const k = Math.min(1, (t - t0) / ms), e = ease(k);
+      cam.s = ini.s + (dest.s - ini.s) * e; cam.x = ini.x + (dest.x - ini.x) * e; cam.y = ini.y + (dest.y - ini.y) * e;
+      aplicar(); moviendo();
+      k < 1 ? requestAnimationFrame(paso) : ok();
+    })(t0);
+  });
+}
+addEventListener("resize", () => { Object.assign(cam, objetivoGeneral()); aplicar(); });
+
+// Rueda y arrastre (cámara libre)
+const escena = $("#escena");
+escena.addEventListener("wheel", (e) => {
+  e.preventDefault(); animCam++;
+  const s0 = ajuste(), ns = Math.min(s0 * 6, Math.max(s0 * 0.9, cam.s * Math.exp(-e.deltaY * 0.0015)));
+  const px = (e.clientX - cam.x) / cam.s, py = (e.clientY - cam.y) / cam.s;
+  cam.s = ns; cam.x = e.clientX - ns * px; cam.y = e.clientY - ns * py;
+  aplicar(); moviendo();
+}, { passive: false });
+let arrastre = null;
+escena.addEventListener("pointerdown", (e) => { arrastre = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; });
+addEventListener("pointermove", (e) => {
+  if (!arrastre) return;
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+  if (!arrastre.movido && Math.hypot(dx, dy) < 5) return;
+  if (!arrastre.movido) { arrastre.movido = true; escena.classList.add("arrastrando"); escena.setPointerCapture(e.pointerId); animCam++; enfocar(null); } // al empezar a arrastrar se apagan la luz y el cartel
+  cam.x = arrastre.cx + dx; cam.y = arrastre.cy + dy; aplicar(); moviendo();
+});
+addEventListener("pointerup", (e) => {
+  if (arrastre && !arrastre.movido && !ocupado) {
+    const id = e.target.closest?.(".territorio")?.id;
+    seleccionar(id ?? null); // clic en el mar: limpia la selección
+  }
+  arrastre = null; escena.classList.remove("arrastrando");
+});
+escena.addEventListener("dblclick", (e) => {
+  const id = e.target.closest?.(".territorio")?.id;
+  if (id && !ocupado) volar(objetivoEn(terr[id].anchor, 2.4), 800);
+});
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !ocupado) seleccionar(null); });
+
+// Selección: un único contorno blanco con el mismo trazado del territorio
+let seleccionado = null;
+function seleccionar(id) {
+  if (id === seleccionado) return;
+  seleccionado = id;
+  capaSeleccion.innerHTML = "";
+  if (!id) return;
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", terr[id].el.getAttribute("d"));
+  p.setAttribute("fill", "none"); p.setAttribute("stroke", "#ffffff");
+  p.setAttribute("stroke-width", "3.2"); p.setAttribute("stroke-linejoin", "round");
+  capaSeleccion.appendChild(p);
+  p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+}
+
+// Pasar el cursor: brillo sutil en un solo territorio y cartel inferior
+const cartel = $("#cartel");
+function mostrarCartel(id) {
+  const t = terr[id], j = JUGADORES[estado[id].dueno];
+  cartel.style.setProperty("--c", j.color);
+  $(".t", cartel).textContent = t.name.toUpperCase();
+  $(".c", cartel).textContent = `${cont[t.continent].name} · ${j.nombre} · ${estado[id].ejercitos} ejércitos`;
+  cartel.classList.add("visible");
+}
+function enfocar(id) {
+  svg.querySelectorAll(".territorio.hover").forEach((e) => e.id !== id && e.classList.remove("hover"));
+  if (id) { terr[id].el.classList.add("hover"); mostrarCartel(id); }
+  else if (!ocupado) cartel.classList.remove("visible");
+}
+escena.addEventListener("pointerover", (e) => {
+  if (arrastre?.movido) return;
+  enfocar(e.target.closest?.(".territorio")?.id ?? null);
+});
+escena.addEventListener("pointerleave", () => enfocar(null));
+
+// ---------- Probabilidad de conquista (asistencia, SPEC-UX-003) ----------
+const tiradas = {};
+for (let na = 1; na <= 3; na++) for (let nd = 1; nd <= 2; nd++) {
+  const res = {}, total = 6 ** (na + nd);
+  for (let k = 0; k < total; k++) {
+    const d = []; let v = k;
+    for (let i = 0; i < na + nd; i++) { d.push(v % 6); v = Math.floor(v / 6); }
+    const a = d.slice(0, na).sort((p, q) => q - p), b = d.slice(na).sort((p, q) => q - p);
+    let pa = 0, pd = 0;
+    for (let i = 0; i < Math.min(na, nd); i++) (a[i] > b[i] ? pd++ : pa++);
+    res[`${pa},${pd}`] = (res[`${pa},${pd}`] ?? 0) + 1 / total;
+  }
+  tiradas[`${na},${nd}`] = Object.entries(res).map(([k, p]) => [...k.split(",").map(Number), p]);
+}
+const memo = new Map();
+function probConquista(a, d) { // a = atacantes disponibles (ejércitos − 1), d = defensores
+  if (d <= 0) return 1; if (a <= 0) return 0;
+  const k = a * 1000 + d; if (memo.has(k)) return memo.get(k);
+  let p = 0;
+  for (const [pa, pd, q] of tiradas[`${Math.min(3, a)},${Math.min(2, d)}`]) p += q * probConquista(a - pa, d - pd);
+  memo.set(k, p); return p;
+}
+
+// ---------- Batalla cinemática ----------
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dadoHTML(color) { return `<div class="dado rodando" style="--c:${color}">${"<i></i>".repeat(9)}</div>`; }
+function cara(dado, n) { dado.querySelectorAll("i").forEach((p, i) => p.classList.toggle("on", PIPS[n].includes(i))); }
+let ocupado = false;
+
+function flecha(a, b, color) {
+  const [x1, y1] = terr[a].anchor, [x2, y2] = terr[b].anchor;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+  const cx = mx - dy * 0.25, cy = my + dx * 0.25 - 10;
+  // Termina antes del escudo del defensor
+  const ex = x2 - (dx / len) * 20, ey = y2 - (dy / len) * 20;
+  const g = document.createElementNS(NS, "g");
+  const d = `M${x1},${y1} Q${cx},${cy} ${ex},${ey}`;
+  g.innerHTML = `<path d="${d}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>`;
+  const ang = Math.atan2(ey - cy, ex - cx) * 180 / Math.PI;
+  g.innerHTML += `<path d="M10,0 L-8,-10 L-4,0 L-8,10 Z" fill="${color}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" transform="translate(${ex},${ey}) rotate(${ang})"/>`;
+  capaFlechas.appendChild(g);
+  const trazos = g.querySelectorAll("path");
+  [trazos[0], trazos[1]].forEach((p) => {
+    const L = p.getTotalLength();
+    p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+    p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" });
+  });
+  trazos[2].animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: 650, fill: "forwards" });
+  return g;
+}
+
+function elegirAtaque() {
+  const opciones = [];
+  for (const id in estado) {
+    if (estado[id].dueno !== turno || estado[id].ejercitos < 3) continue;
+    for (const v of vecinos[id] ?? []) if (estado[v].dueno !== turno) opciones.push([id, v, probConquista(estado[id].ejercitos - 1, estado[v].ejercitos)]);
+  }
+  opciones.sort((p, q) => q[2] - p[2]);
+  return opciones[Math.floor(Math.random() * Math.min(4, opciones.length))];
+}
+
+async function batalla() {
+  if (ocupado) return;
+  let ataque = elegirAtaque();
+  for (let i = 0; !ataque && i < JUGADORES.length; i++) { turno = (turno + 1) % JUGADORES.length; pintarHUD(); ataque = elegirAtaque(); }
+  if (!ataque) return;
+  ocupado = true; $("#btn-batalla").disabled = true;
+  const [a, d] = ataque;
+  seleccionar(a);
+  const ja = JUGADORES[estado[a].dueno], jd = JUGADORES[estado[d].dueno];
+  const pa = terr[a].anchor, pd = terr[d].anchor;
+  const dist = Math.hypot(pa[0] - pd[0], pa[1] - pd[1]);
+  const zoom = Math.max(1.6, Math.min(3.4, 380 / dist));
+
+  // 1) La cámara vuela al frente y la escena se oscurece en los bordes
+  $("#pantallazo").classList.add("visible");
+  await volar(objetivoEn([(pa[0] + pd[0]) / 2, (pa[1] + pd[1]) / 2 + 10], zoom), 1000);
+  const fl = flecha(a, d, ja.color);
+  mostrarCartel(d);
+  await espera(650);
+
+  // 2) Panel de dados
+  const panel = $("#batalla");
+  $(".atk .quien", panel).textContent = `${ja.nombre.toUpperCase()} · ${terr[a].name}`;
+  $(".def .quien", panel).textContent = `${jd.nombre.toUpperCase()} · ${terr[d].name}`;
+  $(".atk .quien", panel).style.color = ja.color; $(".def .quien", panel).style.color = jd.color;
+  panel.classList.add("visible");
+
+  while (estado[a].ejercitos > 1 && estado[d].ejercitos > 0) {
+    $(".prob", panel).textContent = `Conquista: ${Math.round(probConquista(estado[a].ejercitos - 1, estado[d].ejercitos) * 100)} %`;
+    const na = Math.min(3, estado[a].ejercitos - 1), nd = Math.min(2, estado[d].ejercitos);
+    $(".atk .dados", panel).innerHTML = dadoHTML(ja.color).repeat(na);
+    $(".def .dados", panel).innerHTML = dadoHTML(jd.color).repeat(nd);
+    const da = [...panel.querySelectorAll(".atk .dado")], dd = [...panel.querySelectorAll(".def .dado")];
+    const giro = setInterval(() => [...da, ...dd].forEach((x) => cara(x, 1 + Math.floor(Math.random() * 6))), 70);
+    await espera(650);
+    clearInterval(giro);
+    const va = da.map(() => 1 + Math.floor(Math.random() * 6)).sort((p, q) => q - p);
+    const vd = dd.map(() => 1 + Math.floor(Math.random() * 6)).sort((p, q) => q - p);
+    da.forEach((x, i) => { x.classList.remove("rodando"); cara(x, va[i]); });
+    dd.forEach((x, i) => { x.classList.remove("rodando"); cara(x, vd[i]); });
+    let perdA = 0, perdD = 0;
+    for (let i = 0; i < Math.min(na, nd); i++) {
+      if (va[i] > vd[i]) { perdD++; dd[i].classList.add("pierde"); da[i].classList.add("gana"); }
+      else { perdA++; da[i].classList.add("pierde"); dd[i].classList.add("gana"); }
+    }
+    await espera(350);
+    if (perdA) { estado[a].ejercitos -= perdA; pintarFicha(a, "golpe"); flotante(a, `−${perdA}`, "#ff6b5b"); }
+    if (perdD) { estado[d].ejercitos -= perdD; pintarFicha(d, "golpe"); flotante(d, `−${perdD}`, "#ff6b5b"); }
+    mostrarCartel(d); pintarHUD();
+    await espera(900);
+  }
+
+  // 3) Resultado
+  if (estado[d].ejercitos === 0) {
+    const mover = Math.max(Math.min(3, estado[a].ejercitos - 1), Math.ceil((estado[a].ejercitos - 1) / 2));
+    // Un escudo viaja del atacante al territorio conquistado
+    const viajero = fichas[a].cloneNode(true);
+    viajero.querySelector(".num").textContent = mover;
+    capaEfectos.appendChild(viajero);
+    viajero.animate([{ transform: `translate(${pa[0]}px,${pa[1]}px)` }, { transform: `translate(${pd[0]}px,${pd[1]}px)` }],
+      { duration: 650, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" });
+    estado[a].ejercitos -= mover; pintarFicha(a, "pop");
+    await espera(650);
+    viajero.remove();
+    estado[d] = { dueno: estado[a].dueno, ejercitos: mover };
+    terr[d].el.style.fill = "#ffffff";
+    onda(d, ja.color);
+    await espera(140);
+    pintarTerritorio(d); pintarFicha(d, "pop");
+    flotante(d, "¡CONQUISTADO!", "#ffe27a");
+    $(".prob", panel).textContent = "¡Victoria!";
+  } else {
+    $(".prob", panel).textContent = "El ataque fracasó";
+  }
+  mostrarCartel(d); pintarHUD();
+  await espera(1300);
+
+  // 4) Vuelta a la vista general y siguiente turno
+  panel.classList.remove("visible");
+  fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
+  $("#pantallazo").classList.remove("visible");
+  cartel.classList.remove("visible");
+  await volar(objetivoGeneral(), 1000);
+  fl.remove();
+  turno = (turno + 1) % JUGADORES.length;
+  pintarHUD();
+  seleccionar(null);
+  ocupado = false; $("#btn-batalla").disabled = false;
+}
+
+// ---------- Arranque: el tablero «surge» por continentes ----------
+async function nuevaPartida() {
+  repartir();
+  turno = 0;
+  capaFichas.innerHTML = ""; capaFlechas.innerHTML = ""; capaEfectos.innerHTML = "";
+  const orden = datos.continents.map((c) => c.id);
+  svg.classList.add("entrada");
+  for (const t of datos.territories) {
+    const el = terr[t.id].el;
+    el.style.animationDelay = `${orden.indexOf(t.continent) * 0.18 + Math.random() * 0.25}s`;
+    pintarTerritorio(t.id);
+  }
+  pintarHUD();
+  Object.assign(cam, objetivoEn([W / 2, H / 2], 1.25)); aplicar();
+  volar(objetivoGeneral(), 1800);
+  await espera(1500);
+  svg.classList.remove("entrada");
+  for (const t of datos.territories) terr[t.id].el.style.animationDelay = "";
+  pintarHUD();
+  for (const [i, t] of datos.territories.entries()) {
+    setTimeout(() => { crearFicha(t.id); pintarFicha(t.id, "pop"); }, i * 25);
+  }
+}
+
+window.vistaPrevia = {
+  get estado() { return estado; },
+  get seleccionado() { return seleccionado; },
+  jugadores: JUGADORES,
+};
+$("#btn-batalla").onclick = batalla;
+$("#btn-general").onclick = () => volar(objetivoGeneral(), 800);
+$("#btn-repartir").onclick = () => { if (!ocupado) nuevaPartida(); };
+$("#btn-nombres").onclick = (e) => {
+  const on = svg.classList.toggle("con-nombres");
+  e.target.textContent = on ? "Ocultar nombres" : "Mostrar nombres";
+};
+nuevaPartida();
+</script>
+</body>
+</html>

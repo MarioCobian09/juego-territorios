@@ -1,0 +1,129 @@
+# SPEC-ARQ-002: Protocolo de red: acciones, eventos y estado
+
+| Campo | Valor |
+|---|---|
+| Estado | Aceptada |
+| Creada | 2026-12-05 |
+| Última revisión | 2026-12-05 |
+| Relacionadas | SPEC-ARQ-001, SPEC-REG-001, ADR-0003 |
+
+## 1. Canales
+
+| Dirección | Mensaje | Contenido |
+|---|---|---|
+| Cliente → Servidor | `action` | Un `Action` (§2) |
+| Cliente → Servidor | `chat` | `{ text: string }` (máximo 300 caracteres) |
+| Servidor → Cliente | *(sincronización de estado)* | Cambios del `GameState` público (§4), gestionados por Colyseus |
+| Servidor → Sala | `events` | `{ seq: number, events: GameEvent[] }` (§3) |
+| Servidor → Cliente | `private` | Datos privados: la mano de cartas y los eventos privados |
+| Servidor → Cliente | `error` | `{ code: ErrorCode, message: string, actionRef?: number }` |
+
+`seq` es creciente por partida. El cliente lo usa para detectar si le faltan eventos y, en ese caso, se resincroniza con el estado completo.
+
+## 2. Acciones (intenciones del cliente)
+
+```ts
+type Action =
+  // Lobby
+  | { type: "SET_READY"; ready: boolean }
+  | { type: "PICK_COLOR"; color: PlayerColor }
+  | { type: "UPDATE_CONFIG"; config: Partial<GameConfig> }   // solo el anfitrión
+  | { type: "START_GAME" }                                    // solo el anfitrión
+  // Preparación
+  | { type: "CLAIM"; territory: TerritoryId }                 // modo draft
+  | { type: "PLACE"; territory: TerritoryId; count: number }
+  | { type: "PLACE_NEUTRAL"; territory: TerritoryId }          // 2 jugadores (SPEC-REG-001 §9)
+  | { type: "CONFIRM_PLACEMENT" }                             // colocación simultánea
+  | { type: "CHOOSE_HQ"; territory: TerritoryId }             // modo Cuartel General
+  // Defensa (solo con defenderDice = "defender-chooses")
+  | { type: "DEFEND"; dice: 1 | 2 }
+  // Turno
+  | { type: "TRADE_CARDS"; cardIds: [CardId, CardId, CardId]; bonusTerritory?: TerritoryId }
+  | { type: "ATTACK"; from: TerritoryId; to: TerritoryId; dice: 1 | 2 | 3 }
+  | { type: "AUTO_ATTACK"; from: TerritoryId; to: TerritoryId; stopAt: number }
+  | { type: "MOVE_AFTER_CONQUEST"; count: number }
+  | { type: "FORTIFY"; from: TerritoryId; to: TerritoryId; count: number }
+  | { type: "END_PHASE" };   // refuerzo→ataque (si ya colocó todo), ataque→fortificar, fortificar→fin del turno
+```
+
+## 3. Eventos (lo que pasó; se usan para animar y para el registro)
+
+```ts
+type GameEvent =
+  | { type: "GAME_STARTED"; turnOrder: PlayerId[] }
+  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId> }
+  | { type: "PHASE_CHANGED"; phase: Phase; player: PlayerId }
+  | { type: "TURN_STARTED"; player: PlayerId; turn: number; deadline: number | null }
+  | { type: "REINFORCEMENTS_GRANTED"; player: PlayerId; base: number; continents: { id: string; bonus: number }[] }
+  | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }
+  | { type: "ARMIES_PLACED"; player: PlayerId; territory: TerritoryId; count: number }
+  | { type: "BATTLE_RESOLVED"; from: TerritoryId; to: TerritoryId; attackerDice: number[]; defenderDice: number[]; attackerLosses: number; defenderLosses: number }
+  | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId }
+  | { type: "ARMIES_MOVED"; from: TerritoryId; to: TerritoryId; count: number; reason: "conquest" | "fortify" }
+  | { type: "CARD_AWARDED"; player: PlayerId }              // público: solo indica que recibió una carta
+  | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
+  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase }
+  | { type: "PLAYER_CONNECTION"; player: PlayerId; status: "connected" | "reconnecting" | "away" }
+  | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number }     // dispara la cámara de batalla
+  | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number }          // defensor elige dados
+  | { type: "HQ_REVEALED"; headquarters: Record<PlayerId, TerritoryId> }
+  | { type: "GAME_OVER"; winner: PlayerId; reason: "world-conquest" | "mission" | "headquarters" | "turn-limit";
+      missions?: Record<PlayerId, Mission> };                                       // se revelan al final
+
+// Solo por el canal "private"
+type PrivateEvent =
+  | { type: "CARD_DRAWN"; card: Card }
+  | { type: "HAND_UPDATED"; hand: Card[] }
+  | { type: "MISSION_ASSIGNED"; mission: Mission }
+  | { type: "MISSION_CHANGED"; mission: Mission; reason: "target-left" }
+  | { type: "MISSION_PROGRESS"; progress: MissionProgress };
+```
+
+## 4. Estado público sincronizado
+
+```ts
+interface PublicGameState {
+  status: "LOBBY" | "SETUP_CLAIM" | "SETUP_PLACE" | "SETUP_HQ" | "IN_TURN" | "GAME_OVER";
+  config: GameConfig;
+  players: Record<PlayerId, {
+    name: string; color: PlayerColor; isHost: boolean; ready: boolean;
+    connection: "connected" | "reconnecting" | "away";
+    eliminated: boolean; cardCount: number; armiesToPlace: number;
+  }>;
+  turnOrder: PlayerId[];
+  currentPlayer: PlayerId | null;
+  phase: "REINFORCE" | "ATTACK" | "FORTIFY" | null;
+  turn: number;
+  turnDeadline: number | null;         // epoch en ms
+  territories: Record<TerritoryId, { owner: PlayerId | "neutral" | null; armies: number }>;
+  pendingConquestMove: { from: TerritoryId; to: TerritoryId; min: number; max: number } | null;
+  pendingDefense: { territory: TerritoryId; deadline: number } | null;
+  headquarters: Record<PlayerId, TerritoryId> | null;   // visible tras HQ_REVEALED
+  tradesCount: number;
+  conqueredThisTurn: boolean;
+  spectators: number;
+}
+```
+
+El estado completo del servidor (`GameState`) agrega datos privados que nunca se sincronizan: `hands`, `deck`, `missions`, `pendingHqChoices`, `rngState` y `seed`.
+
+## 5. Códigos de error
+
+`NOT_YOUR_TURN`, `WRONG_PHASE`, `INVALID_TERRITORY`, `NOT_OWNER`, `NOT_ADJACENT`, `NOT_CONNECTED`, `INSUFFICIENT_ARMIES`, `INVALID_COUNT`, `INVALID_CARD_SET`, `MUST_TRADE_CARDS`, `PENDING_CONQUEST_MOVE`, `NOT_HOST`, `GAME_FULL`, `RATE_LIMITED`, `INVALID_CONFIG`, `COLOR_TAKEN`, `PLAYERS_NOT_READY`, `INVALID_ACTION` (acción no permitida en esta configuración o tras `GAME_OVER`).
+
+## 6. Roles
+
+- **Jugador:** puede enviar `action` y `chat`.
+- **Espectador:** recibe el estado y los eventos públicos; puede usar `chat` si `allowSpectators`. Sus `action` se rechazan.
+
+## 7. Criterios de aceptación
+- [ ] CA-1: Todos los tipos de §2–§4 viven en `packages/shared/src/protocol` y se usan tal cual en el cliente y en el servidor.
+- [ ] CA-2: Un espectador nunca recibe mensajes del canal `private`.
+- [ ] CA-3: Si el cliente detecta un salto en `seq`, pide el estado completo y la vista vuelve a quedar consistente.
+
+## Historial
+| Fecha | Cambio |
+|---|---|
+| 2026-12-05 | Creación |
+| 2026-12-05 | Acciones `PLACE_NEUTRAL`, `CONFIRM_PLACEMENT`, `CHOOSE_HQ` y `DEFEND`; eventos de ataque, defensa, cuartel general y misiones. |
+| 2026-12-05 | **Aceptada** para la Fase 0. `TRADE_CARDS` acepta `bonusTerritory?`; errores `INVALID_CONFIG`, `COLOR_TAKEN`, `PLAYERS_NOT_READY` e `INVALID_ACTION`; el motor devuelve además `privateEvents` y recibe `now` (ms) para los plazos. |

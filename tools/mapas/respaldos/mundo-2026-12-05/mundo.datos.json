@@ -1,0 +1,824 @@
+{
+ "id": "mundo",
+ "name": "El Mundo",
+ "width": 1600,
+ "height": 937,
+ "continents": [
+  {
+   "id": "america-norte",
+   "name": "América del Norte",
+   "bonus": 5,
+   "color": "#d8b545"
+  },
+  {
+   "id": "mesoamerica",
+   "name": "Mesoamérica y Caribe",
+   "bonus": 2,
+   "color": "#4aa39c"
+  },
+  {
+   "id": "sudamerica",
+   "name": "América del Sur",
+   "bonus": 3,
+   "color": "#e08a3c"
+  },
+  {
+   "id": "europa",
+   "name": "Europa",
+   "bonus": 5,
+   "color": "#6b8cc7"
+  },
+  {
+   "id": "africa",
+   "name": "África",
+   "bonus": 4,
+   "color": "#cf5f55"
+  },
+  {
+   "id": "asia",
+   "name": "Asia",
+   "bonus": 7,
+   "color": "#78a557"
+  },
+  {
+   "id": "oceania",
+   "name": "Oceanía",
+   "bonus": 2,
+   "color": "#9a7bbf"
+  }
+ ],
+ "territories": [
+  {
+   "id": "alaska",
+   "name": "Alaska",
+   "continent": "america-norte",
+   "anchor": [
+    190.9,
+    158.5
+   ]
+  },
+  {
+   "id": "artico",
+   "name": "Ártico Canadiense",
+   "continent": "america-norte",
+   "anchor": [
+    377.1,
+    148.7
+   ]
+  },
+  {
+   "id": "groenlandia",
+   "name": "Groenlandia",
+   "continent": "america-norte",
+   "anchor": [
+    627.1,
+    115.8
+   ]
+  },
+  {
+   "id": "canada-oeste",
+   "name": "Canadá Occidental",
+   "continent": "america-norte",
+   "anchor": [
+    309.7,
+    204.3
+   ]
+  },
+  {
+   "id": "canada-este",
+   "name": "Canadá Oriental",
+   "continent": "america-norte",
+   "anchor": [
+    448.6,
+    225.6
+   ]
+  },
+  {
+   "id": "eeuu-oeste",
+   "name": "EE. UU. Occidental",
+   "continent": "america-norte",
+   "anchor": [
+    271.3,
+    281.7
+   ]
+  },
+  {
+   "id": "eeuu-centro",
+   "name": "EE. UU. Central",
+   "continent": "america-norte",
+   "anchor": [
+    339.4,
+    294.6
+   ]
+  },
+  {
+   "id": "eeuu-este",
+   "name": "EE. UU. Oriental",
+   "continent": "america-norte",
+   "anchor": [
+    404.8,
+    295
+   ]
+  },
+  {
+   "id": "mexico-norte",
+   "name": "Norte de México",
+   "continent": "mesoamerica",
+   "anchor": [
+    277.1,
+    357.4
+   ]
+  },
+  {
+   "id": "mexico-sur",
+   "name": "Sur de México",
+   "continent": "mesoamerica",
+   "anchor": [
+    312.3,
+    403
+   ]
+  },
+  {
+   "id": "centroamerica",
+   "name": "Centroamérica",
+   "continent": "mesoamerica",
+   "anchor": [
+    362.1,
+    437.5
+   ]
+  },
+  {
+   "id": "caribe",
+   "name": "Caribe",
+   "continent": "mesoamerica",
+   "anchor": [
+    412.8,
+    395
+   ]
+  },
+  {
+   "id": "norte-andino",
+   "name": "Norte Andino",
+   "continent": "sudamerica",
+   "anchor": [
+    434.9,
+    481.5
+   ]
+  },
+  {
+   "id": "amazonia",
+   "name": "Amazonía",
+   "continent": "sudamerica",
+   "anchor": [
+    485.1,
+    526
+   ]
+  },
+  {
+   "id": "andes-centrales",
+   "name": "Andes Centrales",
+   "continent": "sudamerica",
+   "anchor": [
+    436.6,
+    579
+   ]
+  },
+  {
+   "id": "brasil",
+   "name": "Brasil Atlántico",
+   "continent": "sudamerica",
+   "anchor": [
+    541.9,
+    594.5
+   ]
+  },
+  {
+   "id": "cono-sur",
+   "name": "Cono Sur",
+   "continent": "sudamerica",
+   "anchor": [
+    476.2,
+    699.4
+   ]
+  },
+  {
+   "id": "islandia",
+   "name": "Islandia",
+   "continent": "europa",
+   "anchor": [
+    701,
+    153.6
+   ]
+  },
+  {
+   "id": "islas-britanicas",
+   "name": "Islas Británicas",
+   "continent": "europa",
+   "anchor": [
+    761.1,
+    212.2
+   ]
+  },
+  {
+   "id": "escandinavia",
+   "name": "Escandinavia",
+   "continent": "europa",
+   "anchor": [
+    832.6,
+    158.5
+   ]
+  },
+  {
+   "id": "iberia",
+   "name": "Península Ibérica",
+   "continent": "europa",
+   "anchor": [
+    752.2,
+    285
+   ]
+  },
+  {
+   "id": "europa-occidental",
+   "name": "Europa Occidental",
+   "continent": "europa",
+   "anchor": [
+    782.8,
+    246.3
+   ]
+  },
+  {
+   "id": "europa-central",
+   "name": "Europa Central",
+   "continent": "europa",
+   "anchor": [
+    834.2,
+    228.7
+   ]
+  },
+  {
+   "id": "europa-sur",
+   "name": "Italia y Balcanes",
+   "continent": "europa",
+   "anchor": [
+    854.5,
+    266.4
+   ]
+  },
+  {
+   "id": "europa-oriental",
+   "name": "Europa Oriental",
+   "continent": "europa",
+   "anchor": [
+    918.5,
+    204.3
+   ]
+  },
+  {
+   "id": "magreb",
+   "name": "Magreb",
+   "continent": "africa",
+   "anchor": [
+    773,
+    348.8
+   ]
+  },
+  {
+   "id": "egipto",
+   "name": "Egipto y Libia",
+   "continent": "africa",
+   "anchor": [
+    876.8,
+    359.3
+   ]
+  },
+  {
+   "id": "sahel",
+   "name": "Sahel y África Occ.",
+   "continent": "africa",
+   "anchor": [
+    781.7,
+    427.1
+   ]
+  },
+  {
+   "id": "africa-central",
+   "name": "Cuenca del Congo",
+   "continent": "africa",
+   "anchor": [
+    868.8,
+    509.9
+   ]
+  },
+  {
+   "id": "africa-oriental",
+   "name": "Cuerno y Grandes Lagos",
+   "continent": "africa",
+   "anchor": [
+    940.4,
+    469.1
+   ]
+  },
+  {
+   "id": "africa-austral",
+   "name": "África Austral",
+   "continent": "africa",
+   "anchor": [
+    887.5,
+    619.6
+   ]
+  },
+  {
+   "id": "madagascar",
+   "name": "Madagascar",
+   "continent": "africa",
+   "anchor": [
+    992.3,
+    616.9
+   ]
+  },
+  {
+   "id": "medio-oriente",
+   "name": "Oriente Medio",
+   "continent": "asia",
+   "anchor": [
+    979.4,
+    347.4
+   ]
+  },
+  {
+   "id": "asia-central",
+   "name": "Asia Central",
+   "continent": "asia",
+   "anchor": [
+    1059.2,
+    263
+   ]
+  },
+  {
+   "id": "siberia-occidental",
+   "name": "Siberia Occidental",
+   "continent": "asia",
+   "anchor": [
+    1087.2,
+    163.4
+   ]
+  },
+  {
+   "id": "siberia-oriental",
+   "name": "Siberia Oriental",
+   "continent": "asia",
+   "anchor": [
+    1272,
+    163.4
+   ]
+  },
+  {
+   "id": "mongolia",
+   "name": "Mongolia",
+   "continent": "asia",
+   "anchor": [
+    1209.2,
+    247.1
+   ]
+  },
+  {
+   "id": "china",
+   "name": "China y Corea",
+   "continent": "asia",
+   "anchor": [
+    1246,
+    324.9
+   ]
+  },
+  {
+   "id": "japon",
+   "name": "Japón",
+   "continent": "asia",
+   "anchor": [
+    1395.4,
+    305.3
+   ]
+  },
+  {
+   "id": "india",
+   "name": "Subcontinente Indio",
+   "continent": "asia",
+   "anchor": [
+    1135.9,
+    373
+   ]
+  },
+  {
+   "id": "sudeste-asiatico",
+   "name": "Sudeste Asiático",
+   "continent": "asia",
+   "anchor": [
+    1251.3,
+    417.3
+   ]
+  },
+  {
+   "id": "insulindia",
+   "name": "Insulindia",
+   "continent": "oceania",
+   "anchor": [
+    1320.2,
+    509.4
+   ]
+  },
+  {
+   "id": "australia-occidental",
+   "name": "Australia Occidental",
+   "continent": "oceania",
+   "anchor": [
+    1370.4,
+    646.5
+   ]
+  },
+  {
+   "id": "australia-oriental",
+   "name": "Australia Oriental",
+   "continent": "oceania",
+   "anchor": [
+    1447,
+    661.7
+   ]
+  },
+  {
+   "id": "nueva-zelanda",
+   "name": "Nueva Zelanda",
+   "continent": "oceania",
+   "anchor": [
+    1528.3,
+    744
+   ]
+  }
+ ],
+ "links": [
+  [
+   "alaska",
+   "artico"
+  ],
+  [
+   "alaska",
+   "canada-oeste"
+  ],
+  [
+   "alaska",
+   "siberia-oriental",
+   "mar"
+  ],
+  [
+   "artico",
+   "canada-oeste"
+  ],
+  [
+   "artico",
+   "canada-este"
+  ],
+  [
+   "artico",
+   "groenlandia",
+   "mar"
+  ],
+  [
+   "groenlandia",
+   "canada-este",
+   "mar"
+  ],
+  [
+   "groenlandia",
+   "islandia",
+   "mar"
+  ],
+  [
+   "canada-oeste",
+   "canada-este"
+  ],
+  [
+   "canada-oeste",
+   "eeuu-oeste"
+  ],
+  [
+   "canada-oeste",
+   "eeuu-centro"
+  ],
+  [
+   "canada-este",
+   "eeuu-centro"
+  ],
+  [
+   "canada-este",
+   "eeuu-este"
+  ],
+  [
+   "eeuu-oeste",
+   "eeuu-centro"
+  ],
+  [
+   "eeuu-oeste",
+   "mexico-norte"
+  ],
+  [
+   "eeuu-centro",
+   "eeuu-este"
+  ],
+  [
+   "eeuu-centro",
+   "mexico-norte"
+  ],
+  [
+   "eeuu-este",
+   "caribe",
+   "mar"
+  ],
+  [
+   "mexico-norte",
+   "mexico-sur"
+  ],
+  [
+   "mexico-sur",
+   "centroamerica"
+  ],
+  [
+   "mexico-sur",
+   "caribe",
+   "mar"
+  ],
+  [
+   "centroamerica",
+   "caribe",
+   "mar"
+  ],
+  [
+   "centroamerica",
+   "norte-andino"
+  ],
+  [
+   "caribe",
+   "norte-andino",
+   "mar"
+  ],
+  [
+   "norte-andino",
+   "amazonia"
+  ],
+  [
+   "norte-andino",
+   "andes-centrales"
+  ],
+  [
+   "amazonia",
+   "andes-centrales"
+  ],
+  [
+   "amazonia",
+   "brasil"
+  ],
+  [
+   "andes-centrales",
+   "brasil"
+  ],
+  [
+   "andes-centrales",
+   "cono-sur"
+  ],
+  [
+   "brasil",
+   "cono-sur"
+  ],
+  [
+   "brasil",
+   "sahel",
+   "mar"
+  ],
+  [
+   "cono-sur",
+   "nueva-zelanda",
+   "mar"
+  ],
+  [
+   "islandia",
+   "islas-britanicas",
+   "mar"
+  ],
+  [
+   "islandia",
+   "escandinavia",
+   "mar"
+  ],
+  [
+   "islas-britanicas",
+   "escandinavia",
+   "mar"
+  ],
+  [
+   "islas-britanicas",
+   "europa-occidental",
+   "mar"
+  ],
+  [
+   "escandinavia",
+   "europa-central"
+  ],
+  [
+   "escandinavia",
+   "europa-oriental"
+  ],
+  [
+   "europa-occidental",
+   "iberia"
+  ],
+  [
+   "europa-occidental",
+   "europa-central"
+  ],
+  [
+   "europa-occidental",
+   "europa-sur"
+  ],
+  [
+   "iberia",
+   "magreb",
+   "mar"
+  ],
+  [
+   "europa-central",
+   "europa-sur"
+  ],
+  [
+   "europa-central",
+   "europa-oriental"
+  ],
+  [
+   "europa-sur",
+   "europa-oriental"
+  ],
+  [
+   "europa-sur",
+   "medio-oriente"
+  ],
+  [
+   "europa-sur",
+   "magreb",
+   "mar"
+  ],
+  [
+   "europa-oriental",
+   "siberia-occidental"
+  ],
+  [
+   "europa-oriental",
+   "asia-central"
+  ],
+  [
+   "europa-oriental",
+   "medio-oriente"
+  ],
+  [
+   "magreb",
+   "sahel"
+  ],
+  [
+   "magreb",
+   "egipto"
+  ],
+  [
+   "egipto",
+   "sahel"
+  ],
+  [
+   "egipto",
+   "africa-oriental"
+  ],
+  [
+   "egipto",
+   "medio-oriente"
+  ],
+  [
+   "sahel",
+   "africa-central"
+  ],
+  [
+   "sahel",
+   "africa-oriental"
+  ],
+  [
+   "africa-central",
+   "africa-oriental"
+  ],
+  [
+   "africa-central",
+   "africa-austral"
+  ],
+  [
+   "africa-oriental",
+   "africa-austral"
+  ],
+  [
+   "africa-oriental",
+   "madagascar",
+   "mar"
+  ],
+  [
+   "africa-oriental",
+   "medio-oriente",
+   "mar"
+  ],
+  [
+   "africa-austral",
+   "madagascar",
+   "mar"
+  ],
+  [
+   "medio-oriente",
+   "asia-central"
+  ],
+  [
+   "medio-oriente",
+   "india"
+  ],
+  [
+   "asia-central",
+   "siberia-occidental"
+  ],
+  [
+   "asia-central",
+   "mongolia"
+  ],
+  [
+   "asia-central",
+   "china"
+  ],
+  [
+   "asia-central",
+   "india"
+  ],
+  [
+   "siberia-occidental",
+   "mongolia"
+  ],
+  [
+   "siberia-occidental",
+   "siberia-oriental"
+  ],
+  [
+   "siberia-oriental",
+   "mongolia"
+  ],
+  [
+   "siberia-oriental",
+   "china"
+  ],
+  [
+   "siberia-oriental",
+   "japon",
+   "mar"
+  ],
+  [
+   "mongolia",
+   "china"
+  ],
+  [
+   "china",
+   "japon",
+   "mar"
+  ],
+  [
+   "china",
+   "india"
+  ],
+  [
+   "china",
+   "sudeste-asiatico"
+  ],
+  [
+   "india",
+   "sudeste-asiatico"
+  ],
+  [
+   "sudeste-asiatico",
+   "insulindia",
+   "mar"
+  ],
+  [
+   "insulindia",
+   "australia-occidental",
+   "mar"
+  ],
+  [
+   "insulindia",
+   "australia-oriental",
+   "mar"
+  ],
+  [
+   "australia-occidental",
+   "australia-oriental"
+  ],
+  [
+   "australia-oriental",
+   "nueva-zelanda",
+   "mar"
+  ]
+ ]
+}
