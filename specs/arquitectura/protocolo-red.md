@@ -55,7 +55,7 @@ type GameEvent =
   | { type: "PHASE_CHANGED"; phase: Phase; player: PlayerId }
   | { type: "TURN_STARTED"; player: PlayerId; turn: number; deadline: number | null }
   | { type: "REINFORCEMENTS_GRANTED"; player: PlayerId; base: number; continents: { id: string; bonus: number }[] }
-  | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }
+  | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }   // armies = valor del canje; el +2 del bono va aparte en un ARMIES_PLACED directo en el territorio
   | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | { type: "BATTLE_RESOLVED"; from: TerritoryId; to: TerritoryId; attackerDice: number[]; defenderDice: number[]; attackerLosses: number; defenderLosses: number }
   | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId }
