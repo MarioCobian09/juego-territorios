@@ -229,6 +229,7 @@ export function createGame(
     rngState: createRng(semilla).getState(),
     round: 0,
     fortifiedThisTurn: false,
+    tradeRequiredByElimination: false,
     pendingAttack: null,
     lastWinner: null,
     setup: null,

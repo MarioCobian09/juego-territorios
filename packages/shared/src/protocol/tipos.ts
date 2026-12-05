@@ -90,7 +90,7 @@ export type Action =
 
 export type GameEvent =
   | { type: "GAME_STARTED"; turnOrder: PlayerId[] }
-  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId> }
+  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId | "neutral"> }
   | { type: "PHASE_CHANGED"; phase: Phase; player: PlayerId }
   | { type: "TURN_STARTED"; player: PlayerId; turn: number; deadline: number | null }
   | {
@@ -106,7 +106,7 @@ export type GameEvent =
       armies: number;
       bonusTerritory?: TerritoryId;
     }
-  | { type: "ARMIES_PLACED"; player: PlayerId; territory: TerritoryId; count: number }
+  | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | {
       type: "BATTLE_RESOLVED";
       from: TerritoryId;
@@ -234,6 +234,8 @@ export interface GameState extends Omit<PublicGameState, "players"> {
   rngState: RngState;
   round: number; // rondas completas
   fortifiedThisTurn: boolean;
+  /** Canje obligatorio tras recibir cartas de un eliminado (lo activa la Tarea 7; vuelve a false con 4 cartas o menos). */
+  tradeRequiredByElimination: boolean;
   pendingAttack: { from: TerritoryId; to: TerritoryId; dice: number } | null; // espera DEFEND
   lastWinner: {
     winner: PlayerId;

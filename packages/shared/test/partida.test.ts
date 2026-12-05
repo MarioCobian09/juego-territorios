@@ -332,7 +332,10 @@ describe("despachador", () => {
   });
 
   it("las acciones aún no implementadas → WRONG_PHASE", () => {
-    expect(error(estadoEnTurno({ duenos: {} }), "p1", { type: "END_PHASE" })).toBe("WRONG_PHASE");
+    // END_PHASE desde ATTACK llega en la Tarea 7
+    expect(error(estadoEnTurno({ duenos: {}, fase: "ATTACK" }), "p1", { type: "END_PHASE" })).toBe(
+      "WRONG_PHASE",
+    );
   });
 
   it("acciones basura no lanzan", () => {
@@ -367,6 +370,7 @@ describe("toPublicState", () => {
       "pendingAttack",
       "round",
       "fortifiedThisTurn",
+      "tradeRequiredByElimination",
       "lastWinner",
     ]) {
       expect(pub).not.toHaveProperty(k);

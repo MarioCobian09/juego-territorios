@@ -147,6 +147,7 @@ export function estadoEnTurno(opts: {
     rngState: createRng(1).getState(),
     round: 0,
     fortifiedThisTurn: false,
+    tradeRequiredByElimination: false,
     pendingAttack: null,
     lastWinner: null,
     setup: null,

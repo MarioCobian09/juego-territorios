@@ -4,6 +4,7 @@
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { pickColor, setReady, startGame, updateConfig } from "./partida";
 import { claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
+import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -56,11 +57,11 @@ export function applyAction(
       r = claim(state, playerId, action, rng, now);
       break;
     case "PLACE":
-      // En SETUP_PLACE es la colocación inicial; el refuerzo lo agrega la Tarea 6.
-      r =
-        state.status === "SETUP_PLACE"
-          ? placeSetup(state, playerId, action, rng, now)
-          : rechazo("WRONG_PHASE");
+      // En SETUP_PLACE es la colocación inicial; en IN_TURN, el refuerzo.
+      if (state.status === "SETUP_PLACE") r = placeSetup(state, playerId, action, rng, now);
+      else if (state.status === "IN_TURN")
+        r = placeReinforcement(state, playerId, action, rng, now);
+      else r = rechazo("WRONG_PHASE");
       break;
     case "PLACE_NEUTRAL":
       r = placeNeutral(state, playerId, action, rng, now);
@@ -68,15 +69,20 @@ export function applyAction(
     case "CONFIRM_PLACEMENT":
       r = confirmPlacement(state, playerId, action, rng, now);
       break;
-    // Aún sin implementar (Tareas 6 en adelante)
+    // Turno
+    case "TRADE_CARDS":
+      r = tradeCards(state, playerId, action, rng, now);
+      break;
+    case "END_PHASE":
+      r = endPhase(state, playerId, action, rng, now);
+      break;
+    // Aún sin implementar (Tareas 7 en adelante)
     case "CHOOSE_HQ":
     case "DEFEND":
-    case "TRADE_CARDS":
     case "ATTACK":
     case "AUTO_ATTACK":
     case "MOVE_AFTER_CONQUEST":
     case "FORTIFY":
-    case "END_PHASE":
       r = rechazo("WRONG_PHASE");
       break;
     default:

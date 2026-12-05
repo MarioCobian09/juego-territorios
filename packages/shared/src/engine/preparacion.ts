@@ -108,13 +108,13 @@ export function startSetup(state: GameState, rng: Rng): { state: GameState; even
 
   // Reparto aleatorio: 1 ejército por territorio.
   const barajados = rng.shuffle(ids);
-  const assignments: Record<TerritoryId, PlayerId> = {};
+  const assignments: Record<TerritoryId, PlayerId | "neutral"> = {};
   if (esDosJugadores(state)) {
     // 3 montones: floor(N/3) para cada jugador y el resto al neutral.
     const parte = Math.floor(barajados.length / 3);
     barajados.forEach((t, i) => {
       const dueno = i < parte ? state.turnOrder[0] : i < 2 * parte ? state.turnOrder[1] : NEUTRAL;
-      assignments[t] = dueno as PlayerId;
+      assignments[t] = dueno as PlayerId | "neutral";
     });
   } else {
     // En ronda empezando por turnOrder[0].

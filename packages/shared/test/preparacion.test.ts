@@ -3,6 +3,7 @@ import type { Action, GameConfig, GameState, PlayerId, TerritoryId } from "../sr
 import { applyAction } from "../src/engine/aplicar";
 import { ownedBy } from "../src/engine/consultas";
 import { createGame, toPublicState } from "../src/engine/partida";
+import { reinforcementsFor } from "../src/engine/refuerzo";
 import { createRng } from "../src/engine/rng";
 import { aplicarOk, configBase, congelar, rngFijo } from "./ayudantes";
 
@@ -110,7 +111,10 @@ function comprobarFinal(s: GameState) {
     expect(t.owner).not.toBeNull();
     expect(t.armies).toBeGreaterThanOrEqual(1);
   }
-  for (const p of s.turnOrder) expect(s.players[p]?.armiesToPlace).toBe(0);
+  // el primero recibe sus refuerzos del turno 1 (Tarea 6); los demás no tienen pendientes
+  const [primero, ...resto] = s.turnOrder as [PlayerId, ...PlayerId[]];
+  expect(s.players[primero]?.armiesToPlace).toBe(reinforcementsFor(s, primero).total);
+  for (const p of resto) expect(s.players[p]?.armiesToPlace).toBe(0);
 }
 
 describe("reparto aleatorio", () => {

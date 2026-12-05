@@ -9,6 +9,7 @@ export type * from "./maps/definicion";
 export { getMap, neighbors } from "./maps/registro";
 export { validateMap } from "./maps/validar";
 export { applyAction } from "./engine/aplicar";
+export { isValidSet, mustTrade, reinforcementsFor, tradeValue } from "./engine/refuerzo";
 export { applyPreset, createGame, PRESETS, toPublicState, validateConfig } from "./engine/partida";
 export {
   activePlayers,
