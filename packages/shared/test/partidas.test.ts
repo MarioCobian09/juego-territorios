@@ -1,7 +1,7 @@
 // Partidas completas con bots (criterio de salida de la Fase 0, roadmap): en cada preset y en
 // cada modo, hasta que hay ganador; invariantes revisados tras cada acción aceptada.
 import { describe, expect, it } from "vitest";
-import type { GameConfig, GameMode, GameState, PlayerId } from "../src/index";
+import type { GameConfig, GameEvent, GameMode, GameState, PlayerId } from "../src/index";
 import {
   applyPreset,
   botAction,
@@ -64,6 +64,11 @@ function comprobarInvariantes(state: GameState, totalCartas: number): void {
     }
   }
 
+  // La partida terminada no deja un movimiento de conquista pendiente (foco 4).
+  if (state.status === "GAME_OVER") {
+    expect(state.pendingConquestMove, `conquista pendiente en ${resumen}`).toBeNull();
+  }
+
   // Conservación del mazo: mazo + manos = total − cartas de cuarteles retiradas.
   if (state.status !== "LOBBY") {
     const retiradas = state.headquarters ? Object.keys(state.headquarters).length : 0;
@@ -91,15 +96,28 @@ function comprobarInvariantes(state: GameState, totalCartas: number): void {
   }
 }
 
-/** Juega una partida revisando los invariantes tras cada acción y exige un ganador. */
-function jugarYComprobar(config: GameConfig, jugadores: number, semilla: number) {
+/**
+ * Juega una partida revisando los invariantes tras cada acción y exige un ganador. Devuelve
+ * también los tipos de evento vistos y cuántas veces apareció cada uno.
+ */
+function jugarYComprobar(
+  config: GameConfig,
+  jugadores: number,
+  semilla: number,
+  tiempoAgotadoCada?: number | null,
+) {
   const mapa = getMap(config.mapId);
   if (!mapa) throw new Error(`mapa desconocido ${config.mapId}`);
   const totalCartas = mapa.territories.length + 2;
   let acciones = 0;
-  const r = playGame(config, jugadores, semilla, 600, (s) => {
-    acciones++;
-    comprobarInvariantes(s, totalCartas);
+  const eventos = new Map<GameEvent["type"], number>();
+  const r = playGame(config, jugadores, semilla, 600, {
+    tiempoAgotadoCada,
+    alAplicar: (s, evs) => {
+      acciones++;
+      for (const e of evs) eventos.set(e.type, (eventos.get(e.type) ?? 0) + 1);
+      comprobarInvariantes(s, totalCartas);
+    },
   });
   expect(r.state.status).toBe("GAME_OVER");
   expect(r.winner).not.toBeNull();
@@ -107,7 +125,7 @@ function jugarYComprobar(config: GameConfig, jugadores: number, semilla: number)
   expect(RAZONES[config.mode.type]).toContain(r.reason);
   expect(r.state.players[r.winner as PlayerId]?.eliminated).toBe(false);
   expect(acciones).toBeGreaterThan(0);
-  return r;
+  return { ...r, eventos };
 }
 
 describe("nextActors y botAction", () => {
@@ -133,11 +151,13 @@ describe("nextActors y botAction", () => {
   it("en la colocación simultánea actúan todos los que no confirmaron", () => {
     const config = configDe("prueba", "recommended", { type: "world-conquest" }, 4);
     let visto = false;
-    playGame(config, 4, 3, 0, (s) => {
-      if (s.status === "SETUP_PLACE" && s.setup && !visto) {
-        visto = true;
-        expect(nextActors(s)).toEqual(s.turnOrder.filter((p) => !s.setup?.confirmed.includes(p)));
-      }
+    playGame(config, 4, 3, 0, {
+      alAplicar: (s) => {
+        if (s.status === "SETUP_PLACE" && s.setup && !visto) {
+          visto = true;
+          expect(nextActors(s)).toEqual(s.turnOrder.filter((p) => !s.setup?.confirmed.includes(p)));
+        }
+      },
     });
     expect(visto).toBe(true);
   });
@@ -163,6 +183,68 @@ describe("partidas completas en el mapa prueba", () => {
       }
     }
   }
+});
+
+describe("opciones de playGame y ramas del bot", () => {
+  it("por defecto aplica el tiempo agotado (aparece TURN_TIMED_OUT)", () => {
+    const config = configDe("prueba", "recommended", { type: "world-conquest" }, 3);
+    const r = jugarYComprobar(config, 3, 1);
+    expect(r.eventos.get("TURN_TIMED_OUT") ?? 0).toBeGreaterThan(0);
+  });
+
+  const SIN_TIEMPO: { preset: Preset; modo: GameMode; jugadores: number }[] = [
+    { preset: "recommended", modo: { type: "world-conquest" }, jugadores: 2 },
+    { preset: "official-2016", modo: { type: "world-conquest" }, jugadores: 2 },
+    { preset: "recommended", modo: { type: "turn-limit", rounds: 10 }, jugadores: 2 },
+    { preset: "official-2016", modo: { type: "secret-missions" }, jugadores: 4 },
+    { preset: "recommended", modo: { type: "headquarters", short: false }, jugadores: 5 },
+    { preset: "official-2016", modo: { type: "world-conquest" }, jugadores: 6 },
+  ];
+  for (const { preset, modo, jugadores } of SIN_TIEMPO) {
+    it(`con tiempoAgotadoCada null nunca se aplica applyTimeout y termina: ${preset}, ${modo.type}, ${jugadores} jugadores`, () => {
+      for (const semilla of SEMILLAS) {
+        const r = jugarYComprobar(
+          configDe("prueba", preset, modo, jugadores),
+          jugadores,
+          semilla,
+          null,
+        );
+        expect(r.eventos.has("TURN_TIMED_OUT")).toBe(false);
+      }
+    });
+  }
+
+  it("con allowAutoAttack falso ataca con ATTACK (máximo de dados) y termina", () => {
+    for (const preset of PRESETS) {
+      for (const jugadores of [2, 4]) {
+        const config: GameConfig = {
+          ...configDe("prueba", preset, { type: "world-conquest" }, jugadores),
+          preset: "custom",
+          allowAutoAttack: false,
+        };
+        for (const semilla of SEMILLAS) {
+          // Si el bot eligiera AUTO_ATTACK, el motor lo rechazaría y playGame lanzaría.
+          const r = jugarYComprobar(config, jugadores, semilla);
+          expect(r.eventos.get("ATTACK_DECLARED") ?? 0).toBeGreaterThan(0);
+        }
+        // Cada ataque declarado usa el máximo de dados del origen en el estado anterior.
+        let anterior: GameState | null = null;
+        let ataques = 0;
+        playGame(config, jugadores, 1, 600, {
+          alAplicar: (s, evs) => {
+            for (const e of evs) {
+              if (e.type !== "ATTACK_DECLARED" || anterior === null) continue;
+              ataques++;
+              const origen = anterior.territories[e.from]?.armies ?? 0;
+              expect(e.dice).toBe(Math.min(3, origen - 1));
+            }
+            anterior = s;
+          },
+        });
+        expect(ataques).toBeGreaterThan(0);
+      }
+    }
+  });
 });
 
 describe("partidas completas en mapas grandes (conquista mundial, 4 jugadores)", () => {

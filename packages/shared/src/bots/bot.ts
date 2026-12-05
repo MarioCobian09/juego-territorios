@@ -1,6 +1,6 @@
 // Bots y partidas completas (Tarea 11, criterio de salida de la Fase 0): un bot sencillo que
 // elige siempre entre `validActions` y una función que juega una partida entera con él.
-import type { Action, GameConfig, GameState, PlayerId, Rng } from "../protocol/tipos";
+import type { Action, GameConfig, GameEvent, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { applyAction } from "../engine/aplicar";
 import { mustTrade } from "../engine/refuerzo";
 import { applyTimeout } from "../engine/tiempo";
@@ -50,7 +50,7 @@ function alAzar<T>(xs: readonly T[], rng: Rng): T {
   return xs[rng.int(xs.length)] as T;
 }
 
-/** Primera acción del tipo indicado, con su tipo estrecho. */
+/** Todas las acciones del tipo indicado, con su tipo estrecho. */
 function delTipo<T extends Action["type"]>(
   acciones: readonly Action[],
   tipo: T,
@@ -59,9 +59,9 @@ function delTipo<T extends Action["type"]>(
 }
 
 /**
- * PLACE según la sugerencia de reparto: el primer territorio sugerido, con su cantidad. El
- * territorio sale de las acciones PLACE válidas y la cantidad queda entre los representantes
- * 1 y máximo que lista `validActions` (el motor acepta cualquier cantidad intermedia).
+ * PLACE concentrado: todo lo que se puede colocar (el representante máximo de `validActions`)
+ * en el territorio al que el reparto sugerido (`repartirRefuerzos`, el de
+ * `suggestReinforcements`) le asigna más ejércitos. Si no está en la lista, la primera PLACE.
  */
 function colocar(state: GameState, p: PlayerId, colocaciones: readonly Action[]): Action {
   const places = delTipo(colocaciones, "PLACE");
@@ -77,7 +77,10 @@ function colocar(state: GameState, p: PlayerId, colocaciones: readonly Action[])
 /**
  * Acción del bot para `p` (SPEC de la Tarea 11). Elige siempre de `validActions`:
  * - Canjea si es obligatorio (si es opcional, con probabilidad 0,5) el grupo de `suggestTrade`.
- * - Coloca según `suggestReinforcements` (el primer territorio del reparto sugerido).
+ * - Coloca todo en una sola acción en el territorio al que `suggestReinforcements` le asigna
+ *   más ejércitos. Cambio respecto del brief (que colocaba el reparto territorio por
+ *   territorio): con el tiempo agotado cada 20 acciones de `playGame`, repartir en muchos
+ *   PLACE cortaba los turnos a mitad del ataque y algunas partidas no terminaban.
  * - Ataca el par con mejor `attackOdds` (stopAt 1) si su probabilidad es ≥ 0,5: con
  *   AUTO_ATTACK si se permite, si no con ATTACK y el máximo de dados; si no, END_PHASE.
  * - Mueve tras conquistar con `suggestConquestMove`.
@@ -94,6 +97,7 @@ export function botAction(state: GameState, p: PlayerId, rng: Rng): Action {
 
   // Preparación.
   if (state.status === "SETUP_CLAIM") {
+    // Draft: el territorio de `suggestDraftTerritory`.
     const t = suggestDraftTerritory(state, p);
     return t !== null ? { type: "CLAIM", territory: t } : (acciones[0] as Action);
   }
@@ -122,6 +126,7 @@ export function botAction(state: GameState, p: PlayerId, rng: Rng): Action {
     if (obligatorio || rng.int(2) === 0) {
       const grupo = suggestTrade(state, p);
       if (grupo !== null) return { type: "TRADE_CARDS", cardIds: grupo };
+      if (obligatorio) return delTipo(acciones, "TRADE_CARDS")[0] as Action;
     }
   }
   if (hay("PLACE")) return colocar(state, p, acciones);
@@ -191,8 +196,19 @@ export interface ResultadoPartida {
   reason: NonNullable<GameState["lastWinner"]>["reason"] | null;
 }
 
-/** Cada cuántas acciones aceptadas del bot se aplica el tiempo agotado (para ejercitarlo). */
+/** Por defecto, cada cuántas acciones aceptadas del bot se aplica el tiempo agotado (para ejercitarlo). */
 const CADA_TIEMPO_AGOTADO = 20;
+
+/** Opciones de `playGame`. */
+export interface OpcionesPartida {
+  /** Recibe el estado y los eventos públicos tras cada acción aceptada (y cada applyTimeout). */
+  alAplicar?: (state: GameState, events: readonly GameEvent[]) => void;
+  /**
+   * Cada cuántas acciones aceptadas del bot se aplica `applyTimeout` en lugar de una acción
+   * (por defecto 20). Con `null` nunca se aplica (calibración, Ruling J).
+   */
+  tiempoAgotadoCada?: number | null;
+}
 
 /** Resumen corto del estado para los mensajes de error. */
 function resumir(s: GameState): string {
@@ -204,19 +220,26 @@ function resumir(s: GameState): string {
 /**
  * Juega una partida completa con bots: crea la partida con `p1…pN` y la semilla, marca listos
  * a todos menos el anfitrión, la empieza y aplica la acción del bot del primero de
- * `nextActors` hasta GAME_OVER o hasta que `turn > maxTurns`. Cada 20 acciones aceptadas del
- * bot aplica `applyTimeout` en su lugar. El motor usa `createRng(seed)` y el bot
- * `createRng(seed ^ 0x9e3779b9)`; `now` es simulado (+1000 ms por paso). `alAplicar`, si se da,
- * recibe cada estado tras cada acción aceptada (para revisar invariantes). Lanza un Error con
- * el detalle si una acción del bot se rechaza.
+ * `nextActors` hasta GAME_OVER o hasta que `turn > maxTurns`. Cada `opciones.tiempoAgotadoCada`
+ * acciones aceptadas del bot (20 por defecto; nunca con `null`) aplica `applyTimeout` en su
+ * lugar. El motor usa `createRng(seed)` y el bot `createRng(seed ^ 0x9e3779b9)`; `now` es
+ * simulado (+1000 ms por paso). `opciones.alAplicar`, si se da, recibe el estado y los eventos
+ * tras cada acción aceptada (para revisar invariantes). Lanza un Error con el detalle si una
+ * acción del bot se rechaza.
  */
 export function playGame(
   config: GameConfig,
   nPlayers: number,
   seed: number,
   maxTurns = 600,
-  alAplicar?: (state: GameState) => void,
+  opciones: OpcionesPartida = {},
 ): ResultadoPartida {
+  const { alAplicar } = opciones;
+  const cada =
+    opciones.tiempoAgotadoCada === undefined ? CADA_TIEMPO_AGOTADO : opciones.tiempoAgotadoCada;
+  if (cada !== null && (!Number.isInteger(cada) || cada < 1)) {
+    throw new RangeError(`playGame: tiempoAgotadoCada inválido (${cada})`);
+  }
   const rngMotor = createRng(seed);
   const rngBot = createRng((seed ^ 0x9e3779b9) >>> 0);
   const ids = Array.from({ length: nPlayers }, (_, i) => `p${i + 1}`);
@@ -236,7 +259,7 @@ export function playGame(
       );
     }
     state = r.state;
-    alAplicar?.(state);
+    alAplicar?.(state, r.events);
   };
 
   for (const p of ids.slice(1)) aplicar(p, { type: "SET_READY", ready: true });
@@ -244,7 +267,7 @@ export function playGame(
 
   let aceptadas = 0;
   while (state.status !== "GAME_OVER" && state.turn <= maxTurns) {
-    if (aceptadas >= CADA_TIEMPO_AGOTADO) {
+    if (cada !== null && aceptadas >= cada) {
       aceptadas = 0;
       now += 1000;
       const r = applyTimeout(state, rngMotor, now);
@@ -252,7 +275,7 @@ export function playGame(
         throw new Error(`playGame: applyTimeout rechazado con ${r.error} en ${resumir(state)}`);
       }
       state = r.state;
-      alAplicar?.(state);
+      alAplicar?.(state, r.events);
       continue;
     }
     const actor = nextActors(state)[0];
