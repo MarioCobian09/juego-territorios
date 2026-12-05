@@ -279,10 +279,25 @@ export const moveAfterConquest: Manejador<"MOVE_AFTER_CONQUEST"> = (state, playe
   if (!pendiente) return rechazo("WRONG_PHASE");
   const count: unknown = action.count;
   if (!esEnteroEntre(count, pendiente.min, pendiente.max)) return rechazo("INVALID_COUNT");
+  const m = applyConquestMove(state, count);
+  return aceptar({ state: m.state, events: m.events, privateEvents: [] });
+};
+
+/**
+ * Hace el movimiento de conquista pendiente con `count` ejércitos (ya validado) y lo limpia.
+ * Puro; sin movimiento pendiente devuelve el mismo estado y ningún evento. Lo usan
+ * MOVE_AFTER_CONQUEST y checkVictory (mueve el mínimo antes de GAME_OVER).
+ */
+export function applyConquestMove(
+  state: GameState,
+  count: number,
+): { state: GameState; events: GameEvent[] } {
+  const pendiente = state.pendingConquestMove;
+  if (!pendiente) return { state, events: [] };
   const { from, to } = pendiente;
   const origen = state.territories[from] as Territorio;
   const destino = state.territories[to] as Territorio;
-  return aceptar({
+  return {
     state: {
       ...state,
       territories: {
@@ -293,9 +308,8 @@ export const moveAfterConquest: Manejador<"MOVE_AFTER_CONQUEST"> = (state, playe
       pendingConquestMove: null,
     },
     events: [{ type: "ARMIES_MOVED", from, to, count, reason: "conquest" }],
-    privateEvents: [],
-  });
-};
+  };
+}
 
 // --- Carta del turno ---
 

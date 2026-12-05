@@ -212,12 +212,11 @@ describe("conquista", () => {
     expect(m.state.pendingConquestMove).toBeNull();
   });
 
-  it("SPEC-REG-001 CA-15: conquistar con 3 dados perdiendo 1 en la última tirada deja un mínimo de 2", () => {
-    // En una tirada que conquista el atacante nunca pierde (ver el reporte): se prueba la regla del mínimo.
+  it("SPEC-REG-001 CA-15: tras conquistar con 2 dados, el mínimo a mover es 2", () => {
+    // Solo la fórmula: en una tirada que conquista el atacante nunca tiene bajas.
     expect(conquestMinimum(3, 1)).toBe(2);
     expect(conquestMinimum(3, 0)).toBe(3);
     expect(conquestMinimum(1, 1)).toBe(1);
-    // Con 2 dados el mínimo de la acción es 2.
     const s = enAtaque({ ejercitos: { n1: 3, n2: 1 } });
     const r = aplicarOk(s, "p1", atacar("n1", "n2", 2), rngFijo([6, 2, 1]));
     expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 2, max: 2 });
@@ -499,6 +498,14 @@ describe("eliminación", () => {
     });
     const r = aplicarOk(s, "p1", auto("n1", "n2", 1), rngFijo([6, 5, 4, 1]));
     expect(r.state.status).toBe("GAME_OVER");
+    // Antes de cerrar se mueve el mínimo: ningún territorio queda con 0 ejércitos.
+    expect(r.events.slice(-2)).toEqual([
+      { type: "ARMIES_MOVED", from: "n1", to: "n2", count: 3, reason: "conquest" },
+      { type: "GAME_OVER", winner: "p1", reason: "world-conquest" },
+    ]);
+    expect(r.state.territories.n1).toEqual({ owner: "p1", armies: 1 });
+    expect(r.state.territories.n2).toEqual({ owner: "p1", armies: 3 });
+    expect(Object.values(r.state.territories).every((t) => t.armies >= 1)).toBe(true);
     expect(r.state.pendingConquestMove).toBeNull();
     expect(r.state.pendingAttack).toBeNull();
     expect(r.state.pendingDefense).toBeNull();
