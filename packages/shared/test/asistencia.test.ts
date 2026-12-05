@@ -130,6 +130,10 @@ describe("attackOdds: probabilidades exactas (SPEC-UX-003 §4)", () => {
     expect(p(2, 2, 1, 1)).toBeCloseTo(420 / 1296, 12);
     expect(p(2, 2, 2, 0)).toBeCloseTo(581 / 1296, 12);
     expect(p(1, 1, 0, 1)).toBeCloseTo(15 / 36, 12);
+    expect(p(2, 1, 0, 1)).toBeCloseTo(125 / 216, 12);
+    // La distribución memorizada está congelada.
+    expect(Object.isFrozen(rollOdds(3, 2))).toBe(true);
+    expect(rollOdds(3, 2).every((x) => Object.isFrozen(x))).toBe(true);
     for (const [k, m] of [
       [1, 1],
       [1, 2],
@@ -537,6 +541,11 @@ describe("validActions (SPEC-UX-003 §2, ADR-0014)", () => {
 // --- Tiempo agotado ---
 
 describe("applyTimeout (SPEC-REG-001 §7, Rulings H e I)", () => {
+  it("estado incoherente (ejércitos por colocar sin territorios) → lanza en vez de colgarse", () => {
+    const s = conPendientes(estadoEnTurno({ duenos: duenos("p2", { n1: "p3" }) }), "p1", 3);
+    expect(() => applyTimeout(s, createRng(1), 0)).toThrow(/ningún territorio/);
+  });
+
   it("LOBBY → WRONG_PHASE; GAME_OVER → INVALID_ACTION; sin consumir azar", () => {
     const lobby = createGame(configBase({ maxPlayers: 3 }), [{ id: "a", name: "A" }], 1);
     expect(applyTimeout(congelar(lobby), rngProhibido(), 0)).toEqual({

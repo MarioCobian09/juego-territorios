@@ -1,6 +1,6 @@
 // Pruebas de propiedades (fast-check) sobre estados alcanzados jugando partidas al azar:
 // SPEC-UX-003 CA-5 (acciones válidas y sugerencias siempre aceptadas), foco 1 de revisión
-// (acciones del jugador equivocado), Ruling D (los rechazos no consumen azar) y tiempo agotado.
+// (acciones del jugador o en la fase equivocados), Ruling D (los rechazos no consumen azar) y tiempo agotado.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type {
@@ -26,8 +26,9 @@ import {
   validActions,
 } from "../src/index";
 import { applyAction } from "../src/engine/aplicar";
-import { activePlayers } from "../src/engine/consultas";
-import { mustTrade } from "../src/engine/refuerzo";
+import { activePlayers, connectedOwned } from "../src/engine/consultas";
+import { isValidSet, mustTrade } from "../src/engine/refuerzo";
+import { getMap, neighbors } from "../src/maps/registro";
 import { applyPreset, createGame } from "../src/engine/partida";
 import { createRng } from "../src/engine/rng";
 import { configBase, congelar, rngProhibido } from "./ayudantes";
@@ -229,6 +230,235 @@ function comprobarJugadorEquivocado(s: GameState): void {
   }
 }
 
+/** Clave estable de una acción para comparar con las listas de validActions. */
+function clave(a: Action): string {
+  return JSON.stringify(a, Object.keys(a).sort());
+}
+
+/**
+ * Una acción canónica de cada tipo de `Action` para `p`, armada con territorios, cartas y
+ * cantidades del propio estado (las cantidades mínimas coinciden con los representantes de
+ * validActions, así que si no está en la lista debe rechazarse).
+ */
+function canonicas(s: GameState, p: PlayerId): Action[] {
+  const ids = Object.keys(s.territories);
+  const de = (d: string | null) => ids.filter((t) => s.territories[t]?.owner === d);
+  const propios = de(p);
+  const primero = (xs: string[]) => xs[0] ?? (ids[0] as string);
+  const mapa = getMap(s.config.mapId);
+  const vecinos = (t: string) => (mapa ? neighbors(mapa, t) : []);
+  const origen = propios.find((t) => (s.territories[t]?.armies ?? 0) >= 2);
+  const ajeno = origen
+    ? vecinos(origen).find((v) => {
+        const d = s.territories[v]?.owner;
+        return d !== p && d !== null && d !== undefined;
+      })
+    : undefined;
+  const destinoPropio = origen
+    ? [...connectedOwned(s, origen)].find((t) => t !== origen)
+    : undefined;
+  const mano = s.hands[p] ?? [];
+  let grupo = mano.slice(0, 3).map((c) => c.id);
+  buscar: for (let i = 0; i < mano.length; i++) {
+    for (let j = i + 1; j < mano.length; j++) {
+      for (let k = j + 1; k < mano.length; k++) {
+        const g = [mano[i], mano[j], mano[k]] as NonNullable<(typeof mano)[number]>[];
+        if (isValidSet(g)) {
+          grupo = g.map((c) => c.id);
+          break buscar;
+        }
+      }
+    }
+  }
+  while (grupo.length < 3) grupo.push(`c-${ids[grupo.length] as string}`);
+  return [
+    { type: "SET_READY", ready: true },
+    { type: "PICK_COLOR", color: "orange" },
+    { type: "UPDATE_CONFIG", config: {} },
+    { type: "START_GAME" },
+    { type: "CLAIM", territory: primero(de(null)) },
+    { type: "PLACE", territory: primero(propios), count: 1 },
+    { type: "PLACE_NEUTRAL", territory: primero(de("neutral")) },
+    { type: "CONFIRM_PLACEMENT" },
+    { type: "CHOOSE_HQ", territory: primero(propios) },
+    { type: "DEFEND", dice: 1 },
+    { type: "TRADE_CARDS", cardIds: grupo as [string, string, string] },
+    { type: "ATTACK", from: origen ?? primero(propios), to: ajeno ?? primero(ids), dice: 1 },
+    { type: "AUTO_ATTACK", from: origen ?? primero(propios), to: ajeno ?? primero(ids), stopAt: 1 },
+    { type: "MOVE_AFTER_CONQUEST", count: s.pendingConquestMove?.min ?? 1 },
+    {
+      type: "FORTIFY",
+      from: origen ?? primero(propios),
+      to: destinoPropio ?? primero(propios),
+      count: 1,
+    },
+    { type: "END_PHASE" },
+  ];
+}
+
+const TIPOS_LOBBY: readonly Action["type"][] = [
+  "SET_READY",
+  "PICK_COLOR",
+  "UPDATE_CONFIG",
+  "START_GAME",
+];
+
+/** ¿Corresponde el tipo de acción al estado y la fase (sin mirar el jugador)? Si no, el error debe ser de turno o fase. */
+function corresponde(s: GameState, p: PlayerId, tipo: Action["type"]): boolean {
+  const enTurno = s.status === "IN_TURN";
+  switch (tipo) {
+    case "CLAIM":
+      return s.status === "SETUP_CLAIM";
+    case "PLACE":
+      if (s.status === "SETUP_PLACE") return true;
+      return (
+        enTurno &&
+        (s.phase === "REINFORCE" ||
+          (s.phase === "ATTACK" && (s.players[p]?.armiesToPlace ?? 0) > 0))
+      );
+    case "PLACE_NEUTRAL":
+      return s.status === "SETUP_PLACE" && s.turnOrder.length === 2;
+    case "CONFIRM_PLACEMENT":
+      return s.status === "SETUP_PLACE" && s.config.initialPlacement === "simultaneous";
+    case "CHOOSE_HQ":
+      return s.status === "SETUP_HQ";
+    case "DEFEND":
+      return enTurno && s.pendingDefense !== null;
+    case "TRADE_CARDS":
+      return (
+        enTurno &&
+        (s.phase === "REINFORCE" || (s.phase === "ATTACK" && s.tradeRequiredByElimination))
+      );
+    case "ATTACK":
+    case "AUTO_ATTACK":
+      return enTurno && s.phase === "ATTACK";
+    case "MOVE_AFTER_CONQUEST":
+      return enTurno && s.pendingConquestMove !== null;
+    case "FORTIFY":
+      return enTurno && (s.phase === "ATTACK" || s.phase === "FORTIFY");
+    case "END_PHASE":
+      return enTurno;
+    default:
+      return false; // tipos del lobby fuera del lobby
+  }
+}
+
+/**
+ * Foco 1 (jugador correcto, fase equivocada) y completitud de validActions: para cada
+ * jugador, cada acción canónica que no está en su lista se rechaza sin consumir azar; si su
+ * tipo no corresponde al estado, con NOT_YOUR_TURN o WRONG_PHASE (INVALID_ACTION en GAME_OVER).
+ */
+function comprobarFaseEquivocada(s: GameState): void {
+  for (const p of Object.keys(s.players)) {
+    const lista = new Set(validActions(s, p).map(clave));
+    for (const a of canonicas(s, p)) {
+      if (lista.has(clave(a))) continue;
+      const r = applyAction(s, p, a, rngProhibido(), 0);
+      expect(
+        r.ok,
+        `${p} ${JSON.stringify(a)} en ${s.status}/${s.phase} no está en validActions`,
+      ).toBe(false);
+      if (r.ok) continue;
+      if (s.status === "GAME_OVER") expect(r.error).toBe("INVALID_ACTION");
+      else if (TIPOS_LOBBY.includes(a.type))
+        continue; // basta con el rechazo
+      else if (!corresponde(s, p, a.type)) {
+        expect(ERRORES_DE_TURNO, `${p} ${JSON.stringify(a)} en ${s.status}/${s.phase}`).toContain(
+          r.error,
+        );
+      }
+    }
+    // Completitud explícita: si END_PHASE o CONFIRM_PLACEMENT se aceptan, están en la lista.
+    for (const a of [{ type: "END_PHASE" }, { type: "CONFIRM_PLACEMENT" }] as Action[]) {
+      if (applyAction(s, p, a, createRng(5), 0).ok) expect(lista.has(clave(a))).toBe(true);
+    }
+  }
+}
+
+/** RNG que registra si se consumió (Ruling D). */
+function rngEspia(): { rng: Rng; usado: () => boolean } {
+  const base = createRng(17);
+  let usado = false;
+  const marcar = () => {
+    usado = true;
+  };
+  return {
+    rng: {
+      int: (n) => (marcar(), base.int(n)),
+      die: () => (marcar(), base.die()),
+      shuffle: (xs) => (marcar(), base.shuffle(xs)),
+      getState: () => base.getState(),
+    },
+    usado: () => usado,
+  };
+}
+
+/** Variantes inválidas (o en el límite) de una acción válida. */
+function mutaciones(s: GameState, p: PlayerId, a: Action): Action[] {
+  const ajeno = Object.keys(s.territories).find((t) => s.territories[t]?.owner !== p) ?? "zz";
+  const ejercitos = (t: string) => s.territories[t]?.armies ?? 0;
+  switch (a.type) {
+    case "ATTACK":
+      return [
+        { ...a, dice: (a.dice + 1) as 1 | 2 | 3 },
+        { ...a, from: "zz" },
+        { ...a, to: "zz" },
+      ];
+    case "AUTO_ATTACK":
+      return [
+        { ...a, stopAt: ejercitos(a.from) },
+        { ...a, to: "zz" },
+      ];
+    case "DEFEND":
+      return [{ ...a, dice: (a.dice + 1) as 1 | 2 }];
+    case "PLACE":
+      return [
+        { ...a, count: 0 },
+        { ...a, count: a.count + 1 },
+        { ...a, territory: "zz" },
+      ];
+    case "FORTIFY":
+      return [
+        { ...a, count: 0 },
+        { ...a, count: ejercitos(a.from) },
+        { ...a, to: "zz" },
+      ];
+    case "MOVE_AFTER_CONQUEST":
+      return [
+        { ...a, count: 0 },
+        { ...a, count: (s.pendingConquestMove?.max ?? 0) + 1 },
+      ];
+    case "TRADE_CARDS":
+      return [
+        { ...a, bonusTerritory: ajeno },
+        { ...a, cardIds: [a.cardIds[0], a.cardIds[0], a.cardIds[1]] },
+        { ...a, bonusTerritory: "zz" },
+      ];
+    case "CLAIM":
+    case "CHOOSE_HQ":
+    case "PLACE_NEUTRAL":
+      return [
+        { ...a, territory: "zz" },
+        { ...a, territory: ajeno },
+      ];
+    default:
+      return [];
+  }
+}
+
+/** Ruling D: una variante rechazada de una acción válida no consume azar ni cambia el estado. */
+function comprobarRulingD(s: GameState): void {
+  for (const p of Object.keys(s.players)) {
+    for (const a of validActions(s, p)) {
+      for (const m of mutaciones(s, p, a)) {
+        const espia = rngEspia();
+        const r = applyAction(s, p, m, espia.rng, 0);
+        if (!r.ok) expect(espia.usado(), `${p} ${JSON.stringify(m)} consumió azar`).toBe(false);
+      }
+    }
+  }
+}
+
 /** applyTimeout deja un estado en el que la partida sigue (o terminó) y la siguiente acción se acepta. */
 function comprobarTiempo(s: GameState): void {
   const r = applyTimeout(s, createRng(13), 0);
@@ -272,6 +502,8 @@ function comprobarTodo(s: GameState, vistas: Set<string>): void {
   comprobarAcciones(s);
   comprobarSugerencias(s);
   comprobarJugadorEquivocado(s);
+  comprobarFaseEquivocada(s);
+  comprobarRulingD(s);
   comprobarTiempo(s);
   expect(s).toEqual(antes);
 }

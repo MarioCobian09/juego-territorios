@@ -86,7 +86,11 @@ function resolverTurno(s: Sintesis, p: PlayerId): void {
       if (!cardIds) throw new Error(`applyTimeout: ${p} debe canjear y no tiene grupo válido`);
       s.aplicar(p, { type: "TRADE_CARDS", cardIds });
     } else if ((st.players[p]?.armiesToPlace ?? 0) > 0) {
-      for (const x of repartirRefuerzos(st, p, st.players[p]?.armiesToPlace ?? 0)) {
+      const reparto = repartirRefuerzos(st, p, st.players[p]?.armiesToPlace ?? 0);
+      if (reparto.length === 0) {
+        throw new Error(`applyTimeout: ${p} tiene ejércitos por colocar y ningún territorio`);
+      }
+      for (const x of reparto) {
         // Una colocación puede cumplir una misión y terminar la partida.
         if (s.state.status !== "IN_TURN") break;
         s.aplicar(p, { type: "PLACE", territory: x.territory, count: x.count });

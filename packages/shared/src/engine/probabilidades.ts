@@ -10,13 +10,13 @@ export interface ResultadoTirada {
   p: number;
 }
 
-const tiradas = new Map<string, ResultadoTirada[]>();
+const tiradas = new Map<string, readonly ResultadoTirada[]>();
 
 /**
  * Distribución exacta de las bajas de una tirada de `atacantes` dados (1–3) contra
  * `defensores` dados (1–2). Se calcula una vez enumerando los 6^(k+m) resultados y se memoriza.
  */
-export function rollOdds(atacantes: number, defensores: number): ResultadoTirada[] {
+export function rollOdds(atacantes: number, defensores: number): readonly ResultadoTirada[] {
   if (![1, 2, 3].includes(atacantes) || ![1, 2].includes(defensores)) {
     throw new RangeError(`rollOdds: dados inválidos (${atacantes} contra ${defensores})`);
   }
@@ -41,7 +41,10 @@ export function rollOdds(atacantes: number, defensores: number): ResultadoTirada
     c.p += 1;
     cuentas.set(k, c);
   }
-  const resultado = [...cuentas.values()].map((c) => ({ ...c, p: c.p / total }));
+  // Congelada: la memoria compartida no se puede alterar desde fuera.
+  const resultado: readonly ResultadoTirada[] = Object.freeze(
+    [...cuentas.values()].map((c) => Object.freeze({ ...c, p: c.p / total })),
+  );
   tiradas.set(clave, resultado);
   return resultado;
 }
