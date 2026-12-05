@@ -113,7 +113,7 @@ Las conexiones terrestres son las de las fronteras reales entre los grupos de pa
 | `c-fortificar-18` | Ocupar 18 territorios con al menos 2 ejércitos en cada uno | 18 |
 
 - `defaultOccupyMission`: 24 territorios (≈ 56 % de 43).
-- Cartas: 43 de territorio con símbolos rotando dentro de cada continente, más 2 comodines.
+- Cartas: 43 de territorio (15 infantería, 14 caballería, 14 artillería), con los símbolos rotando en el orden de la lista; como la lista va agrupada por continente, cada continente tiene los tres símbolos. Más 2 comodines.
 - Ejércitos iniciales: tabla estándar (SPEC-REG-001 §3.3).
 
 ## 6. Arte
