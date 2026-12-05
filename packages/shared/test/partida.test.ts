@@ -332,10 +332,15 @@ describe("despachador", () => {
   });
 
   it("las acciones aún no implementadas → WRONG_PHASE", () => {
-    // END_PHASE desde ATTACK llega en la Tarea 7
-    expect(error(estadoEnTurno({ duenos: {}, fase: "ATTACK" }), "p1", { type: "END_PHASE" })).toBe(
-      "WRONG_PHASE",
-    );
+    // FORTIFY llega en la Tarea 8
+    expect(
+      error(estadoEnTurno({ duenos: {}, fase: "FORTIFY" }), "p1", {
+        type: "FORTIFY",
+        from: "n1",
+        to: "n2",
+        count: 1,
+      }),
+    ).toBe("WRONG_PHASE");
   });
 
   it("acciones basura no lanzan", () => {

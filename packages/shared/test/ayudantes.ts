@@ -38,6 +38,14 @@ export function rngFijo(dados: number[], resto = 0): Rng {
   };
 }
 
+/** RNG que falla la prueba si se consume (Ruling D: un rechazo no consume azar). */
+export function rngProhibido(): Rng {
+  const falla = () => {
+    throw new Error("el rechazo consumió el RNG");
+  };
+  return { int: falla, die: falla, shuffle: falla, getState: () => [0, 0, 0, 0] };
+}
+
 /** Congela un objeto en profundidad (Object.freeze recursivo) y lo devuelve. */
 export function congelar<T>(obj: T): T {
   if (obj !== null && typeof obj === "object" && !Object.isFrozen(obj)) {

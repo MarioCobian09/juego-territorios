@@ -4,7 +4,9 @@
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { pickColor, setReady, startGame, updateConfig } from "./partida";
 import { claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
+import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
+import { checkVictory } from "./victoria";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -76,12 +78,20 @@ export function applyAction(
     case "END_PHASE":
       r = endPhase(state, playerId, action, rng, now);
       break;
-    // Aún sin implementar (Tareas 7 en adelante)
-    case "CHOOSE_HQ":
-    case "DEFEND":
     case "ATTACK":
+      r = attack(state, playerId, action, rng, now);
+      break;
+    case "DEFEND":
+      r = defend(state, playerId, action, rng, now);
+      break;
     case "AUTO_ATTACK":
+      r = autoAttack(state, playerId, action, rng, now);
+      break;
     case "MOVE_AFTER_CONQUEST":
+      r = moveAfterConquest(state, playerId, action, rng, now);
+      break;
+    // Aún sin implementar (Tareas 8 en adelante)
+    case "CHOOSE_HQ":
     case "FORTIFY":
       r = rechazo("WRONG_PHASE");
       break;
@@ -90,5 +100,10 @@ export function applyAction(
   }
 
   if (!r.ok) return r;
+  // Comprobación de victoria centralizada tras cada acción aceptada durante el turno.
+  if (r.state.status === "IN_TURN") {
+    const v = checkVictory(r.state);
+    r = { ...r, state: v.state, events: [...r.events, ...v.events] };
+  }
   return { ...r, state: { ...r.state, rngState: rng.getState() } };
 }

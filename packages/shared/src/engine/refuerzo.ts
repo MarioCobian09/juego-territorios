@@ -1,5 +1,5 @@
 // Fase de refuerzo (SPEC-REG-001 §4): inicio del turno, cálculo de refuerzos, canje de
-// cartas (TRADE_CARDS), colocación (PLACE en REINFORCE) y paso a ataque (END_PHASE).
+// cartas (TRADE_CARDS), colocación (PLACE) y fin de las fases de refuerzo y ataque (END_PHASE).
 import type {
   ApplyResult,
   Card,
@@ -7,6 +7,7 @@ import type {
   ErrorCode,
   GameEvent,
   GameState,
+  Phase,
   PlayerId,
   TerritoryId,
 } from "../protocol/tipos";
@@ -63,10 +64,36 @@ export function isValidSet(cards: Card[]): boolean {
   return simbolos.size === 1 || simbolos.size === 3;
 }
 
-/** ¿Debe `p` canjear antes de seguir? Con 5 o más cartas en REINFORCE o tras recibir cartas de un eliminado. */
+/**
+ * ¿Debe `p` canjear antes de seguir? Solo en su turno: con 5 o más cartas en REINFORCE o tras
+ * recibir cartas de un eliminado.
+ */
 export function mustTrade(state: GameState, p: PlayerId): boolean {
+  if (state.currentPlayer !== p) return false;
   if ((state.hands[p]?.length ?? 0) < 5) return false;
   return state.phase === "REINFORCE" || state.tradeRequiredByElimination;
+}
+
+/**
+ * Validaciones comunes de las acciones del jugador en turno, en este orden:
+ * NOT_YOUR_TURN → fase (`faseValida`) → defensa pendiente (WRONG_PHASE) → movimiento de
+ * conquista pendiente (PENDING_CONQUEST_MOVE) → canje obligatorio (MUST_TRADE_CARDS, si
+ * `canje`) → ejércitos por colocar (INVALID_COUNT, si `porColocar`). Devuelve null si pasa.
+ */
+export function bloqueoDeTurno(
+  state: GameState,
+  p: PlayerId,
+  faseValida: boolean,
+  opciones: { canje: boolean; porColocar: boolean },
+): ErrorCode | null {
+  if (state.status !== "IN_TURN") return "WRONG_PHASE";
+  if (state.currentPlayer !== p) return "NOT_YOUR_TURN";
+  if (!faseValida) return "WRONG_PHASE";
+  if (state.pendingDefense) return "WRONG_PHASE";
+  if (state.pendingConquestMove) return "PENDING_CONQUEST_MOVE";
+  if (opciones.canje && mustTrade(state, p)) return "MUST_TRADE_CARDS";
+  if (opciones.porColocar && pendientes(state, p) > 0) return "INVALID_COUNT";
+  return null;
 }
 
 // --- Inicio del turno ---
@@ -145,11 +172,13 @@ function masAmenazado(state: GameState, candidatos: TerritoryId[]): TerritoryId 
  * antes de barajar (Ruling D). Las cartas vuelven al mazo y se baraja el mazo entero.
  */
 export const tradeCards: Manejador<"TRADE_CARDS"> = (state, playerId, action, rng) => {
-  if (state.status !== "IN_TURN") return rechazo("WRONG_PHASE");
-  if (state.currentPlayer !== playerId) return rechazo("NOT_YOUR_TURN");
   const fasePermitida =
     state.phase === "REINFORCE" || (state.phase === "ATTACK" && state.tradeRequiredByElimination);
-  if (!fasePermitida) return rechazo("WRONG_PHASE");
+  const bloqueo = bloqueoDeTurno(state, playerId, fasePermitida, {
+    canje: false,
+    porColocar: false,
+  });
+  if (bloqueo) return rechazo(bloqueo);
 
   const cartas = cartasDeLaMano(state, playerId, action.cardIds);
   if (!cartas || !isValidSet(cartas)) return rechazo("INVALID_CARD_SET");
@@ -213,12 +242,18 @@ export const tradeCards: Manejador<"TRADE_CARDS"> = (state, playerId, action, rn
 
 // --- Colocación y fin de fase ---
 
-/** PLACE en IN_TURN: solo en REINFORCE (la Tarea 7 agrega el caso de eliminación en ATTACK). */
+/**
+ * PLACE en IN_TURN: en REINFORCE, o en ATTACK mientras queden ejércitos por colocar (los del
+ * canje obligatorio tras una eliminación, SPEC-REG-001 §5.6).
+ */
 export const placeReinforcement: Manejador<"PLACE"> = (state, playerId, action) => {
-  if (state.status !== "IN_TURN") return rechazo("WRONG_PHASE");
-  if (state.currentPlayer !== playerId) return rechazo("NOT_YOUR_TURN");
-  if (state.phase !== "REINFORCE") return rechazo("WRONG_PHASE");
-  if (mustTrade(state, playerId)) return rechazo("MUST_TRADE_CARDS");
+  const fasePermitida =
+    state.phase === "REINFORCE" || (state.phase === "ATTACK" && pendientes(state, playerId) > 0);
+  const bloqueo = bloqueoDeTurno(state, playerId, fasePermitida, {
+    canje: true,
+    porColocar: false,
+  });
+  if (bloqueo) return rechazo(bloqueo);
   const t: unknown = action.territory;
   if (typeof t !== "string" || !Object.hasOwn(state.territories, t)) {
     return rechazo("INVALID_TERRITORY");
@@ -247,17 +282,22 @@ export const placeReinforcement: Manejador<"PLACE"> = (state, playerId, action) 
   };
 };
 
-/** END_PHASE: de REINFORCE a ATTACK (todo colocado y sin canje pendiente). Las demás fases, Tareas 7 y 8. */
+/**
+ * END_PHASE: de REINFORCE a ATTACK y de ATTACK a FORTIFY, con todo colocado, sin canje
+ * obligatorio ni nada pendiente. Desde FORTIFY (fin del turno), Tarea 8.
+ */
 export const endPhase: Manejador<"END_PHASE"> = (state, playerId) => {
-  if (state.status !== "IN_TURN") return rechazo("WRONG_PHASE");
-  if (state.currentPlayer !== playerId) return rechazo("NOT_YOUR_TURN");
-  if (state.phase !== "REINFORCE") return rechazo("WRONG_PHASE");
-  if (mustTrade(state, playerId)) return rechazo("MUST_TRADE_CARDS");
-  if (pendientes(state, playerId) > 0) return rechazo("INVALID_COUNT");
+  const siguiente: Phase | null =
+    state.phase === "REINFORCE" ? "ATTACK" : state.phase === "ATTACK" ? "FORTIFY" : null;
+  const bloqueo = bloqueoDeTurno(state, playerId, siguiente !== null, {
+    canje: true,
+    porColocar: true,
+  });
+  if (bloqueo || siguiente === null) return rechazo(bloqueo ?? "WRONG_PHASE");
   return {
     ok: true,
-    state: { ...state, phase: "ATTACK" },
-    events: [{ type: "PHASE_CHANGED", phase: "ATTACK", player: playerId }],
+    state: { ...state, phase: siguiente },
+    events: [{ type: "PHASE_CHANGED", phase: siguiente, player: playerId }],
     privateEvents: [],
   };
 };

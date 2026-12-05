@@ -1,7 +1,7 @@
 // Pruebas de la fase de refuerzo: inicio de turno, cálculo de refuerzos y canje de cartas
 // (SPEC-REG-001 §4).
 import { describe, expect, it } from "vitest";
-import type { Action, Card, GameState, PlayerId, Rng, TerritoryId } from "../src/index";
+import type { Action, Card, GameState, PlayerId, TerritoryId } from "../src/index";
 import { applyAction } from "../src/engine/aplicar";
 import { crearMazo } from "../src/engine/partida";
 import { createRng } from "../src/engine/rng";
@@ -13,7 +13,7 @@ import {
   tradeValue,
 } from "../src/engine/refuerzo";
 import { getMap } from "../src/maps/registro";
-import { aplicarOk, congelar, estadoEnTurno, rngFijo } from "./ayudantes";
+import { aplicarOk, congelar, estadoEnTurno, rngFijo, rngProhibido } from "./ayudantes";
 
 const TODOS: TerritoryId[] = [
   ...["n1", "n2", "n3", "n4", "n5", "n6"],
@@ -31,14 +31,6 @@ function conPendientes(s: GameState, p: PlayerId, n: number): GameState {
   const c = structuredClone(s);
   (c.players[p] as { armiesToPlace: number }).armiesToPlace = n;
   return c;
-}
-
-/** RNG que falla la prueba si se consume (Ruling D: un rechazo no consume azar). */
-function rngProhibido(): Rng {
-  const falla = () => {
-    throw new Error("el rechazo consumió el RNG");
-  };
-  return { int: falla, die: falla, shuffle: falla, getState: () => [0, 0, 0, 0] };
 }
 
 /** Código de error de una acción rechazada; comprueba que el estado (congelado) no cambia. */
@@ -132,6 +124,14 @@ describe("startTurn", () => {
     expect(r.state.fortifiedThisTurn).toBe(false);
   });
 
+  it("pone tradeRequiredByElimination en false", () => {
+    const s = {
+      ...estadoEnTurno({ duenos: {}, fase: "ATTACK" }),
+      tradeRequiredByElimination: true,
+    };
+    expect(startTurn(congelar(s), "p2", 0).state.tradeRequiredByElimination).toBe(false);
+  });
+
   it("sin límite de tiempo el plazo es null", () => {
     const s = estadoEnTurno({ duenos: {}, config: { turnTimerSeconds: null } });
     const r = startTurn(s, "p2", 5000);
@@ -181,6 +181,15 @@ describe("mustTrade", () => {
       fase: "ATTACK",
     });
     expect(mustTrade({ ...s, tradeRequiredByElimination: true }, "p1")).toBe(true);
+  });
+
+  it("un jugador que no está en su turno nunca debe canjear", () => {
+    const s = estadoEnTurno({
+      duenos: {},
+      manos: { p2: ["c-n1", "c-n2", "c-n3", "c-n4", "c-n5"] },
+    });
+    expect(mustTrade(s, "p2")).toBe(false);
+    expect(mustTrade({ ...s, tradeRequiredByElimination: true }, "p2")).toBe(false);
   });
 });
 
@@ -422,11 +431,22 @@ describe("PLACE en REINFORCE", () => {
     aplicarOk(r.state, "p1", { type: "PLACE", territory: "n1", count: 1 }, rngFijo([]));
   });
 
-  it("en ATTACK o FORTIFY → WRONG_PHASE (la Tarea 7 habilita el caso de eliminación)", () => {
-    for (const fase of ["ATTACK", "FORTIFY"] as const) {
-      const s = conPendientes(estadoEnTurno({ duenos: { n1: "p1" }, fase }), "p1", 2);
-      expect(error(s, "p1", { type: "PLACE", territory: "n1", count: 1 })).toBe("WRONG_PHASE");
-    }
+  it("en FORTIFY → WRONG_PHASE; en ATTACK solo con ejércitos por colocar (canje por eliminación)", () => {
+    const fortificar = conPendientes(
+      estadoEnTurno({ duenos: { n1: "p1" }, fase: "FORTIFY" }),
+      "p1",
+      2,
+    );
+    expect(error(fortificar, "p1", { type: "PLACE", territory: "n1", count: 1 })).toBe(
+      "WRONG_PHASE",
+    );
+    const sinPendientes = estadoEnTurno({ duenos: { n1: "p1" }, fase: "ATTACK" });
+    expect(error(sinPendientes, "p1", { type: "PLACE", territory: "n1", count: 1 })).toBe(
+      "WRONG_PHASE",
+    );
+    const ataque = conPendientes(sinPendientes, "p1", 2);
+    const r = aplicarOk(ataque, "p1", { type: "PLACE", territory: "n1", count: 2 }, rngFijo([]));
+    expect(r.state.players.p1?.armiesToPlace).toBe(0);
   });
 });
 
@@ -444,11 +464,9 @@ describe("END_PHASE", () => {
     expect(error(s, "p2", { type: "END_PHASE" })).toBe("NOT_YOUR_TURN");
   });
 
-  it("desde ATTACK o FORTIFY sigue en WRONG_PHASE (Tareas 7 y 8)", () => {
-    for (const fase of ["ATTACK", "FORTIFY"] as const) {
-      expect(error(estadoEnTurno({ duenos: {}, fase }), "p1", { type: "END_PHASE" })).toBe(
-        "WRONG_PHASE",
-      );
-    }
+  it("desde FORTIFY sigue en WRONG_PHASE (Tarea 8)", () => {
+    expect(error(estadoEnTurno({ duenos: {}, fase: "FORTIFY" }), "p1", { type: "END_PHASE" })).toBe(
+      "WRONG_PHASE",
+    );
   });
 });
