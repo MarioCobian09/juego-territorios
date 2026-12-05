@@ -284,7 +284,7 @@ export const placeReinforcement: Manejador<"PLACE"> = (state, playerId, action) 
 
 /**
  * END_PHASE: de REINFORCE a ATTACK y de ATTACK a FORTIFY, con todo colocado, sin canje
- * obligatorio ni nada pendiente. Desde FORTIFY (fin del turno), Tarea 8.
+ * obligatorio ni nada pendiente. Desde FORTIFY lo maneja endFortify (fortificacion.ts).
  */
 export const endPhase: Manejador<"END_PHASE"> = (state, playerId) => {
   const siguiente: Phase | null =

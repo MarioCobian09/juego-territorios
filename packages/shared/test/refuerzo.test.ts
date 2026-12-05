@@ -464,9 +464,9 @@ describe("END_PHASE", () => {
     expect(error(s, "p2", { type: "END_PHASE" })).toBe("NOT_YOUR_TURN");
   });
 
-  it("desde FORTIFY sigue en WRONG_PHASE (Tarea 8)", () => {
+  it("desde FORTIFY se acepta y termina el turno (detalle en fortificacion.test.ts)", () => {
     expect(error(estadoEnTurno({ duenos: {}, fase: "FORTIFY" }), "p1", { type: "END_PHASE" })).toBe(
-      "WRONG_PHASE",
+      null,
     );
   });
 });

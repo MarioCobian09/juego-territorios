@@ -27,3 +27,11 @@ export function checkVictory(state: GameState): { state: GameState; events: Game
     events: [...movido.events, { type: "GAME_OVER", winner: ganador, reason: "world-conquest" }],
   };
 }
+
+/**
+ * Fin de ronda (lo llama `endTurn` al completar una vuelta, con `round` ya incrementado).
+ * Stub de la Tarea 8: no hace nada. La Tarea 9 comprueba aquí el límite de turnos.
+ */
+export function checkRoundEnd(state: GameState): { state: GameState; events: GameEvent[] } {
+  return { state, events: [] };
+}

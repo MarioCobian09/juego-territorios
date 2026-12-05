@@ -6,6 +6,7 @@ import { pickColor, setReady, startGame, updateConfig } from "./partida";
 import { claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
 import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
+import { endFortify, fortify } from "./fortificacion";
 import { checkVictory } from "./victoria";
 
 /**
@@ -76,7 +77,9 @@ export function applyAction(
       r = tradeCards(state, playerId, action, rng, now);
       break;
     case "END_PHASE":
-      r = endPhase(state, playerId, action, rng, now);
+      // Desde FORTIFY termina el turno; desde REINFORCE y ATTACK pasa a la fase siguiente.
+      if (state.phase === "FORTIFY") r = endFortify(state, playerId, action, rng, now);
+      else r = endPhase(state, playerId, action, rng, now);
       break;
     case "ATTACK":
       r = attack(state, playerId, action, rng, now);
@@ -90,9 +93,11 @@ export function applyAction(
     case "MOVE_AFTER_CONQUEST":
       r = moveAfterConquest(state, playerId, action, rng, now);
       break;
-    // Aún sin implementar (Tareas 8 en adelante)
-    case "CHOOSE_HQ":
     case "FORTIFY":
+      r = fortify(state, playerId, action, rng, now);
+      break;
+    // Aún sin implementar (modo Cuartel General)
+    case "CHOOSE_HQ":
       r = rechazo("WRONG_PHASE");
       break;
     default:

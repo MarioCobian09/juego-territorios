@@ -332,15 +332,10 @@ describe("despachador", () => {
   });
 
   it("las acciones aún no implementadas → WRONG_PHASE", () => {
-    // FORTIFY llega en la Tarea 8
-    expect(
-      error(estadoEnTurno({ duenos: {}, fase: "FORTIFY" }), "p1", {
-        type: "FORTIFY",
-        from: "n1",
-        to: "n2",
-        count: 1,
-      }),
-    ).toBe("WRONG_PHASE");
+    // CHOOSE_HQ llega con el modo Cuartel General
+    expect(error(estadoEnTurno({ duenos: {} }), "p1", { type: "CHOOSE_HQ", territory: "n1" })).toBe(
+      "WRONG_PHASE",
+    );
   });
 
   it("acciones basura no lanzan", () => {
