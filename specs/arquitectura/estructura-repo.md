@@ -83,9 +83,17 @@ juego-territorios/
 - `client` y `server` dependen de `shared`, nunca uno del otro.
 - `shared/engine` no usa `Math.random`, `Date.now`, `fetch`, `fs` ni el DOM: recibe el azar y el tiempo como parámetros.
 
+### 4.1 Contrato de errores del motor
+
+- `applyAction` y `applyTimeout` **nunca lanzan** ante una entrada del cliente (acción, jugador o valores basura): todo rechazo es `{ ok: false, error }` con un código de SPEC-ARQ-002 §5, el estado de entrada no cambia y el RNG no avanza.
+- Ante un **estado corrupto** (por ejemplo, un `mapId` que no existe) o un error de programación del motor, sí pueden lanzar. No es un caso del cliente, pero el servidor no debe caerse por él.
+- Por eso el servidor (Fase 2) envuelve cada llamada a `applyAction`/`applyTimeout` en `try/catch`. Si una llamada lanza, la acción se trata como rechazada, el estado de la partida se conserva tal cual y el RNG se restaura con `restoreRng(state.rngState)` antes de la siguiente llamada (la llamada fallida pudo consumir azar a medias). El error se registra para investigarlo.
+- `createGame` sí lanza (`Error`/`RangeError`) con un mapa desconocido, más de 6 jugadores o ids de jugador inválidos: la llama el servidor con datos propios, no el cliente.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-05 | Carpeta `tools/mapas` (generador y vista previa de mapas, ADR-0018). |
 | 2026-12-05 | **Aceptada** para la Fase 0. pnpm se usa con `corepack pnpm`. |
+| 2026-12-05 | Cierre de la Fase 0: §4.1, contrato de errores del motor (nunca lanza con entrada del cliente; con un estado corrupto o un bug sí, y el servidor envuelve las llamadas en `try/catch` y restaura el RNG con `restoreRng(state.rngState)`). |
