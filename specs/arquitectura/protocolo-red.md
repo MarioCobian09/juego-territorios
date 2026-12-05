@@ -51,12 +51,12 @@ type Action =
 ```ts
 type GameEvent =
   | { type: "GAME_STARTED"; turnOrder: PlayerId[] }
-  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId> }
+  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId | "neutral"> }
   | { type: "PHASE_CHANGED"; phase: Phase; player: PlayerId }
   | { type: "TURN_STARTED"; player: PlayerId; turn: number; deadline: number | null }
   | { type: "REINFORCEMENTS_GRANTED"; player: PlayerId; base: number; continents: { id: string; bonus: number }[] }
   | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }
-  | { type: "ARMIES_PLACED"; player: PlayerId; territory: TerritoryId; count: number }
+  | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | { type: "BATTLE_RESOLVED"; from: TerritoryId; to: TerritoryId; attackerDice: number[]; defenderDice: number[]; attackerLosses: number; defenderLosses: number }
   | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId }
   | { type: "ARMIES_MOVED"; from: TerritoryId; to: TerritoryId; count: number; reason: "conquest" | "fortify" }
