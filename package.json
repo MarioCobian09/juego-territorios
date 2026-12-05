@@ -7,7 +7,8 @@
     "test": "corepack pnpm -r test",
     "lint": "eslint .",
     "typecheck": "corepack pnpm -r typecheck",
-    "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps"
+    "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps",
+    "calibrate": "corepack pnpm --filter @territorios/shared calibrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
