@@ -43,7 +43,7 @@ El jugador **nunca** cuenta, calcula, recuerda reglas ni mueve fichas a mano. El
 - Un indicador muestra los **continentes cerca de completarse**, propios y ajenos (por ejemplo, "Te falta 1 territorio para Continente Sur" o "⚠ Azul está a 1 de completar Continente Este").
 
 ## 4. Probabilidades de batalla
-- El motor compartido expone `attackOdds(attackers, defenders, config)`. Calcula de forma **exacta** (programación dinámica sobre los estados de la batalla, no por simulación):
+- El motor compartido expone `attackOdds(ejércitosOrigen, ejércitosDestino, stopAt = 1)` (el origen incluye el ejército que se queda; se tira mientras el origen tenga más de `stopAt`, igual que el ataque automático; el defensor tira siempre el máximo). Calcula de forma **exacta** (programación dinámica sobre los estados de la batalla, no por simulación):
   - la probabilidad de conquistar si se ataca hasta el final;
   - las bajas esperadas de cada bando.
 - Se muestra al pasar el cursor sobre un destino y en el botón "Auto". Con `showOdds = false` se oculta.
