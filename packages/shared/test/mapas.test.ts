@@ -163,3 +163,39 @@ describe("validateMap", () => {
     ).toEqual([]);
   });
 });
+
+describe("mapas inmutables (ola final de arreglos)", () => {
+  it("las definiciones del registro están congeladas en profundidad: mutarlas lanza y no cambia el mapa", () => {
+    for (const id of ["prueba", "mundo", "clasico"]) {
+      const def = mapa(id);
+      const antes = structuredClone(def);
+      const t0 = def.territories[0] as MapDefinition["territories"][number];
+      expect(Object.isFrozen(def)).toBe(true);
+      expect(() => {
+        (def as { id: string }).id = "otro";
+      }).toThrow(TypeError);
+      expect(() => {
+        (t0 as { continent: string }).continent = "otro";
+      }).toThrow(TypeError);
+      expect(() => {
+        (def.territories as unknown[]).push(t0);
+      }).toThrow(TypeError);
+      expect(() => {
+        (def.adjacency as unknown[]).pop();
+      }).toThrow(TypeError);
+      expect(() => {
+        (def.continents[0] as { bonus: number }).bonus = 99;
+      }).toThrow(TypeError);
+      expect(getMap(id)).toEqual(antes);
+    }
+  });
+
+  it("neighbors devuelve una lista congelada", () => {
+    const vecinos = neighbors(mapa("prueba"), "n1");
+    expect(Object.isFrozen(vecinos)).toBe(true);
+    expect(() => {
+      (vecinos as string[]).push("zz");
+    }).toThrow(TypeError);
+    expect(neighbors(mapa("prueba"), "n1")).not.toContain("zz");
+  });
+});
