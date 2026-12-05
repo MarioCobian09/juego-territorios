@@ -2,7 +2,15 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../src/index";
 import { getMap } from "../src/index";
-import { evaluarCa5, media, percentil, RastreadorContinentes } from "../scripts/estadisticas";
+import {
+  evaluarCa5,
+  leerArgumentos,
+  media,
+  percentil,
+  RastreadorContinentes,
+  resumenContinentes,
+  type Control,
+} from "../scripts/estadisticas";
 
 type Territorios = GameState["territories"];
 
@@ -68,5 +76,72 @@ describe("calibración: estadísticas", () => {
     const no = evaluarCa5({ a: 1, b: 1, c: 1, d: 9 });
     expect(no.cumple).toBe(false);
     expect(no.exceden).toEqual(["d"]);
+  });
+});
+
+describe("calibración: ola final de arreglos", () => {
+  it("(d) el neutral nunca es dueño de un control de continente", () => {
+    const r = new RastreadorContinentes({ norte: ["a", "b"], sur: ["c"] });
+    r.observar(terr({ a: "neutral", b: "neutral", c: "p1" }), 1);
+    r.observar(terr({ a: "p1", b: "p1", c: "neutral" }), 2);
+    r.cerrar(4);
+    expect(r.controles).toEqual([
+      { continente: "sur", jugador: "p1", desde: 1, hasta: 2, duracion: 1, vigenteAlFinal: false },
+      { continente: "norte", jugador: "p1", desde: 2, hasta: 4, duracion: 2, vigenteAlFinal: true },
+    ]);
+  });
+
+  it("(a) el resumen por continente cuenta los vigentes y da la media con y sin ellos", () => {
+    const c = (continente: string, duracion: number, vigenteAlFinal: boolean): Control => ({
+      continente,
+      jugador: "p1",
+      desde: 0,
+      hasta: duracion,
+      duracion,
+      vigenteAlFinal,
+    });
+    const rs = resumenContinentes(
+      ["norte", "sur", "este"],
+      [c("norte", 2, false), c("norte", 4, false), c("norte", 12, true), c("sur", 9, true)],
+    );
+    expect(rs).toEqual({
+      norte: { veces: 3, media: 6, vigentes: 1, mediaSinVigentes: 3 },
+      sur: { veces: 1, media: 9, vigentes: 1, mediaSinVigentes: null },
+      este: { veces: 0, media: null, vigentes: 0, mediaSinVigentes: null },
+    });
+  });
+
+  it("(e)(f)(g) argumentos: comando real, archivo solo con 2000 partidas o --salida, fecha fija", () => {
+    const def = leerArgumentos([], "2026-12-07", "por-defecto");
+    expect(def).toMatchObject({ partidas: 2000, salida: "por-defecto", fecha: "2026-12-07" });
+    expect(def.comando).toBe("corepack pnpm calibrate");
+
+    const pocas = leerArgumentos(["--", "--partidas", "5"], "2026-12-07", "por-defecto");
+    expect(pocas).toMatchObject({ partidas: 5, salida: null });
+    expect(pocas.comando).toBe("corepack pnpm calibrate --partidas 5");
+
+    const conSalida = leerArgumentos(
+      ["--partidas", "5", "--salida", "x.md"],
+      "2026-12-07",
+      "por-defecto",
+    );
+    expect(conSalida).toMatchObject({ partidas: 5, salida: "x.md" });
+
+    const fija = leerArgumentos(
+      ["--partidas", "2000", "--fecha", "2026-12-05"],
+      "2026-12-07",
+      "por-defecto",
+    );
+    expect(fija).toMatchObject({ partidas: 2000, salida: "por-defecto", fecha: "2026-12-05" });
+    expect(fija.comando).toBe("corepack pnpm calibrate --partidas 2000 --fecha 2026-12-05");
+
+    expect(() => leerArgumentos(["--fecha", "5/12/2026"], "2026-12-07", "por-defecto")).toThrow(
+      RangeError,
+    );
+    expect(() => leerArgumentos(["--partidas", "0"], "2026-12-07", "por-defecto")).toThrow(
+      RangeError,
+    );
+    expect(() => leerArgumentos(["--salida"], "2026-12-07", "por-defecto")).toThrow();
+    expect(() => leerArgumentos(["--otra"], "2026-12-07", "por-defecto")).toThrow();
   });
 });
