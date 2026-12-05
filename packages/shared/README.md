@@ -7,8 +7,8 @@ Motor de reglas puro, tipos del protocolo y datos de mapas, compartidos por el c
 
 Estado: Fase 0 en curso. Ya está el andamiaje del paquete (TypeScript estricto, Vitest y una prueba de humo); el motor se construye en `src/engine/`.
 
-- `pnpm test`: pruebas (`vitest run`).
-- `pnpm typecheck`: comprobación de tipos (`tsc --noEmit`).
-- `pnpm validate:maps`, `pnpm export:maps`, `pnpm calibrate`: ejecutan con `tsx` los scripts de `scripts/` (llegan en tareas posteriores).
+- `corepack pnpm test`: pruebas (`vitest run`).
+- `corepack pnpm typecheck`: comprobación de tipos (`tsc --noEmit`).
+- `corepack pnpm validate:maps`, `corepack pnpm export:maps`, `corepack pnpm calibrate`: ejecutan con `tsx` los scripts de `scripts/` (llegan en tareas posteriores).
 
-Regla de ESLint: el código de `src/engine/**` no puede usar `Math.random`, `Date`, `fetch`, `require` ni importar `node:*` (motor puro y determinista, SPEC-ARQ-003 §4).
+Regla de ESLint: el código de `src/engine/**` no puede usar `Math.random`, `Date`, `performance`, `crypto`, `process`, `setTimeout`, `setInterval`, `fetch`, `require` ni importar módulos de Node (`node:*` o sin prefijo, como `fs`) (motor puro y determinista, SPEC-ARQ-003 §4).

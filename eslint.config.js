@@ -1,4 +1,5 @@
 // Configuración de ESLint (flat config) para todo el monorepo.
+import { builtinModules } from "node:module";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
@@ -35,10 +36,21 @@ export default tseslint.config(
         },
         { name: "fetch", message: "El motor no hace red." },
         { name: "require", message: "Usa import de ES modules." },
+        { name: "performance", message: "El motor no usa el reloj (performance)." },
+        { name: "crypto", message: "El motor usa el RNG inyectado, no crypto." },
+        { name: "process", message: "El motor no depende del proceso de Node." },
+        { name: "setTimeout", message: "El motor no programa temporizadores." },
+        { name: "setInterval", message: "El motor no programa temporizadores." },
       ],
       "no-restricted-imports": [
         "error",
         {
+          // Módulos de Node sin prefijo (fs, path, fs/promises, …), con nombre exacto
+          // para no bloquear archivos propios como "./path".
+          paths: builtinModules.map((nombre) => ({
+            name: nombre,
+            message: "El motor no importa módulos de Node.",
+          })),
           patterns: [{ group: ["node:*"], message: "El motor no importa módulos de Node." }],
         },
       ],

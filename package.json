@@ -4,10 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
-    "test": "pnpm -r test",
+    "test": "corepack pnpm -r test",
     "lint": "eslint .",
-    "typecheck": "pnpm -r typecheck",
-    "validate:maps": "pnpm --filter @territorios/shared validate:maps"
+    "typecheck": "corepack pnpm -r typecheck",
+    "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
