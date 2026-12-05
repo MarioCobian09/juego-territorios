@@ -244,8 +244,9 @@ export interface GameState extends Omit<PublicGameState, "players"> {
     roundOwnPlaced: number; // 2 jugadores
     roundNeutralPlaced: number; // 2 jugadores
     neutralToPlace: number;
-    hidden: Record<PlayerId, Record<TerritoryId, number>>; // colocación simultánea aún no revelada
+    hidden: Record<PlayerId, Record<TerritoryId, number>>; // colocación simultánea aún no revelada (propios y neutrales)
     confirmed: PlayerId[];
+    neutralShare: Record<PlayerId, number>; // simultánea con 2 jugadores: neutrales que coloca cada uno
   } | null;
 }
 

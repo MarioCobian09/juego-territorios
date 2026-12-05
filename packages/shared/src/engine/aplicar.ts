@@ -3,6 +3,7 @@
 // `rngState` solo cuando la acción se acepta.
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { pickColor, setReady, startGame, updateConfig } from "./partida";
+import { claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -50,11 +51,24 @@ export function applyAction(
     case "START_GAME":
       r = startGame(state, playerId, action, rng, now);
       break;
-    // Aún sin implementar (Tareas 5 en adelante)
+    // Preparación
     case "CLAIM":
+      r = claim(state, playerId, action, rng, now);
+      break;
     case "PLACE":
+      // En SETUP_PLACE es la colocación inicial; el refuerzo lo agrega la Tarea 6.
+      r =
+        state.status === "SETUP_PLACE"
+          ? placeSetup(state, playerId, action, rng, now)
+          : rechazo("WRONG_PHASE");
+      break;
     case "PLACE_NEUTRAL":
+      r = placeNeutral(state, playerId, action, rng, now);
+      break;
     case "CONFIRM_PLACEMENT":
+      r = confirmPlacement(state, playerId, action, rng, now);
+      break;
+    // Aún sin implementar (Tareas 6 en adelante)
     case "CHOOSE_HQ":
     case "DEFEND":
     case "TRADE_CARDS":
