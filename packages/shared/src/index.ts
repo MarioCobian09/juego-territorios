@@ -34,3 +34,5 @@ export {
 } from "./engine/sugerencias";
 export { validActions } from "./engine/acciones-validas";
 export { applyTimeout } from "./engine/tiempo";
+export { botAction, nextActors, playGame } from "./bots/bot";
+export type { ResultadoPartida } from "./bots/bot";
