@@ -1,0 +1,4 @@
+// Punto de entrada de @territorios/shared: motor de reglas, tipos del protocolo y mapas.
+
+/** Versión del motor de reglas. */
+export const VERSION_MOTOR = "0.1.0";

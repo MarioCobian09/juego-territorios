@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# esbuild (dependencia de tsx) trae su binario como dependencia opcional;
+# no hace falta ejecutar su script de instalación.
+allowBuilds:
+  esbuild: false
