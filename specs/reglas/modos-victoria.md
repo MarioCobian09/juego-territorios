@@ -77,6 +77,7 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 
 ## 5. Límite de rondas
 - Tras `rounds` rondas completas (todos jugaron `rounds` turnos), gana quien controla más territorios.
+- `rounds` es un entero entre 1 y 500; fuera de ese rango la configuración se rechaza con `INVALID_CONFIG` (sin tope, el modo dejaría de ser un límite real).
 - Desempates: más ejércitos en total; después, mayor suma de bonos de los continentes que controla; después, quien jugó antes en el orden.
 
 ## 6. Criterios de aceptación
@@ -99,3 +100,4 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 | 2026-12-05 | Ajuste al reglamento 2016: eliminar por terceros cumple la misión; modos de 3–6 jugadores; Cuartel General normal o corto; la comprobación de victoria es para todos los jugadores. |
 | 2026-12-05 | **Aceptada** para la Fase 0. Mazo de misiones de la partida = misiones del mapa + un `eliminate-player` por jugador, repartido sin reemplazo. El abandono del objetivo (§3.3) se implementa en la Fase 2, con las salas. |
 | 2026-12-05 | Precisiones de la Fase 0: cuarteles de eliminados cuentan; el desempate usa la suma de bonos; la victoria se evalúa con el mínimo de conquista movido. |
+| 2026-12-05 | Cierre de la Fase 0: §5, `rounds` tiene un tope de 500; más se rechaza con `INVALID_CONFIG`. |

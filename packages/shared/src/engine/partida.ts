@@ -77,8 +77,13 @@ const REPARTOS: readonly unknown[] = ["random", "draft"];
 const COLOCACIONES: readonly unknown[] = ["simultaneous", "one-by-one"];
 const DADOS_DEFENSOR: readonly unknown[] = ["auto-max", "defender-chooses"];
 
-function esEnteroPositivo(x: unknown): boolean {
-  return typeof x === "number" && Number.isInteger(x) && x >= 1;
+/** Tope de `turnTimerSeconds` (SPEC-REG-001 §7): una hora. */
+export const MAX_TURN_TIMER_SECONDS = 3600;
+/** Tope de `rounds` en el modo límite de rondas (SPEC-REG-003 §5). */
+export const MAX_ROUNDS = 500;
+
+function esEnteroPositivo(x: unknown, max = Number.MAX_SAFE_INTEGER): boolean {
+  return typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= max;
 }
 
 function modoValido(mode: unknown): mode is GameMode {
@@ -91,7 +96,7 @@ function modoValido(mode: unknown): mode is GameMode {
     case "headquarters":
       return typeof m.short === "boolean";
     case "turn-limit":
-      return esEnteroPositivo(m.rounds);
+      return esEnteroPositivo(m.rounds, MAX_ROUNDS);
     default:
       return false;
   }
@@ -122,7 +127,10 @@ export function validateConfig(config: GameConfig, playerCount?: number): ErrorC
   if (!REPARTOS.includes(c.territoryDistribution)) return "INVALID_CONFIG";
   if (!COLOCACIONES.includes(c.initialPlacement)) return "INVALID_CONFIG";
   if (!DADOS_DEFENSOR.includes(c.defenderDice)) return "INVALID_CONFIG";
-  if (c.turnTimerSeconds !== null && !esEnteroPositivo(c.turnTimerSeconds)) {
+  if (
+    c.turnTimerSeconds !== null &&
+    !esEnteroPositivo(c.turnTimerSeconds, MAX_TURN_TIMER_SECONDS)
+  ) {
     return "INVALID_CONFIG";
   }
   for (const k of ["allowAutoAttack", "showOdds", "allowSpectators", "fogOfWar"]) {
@@ -175,10 +183,27 @@ export const ORDEN_COLORES: readonly PlayerColor[] = [
   "orange",
 ];
 
+/** Formato seguro de un id de jugador (sirve de clave en `players`, `hands`, etc.). */
+const FORMATO_ID_JUGADOR = /^[A-Za-z0-9_-]{1,32}$/;
+/** Ids reservados: el dueño neutral y la clave que alteraría el prototipo de un objeto. */
+const IDS_RESERVADOS: readonly string[] = ["neutral", "__proto__"];
+
+/** Lanza RangeError si algún id de jugador no es válido: vacío, con formato inseguro, reservado o repetido. */
+function validarIdsJugadores(ids: readonly unknown[]): void {
+  const vistos = new Set<string>();
+  for (const id of ids) {
+    if (typeof id !== "string" || !FORMATO_ID_JUGADOR.test(id) || IDS_RESERVADOS.includes(id)) {
+      throw new RangeError(`createGame: id de jugador inválido (${JSON.stringify(id)})`);
+    }
+    if (vistos.has(id)) throw new RangeError(`createGame: id de jugador repetido (${id})`);
+    vistos.add(id);
+  }
+}
+
 /**
  * Crea la partida en `LOBBY`. El primer jugador es el anfitrión; los colores se asignan en
- * el orden de `PlayerColor`. Lanza si el mapa no existe o si hay más de 6 jugadores
- * (lo llama el servidor, no el cliente).
+ * el orden de `PlayerColor`. Lanza si el mapa no existe, si hay más de 6 jugadores o si
+ * algún id no es válido (lo llama el servidor, no el cliente).
  */
 export function createGame(
   config: GameConfig,
@@ -190,6 +215,7 @@ export function createGame(
   if (players.length > ORDEN_COLORES.length) {
     throw new RangeError(`createGame: demasiados jugadores (${players.length})`);
   }
+  validarIdsJugadores(players.map((p) => p.id));
 
   const jugadores: GameState["players"] = {};
   players.forEach((p, i) => {
@@ -245,7 +271,17 @@ export function createGame(
 export function toPublicState(state: GameState): PublicGameState {
   const players: PublicGameState["players"] = {};
   for (const [id, p] of Object.entries(state.players)) {
-    players[id] = { ...p, cardCount: state.hands[id]?.length ?? 0 };
+    // Lista explícita: un campo nuevo de PlayerState no se publica hasta que se agregue aquí.
+    players[id] = {
+      name: p.name,
+      color: p.color,
+      isHost: p.isHost,
+      ready: p.ready,
+      connection: p.connection,
+      eliminated: p.eliminated,
+      cardCount: state.hands[id]?.length ?? 0,
+      armiesToPlace: p.armiesToPlace,
+    };
   }
   return structuredClone({
     status: state.status,
@@ -320,7 +356,8 @@ export const pickColor: Manejador<"PICK_COLOR"> = (state, playerId, action) => {
  * UPDATE_CONFIG (solo el anfitrión, solo en LOBBY). Mezcla las opciones conocidas; si trae
  * `preset` con nombre, lo aplica al final; si cambia una opción de preset, el preset pasa a
  * "custom"; con "official-2016", cambiar el modo recalcula el reparto. Si cambia el mapa,
- * se rehacen los territorios.
+ * se rehacen los territorios. Rechaza un `maxPlayers` menor que los jugadores de la sala y,
+ * si se acepta, pone `ready = false` a todos (SPEC-ARQ-002 §2).
  */
 export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action) => {
   if (state.status !== "LOBBY") return { ok: false, error: "WRONG_PHASE" };
@@ -342,6 +379,10 @@ export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action
   if (validateConfig(nueva as unknown as GameConfig) !== null) {
     return { ok: false, error: "INVALID_CONFIG" };
   }
+  // El cupo no puede quedar por debajo de los jugadores que ya están en la sala.
+  if ((nueva.maxPlayers as number) < Object.keys(state.players).length) {
+    return { ok: false, error: "INVALID_CONFIG" };
+  }
 
   let config = { ...(nueva as unknown as GameConfig) };
   config.mode = normalizarModo(config.mode);
@@ -357,7 +398,10 @@ export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action
     config.mapId === state.config.mapId
       ? state.territories
       : territoriosVacios(getMap(config.mapId) as MapDefinition);
-  return aceptada({ ...state, config, territories });
+  // Toda configuración aceptada pide confirmar de nuevo: nadie queda "listo" para una config que no vio.
+  const players: GameState["players"] = {};
+  for (const [id, p] of Object.entries(state.players)) players[id] = { ...p, ready: false };
+  return aceptada({ ...state, config, territories, players });
 };
 
 /**

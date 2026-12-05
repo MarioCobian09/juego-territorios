@@ -460,3 +460,101 @@ describe("consultas", () => {
     for (const t of ["n2", "n3", "n4", "n5", "n6"]) expect(conectados.has(t)).toBe(true);
   });
 });
+
+describe("ola final de arreglos (Fase 0)", () => {
+  it("toPublicState: las claves de cada jugador son exactamente las públicas (un campo privado nuevo no se filtra)", () => {
+    const s = estadoEnTurno({ duenos: {}, manos: { p1: ["c-n1"] } });
+    const conPrivado = {
+      ...s,
+      players: {
+        ...s.players,
+        p1: { ...(s.players.p1 as GameState["players"][string]), secreto: "x" },
+      },
+    } as GameState;
+    const pub = toPublicState(conPrivado);
+    for (const j of Object.values(pub.players)) {
+      expect(Object.keys(j).sort()).toEqual(
+        [
+          "armiesToPlace",
+          "cardCount",
+          "color",
+          "connection",
+          "eliminated",
+          "isHost",
+          "name",
+          "ready",
+        ].sort(),
+      );
+    }
+    expect(pub.players.p1?.cardCount).toBe(1);
+  });
+
+  it("SPEC-ARQ-002: un UPDATE_CONFIG aceptado reinicia ready de todos los jugadores", () => {
+    const s = lobbyListo();
+    expect(s.players.b?.ready).toBe(true);
+    const r = aplicarOk(
+      s,
+      "a",
+      { type: "UPDATE_CONFIG", config: { allowSpectators: false } },
+      rngFijo([]),
+    );
+    expect(Object.values(r.state.players).map((p) => p.ready)).toEqual([false, false, false]);
+    const inicio = applyAction(r.state, "a", { type: "START_GAME" }, createRng(1));
+    expect(inicio).toEqual({ ok: false, error: "PLAYERS_NOT_READY" });
+  });
+
+  it("UPDATE_CONFIG rechaza un maxPlayers menor que los jugadores ya en la sala", () => {
+    const s = lobby(configBase({ maxPlayers: 4 }));
+    const r = applyAction(
+      congelar(s),
+      "a",
+      { type: "UPDATE_CONFIG", config: { maxPlayers: 2 } },
+      createRng(1),
+    );
+    expect(r).toEqual({ ok: false, error: "INVALID_CONFIG" });
+    const tres = applyAction(
+      s,
+      "a",
+      { type: "UPDATE_CONFIG", config: { maxPlayers: 3 } },
+      createRng(1),
+    );
+    expect(tres.ok).toBe(true);
+  });
+
+  it("SPEC-REG-001 §7: turnTimerSeconds admite hasta 3600 (3601 → INVALID_CONFIG)", () => {
+    expect(validateConfig(configBase({ turnTimerSeconds: 3600 }))).toBeNull();
+    expect(validateConfig(configBase({ turnTimerSeconds: 3601 }))).toBe("INVALID_CONFIG");
+    const s = lobby();
+    const r = applyAction(
+      s,
+      "a",
+      { type: "UPDATE_CONFIG", config: { turnTimerSeconds: 1e9 } },
+      createRng(1),
+    );
+    expect(r).toEqual({ ok: false, error: "INVALID_CONFIG" });
+  });
+
+  it("SPEC-REG-003 §5: turn-limit admite hasta 500 rondas (501 → INVALID_CONFIG)", () => {
+    const rondas = (rounds: number) => configBase({ mode: { type: "turn-limit", rounds } });
+    expect(validateConfig(rondas(500))).toBeNull();
+    expect(validateConfig(rondas(501))).toBe("INVALID_CONFIG");
+    expect(validateConfig(rondas(1e12))).toBe("INVALID_CONFIG");
+  });
+
+  it('createGame valida los ids de jugador: únicos, no vacíos, formato seguro y distintos de "neutral"', () => {
+    const con = (ids: string[]) => () =>
+      createGame(
+        configBase(),
+        ids.map((id) => ({ id, name: id })),
+        1,
+      );
+    expect(con(["__proto__", "b"])).toThrow(RangeError);
+    expect(con(["a", "a"])).toThrow(RangeError);
+    expect(con(["a", "neutral"])).toThrow(RangeError);
+    expect(con(["a", ""])).toThrow(RangeError);
+    expect(con(["a", "b c"])).toThrow(RangeError);
+    expect(con(["a", "x".repeat(33)])).toThrow(RangeError);
+    expect(con(["a", "constructor"])).not.toThrow(); // formato válido; se guarda como clave propia
+    expect(con(["A_1", "b-2", "x".repeat(32)])).not.toThrow();
+  });
+});

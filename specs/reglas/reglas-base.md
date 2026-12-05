@@ -114,7 +114,7 @@ Si conquistó al menos 1 territorio en el turno, al terminarlo roba **1 carta** 
 - Al fortificar (o saltar la fase) termina el turno.
 
 ## 7. Tiempo y automatización por inactividad
-- Temporizador de turno ⚙️ (por defecto 120 s, o sin límite).
+- Temporizador de turno ⚙️ (por defecto 120 s, o sin límite). Si hay límite, es un número entero de segundos entre 1 y 3600; fuera de ese rango la configuración se rechaza con `INVALID_CONFIG`.
 - Al agotarse el tiempo:
   - refuerzos pendientes → el sistema los coloca en los territorios fronterizos más amenazados;
   - canje obligatorio pendiente → el sistema canjea el mejor grupo;
@@ -182,3 +182,4 @@ El preset **"Oficial 2016"** desactiva todas las comodidades y juega exactamente
 | 2026-12-05 | **Solo reglamento 2016** (ADR-0017): se eliminan las opciones del reglamento 1980; tabla de ejércitos 2016, bono +2 por canje, mínimo = atacantes supervivientes, fortificación conectada; §12 compara solo con 2016. |
 | 2026-12-05 | **Aceptada** para la Fase 0. §9: con 2 jugadores el reparto siempre es aleatorio en 3 partes; si N no es múltiplo de 3, el resto va al neutral. Colocación simultánea: cada jugador coloca también la mitad de los neutrales pendientes (el primero, la mitad hacia arriba). Uno por uno: cada ronda `min(2, propios)` + 1 neutral; los neutrales sobrantes los reparte el sistema. El paso de refuerzo a ataque es explícito (`END_PHASE`); el automático lo hace la interfaz. |
 | 2026-12-05 | CA-15 corregido: en la tirada que conquista el atacante nunca pierde ejércitos, así que el mínimo a mover es igual a los dados de esa tirada. |
+| 2026-12-05 | Cierre de la Fase 0: §7, `turnTimerSeconds` tiene un tope de 3600 s (una hora); más se rechaza con `INVALID_CONFIG`. |
