@@ -18,7 +18,7 @@
 
 **Regla común:** en todos los modos, quien controle todos los territorios (en partidas de 2, quien elimine al rival) gana de inmediato.
 
-**Momento de la comprobación:** la victoria se evalúa para **todos los jugadores** tras cada acción aceptada, no solo para el jugador activo: una misión de eliminar puede cumplirse en el turno de otro (§3.3). Si se cumple, la partida termina en ese instante (`GAME_OVER`), aunque queden fases del turno. Si dos jugadores cumplen a la vez, gana el jugador activo.
+**Momento de la comprobación:** la victoria se evalúa para **todos los jugadores** tras cada acción aceptada, no solo para el jugador activo: una misión de eliminar puede cumplirse en el turno de otro (§3.3). Si se cumple, la partida termina en ese instante (`GAME_OVER`), aunque queden fases del turno. Si dos jugadores cumplen a la vez, gana el jugador activo. Si queda un movimiento de conquista pendiente, la victoria se evalúa sobre el tablero con el mínimo ya movido (el tablero con el que terminaría la partida).
 
 ## 2. Conquista mundial
 - Gana quien controla el 100 % de los territorios.
@@ -73,10 +73,11 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 - Un cuartel cuenta como capturado por **quien controla ese territorio en ese momento**. Equivale a "la carta del cuartel pasa a quien lo conquista" del reglamento 2016: si lo pierdes, deja de contar para ti; y puedes recuperar el tuyo reconquistándolo.
 - Perder tu propio cuartel **no te elimina**, pero no puedes ganar hasta recuperarlo.
 - Los cuarteles se marcan en el mapa con un emblema visible para todos.
+- El cuartel de un jugador eliminado sigue contando para quien controle ese territorio (si no, el objetivo de 5–6 jugadores sería inalcanzable tras la primera eliminación).
 
 ## 5. Límite de rondas
 - Tras `rounds` rondas completas (todos jugaron `rounds` turnos), gana quien controla más territorios.
-- Desempates: más ejércitos en total; después, más bonos de continente; después, quien jugó antes en el orden.
+- Desempates: más ejércitos en total; después, mayor suma de bonos de los continentes que controla; después, quien jugó antes en el orden.
 
 ## 6. Criterios de aceptación
 - [ ] CA-1: Con misión `occupy-territories: 24`, al conquistar el territorio número 24 la partida termina en ese momento.
@@ -97,3 +98,4 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 | 2026-12-05 | Creación |
 | 2026-12-05 | Ajuste al reglamento 2016: eliminar por terceros cumple la misión; modos de 3–6 jugadores; Cuartel General normal o corto; la comprobación de victoria es para todos los jugadores. |
 | 2026-12-05 | **Aceptada** para la Fase 0. Mazo de misiones de la partida = misiones del mapa + un `eliminate-player` por jugador, repartido sin reemplazo. El abandono del objetivo (§3.3) se implementa en la Fase 2, con las salas. |
+| 2026-12-05 | Precisiones de la Fase 0: cuarteles de eliminados cuentan; el desempate usa la suma de bonos; la victoria se evalúa con el mínimo de conquista movido. |
