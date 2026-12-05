@@ -2,3 +2,6 @@
 
 /** Versión del motor de reglas. */
 export const VERSION_MOTOR = "0.1.0";
+
+export type * from "./protocol/index";
+export { createRng, restoreRng } from "./engine/rng";
