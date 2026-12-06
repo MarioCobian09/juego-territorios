@@ -105,3 +105,20 @@ describe("Preparar", () => {
     expect(s.sesion?.quienDecide().length).toBeGreaterThan(0);
   });
 });
+
+describe("Preparar: al menos un humano", () => {
+  it("SPEC-UX-001 §2: con todos los jugadores como bot, «Empezar» se bloquea y dice por qué", async () => {
+    render(<Preparar />);
+    // Por defecto: el jugador 1 es humano y el resto, bots.
+    expect(empezar()).toBeEnabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 1\)/ }));
+    expect(empezar()).toBeDisabled();
+    expect(screen.getByText("Al menos un jugador debe ser humano.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 2\)/ })); // el 2 pasa a humano
+    expect(empezar()).toBeEnabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 2\)/ }));
+    expect(empezar()).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 1\)/ }));
+    expect(empezar()).toBeEnabled();
+  });
+});

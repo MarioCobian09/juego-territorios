@@ -216,6 +216,7 @@ export function MapView({ mapaId, estado, onToque, camaraRef, recursos }: MapVie
     };
 
     const alRueda = (e: WheelEvent) => {
+      if (enControles(e.target)) return; // la rueda sobre los botones del mapa no hace zoom
       e.preventDefault();
       const unidad = e.deltaMode === 1 ? 0.05 : 0.0015;
       const factor = Math.exp(-e.deltaY * unidad);

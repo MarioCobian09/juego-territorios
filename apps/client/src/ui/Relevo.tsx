@@ -16,12 +16,12 @@ export function Relevo({ jugador, onListo }: PropsRelevo) {
   const c = infoColor(jugador.color);
   return (
     <div className="relevo" role="dialog" aria-modal="true" aria-labelledby="titulo-relevo">
-      <h1 id="titulo-relevo">
+      <h2 id="titulo-relevo">
         Pasa el dispositivo a{" "}
         <span className="jugador-etiqueta" style={{ color: c.css }}>
           <span aria-hidden="true">{c.emblema}</span> {jugador.nombre}
         </span>
-      </h1>
+      </h2>
       <p>Nadie más debe mirar la pantalla hasta que {jugador.nombre} confirme.</p>
       <button type="button" className="boton primario grande" onClick={onListo} autoFocus>
         Soy {jugador.nombre}

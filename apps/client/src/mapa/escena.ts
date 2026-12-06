@@ -9,7 +9,7 @@ import {
   type Camara,
   type Geometria,
 } from "./camara";
-import { crearCapaInsignias, type CapaInsignias } from "./insignias";
+import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
 import type { EstadoMapa, ResaltadoMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
@@ -60,6 +60,15 @@ export function crearEscena(
 
   // Capas que agrega la vista (SPEC-MAP-001 §2.1): entre los contornos de continente y los nombres.
   const nombres = raiz.querySelector("#nombres");
+  // Rótulos de territorio: cada uno se coloca justo debajo de su insignia (ver `colocarNombres`).
+  const rotulos = Array.from(raiz.querySelectorAll<SVGTextElement>("#nombres text[data-territorio]"));
+  const posicionRotulos = new Map<SVGTextElement, [number, number]>();
+  for (const t of rotulos) {
+    const x = Number(t.getAttribute("x"));
+    const y = Number(t.getAttribute("y"));
+    if (Number.isFinite(x) && Number.isFinite(y)) posicionRotulos.set(t, [x, y]);
+  }
+  let contraRotulos = Number.NaN;
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
@@ -74,13 +83,34 @@ export function crearEscena(
   let firmaResaltes = "";
   let firmaSeleccion = "";
 
+  /**
+   * La insignia mide lo mismo en pantalla a cualquier zoom y el rótulo escala con el mapa, así que
+   * el desplazamiento del rótulo se recalcula con la escala: su borde superior queda unos píxeles
+   * por debajo de la insignia y centrado en su ancla.
+   */
+  const colocarNombres = (contra: number) => {
+    if (contra === contraRotulos) return;
+    contraRotulos = contra;
+    const margen = 3;
+    for (const [texto, [x, y]] of posicionRotulos) {
+      const ancla = recursos.anclas[texto.getAttribute("data-territorio") ?? ""];
+      if (!ancla) continue;
+      // El texto de 10 unidades tiene su línea base ~7,5 unidades bajo su borde superior.
+      const dx = ancla[0] - x;
+      const dy = ancla[1] + (ALTO_INSIGNIA / 2 + margen) * contra + 7.5 - y;
+      texto.setAttribute("transform", `translate(${dx} ${dy})`);
+    }
+  };
+
   const aplicarCamara = () => {
     const s = escalaPantalla(camara, geometria);
     raiz.style.transformOrigin = "0 0";
     raiz.style.transform = `translate(${camara.x}px, ${camara.y}px) scale(${s})`;
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
-    insignias.escalar(escalaContraria(camara, geometria));
+    const contra = escalaContraria(camara, geometria);
+    insignias.escalar(contra);
+    colocarNombres(contra);
   };
 
   const medir = () => {

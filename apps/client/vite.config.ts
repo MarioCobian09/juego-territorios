@@ -15,5 +15,7 @@ export default defineConfig({
     include: ["test/**/*.test.{ts,tsx}"],
     setupFiles: ["./test/preparar.ts"],
     css: false,
+    // Las pruebas de la pantalla de partida juegan preparaciones enteras con toques (user-event).
+    testTimeout: 30000,
   },
 });

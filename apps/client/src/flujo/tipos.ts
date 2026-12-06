@@ -98,7 +98,8 @@ export interface ResultadoReductor {
   enviar: Action[];
 }
 
-export type Resaltado = "elegible" | "destino" | "atenuado";
+/** Resaltado de un territorio en el mapa. `seleccionado` lo añade la pantalla (origen o territorio tocado). */
+export type Resaltado = "elegible" | "destino" | "seleccionado" | "atenuado";
 
 /** Estado de la interfaz sin nada pendiente, para el contexto dado. */
 export function crearEstadoUI(contexto = ""): EstadoUI {

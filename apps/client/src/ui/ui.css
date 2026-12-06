@@ -223,7 +223,7 @@ legend {
   text-align: center;
   overflow-y: auto;
 }
-.relevo h1 {
+.relevo h2 {
   margin: 0;
   font-size: clamp(1.4rem, 6vw, 2.2rem);
 }

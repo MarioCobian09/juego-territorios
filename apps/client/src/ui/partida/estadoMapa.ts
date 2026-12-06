@@ -1,0 +1,50 @@
+// Qué pinta el mapa en cada territorio: dueño (color y emblema de `infoColor`), ejércitos,
+// colocaciones pendientes (`5 (+3)`) y resaltado según el paso.
+import type { TerritoryId } from "@territorios/shared";
+import type { EstadoUI, Paso, Resaltado } from "../../flujo/tipos";
+import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
+import type { Vista } from "../../sesion/tipos";
+import { infoColor } from "../colores";
+
+/** Territorios neutrales y sin dueño (aún sin reclamar). */
+const COLOR_NEUTRAL = "#7c8591";
+const COLOR_LIBRE = "#4f5865";
+
+/** El territorio «seleccionado»: el origen de un ataque o movimiento, o el territorio tocado. */
+export function territorioSeleccionado(paso: Paso, ui: EstadoUI): TerritoryId | null {
+  if ("origen" in paso) return paso.origen;
+  switch (paso.tipo) {
+    case "reclamar":
+    case "elegir-cuartel":
+    case "colocar-inicial":
+    case "refuerzo":
+      return ui.seleccion;
+    default:
+      return null;
+  }
+}
+
+export function estadoMapa(
+  vista: Vista,
+  ui: EstadoUI,
+  paso: Paso,
+  resaltado: Record<TerritoryId, Resaltado>,
+): EstadoMapa {
+  const sel = territorioSeleccionado(paso, ui);
+  const estado: EstadoMapa = {};
+  for (const [id, t] of Object.entries(vista.publico.territories)) {
+    const dueno = t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
+    const c = dueno ? infoColor(dueno.color) : null;
+    const cambio = (ui.pendientes[id] ?? 0) + (ui.neutrales[id] ?? 0);
+    let r: ResaltadoMapa | undefined = resaltado[id];
+    if (sel === id && r !== undefined) r = "seleccionado";
+    estado[id] = {
+      color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
+      ejercitos: t.armies,
+      emblema: c ? c.emblema : t.owner === "neutral" ? "○" : "·",
+      ...(r !== undefined ? { resaltado: r } : {}),
+      ...(cambio > 0 ? { cambio } : {}),
+    };
+  }
+  return estado;
+}

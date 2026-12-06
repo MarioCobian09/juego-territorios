@@ -76,3 +76,28 @@ describe("preparación local", () => {
     expect(validarPreparacion(cfg({ type: "world-conquest" }, 2), [J2[0]!]).ok).toBe(false);
   });
 });
+
+describe("validarPreparacion: al menos un humano", () => {
+  const jugadores = (bots: boolean[]) =>
+    bots.map((bot, i) => ({
+      nombre: `Jugador ${i + 1}`,
+      color: (["red", "blue", "green"] as const)[i] as "red",
+      bot,
+    }));
+  const config = construirConfig({
+    mapa: "clasico",
+    preset: "recommended",
+    modo: { type: "world-conquest" },
+    jugadores: 3,
+  });
+
+  it("SPEC-UX-001 §2: con todos los jugadores bot no es válida y dice el motivo", () => {
+    const v = validarPreparacion(config, jugadores([true, true, true]));
+    expect(v).toEqual({ ok: false, motivo: "Al menos un jugador debe ser humano." });
+  });
+
+  it("con un humano o más es válida", () => {
+    expect(validarPreparacion(config, jugadores([false, true, true])).ok).toBe(true);
+    expect(validarPreparacion(config, jugadores([false, false, false])).ok).toBe(true);
+  });
+});

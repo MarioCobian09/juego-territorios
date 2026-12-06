@@ -49,7 +49,9 @@ describe("Inicio", () => {
     await userEvent.click(screen.getByRole("button", { name: "Continuar partida" }));
     expect(useApp.getState().pantalla).toBe("partida");
     expect(useApp.getState().sesion).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "Partida en curso" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Mapa" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Pasos del turno" })).toBeInTheDocument();
+    useApp.getState().irAInicio(); // detiene a los bots, si los hay
   });
 
   it("avisa antes de descartar la partida guardada y solo la descarta al confirmar", async () => {

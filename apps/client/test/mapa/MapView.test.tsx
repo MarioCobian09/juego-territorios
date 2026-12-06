@@ -277,3 +277,33 @@ describe.each(["mundo", "clasico"])("mapa real «%s»", (id) => {
     expect(r.container.querySelectorAll("path.territorio")).toHaveLength(def.territories.length);
   });
 });
+
+describe("MapView: rótulos y rueda sobre los botones", () => {
+  it("el nombre del territorio se dibuja bajo la insignia, centrado en su ancla y sin solaparla", () => {
+    const conNombre: RecursosMapa = {
+      ...recursos,
+      svg: SVG.replace(
+        '<g id="nombres"/>',
+        '<g id="nombres"><text data-territorio="a" x="40" y="45"><tspan x="40" dy="0">A</tspan></text></g>',
+      ),
+    };
+    const { container } = render(
+      <MapView mapaId="prueba" estado={estadoBase} onToque={() => {}} recursos={conNombre} />,
+    );
+    const texto = container.querySelector<SVGTextElement>('#nombres text[data-territorio="a"]')!;
+    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(texto.getAttribute("transform") ?? "");
+    expect(m).not.toBeNull();
+    const [dx, dy] = [Number(m?.[1]), Number(m?.[2])];
+    // Ancla (50, 50); escala base 2 → la insignia (24 px de alto) mide 12 unidades de mapa.
+    expect(dx).toBeCloseTo(50 - 40);
+    // Línea base = ancla + (12 + 3 px)/2 + 7.5 (borde superior del texto bajo la insignia).
+    expect(45 + dy).toBeCloseTo(50 + (15 / 2) + 7.5);
+    expect(45 + dy - 7.5).toBeGreaterThan(50 + 12 / 2);
+  });
+
+  it("la rueda sobre los botones del mapa no hace zoom", () => {
+    const { camara, getByLabelText } = montar();
+    fireEvent.wheel(getByLabelText("Acercar"), { deltaY: -300, clientX: 400, clientY: 200 });
+    expect(camara.current?.zoom()).toBe(1);
+  });
+});

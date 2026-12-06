@@ -106,7 +106,7 @@ export function nombreDeModo(tipo: GameMode["type"]): string {
 /** Comprueba la configuración y los jugadores; si no vale, dice por qué en español. */
 export function validarPreparacion(
   config: GameConfig,
-  jugadores: readonly { nombre: string; color: PlayerColor }[],
+  jugadores: readonly { nombre: string; color: PlayerColor; bot?: boolean }[],
 ): ResultadoValidacion {
   const n = jugadores.length;
   const no = (motivo: string): ResultadoValidacion => ({ ok: false, motivo });
@@ -124,6 +124,8 @@ export function validarPreparacion(
   if (new Set(jugadores.map((j) => j.color)).size !== n) {
     return no("Dos jugadores tienen el mismo color.");
   }
+  // Una partida local sin ningún humano no tendría quién la juegue.
+  if (jugadores.every((j) => j.bot === true)) return no("Al menos un jugador debe ser humano.");
   const modo = config.mode;
   if ((modo.type === "secret-missions" || modo.type === "headquarters") && n === 2) {
     return no(`El modo «${NOMBRE_MODO[modo.type]}» necesita al menos 3 jugadores.`);
