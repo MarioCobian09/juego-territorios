@@ -52,6 +52,32 @@ export function hayPartidaGuardada(): boolean {
   return almacenamiento()?.getItem(CLAVE_PARTIDA) != null;
 }
 
+function esObjeto(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+/** ¿Tiene el guardado la forma que `SesionLocal` necesita? (solo la estructura, no las reglas) */
+function formaValida(g: Partial<Guardado>): g is Guardado {
+  const e: unknown = g.estado;
+  if (!esObjeto(e) || typeof e.status !== "string") return false;
+  if (!esObjeto(e.territories) || !esObjeto(e.players) || !esObjeto(e.hands)) return false;
+  if (!Array.isArray(e.turnOrder)) return false;
+  if (!esObjeto(g.config)) return false;
+  if (!Array.isArray(g.rngBots) || g.rngBots.length !== 4) return false;
+  if (!g.rngBots.every((n) => typeof n === "number" && Number.isFinite(n))) return false;
+  return (
+    Array.isArray(g.jugadores) &&
+    g.jugadores.every(
+      (j: unknown) =>
+        esObjeto(j) &&
+        typeof j.id === "string" &&
+        typeof j.nombre === "string" &&
+        typeof j.color === "string" &&
+        typeof j.bot === "boolean",
+    )
+  );
+}
+
 /** Lee la partida guardada. Null si no hay, está corrupta o es de otra versión (nunca lanza ni carga a medias). */
 export function cargarPartida(): Guardado | null {
   const s = almacenamiento();
@@ -63,11 +89,9 @@ export function cargarPartida(): Guardado | null {
     if (typeof d !== "object" || d === null) return null;
     const g = d as Partial<Guardado>;
     if (g.version !== VERSION_GUARDADO) return null;
-    if (!g.estado || !g.config || !Array.isArray(g.jugadores) || !Array.isArray(g.rngBots)) {
-      return null;
-    }
+    if (!formaValida(g)) return null;
     return {
-      ...(g as Guardado),
+      ...g,
       eventos: Array.isArray(g.eventos) ? g.eventos : [],
       canjeTurno: typeof g.canjeTurno === "number" ? g.canjeTurno : 0,
     };

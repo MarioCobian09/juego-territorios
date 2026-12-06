@@ -185,3 +185,82 @@ describe("SesionLocal", () => {
     expect(v.ayudas.desgloseRefuerzos()?.total).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("SesionLocal: endurecimiento", () => {
+  it("un guardado con la forma equivocada devuelve null sin lanzar", () => {
+    const sesion = crear(3, true);
+    expect(sesion).toBeDefined();
+    const g = JSON.parse(localStorage.getItem(CLAVE_PARTIDA) as string);
+    const malos = [
+      { version: VERSION_GUARDADO, estado: {} },
+      { ...g, rngBots: [] },
+      { ...g, rngBots: [1, 2, 3, "x"] },
+      { ...g, estado: { ...g.estado, territories: null } },
+      { ...g, estado: { ...g.estado, status: 3 } },
+      { ...g, config: "no" },
+      { ...g, jugadores: [{ id: "p1" }] },
+    ];
+    for (const malo of malos) {
+      localStorage.setItem(CLAVE_PARTIDA, JSON.stringify(malo));
+      expect(restaurarSesionLocal()).toBeNull();
+    }
+    localStorage.setItem(CLAVE_PARTIDA, JSON.stringify(g));
+    expect(restaurarSesionLocal()).not.toBeNull();
+  });
+
+  it("jugarBots sin pausa cede el hilo y termina la partida", async () => {
+    const sesion = crear(3, true, {}, 1);
+    let ciclos = 0;
+    setTimeout(() => {
+      ciclos++;
+    }, 0);
+    const hechas = await sesion.jugarBots({ sinPausa: true });
+    expect(hechas).toBeGreaterThan(25);
+    expect(ciclos).toBeGreaterThanOrEqual(1);
+    expect(sesion.estadoParaGuardar().status).toBe("GAME_OVER");
+  });
+
+  it("jugarBots recalcula el bot tras la pausa: si ya no le toca a un bot, termina sin lanzar", async () => {
+    const sesion = crearSesionLocal({
+      mapa: "prueba",
+      jugadores: [
+        { id: "p1", nombre: "Ana", color: "red", bot: false },
+        { id: "p2", nombre: "Bot", color: "blue", bot: true },
+        { id: "p3", nombre: "Luis", color: "green", bot: false },
+      ],
+      config: config({ initialPlacement: "one-by-one" }),
+      semilla: 5,
+    });
+    const rng = createRng(9);
+    // Se avanza (como si fueran humanos) hasta que le toque colocar al bot.
+    for (let i = 0; i < 20 && sesion.estadoParaGuardar().currentPlayer !== "p2"; i++) {
+      const actor = sesion.estadoParaGuardar().currentPlayer as string;
+      expect(sesion.enviar(actor, botAction(sesion.estadoParaGuardar(), actor, rng)).ok).toBe(true);
+    }
+    expect(sesion.estadoParaGuardar().currentPlayer).toBe("p2");
+    const corriendo = sesion.jugarBots({ pausaMs: 20 });
+    // Durante la pausa, la jugada del bot la hace otro: el turno pasa a un humano.
+    const s = sesion.estadoParaGuardar();
+    expect(sesion.enviar("p2", botAction(s, "p2", rng)).ok).toBe(true);
+    expect(sesion.estadoParaGuardar().currentPlayer).not.toBe("p2");
+    await expect(corriendo).resolves.toBe(0);
+  });
+
+  it("un oyente que lanza no impide avisar a los demás ni deja el envío a medias", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sesion = crear(3, false);
+    const roto = vi.fn(() => {
+      throw new Error("oyente roto");
+    });
+    const bueno = vi.fn();
+    sesion.suscribir(roto);
+    sesion.suscribir(bueno);
+    const actor = sesion.quienDecide()[0] as string;
+    const r = sesion.enviar(actor, botAction(sesion.estadoParaGuardar(), actor, createRng(2)));
+    expect(r.ok).toBe(true);
+    expect(roto).toHaveBeenCalledTimes(1);
+    expect(bueno).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});

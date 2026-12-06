@@ -42,6 +42,9 @@ export interface OpcionesJugarBots {
   pausaMs?: number;
 }
 
+/** Cada cuántas jugadas de bots se cede el hilo aunque no haya pausa. */
+const JUGADAS_POR_CESION = 25;
+
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class SesionLocal implements Sesion {
@@ -84,7 +87,14 @@ export class SesionLocal implements Sesion {
     }
     this.registro = [...this.registro, ...r.events].slice(-MAX_EVENTOS);
     this.guardar();
-    for (const cb of [...this.oyentes]) cb();
+    for (const cb of [...this.oyentes]) {
+      try {
+        cb();
+      } catch (error) {
+        // Un oyente que falla no debe impedir avisar a los demás ni dejar el envío a medias.
+        console.error("SesionLocal: un oyente lanzó un error", error);
+      }
+    }
     return { ok: true, eventos: r.events };
   }
 
@@ -122,12 +132,13 @@ export class SesionLocal implements Sesion {
     let hechos = 0;
     try {
       while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
+        if (proximoBot(this.state, (p) => this.esBot(p)) === null) break;
+        if (pausa > 0) await esperar(pausa);
+        else if (hechos > 0 && hechos % JUGADAS_POR_CESION === 0) await esperar(0); // cede el hilo
+        if (this.detenida) break;
+        // Se recalcula tras la pausa: mientras tanto pudo cambiar a quién le toca.
         const bot = proximoBot(this.state, (p) => this.esBot(p));
         if (bot === null) break;
-        if (pausa > 0) {
-          await esperar(pausa);
-          if (this.detenida) break;
-        }
         const accion = accionDeBot(this.state, bot, this.rngBots);
         const r = this.enviar(bot, accion);
         if (!r.ok) {
