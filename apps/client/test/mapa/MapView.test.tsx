@@ -219,24 +219,29 @@ describe("MapView: toques y arrastre", () => {
   });
 });
 
-describe("MapView: insignias de tamaño constante", () => {
-  it("SPEC-UX-004 CA-4: la insignia mide lo mismo en pantalla a 1× y a 4×", () => {
+describe("MapView: insignias que crecen con √zoom", () => {
+  it("SPEC-UX-004 CA-4: la insignia mide 1×, 1,5× y 2× su tamaño a zoom 1×, 2,25× y 4×", () => {
     const { container, camara } = montar();
     const medida = () => {
       const s = escalaDe(container.querySelector("svg")!.style.transform);
       const k = escalaDe(
         container.querySelector(".insignia[data-territorio='a']")!.getAttribute("transform")!,
       );
-      return { s, enPantalla: s * k };
+      return { s, enPantalla: s * k, zoom: camara.current?.zoom() };
     };
     const uno = medida();
     expect(uno.s).toBe(2); // 800/400
     expect(uno.enPantalla).toBeCloseTo(1, 10);
-    for (let i = 0; i < 6; i++) act(() => camara.current?.acercar());
+    for (let i = 0; i < 2; i++) act(() => camara.current?.acercar());
+    const medio = medida();
+    expect(medio.zoom).toBe(2.25);
+    expect(medio.s).toBe(4.5);
+    expect(medio.enPantalla).toBeCloseTo(1.5, 10);
+    for (let i = 0; i < 4; i++) act(() => camara.current?.acercar());
     const cuatro = medida();
-    expect(camara.current?.zoom()).toBe(4);
+    expect(cuatro.zoom).toBe(4);
     expect(cuatro.s).toBe(8);
-    expect(cuatro.enPantalla).toBeCloseTo(1, 10);
+    expect(cuatro.enPantalla).toBeCloseTo(2, 10); // el doble que a 1×
   });
 
   it("la insignia queda en el ancla del territorio", () => {
@@ -279,7 +284,7 @@ describe.each(["mundo", "clasico"])("mapa real «%s»", (id) => {
 });
 
 describe("MapView: rótulos y rueda sobre los botones", () => {
-  it("el nombre del territorio se dibuja bajo la insignia, centrado en su ancla y sin solaparla", () => {
+  it("SPEC-UX-004 CA-4: el nombre mide 16 px a cualquier zoom y queda bajo la insignia, centrado en su ancla", () => {
     const conNombre: RecursosMapa = {
       ...recursos,
       svg: SVG.replace(
@@ -287,18 +292,58 @@ describe("MapView: rótulos y rueda sobre los botones", () => {
         '<g id="nombres"><text data-territorio="a" x="40" y="45"><tspan x="40" dy="0">A</tspan></text></g>',
       ),
     };
-    const { container } = render(
-      <MapView mapaId="prueba" estado={estadoBase} onToque={() => {}} recursos={conNombre} />,
+    const { container, camara } = (() => {
+      const camara = createRef<CamaraControl>();
+      const r = render(
+        <MapView
+          mapaId="prueba"
+          estado={estadoBase}
+          onToque={() => {}}
+          camaraRef={camara}
+          recursos={conNombre}
+        />,
+      );
+      return { container: r.container, camara };
+    })();
+    const transformada = () => {
+      const t = container.querySelector<SVGTextElement>('#nombres text[data-territorio="a"]')!;
+      return t.getAttribute("transform");
+    };
+    // Ancla (50, 50). 1×: escala 2 → nombre a 16/(10·2) = 0,8; borde superior a 12 + 3 px bajo el ancla,
+    // línea base 12 px más abajo: 50 + 27/2 = 63,5.
+    expect(transformada()).toBe("translate(50 63.5) scale(0.8) translate(-40 -45)");
+    // 4×: escala 8 → nombre a 0,2; la insignia mide el doble (24 px de alto en pantalla): 50 + (24 + 3 + 12)/8.
+    for (let i = 0; i < 6; i++) act(() => camara.current?.acercar());
+    expect(transformada()).toBe("translate(50 54.875) scale(0.2) translate(-40 -45)");
+  });
+
+  it("«Ir a mis territorios» encuadra los territorios dados y sin ellos vuelve a la vista general", () => {
+    const camara = createRef<CamaraControl>();
+    const { getByLabelText, rerender } = render(
+      <MapView
+        mapaId="prueba"
+        estado={estadoBase}
+        onToque={() => {}}
+        camaraRef={camara}
+        misTerritorios={["a"]}
+        recursos={recursos}
+      />,
     );
-    const texto = container.querySelector<SVGTextElement>('#nombres text[data-territorio="a"]')!;
-    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(texto.getAttribute("transform") ?? "");
-    expect(m).not.toBeNull();
-    const [dx, dy] = [Number(m?.[1]), Number(m?.[2])];
-    // Ancla (50, 50); escala base 2 → la insignia (24 px de alto) mide 12 unidades de mapa.
-    expect(dx).toBeCloseTo(50 - 40);
-    // Línea base = ancla + (12 + 3 px)/2 + 7.5 (borde superior del texto bajo la insignia).
-    expect(45 + dy).toBeCloseTo(50 + (15 / 2) + 7.5);
-    expect(45 + dy - 7.5).toBeGreaterThan(50 + 12 / 2);
+    const boton = getByLabelText("Ir a mis territorios");
+    fireEvent.click(boton);
+    expect(camara.current?.zoom()).toBe(4); // ancla ± 20: la caja cabe de sobra
+    rerender(
+      <MapView
+        mapaId="prueba"
+        estado={estadoBase}
+        onToque={() => {}}
+        camaraRef={camara}
+        misTerritorios={[]}
+        recursos={recursos}
+      />,
+    );
+    fireEvent.click(getByLabelText("Ir a mis territorios"));
+    expect(camara.current?.zoom()).toBe(1);
   });
 
   it("la rueda sobre los botones del mapa no hace zoom", () => {

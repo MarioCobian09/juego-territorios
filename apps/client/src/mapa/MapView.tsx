@@ -28,6 +28,8 @@ export interface MapViewProps {
   /** Toque (sin arrastre) sobre un territorio, o `null` sobre el fondo. */
   onToque: (territorio: TerritoryId | null) => void;
   camaraRef?: Ref<CamaraControl>;
+  /** Territorios del jugador: el botón «Ir a mis territorios» los encuadra (sin ellos, vista general). */
+  misTerritorios?: readonly TerritoryId[];
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
 }
@@ -42,7 +44,14 @@ interface Gesto {
   multiple: boolean;
 }
 
-export function MapView({ mapaId, estado, onToque, camaraRef, recursos }: MapViewProps) {
+export function MapView({
+  mapaId,
+  estado,
+  onToque,
+  camaraRef,
+  misTerritorios = [],
+  recursos,
+}: MapViewProps) {
   const vistaRef = useRef<HTMLDivElement>(null);
   const lienzoRef = useRef<HTMLDivElement>(null);
   const [cargados, setCargados] = useState<{ id: string; recursos: RecursosMapa } | null>(null);
@@ -114,6 +123,8 @@ export function MapView({ mapaId, estado, onToque, camaraRef, recursos }: MapVie
   const general = () => {
     if (escena) escena.fijarCamara(vistaGeneral(escena.geometria()));
   };
+
+  const irAMisTerritorios = () => escena?.encuadrar(misTerritorios);
 
   useImperativeHandle(
     camaraRef,
@@ -254,6 +265,9 @@ export function MapView({ mapaId, estado, onToque, camaraRef, recursos }: MapVie
         </button>
         <button type="button" onClick={general} aria-label="Vista general">
           🌐
+        </button>
+        <button type="button" onClick={irAMisTerritorios} aria-label="Ir a mis territorios">
+          ⌂
         </button>
       </div>
     </div>

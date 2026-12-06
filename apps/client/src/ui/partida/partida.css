@@ -264,3 +264,7 @@
     display: inline-block;
   }
 }
+
+.aviso p {
+  margin: 0 0 var(--espacio-2);
+}

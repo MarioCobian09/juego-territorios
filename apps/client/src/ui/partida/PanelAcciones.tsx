@@ -1,4 +1,4 @@
-import { accionesDe, objetivosColocar, objetivosNeutrales } from "../../flujo/paso";
+import { accionesDe, enFaseRefuerzo, objetivosColocar, objetivosNeutrales } from "../../flujo/paso";
 import type { EstadoUI, EventoUI, Paso } from "../../flujo/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { infoColor } from "../colores";
@@ -93,7 +93,7 @@ function Contenido({
       const puedeDeshacer = ui.historial.length > 0;
       const sugerencia = !inicial && vista.ayudas.refuerzos() !== null;
       const puedeCanjear = !inicial && accionesDe(vista, "TRADE_CARDS").length > 0;
-      const reforzando = vista.publico.phase === "REINFORCE";
+      const reforzando = enFaseRefuerzo(vista);
       return (
         <>
           <h2 className="panel-titulo">

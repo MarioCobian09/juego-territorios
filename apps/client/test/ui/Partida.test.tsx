@@ -523,6 +523,21 @@ describe("Partida: atajos de teclado (SPEC-UX-001 §5.1)", () => {
     expect(conIntro).toEqual(conBoton);
   });
 
+  it("Intro con «Confirmar y atacar» enfocado con el teclado no hace doble acción (sin blur)", async () => {
+    const referencia = await confirmarCon("boton");
+    localStorage.clear();
+    useApp.setState({ pantalla: "partida", sesion: null, partida: null });
+    const user = userEvent.setup();
+    const sesion = crearPartida({ humanos: 1, semilla: 23 });
+    mostrar();
+    await aRefuerzo(user);
+    await user.click(boton("Sugerir"));
+    boton("Confirmar y atacar").focus(); // foco de teclado, sin soltarlo
+    const enviar = vi.spyOn(sesion, "enviar");
+    await user.keyboard("{Enter}");
+    expect(enviar.mock.calls.map(([j, a]) => [j, a])).toEqual(referencia);
+  });
+
   it("Intro repite «Empezar» y «Canjear»", async () => {
     const user = userEvent.setup();
     const sesion = crearPartida({ humanos: 1 });
@@ -666,5 +681,95 @@ describe("Partida: ficha, estructura y fin", () => {
     render(<Partida />);
     await user.click(boton("Volver al inicio"));
     expect(useApp.getState().pantalla).toBe("inicio");
+  });
+});
+
+describe("Partida: avisos y turno de un bot", () => {
+  it("si fallan los bots avisa con role=alert y ofrece «Volver al inicio»", async () => {
+    const user = userEvent.setup();
+    const sesion = crearPartida({ humanos: 1 });
+    vi.spyOn(sesion, "jugarBots").mockRejectedValue(new Error("bot roto"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mostrar();
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toMatch(/bots dejaron de jugar/);
+    await user.click(within(alerta).getByRole("button", { name: "Volver al inicio" }));
+    expect(useApp.getState().pantalla).toBe("inicio");
+    log.mockRestore();
+  });
+
+  it("al «Continuar» en una colocación avisa una sola vez de que lo pendiente se descartó", async () => {
+    const user = userEvent.setup();
+    crearPartida({ humanos: 1 });
+    useApp.getState().continuar(); // recarga: la sesión guardada, sin EstadoUI
+    const r = mostrar();
+    expect(screen.getByText("Las colocaciones sin confirmar se descartaron.")).toBeInTheDocument();
+    const aviso = screen.getByText("Las colocaciones sin confirmar se descartaron.").parentElement as HTMLElement;
+    await user.click(within(aviso).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByText(/se descartaron/)).toBeNull();
+    r.unmount();
+    mostrar(); // volver a montar la pantalla no repite el aviso
+    expect(screen.queryByText(/se descartaron/)).toBeNull();
+  });
+
+  it("una partida nueva no muestra el aviso de recarga", () => {
+    crearPartida({ humanos: 1 });
+    mostrar();
+    expect(screen.queryByText(/se descartaron/)).toBeNull();
+  });
+
+  it("SPEC-UX-001 CA-2: durante el turno de un bot nadie actúa (ni botones ni atajos)", async () => {
+    const user = userEvent.setup();
+    // Una semilla en la que el primer turno sea de un bot.
+    let sesion: SesionLocal | null = null;
+    for (let semilla = 1; semilla < 60 && sesion === null; semilla++) {
+      const s = crearPartida({ humanos: 1, semilla });
+      const v = s.vista("j1");
+      const colocar = v.colocacion?.propios ?? 0;
+      const t = v.acciones.find((a) => a.type === "PLACE");
+      if (t?.type === "PLACE") s.enviar("j1", { type: "PLACE", territory: t.territory, count: colocar });
+      s.enviar("j1", { type: "CONFIRM_PLACEMENT" });
+      // Los bots confirman su colocación jugada a jugada; se paran al empezar el primer turno.
+      for (let i = 0; i < 100 && s.estadoParaGuardar().status === "SETUP_PLACE"; i++) {
+        await s.jugarBots({ sinPausa: true, pasos: 1 });
+      }
+      if (s.estadoParaGuardar().status === "IN_TURN" && s.quienDecide().every((j) => j !== "j1")) sesion = s;
+    }
+    expect(sesion).not.toBeNull();
+    const enviar = vi.spyOn(sesion as SesionLocal, "enviar");
+    render(<Partida opcionesBots={{ sinPausa: true, pasos: 0 }} />);
+    expect(screen.getByRole("heading", { name: "Espera tu turno" })).toBeInTheDocument();
+    // Solo la navegación (Jugadores, Mis cartas, Salir): ningún botón de acción.
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).not.toEqual(
+      expect.arrayContaining(["Empezar"]),
+    );
+    expect(hayBoton(/Empezar|Confirmar|Continuar|Sugerir|Deshacer|Canjear/)).toBeNull();
+    // Los territorios solo abren su ficha (no hay resaltados que tocar).
+    expect(elegibles()).toHaveLength(0);
+    await user.click(screen.getByTestId("t-n1"));
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard("{Enter}z{Escape}");
+    expect(enviar).not.toHaveBeenCalled();
+  });
+});
+
+describe("Partida: colocación simultánea oculta lo de los demás", () => {
+  it("tras confirmar A, la vista de B no contiene lo colocado por A y la pantalla no lo pinta", async () => {
+    const user = userEvent.setup();
+    const sesion = crearPartida({ humanos: 2 });
+    mostrar();
+    const quien = (screen.getByRole("button", { name: /^Soy / }).textContent ?? "").replace("Soy ", "");
+    const idA = quien === "Ana" ? "j1" : "j2";
+    const idB = idA === "j1" ? "j2" : "j1";
+    await user.click(boton(/^Soy /));
+    const objetivo = elegibles()[0] as HTMLElement;
+    const idT = objetivo.dataset.testid?.slice(2) as string;
+    const antes = sesion.vista(idB).publico.territories[idT]?.armies;
+    await colocarInicial(user);
+    // La vista de B no refleja lo de A (ni en el estado público ni en lo que pinta la pantalla).
+    expect(sesion.vista(idB).publico.territories[idT]?.armies).toBe(antes);
+    await user.click(boton(/^Soy /));
+    const texto = screen.getByTestId(`t-${idT}`).textContent;
+    expect(texto).toBe(`${idT}: ${antes}`);
   });
 });

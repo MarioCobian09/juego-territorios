@@ -2,11 +2,16 @@
 // capas auxiliares (resaltes, selección, insignias). Sin React: MapView la maneja.
 import {
   detalleDe,
+  PX_NOMBRE,
+  encuadrar,
   escalaContraria,
+  escalaNombre,
   escalaPantalla,
+  factorInsignia,
   limitar,
   vistaGeneral,
   type Camara,
+  type Caja,
   type Geometria,
 } from "./camara";
 import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
@@ -26,6 +31,8 @@ export interface Escena {
   /** Vuelve a medir la vista (cambio de tamaño de la ventana) y reajusta la cámara. */
   medir(): void;
   aplicarEstado(estado: EstadoMapa): void;
+  /** Encuadra los territorios dados (vista general si no hay ninguno). */
+  encuadrar(ids: readonly string[]): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
   territorioEn(objetivo: EventTarget | null): string | null;
   destruir(): void;
@@ -68,7 +75,7 @@ export function crearEscena(
     const y = Number(t.getAttribute("y"));
     if (Number.isFinite(x) && Number.isFinite(y)) posicionRotulos.set(t, [x, y]);
   }
-  let contraRotulos = Number.NaN;
+  let claveRotulos = "";
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
@@ -84,21 +91,25 @@ export function crearEscena(
   let firmaSeleccion = "";
 
   /**
-   * La insignia mide lo mismo en pantalla a cualquier zoom y el rótulo escala con el mapa, así que
-   * el desplazamiento del rótulo se recalcula con la escala: su borde superior queda unos píxeles
-   * por debajo de la insignia y centrado en su ancla.
+   * Los rótulos no escalan con el mapa: se contra-escalan para medir `PX_NOMBRE` en pantalla y se
+   * colocan bajo su insignia (cuyo alto en pantalla crece con √zoom), centrados en su ancla.
    */
-  const colocarNombres = (contra: number) => {
-    if (contra === contraRotulos) return;
-    contraRotulos = contra;
+  const colocarNombres = () => {
+    const s = escalaPantalla(camara, geometria);
+    const clave = `${s}|${camara.zoom}`;
+    if (clave === claveRotulos) return;
+    claveRotulos = clave;
+    const k = escalaNombre(camara, geometria);
     const margen = 3;
+    // Borde superior del texto: bajo la insignia; la línea base queda 0,75 de la letra más abajo.
+    const bajada = ((ALTO_INSIGNIA / 2) * factorInsignia(camara.zoom) + margen + PX_NOMBRE * 0.75) / s;
     for (const [texto, [x, y]] of posicionRotulos) {
       const ancla = recursos.anclas[texto.getAttribute("data-territorio") ?? ""];
       if (!ancla) continue;
-      // El texto de 10 unidades tiene su línea base ~7,5 unidades bajo su borde superior.
-      const dx = ancla[0] - x;
-      const dy = ancla[1] + (ALTO_INSIGNIA / 2 + margen) * contra + 7.5 - y;
-      texto.setAttribute("transform", `translate(${dx} ${dy})`);
+      texto.setAttribute(
+        "transform",
+        `translate(${ancla[0]} ${ancla[1] + bajada}) scale(${k}) translate(${-x} ${-y})`,
+      );
     }
   };
 
@@ -108,9 +119,8 @@ export function crearEscena(
     raiz.style.transform = `translate(${camara.x}px, ${camara.y}px) scale(${s})`;
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
-    const contra = escalaContraria(camara, geometria);
-    insignias.escalar(contra);
-    colocarNombres(contra);
+    insignias.escalar(escalaContraria(camara, geometria));
+    colocarNombres();
   };
 
   const medir = () => {
@@ -203,6 +213,22 @@ export function crearEscena(
       }
 
       insignias.actualizar(estado);
+    },
+    encuadrar(ids) {
+      const cajas = ids.flatMap((id) => {
+        const camino = caminos.get(id);
+        const ancla = recursos.anclas[id];
+        let caja: Caja | null = null;
+        try {
+          const b = camino?.getBBox?.();
+          if (b && b.width > 0 && b.height > 0) caja = { x: b.x, y: b.y, ancho: b.width, alto: b.height };
+        } catch {
+          // sin diseño (pruebas): se usa el ancla
+        }
+        if (!caja && ancla) caja = { x: ancla[0] - 20, y: ancla[1] - 20, ancho: 40, alto: 40 };
+        return caja ? [caja] : [];
+      });
+      escena.fijarCamara(encuadrar(cajas, geometria));
     },
     territorioEn,
     destruir() {

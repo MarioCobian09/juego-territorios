@@ -102,11 +102,15 @@ function PartidaActiva({
     uisRef.current = { ...uisRef.current, [id]: nuevo };
     setUis(uisRef.current);
   };
+  /** La partida viene de «Continuar»: lo pendiente de confirmar no se guardó. */
+  const [avisoRecarga, setAvisoRecarga] = useState(() => useApp.getState().restaurada);
   /** Último humano que pulsó «Soy …» en la pantalla de relevo. */
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Los bots fallaron: la partida no avanza sola y hay que avisar. */
+  const [falloBots, setFalloBots] = useState(false);
   const principal = useRef<(() => void) | null>(null);
   const camara = useRef<CamaraControl>(null);
   const manejadores = useRef<ManejadoresAtajos>({});
@@ -129,11 +133,18 @@ function PartidaActiva({
     if (typeof s.jugarBots !== "function") return;
     s.jugarBots(opcionesBots).catch((e: unknown) => {
       console.error("Partida: fallo al mover a los bots", e);
+      setFalloBots(true);
     });
   }, [sesion, version, opcionesBots]);
 
   const ui = alinear(uis[visor] ?? crearEstadoUI(), vista);
   const paso = pasoActual(vista, ui);
+  // El aviso de recarga solo tiene sentido donde se coloca (o justo antes, en el inicio del turno).
+  const hayColocacion =
+    paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial" || paso.tipo === "inicio-turno";
+  useEffect(() => {
+    if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
+  }, []);
   const resalte = resaltados(paso, vista);
   const estado = estadoMapa(vista, ui, paso, resalte);
 
@@ -229,6 +240,9 @@ function PartidaActiva({
   const verPrivado = humano !== null || humanos.length === 1;
   const hayMisiones = publico.config.mode.type === "secret-missions";
   const tipoPanel: PanelLateral = panel ?? "jugadores";
+  const misTerritorios = Object.entries(publico.territories)
+    .filter(([, t]) => t.owner === visor)
+    .map(([id]) => id);
   const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
 
   return (
@@ -290,7 +304,13 @@ function PartidaActiva({
         </aside>
         <div className="partida-centro">
           <div className="partida-mapa">
-            <MapView mapaId={partida.mapa} estado={estado} onToque={alToque} camaraRef={camara} />
+            <MapView
+              mapaId={partida.mapa}
+              estado={estado}
+              onToque={alToque}
+              camaraRef={camara}
+              misTerritorios={misTerritorios}
+            />
             {ficha !== null && seleccionFicha && (
               <FichaTerritorio
                 id={ficha}
@@ -302,6 +322,22 @@ function PartidaActiva({
             )}
           </div>
           <div className="partida-inferior">
+            {falloBots && (
+              <div className="aviso error" role="alert">
+                <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>
+                <button type="button" className="boton" onClick={irAInicio}>
+                  Volver al inicio
+                </button>
+              </div>
+            )}
+            {avisoRecarga && hayColocacion && (
+              <div className="aviso" role="status">
+                <p>Las colocaciones sin confirmar se descartaron.</p>
+                <button type="button" className="boton" onClick={() => setAvisoRecarga(false)}>
+                  Cerrar
+                </button>
+              </div>
+            )}
             {aviso && (
               <p className="aviso error" role="alert">
                 {aviso}

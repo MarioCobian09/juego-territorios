@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CardId, TerritoryId } from "@territorios/shared";
-import { accionesDe } from "../../flujo/paso";
+import { accionesDe, candidatosBono } from "../../flujo/paso";
 import type { EventoUI } from "../../flujo/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { BotonPrincipal } from "./BotonPrincipal";
@@ -54,10 +54,7 @@ export function CanjeCartas({
 
   const validos = accionesDe(vista, "TRADE_CARDS");
   const valida = sel.length === 3 && validos.some((a) => clave(a.cardIds) === clave(sel));
-  const candidatos = vista.mano
-    .filter((c) => sel.includes(c.id) && c.territory !== null)
-    .map((c) => c.territory as TerritoryId)
-    .filter((t) => vista.publico.territories[t]?.owner === vista.yo);
+  const candidatos = candidatosBono(vista, sel);
   const bonoActual =
     bono !== null && candidatos.includes(bono) ? bono : (candidatos[0] ?? undefined);
 

@@ -164,7 +164,59 @@ export function detalleDe(zoom: number): Detalle {
   return "alto";
 }
 
-/** Escala que se aplica a una insignia para que mida lo mismo en pantalla a cualquier zoom. */
+/** Cuánto más grande que a 1× se ve una insignia con este zoom (SPEC-UX-004 §4: √zoom). */
+export function factorInsignia(zoom: number): number {
+  return Math.sqrt(zoom);
+}
+
+/**
+ * Escala que se aplica a una insignia (dibujada en píxeles) para que en pantalla mida
+ * √zoom veces su tamaño base: el doble a 4× que a 1×.
+ */
 export function escalaContraria(c: Camara, g: Geometria): number {
-  return 1 / escalaPantalla(c, g);
+  return factorInsignia(c.zoom) / escalaPantalla(c, g);
+}
+
+/** Tamaño en pantalla (px) de los nombres de territorio, a cualquier zoom. */
+export const PX_NOMBRE = 16;
+/** Tamaño de letra de los nombres en el SVG (unidades del mapa). */
+export const TAMANO_NOMBRE_MAPA = 10;
+
+/** Escala de un nombre de territorio (dibujado a TAMANO_NOMBRE_MAPA) para que mida PX_NOMBRE en pantalla. */
+export function escalaNombre(c: Camara, g: Geometria): number {
+  return PX_NOMBRE / (TAMANO_NOMBRE_MAPA * escalaPantalla(c, g));
+}
+
+/** Caja envolvente en unidades del mapa. */
+export interface Caja {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+/** Margen (px) que se deja alrededor al encuadrar. */
+export const MARGEN_ENCUADRE = 32;
+
+/**
+ * Cámara que encuadra todas las cajas (con margen), con el zoom acotado a [1, 4] y centrada en su
+ * caja envolvente. Sin cajas: la vista general.
+ */
+export function encuadrar(cajas: readonly Caja[], g: Geometria, margen = MARGEN_ENCUADRE): Camara {
+  if (cajas.length === 0) return vistaGeneral(g);
+  const x0 = Math.min(...cajas.map((c) => c.x));
+  const y0 = Math.min(...cajas.map((c) => c.y));
+  const x1 = Math.max(...cajas.map((c) => c.x + c.ancho));
+  const y1 = Math.max(...cajas.map((c) => c.y + c.alto));
+  const ancho = x1 - x0;
+  const alto = y1 - y0;
+  const base = escalaBase(g);
+  const sx = ancho > 0 ? Math.max(g.vistaAncho - 2 * margen, 1) / ancho : Number.POSITIVE_INFINITY;
+  const sy = alto > 0 ? Math.max(g.vistaAlto - 2 * margen, 1) / alto : Number.POSITIVE_INFINITY;
+  const zoom = acotar(Math.min(sx, sy) / base, ZOOM_MIN, ZOOM_MAX);
+  const s = base * zoom;
+  return limitar(
+    { zoom, x: g.vistaAncho / 2 - ((x0 + x1) / 2) * s, y: g.vistaAlto / 2 - ((y0 + y1) / 2) * s },
+    g,
+  );
 }

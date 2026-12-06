@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   desplazar,
   detalleDe,
+  encuadrar,
+  escalaNombre,
+  factorInsignia,
   esDobleToque,
   escalaBase,
   escalaContraria,
@@ -121,8 +124,61 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
     expect(detalleDe(2.51)).toBe("alto");
   });
 
-  it("la contra-escala anula el zoom", () => {
-    expect(escalaContraria({ zoom: 1, x: 0, y: 0 }, g)).toBe(2);
-    expect(escalaContraria({ zoom: 4, x: 0, y: 0 }, g)).toBe(0.5);
+  it("SPEC-UX-004 CA-4: la insignia mide √zoom veces su tamaño base (doble a 4× que a 1×)", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    expect(factorInsignia(1)).toBe(1);
+    expect(factorInsignia(4)).toBe(2);
+    // Escala de pantalla = 0.5 · zoom; la contra-escala deja la insignia en √zoom píxeles por píxel.
+    expect(escalaContraria(cam(1), g)).toBe(2); // 1 / 0.5
+    expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2, 12); // √2 / 1
+    expect(escalaContraria(cam(4), g)).toBe(1); // 2 / 2
+    for (const z of [1, 2, 4]) {
+      const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
+      expect(enPantalla).toBeCloseTo(Math.sqrt(z), 12);
+    }
+  });
+
+  it("SPEC-UX-004 CA-4: el nombre del territorio mide 16 px en pantalla a cualquier zoom", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    expect(escalaNombre(cam(1), g)).toBeCloseTo(3.2, 12); // 16 / (10 · 0.5)
+    expect(escalaNombre(cam(2), g)).toBeCloseTo(1.6, 12);
+    expect(escalaNombre(cam(4), g)).toBeCloseTo(0.8, 12);
+    for (const z of [1, 1.5, 2, 4]) {
+      expect(escalaNombre(cam(z), g) * 10 * escalaBase(g) * z).toBeCloseTo(16, 12);
+    }
+  });
+});
+
+describe("cámara: encuadrar (ir a mis territorios)", () => {
+  it("una caja pequeña: zoom máximo y centrada (sin salirse del mapa)", () => {
+    expect(encuadrar([{ x: 200, y: 100, ancho: 100, alto: 50 }], g)).toEqual({
+      zoom: 4,
+      x: -100,
+      y: 0,
+    });
+  });
+
+  it("una caja grande: el zoom justo para que quepa con margen de 32 px", () => {
+    const c = encuadrar([{ x: 0, y: 0, ancho: 1000, alto: 400 }], g);
+    expect(c.zoom).toBeCloseTo(736 / 1000 / 0.5, 12);
+    expect(c.x).toBe(0);
+    expect(c.y).toBe(0);
+  });
+
+  it("varias cajas: encuadra su caja envolvente", () => {
+    const c = encuadrar(
+      [
+        { x: 200, y: 100, ancho: 100, alto: 50 },
+        { x: 1000, y: 600, ancho: 100, alto: 100 },
+      ],
+      g,
+    );
+    expect(c.zoom).toBeCloseTo(736 / 900 / 0.5, 12);
+    expect(c.x).toBeCloseTo(400 - 650 * (736 / 900), 9);
+    expect(c.y).toBeCloseTo(300 - 400 * (736 / 900), 9);
+  });
+
+  it("sin territorios: la vista general", () => {
+    expect(encuadrar([], g)).toEqual(vistaGeneral(g));
   });
 });

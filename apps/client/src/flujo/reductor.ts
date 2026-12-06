@@ -8,11 +8,13 @@ import { acotar, ejercitos } from "./numeros";
 import {
   accionesDe,
   alinear,
+  candidatosBono,
   cantidadActual,
   dadosActuales,
   dadosMaximos,
   destinosAtaque,
   destinosMover,
+  enFaseRefuerzo,
   limitesCantidad,
   objetivosColocar,
   objetivosNeutrales,
@@ -229,7 +231,7 @@ function confirmar(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
     case "refuerzo": {
       if (paso.faltan > 0) return nada;
       const enviar = colocaciones(ui, vista);
-      if (vista.publico.phase === "REINFORCE") enviar.push({ type: "END_PHASE" });
+      if (enFaseRefuerzo(vista)) enviar.push({ type: "END_PHASE" });
       return enviar.length === 0 ? nada : { ui: limpio, enviar };
     }
     default:
@@ -319,10 +321,7 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       if (!valido) return nada;
       // El bono de +2 solo vale en un territorio propio que aparezca en las cartas canjeadas.
       const bono = evento.territorioBono;
-      const candidatos = vista.mano
-        .filter((c) => evento.cartas.includes(c.id) && c.territory !== null)
-        .map((c) => c.territory as TerritoryId)
-        .filter((t) => vista.publico.territories[t]?.owner === vista.yo);
+      const candidatos = candidatosBono(vista, evento.cartas);
       // Sin bono pedido (o inválido): el sugerido por la ayuda si es para este mismo grupo.
       const sugerido = vista.ayudas.canje();
       const mismoGrupo = sugerido !== null && [...sugerido.cartas].sort().join("|") === pedidas;

@@ -16,6 +16,8 @@ export interface EstadoApp {
   pantalla: Pantalla;
   sesion: Sesion | null;
   partida: DatosPartida | null;
+  /** La partida viene de «Continuar»: la pantalla avisa una vez de lo que no se guardó. */
+  restaurada: boolean;
   irAInicio(): void;
   irAPreparar(): void;
   /** Crea la partida local y pasa a la pantalla de partida. */
@@ -37,9 +39,10 @@ export const useApp = create<EstadoApp>((set, get) => ({
   pantalla: "inicio",
   sesion: null,
   partida: null,
+  restaurada: false,
   irAInicio() {
     pararBots(get().sesion);
-    set({ pantalla: "inicio", sesion: null, partida: null });
+    set({ pantalla: "inicio", sesion: null, partida: null, restaurada: false });
   },
   irAPreparar() {
     set({ pantalla: "preparar" });
@@ -47,7 +50,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
   empezar(datos, semilla = semillaAleatoria()) {
     pararBots(get().sesion);
     const sesion = crearSesionLocal({ ...datos, semilla });
-    set({ pantalla: "partida", sesion, partida: datos });
+    set({ pantalla: "partida", sesion, partida: datos, restaurada: false });
   },
   continuar() {
     const sesion = restaurarSesionLocal();
@@ -55,7 +58,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
     const partida = sesion.opcionesRevancha();
     const id = partida.jugadores[0]?.id;
     const terminada = id !== undefined && sesion.vista(id).publico.status === "GAME_OVER";
-    set({ pantalla: terminada ? "resultados" : "partida", sesion, partida });
+    set({ pantalla: terminada ? "resultados" : "partida", sesion, partida, restaurada: true });
     return true;
   },
   irAResultados() {

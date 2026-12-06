@@ -1,6 +1,6 @@
 // Capa de insignias: un círculo/píldora por territorio con el color del dueño, el número de
 // ejércitos y el emblema. Se coloca en el ancla del territorio y se contra-escala con el zoom
-// para medir lo mismo en pantalla a cualquier aumento (SPEC-UX-004 §4, CA-4).
+// con un tamaño en pantalla que crece con √zoom (SPEC-UX-004 §4, CA-4).
 import type { EstadoMapa, EstadoTerritorio } from "./tipos";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -65,7 +65,7 @@ export function crearCapaInsignias(
     const g = el("g", { class: "insignia", "data-territorio": id });
     const fondo = el("rect", { height: String(ALTO_INSIGNIA), y: String(-ALTO_INSIGNIA / 2) });
     fondo.setAttribute("rx", String(ALTO_INSIGNIA / 2));
-    const numero = el("text", { class: "insignia-numero", "text-anchor": "middle", y: "4.5" });
+    const numero = el("text", { class: "insignia-numero", "text-anchor": "middle", y: "5" });
     const cuerpoEmblema = el("circle", { class: "insignia-emblema-fondo", r: "8", cy: "-12" });
     const emblema = el("text", {
       class: "insignia-emblema",

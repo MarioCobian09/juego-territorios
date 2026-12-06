@@ -92,7 +92,7 @@
 
 .mapa-lienzo .insignia-numero {
   fill: #fff;
-  font: 700 13px var(--fuente, sans-serif);
+  font: 700 14px var(--fuente, sans-serif);
   stroke: #13212a;
   stroke-width: 3px;
   paint-order: stroke;

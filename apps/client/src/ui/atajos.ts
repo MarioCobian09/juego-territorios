@@ -62,6 +62,8 @@ export function instalarAtajos(
   obtener: () => ManejadoresAtajos,
   destino: Document = document,
 ): () => void {
+  /** `Espacio` que ya resolvió un atajo: su `keyup` no debe pulsar el botón enfocado. */
+  let espacioManejado = false;
   const alPulsar = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (enCampoDeTexto(e.target)) return;
@@ -87,6 +89,7 @@ export function instalarAtajos(
       case " ":
         if (esControlConTeclado(e.target)) return;
         accion = m.vistaGeneral;
+        espacioManejado = accion !== undefined;
         break;
       case "z":
       case "Z":
@@ -99,6 +102,17 @@ export function instalarAtajos(
     e.preventDefault();
     accion();
   };
+  // Un botón pulsa con `Espacio` al soltar la tecla: si el atajo ya actuó, se cancela ese segundo efecto.
+  const alSoltar = (e: KeyboardEvent) => {
+    if (e.key === " " && espacioManejado) {
+      espacioManejado = false;
+      e.preventDefault();
+    }
+  };
   destino.addEventListener("keydown", alPulsar);
-  return () => destino.removeEventListener("keydown", alPulsar);
+  destino.addEventListener("keyup", alSoltar);
+  return () => {
+    destino.removeEventListener("keydown", alPulsar);
+    destino.removeEventListener("keyup", alSoltar);
+  };
 }

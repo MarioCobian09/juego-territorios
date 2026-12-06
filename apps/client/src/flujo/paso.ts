@@ -1,7 +1,7 @@
 // Qué toca hacer ahora (SPEC-ARQ-005 §4, SPEC-UX-001 §4): `pasoActual` y las consultas sobre
 // la Vista que comparten el paso, el reductor y los resaltados. Todo es puro: solo lee la
 // Vista (sus `acciones` ya traen lo que el motor acepta) y el EstadoUI.
-import type { Action, TerritoryId } from "@territorios/shared";
+import type { Action, CardId, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
 import { acotar, ejercitos } from "./numeros";
 import { crearEstadoUI, type EstadoUI, type Paso } from "./tipos";
@@ -103,6 +103,19 @@ export function totalNeutrales(ui: EstadoUI): number {
 /** Neutrales que el motor aún pide colocar (la Vista; si no la trae, 1 si PLACE_NEUTRAL es válido). */
 export function neutralesPorColocar(vista: Vista): number {
   return vista.colocacion?.neutrales ?? (accionesDe(vista, "PLACE_NEUTRAL").length > 0 ? 1 : 0);
+}
+
+/** ¿Estamos en la fase de refuerzo? Ahí confirmar la colocación también cierra la fase (END_PHASE). */
+export function enFaseRefuerzo(vista: Vista): boolean {
+  return vista.publico.phase === "REINFORCE";
+}
+
+/** Territorios que pueden llevar el bono de +2 al canjear estas cartas: propios y que aparecen en ellas. */
+export function candidatosBono(vista: Vista, cartas: readonly CardId[]): TerritoryId[] {
+  return vista.mano
+    .filter((c) => cartas.includes(c.id) && c.territory !== null)
+    .map((c) => c.territory as TerritoryId)
+    .filter((t) => vista.publico.territories[t]?.owner === vista.yo);
 }
 
 // --- El paso ---
