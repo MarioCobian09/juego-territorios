@@ -24,7 +24,10 @@ vi.mock("../../src/mapa/MapView", () => ({
     onToque,
     camaraRef,
   }: {
-    estado: Record<string, { ejercitos: number; resaltado?: string; cambio?: number; color: string }>;
+    estado: Record<
+      string,
+      { ejercitos: number; resaltado?: string; cambio?: number; color: string }
+    >;
     onToque: (id: string | null) => void;
     camaraRef?: React.Ref<unknown>;
   }) => {
@@ -231,7 +234,9 @@ describe("Partida: refuerzo", () => {
     const user = userEvent.setup();
     crearPartida({ humanos: 1 });
     mostrar();
-    expect(screen.getByRole("heading", { name: "Coloca tus ejércitos iniciales" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Coloca tus ejércitos iniciales" }),
+    ).toBeInTheDocument();
     const total = faltan();
     expect(hayBoton("Confirmar")).toBeNull();
     await user.click(elegibles()[0] as HTMLElement);
@@ -261,19 +266,22 @@ describe("Partida: barra de fase (CA-5)", () => {
     [{ tipo: "fin" }, "Fin de la partida", "Resultados"],
   ];
 
-  it.each(pasos)("SPEC-UX-001 CA-5: el paso %j muestra «%s» y después «%s»", (paso, actual, siguiente) => {
-    render(
-      <BarraFase
-        jugador={{ nombre: "Ana", color: "red" }}
-        turno="Turno 3"
-        etapa={etapaDePaso(paso)}
-        estado="x"
-      />,
-    );
-    expect(screen.getByText(/Ahora:/).textContent).toBe(`Ahora: ${actual}`);
-    expect(screen.getByText(/Después:/).textContent).toContain(siguiente);
-    expect(screen.getByRole("list", { name: "Pasos del turno" }).children).toHaveLength(4);
-  });
+  it.each(pasos)(
+    "SPEC-UX-001 CA-5: el paso %j muestra «%s» y después «%s»",
+    (paso, actual, siguiente) => {
+      render(
+        <BarraFase
+          jugador={{ nombre: "Ana", color: "red" }}
+          turno="Turno 3"
+          etapa={etapaDePaso(paso)}
+          estado="x"
+        />,
+      );
+      expect(screen.getByText(/Ahora:/).textContent).toBe(`Ahora: ${actual}`);
+      expect(screen.getByText(/Después:/).textContent).toContain(siguiente);
+      expect(screen.getByRole("list", { name: "Pasos del turno" }).children).toHaveLength(4);
+    },
+  );
 
   it("SPEC-UX-001 CA-5: la pantalla real marca el paso actual en la lista de pasos", async () => {
     const user = userEvent.setup();
@@ -415,7 +423,9 @@ describe("Partida: información privada (CA-6, CA-2)", () => {
   };
   /** Nombre del jugador al que va dirigido el relevo que se ve. */
   const relevoDe = () =>
-    /^Soy (.+)$/.exec(screen.getByRole("button", { name: /^Soy / }).textContent ?? "")?.[1] as string;
+    /^Soy (.+)$/.exec(
+      screen.getByRole("button", { name: /^Soy / }).textContent ?? "",
+    )?.[1] as string;
 
   it("SPEC-UX-001 CA-6: mientras el relevo está activo el DOM no contiene cartas ni misión de nadie", async () => {
     const user = userEvent.setup();
@@ -423,7 +433,16 @@ describe("Partida: información privada (CA-6, CA-2)", () => {
     mostrar();
     const sinPrivado = () => {
       const texto = document.body.textContent ?? "";
-      for (const x of [/Infantería/, /Caballería/, /Artillería/, /Norte 1/, /Sur 1/, /Este 1/, /Ocupa \d+/, /\b1[379] territorios/]) {
+      for (const x of [
+        /Infantería/,
+        /Caballería/,
+        /Artillería/,
+        /Norte 1/,
+        /Sur 1/,
+        /Este 1/,
+        /Ocupa \d+/,
+        /\b1[379] territorios/,
+      ]) {
         expect(texto).not.toMatch(x);
       }
       // Solo el botón del relevo; ni mapa ni paneles ni acciones.
@@ -704,7 +723,8 @@ describe("Partida: avisos y turno de un bot", () => {
     useApp.getState().continuar(); // recarga: la sesión guardada, sin EstadoUI
     const r = mostrar();
     expect(screen.getByText("Las colocaciones sin confirmar se descartaron.")).toBeInTheDocument();
-    const aviso = screen.getByText("Las colocaciones sin confirmar se descartaron.").parentElement as HTMLElement;
+    const aviso = screen.getByText("Las colocaciones sin confirmar se descartaron.")
+      .parentElement as HTMLElement;
     await user.click(within(aviso).getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByText(/se descartaron/)).toBeNull();
     r.unmount();
@@ -727,13 +747,15 @@ describe("Partida: avisos y turno de un bot", () => {
       const v = s.vista("j1");
       const colocar = v.colocacion?.propios ?? 0;
       const t = v.acciones.find((a) => a.type === "PLACE");
-      if (t?.type === "PLACE") s.enviar("j1", { type: "PLACE", territory: t.territory, count: colocar });
+      if (t?.type === "PLACE")
+        s.enviar("j1", { type: "PLACE", territory: t.territory, count: colocar });
       s.enviar("j1", { type: "CONFIRM_PLACEMENT" });
       // Los bots confirman su colocación jugada a jugada; se paran al empezar el primer turno.
       for (let i = 0; i < 100 && s.estadoParaGuardar().status === "SETUP_PLACE"; i++) {
         await s.jugarBots({ sinPausa: true, pasos: 1 });
       }
-      if (s.estadoParaGuardar().status === "IN_TURN" && s.quienDecide().every((j) => j !== "j1")) sesion = s;
+      if (s.estadoParaGuardar().status === "IN_TURN" && s.quienDecide().every((j) => j !== "j1"))
+        sesion = s;
     }
     expect(sesion).not.toBeNull();
     const enviar = vi.spyOn(sesion as SesionLocal, "enviar");
@@ -758,7 +780,10 @@ describe("Partida: colocación simultánea oculta lo de los demás", () => {
     const user = userEvent.setup();
     const sesion = crearPartida({ humanos: 2 });
     mostrar();
-    const quien = (screen.getByRole("button", { name: /^Soy / }).textContent ?? "").replace("Soy ", "");
+    const quien = (screen.getByRole("button", { name: /^Soy / }).textContent ?? "").replace(
+      "Soy ",
+      "",
+    );
     const idA = quien === "Ana" ? "j1" : "j2";
     const idB = idA === "j1" ? "j2" : "j1";
     await user.click(boton(/^Soy /));

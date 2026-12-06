@@ -4,6 +4,7 @@ import {
   detalleDe,
   PX_NOMBRE,
   encuadrar,
+  escalaBono,
   escalaContraria,
   escalaNombre,
   escalaPantalla,
@@ -68,12 +69,21 @@ export function crearEscena(
   // Capas que agrega la vista (SPEC-MAP-001 §2.1): entre los contornos de continente y los nombres.
   const nombres = raiz.querySelector("#nombres");
   // Rótulos de territorio: cada uno se coloca justo debajo de su insignia (ver `colocarNombres`).
-  const rotulos = Array.from(raiz.querySelectorAll<SVGTextElement>("#nombres text[data-territorio]"));
+  const rotulos = Array.from(
+    raiz.querySelectorAll<SVGTextElement>("#nombres text[data-territorio]"),
+  );
   const posicionRotulos = new Map<SVGTextElement, [number, number]>();
   for (const t of rotulos) {
     const x = Number(t.getAttribute("x"));
     const y = Number(t.getAttribute("y"));
     if (Number.isFinite(x) && Number.isFinite(y)) posicionRotulos.set(t, [x, y]);
+  }
+  // Píldoras de bono de continente (`#bonos`): cada una se posiciona con `translate(x,y)`; se les
+  // añade una contra-escala para que no crezcan con el mapa (el CSS las oculta desde 1,5×).
+  const posicionBonos = new Map<SVGGElement, string>();
+  for (const g of raiz.querySelectorAll<SVGGElement>("#bonos > g[data-continente]")) {
+    const m = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(g.getAttribute("transform") ?? "");
+    if (m) posicionBonos.set(g, `translate(${m[1]} ${m[2]})`);
   }
   let claveRotulos = "";
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
@@ -102,7 +112,8 @@ export function crearEscena(
     const k = escalaNombre(camara, geometria);
     const margen = 3;
     // Borde superior del texto: bajo la insignia; la línea base queda 0,75 de la letra más abajo.
-    const bajada = ((ALTO_INSIGNIA / 2) * factorInsignia(camara.zoom) + margen + PX_NOMBRE * 0.75) / s;
+    const bajada =
+      ((ALTO_INSIGNIA / 2) * factorInsignia(camara.zoom) + margen + PX_NOMBRE * 0.75) / s;
     for (const [texto, [x, y]] of posicionRotulos) {
       const ancla = recursos.anclas[texto.getAttribute("data-territorio") ?? ""];
       if (!ancla) continue;
@@ -120,6 +131,9 @@ export function crearEscena(
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
     insignias.escalar(escalaContraria(camara, geometria));
+    const kb = escalaBono(camara, geometria);
+    for (const [g, posicion] of posicionBonos)
+      g.setAttribute("transform", `${posicion} scale(${kb})`);
     colocarNombres();
   };
 
@@ -208,7 +222,10 @@ export function crearEscena(
         const sel = new Set(seleccionados);
         for (const r of rutas) {
           const extremos = (r.getAttribute("data-ruta") ?? "").split("|");
-          r.classList.toggle("ruta-activa", extremos.some((x) => sel.has(x)));
+          r.classList.toggle(
+            "ruta-activa",
+            extremos.some((x) => sel.has(x)),
+          );
         }
       }
 
@@ -221,7 +238,8 @@ export function crearEscena(
         let caja: Caja | null = null;
         try {
           const b = camino?.getBBox?.();
-          if (b && b.width > 0 && b.height > 0) caja = { x: b.x, y: b.y, ancho: b.width, alto: b.height };
+          if (b && b.width > 0 && b.height > 0)
+            caja = { x: b.x, y: b.y, ancho: b.width, alto: b.height };
         } catch {
           // sin diseño (pruebas): se usa el ancla
         }

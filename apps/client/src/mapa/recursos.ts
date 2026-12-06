@@ -45,7 +45,12 @@ export function parsearRecursos(svg: string, textoDatos: string): RecursosMapa {
 /** Ids de los mapas con SVG disponible (`prueba` no tiene). */
 export function mapasConSvg(): string[] {
   return Object.keys(svgs)
-    .map((k) => k.split("/").pop()?.replace(/\.svg$/, ""))
+    .map((k) =>
+      k
+        .split("/")
+        .pop()
+        ?.replace(/\.svg$/, ""),
+    )
     .filter((id): id is string => Boolean(id));
 }
 

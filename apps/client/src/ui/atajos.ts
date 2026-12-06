@@ -46,7 +46,8 @@ export function enCampoDeTexto(objetivo: EventTarget | null): boolean {
  */
 function esControlConTeclado(objetivo: EventTarget | null): boolean {
   if (!(objetivo instanceof Element)) return false;
-  if (objetivo.closest("button, a[href], summary, [role='button'], input, select") === null) return false;
+  if (objetivo.closest("button, a[href], summary, [role='button'], input, select") === null)
+    return false;
   try {
     return objetivo.matches(":focus-visible");
   } catch {
@@ -81,7 +82,8 @@ export function instalarAtajos(
       case "+":
       case "-":
       case "−": {
-        const contador = e.target instanceof Element && e.target.closest("[data-contador]") !== null;
+        const contador =
+          e.target instanceof Element && e.target.closest("[data-contador]") !== null;
         const mas = e.key === "+";
         accion = contador ? (mas ? m.sumar : m.restar) : mas ? m.acercar : m.alejar;
         break;

@@ -3,6 +3,7 @@ import {
   desplazar,
   detalleDe,
   encuadrar,
+  escalaBono,
   escalaNombre,
   factorInsignia,
   esDobleToque,
@@ -136,6 +137,17 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
       const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
       expect(enPantalla).toBeCloseTo(Math.sqrt(z), 12);
     }
+  });
+
+  it("SPEC-UX-004 CA-4: las píldoras de continente se contra-escalan y nunca quedan enormes", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    for (const z of [1, 1.4, 2, 4]) {
+      const enPantalla = escalaBono(cam(z), g) * escalaBase(g) * z;
+      expect(enPantalla).toBeGreaterThanOrEqual(0.7 - 1e-9);
+      expect(enPantalla).toBeLessThanOrEqual(1 + 1e-9);
+    }
+    expect(escalaBono(cam(1), g) * 0.5).toBeCloseTo(0.7, 12); // mapa pequeño: sube a 0,7
+    expect(escalaBono(cam(4), g)).toBeCloseTo(0.5, 12); // zoom 4× (escala 2): baja a 1
   });
 
   it("SPEC-UX-004 CA-4: el nombre del territorio mide 16 px en pantalla a cualquier zoom", () => {

@@ -12,7 +12,9 @@ export function PanelCartas({ vista, nombres }: { vista: Vista; nombres: Nombres
     <section className="panel-lateral" aria-label="Mis cartas">
       <h2>Mis cartas</h2>
       {vista.mano.length === 0 ? (
-        <p className="detalle">No tienes cartas. Se roba una al conquistar un territorio en tu turno.</p>
+        <p className="detalle">
+          No tienes cartas. Se roba una al conquistar un territorio en tu turno.
+        </p>
       ) : (
         <ul className="lista-plana">
           {vista.mano.map((c) => (

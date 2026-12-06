@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { PlayerId } from "@territorios/shared";
-import { alinear, contextoDe, etapaDePaso, pasoActual } from "../../flujo/paso";
+import type { GameEvent, PlayerId } from "@territorios/shared";
+import {
+  alinear,
+  cantidadActual,
+  contextoDe,
+  etapaDePaso,
+  pararActual,
+  pasoActual,
+} from "../../flujo/paso";
 import { necesitaRelevo, humanoQueDecide } from "../../flujo/relevo";
 import { resaltados } from "../../flujo/resaltados";
 import { reducirUI } from "../../flujo/reductor";
@@ -15,10 +22,19 @@ import { Relevo } from "../Relevo";
 import { BarraFase } from "./BarraFase";
 import { estadoMapa } from "./estadoMapa";
 import { FichaTerritorio } from "./FichaTerritorio";
-import { PanelAcciones } from "./PanelAcciones";
+import { BotonPrincipal } from "./BotonPrincipal";
+import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelMision } from "./PanelMision";
+import { Registro } from "./Registro";
+import {
+  ataqueRecibido,
+  eliminacionDelTurno,
+  resumirTirada,
+  robaCarta,
+  type ResumenTirada,
+} from "./resumen";
 import { lineaEstado, type Nombres } from "./textos";
 import "./partida.css";
 
@@ -109,6 +125,10 @@ function PartidaActiva({
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
+  const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
+  /** Quien terminó su turno con una carta robada y aún no lo vio (solo se dice que robó, no cuál). */
+  const [robo, setRobo] = useState<PlayerId | null>(null);
   /** Los bots fallaron: la partida no avanza sola y hay que avisar. */
   const [falloBots, setFalloBots] = useState(false);
   const principal = useRef<(() => void) | null>(null);
@@ -121,6 +141,8 @@ function PartidaActiva({
   const visor: PlayerId = humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const registro = useMemo(() => sesion.eventos(), [sesion, version]);
   const fin = vista.publico.status === "GAME_OVER";
 
   useEffect(() => {
@@ -137,11 +159,12 @@ function PartidaActiva({
     });
   }, [sesion, version, opcionesBots]);
 
+  // Paso con el que se abrió la pantalla: si era el inicio del turno, no había nada pendiente que descartar.
+  const [pasoAlCargar] = useState(() => pasoActual(sesion.vista(visor), crearEstadoUI()).tipo);
   const ui = alinear(uis[visor] ?? crearEstadoUI(), vista);
   const paso = pasoActual(vista, ui);
-  // El aviso de recarga solo tiene sentido donde se coloca (o justo antes, en el inicio del turno).
-  const hayColocacion =
-    paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial" || paso.tipo === "inicio-turno";
+  // El aviso de recarga solo tiene sentido donde se coloca.
+  const hayColocacion = paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial";
   useEffect(() => {
     if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
   }, []);
@@ -155,13 +178,31 @@ function PartidaActiva({
     const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
     guardarUI(visor, r.ui);
     setAviso(null);
+    setRobo(null);
+    if (
+      evento.tipo === "cancelar" ||
+      evento.tipo === "tocarTerritorio" ||
+      evento.tipo === "elegirAtacar" ||
+      evento.tipo === "elegirMoverTropas"
+    ) {
+      setTirada(null); // otro objetivo: el resultado anterior ya no viene al caso
+    }
+    const nuevos: GameEvent[] = [];
     for (const accion of r.enviar) {
       const res = sesion.enviar(visor, accion);
       if (!res.ok) {
         guardarUI(visor, crearEstadoUI(contextoDe(sesion.vista(visor))));
-        setAviso("La jugada no se pudo aplicar y se ha restaurado la pantalla. Inténtalo de nuevo.");
+        setAviso(
+          "La jugada no se pudo aplicar y se ha restaurado la pantalla. Inténtalo de nuevo.",
+        );
         break;
       }
+      nuevos.push(...res.eventos);
+    }
+    if (r.enviar.length > 0) {
+      const resumen = resumirTirada(nuevos);
+      setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
+      if (robaCarta(nuevos, visor)) setRobo(visor);
     }
   }
 
@@ -184,12 +225,30 @@ function PartidaActiva({
     if (ficha !== null) setFicha(null);
     else if (panel !== null) setPanel(null);
     else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
-    else despachar({ tipo: "tocarTerritorio", id: null });
+    else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
+      despachar({ tipo: "cancelar" }); // lo mismo que el botón «Cancelar» del panel
+    } else despachar({ tipo: "tocarTerritorio", id: null });
+  };
+
+  /** Suma o resta 1 al contador enfocado según el paso (colocar, mover tropas, conquista o «hasta quedarme»). */
+  const ajustar = (delta: 1 | -1): void => {
+    if (paso.tipo === "ataque-opciones") {
+      const n = pararActual(paso, ui, vista);
+      if (n !== null) despachar({ tipo: "elegirCantidad", n: n + delta });
+    } else if (paso.tipo === "conquista" || paso.tipo === "mover-cantidad") {
+      const n = cantidadActual(paso, ui, vista);
+      if (n !== null) despachar({ tipo: "elegirCantidad", n: n + delta });
+    } else if (selColocar !== null) {
+      despachar({ tipo: delta === 1 ? "sumar" : "restar", id: selColocar });
+    }
   };
 
   // Atajos de teclado (SPEC-UX-001 §5.1): los mismos manejadores que los botones; nada durante el relevo.
   const selColocar = ui.seleccion;
+  // Con varios humanos, quien terminó su turno ve el aviso de la carta antes de la pantalla de relevo.
+  const avisoRobo = robo !== null && humanos.length > 1;
   function manejadoresActuales(): ManejadoresAtajos {
+    if (avisoRobo) return { principal: () => principal.current?.() };
     return relevo || fin
       ? {}
       : {
@@ -199,14 +258,36 @@ function PartidaActiva({
           alejar: () => camara.current?.alejar(),
           vistaGeneral: () => camara.current?.vistaGeneral(),
           deshacer: () => despachar({ tipo: "deshacer" }),
-          sumar: () => selColocar !== null && despachar({ tipo: "sumar", id: selColocar }),
-          restar: () => selColocar !== null && despachar({ tipo: "restar", id: selColocar }),
+          sumar: () => ajustar(1),
+          restar: () => ajustar(-1),
         };
   }
   useEffect(() => {
     manejadores.current = manejadoresActuales();
   });
   useEffect(() => instalarAtajos(() => manejadores.current), []);
+
+  if (avisoRobo) {
+    return (
+      <main className="pantalla partida">
+        <h1 className="solo-lector">Partida</h1>
+        <section className="relevo-carta" aria-label="Fin de tu turno">
+          <h2 className="panel-titulo">Robaste una carta</h2>
+          <p>Ya está en tu mano. No se muestra cuál: los demás no deben verla.</p>
+          <BotonPrincipal
+            texto="Entendido"
+            onClick={() => {
+              principal.current = null;
+              setRobo(null);
+            }}
+            registrar={(f) => {
+              principal.current = f;
+            }}
+          />
+        </section>
+      </main>
+    );
+  }
 
   if (relevo && humano !== null) {
     const p = partida.jugadores.find((j) => j.id === humano);
@@ -243,6 +324,13 @@ function PartidaActiva({
   const misTerritorios = Object.entries(publico.territories)
     .filter(([, t]) => t.owner === visor)
     .map(([id]) => id);
+  const extras: ExtrasPanel = {
+    tirada: tirada && tirada.turno === publico.turn ? tirada.resumen : null,
+    eliminacion: eliminacionDelTurno(registro, visor),
+    eliminacionConquista: eliminacionDelTurno(registro, visor, true),
+    ataqueRecibido: paso.tipo === "defensa" ? ataqueRecibido(registro) : null,
+    cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
+  };
   const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
 
   return (
@@ -330,7 +418,7 @@ function PartidaActiva({
                 </button>
               </div>
             )}
-            {avisoRecarga && hayColocacion && (
+            {avisoRecarga && hayColocacion && pasoAlCargar !== "inicio-turno" && (
               <div className="aviso" role="status">
                 <p>Las colocaciones sin confirmar se descartaron.</p>
                 <button type="button" className="boton" onClick={() => setAvisoRecarga(false)}>
@@ -353,7 +441,9 @@ function PartidaActiva({
                 principal.current = f;
               }}
               esperaA={esperaA}
+              extras={extras}
             />
+            <Registro eventos={registro} vista={vista} nombres={nombres} />
           </div>
         </div>
       </div>

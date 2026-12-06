@@ -84,6 +84,11 @@
   display: none;
 }
 
+/* Píldoras de bono de continente: solo con la vista general (zoom < 1,5×). */
+.mapa-lienzo:not([data-detalle="general"]) #bonos {
+  display: none;
+}
+
 /* Insignias */
 .mapa-lienzo .insignia rect {
   stroke: #fff;

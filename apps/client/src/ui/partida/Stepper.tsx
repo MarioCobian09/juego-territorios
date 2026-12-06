@@ -19,7 +19,15 @@ export interface StepperProps {
 }
 
 /** `[−] n [+]` con límites y botones auxiliares. Con el foco dentro, `+` y `−` suman y restan 1 (atajos). */
-export function Stepper({ etiqueta, valor, min, max, onBajar, onSubir, auxiliares = [] }: StepperProps) {
+export function Stepper({
+  etiqueta,
+  valor,
+  min,
+  max,
+  onBajar,
+  onSubir,
+  auxiliares = [],
+}: StepperProps) {
   return (
     <div className="stepper" role="group" aria-label={etiqueta} data-contador>
       <button

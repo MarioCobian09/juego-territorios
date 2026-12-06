@@ -25,7 +25,8 @@ export function lineaEstado(paso: Paso, vista: Vista, esperaA: string | null): s
       return "elige en secreto tu cuartel general";
     case "colocar-inicial": {
       if (paso.faltan > 0) return quedanPorColocar(paso.faltan);
-      if (paso.neutrales > 0) return `quedan ${plural(paso.neutrales, "ejército neutral", "ejércitos neutrales")} por colocar`;
+      if (paso.neutrales > 0)
+        return `quedan ${plural(paso.neutrales, "ejército neutral", "ejércitos neutrales")} por colocar`;
       return "todo colocado: confirma tu reparto";
     }
     case "inicio-turno":
@@ -35,7 +36,9 @@ export function lineaEstado(paso: Paso, vista: Vista, esperaA: string | null): s
         ? "debes canjear cartas antes de seguir"
         : "puedes canjear cartas por ejércitos";
     case "refuerzo":
-      return paso.faltan > 0 ? quedanPorColocar(paso.faltan) : "todo colocado: confirma tu refuerzo";
+      return paso.faltan > 0
+        ? quedanPorColocar(paso.faltan)
+        : "todo colocado: confirma tu refuerzo";
     case "ataque-menu":
       return paso.puedeAtacar ? "elige qué quieres hacer" : "no hay ataques posibles";
     case "ataque-origen":
@@ -82,7 +85,9 @@ export function describirMision(m: Mission, vista: Vista, nombres: Nombres): str
     case "conquer-continents": {
       const lista = m.continents.map((c) => nombres.continente(c));
       const unidos =
-        lista.length > 1 ? `${lista.slice(0, -1).join(", ")} y ${lista[lista.length - 1]}` : (lista[0] ?? "");
+        lista.length > 1
+          ? `${lista.slice(0, -1).join(", ")} y ${lista[lista.length - 1]}`
+          : (lista[0] ?? "");
       const extra =
         m.plusAny && m.plusAny > 0
           ? ` y ${m.plusAny === 1 ? "un continente más" : `${m.plusAny} continentes más`} a tu elección`

@@ -33,7 +33,8 @@ export function estadoMapa(
   const sel = territorioSeleccionado(paso, ui);
   const estado: EstadoMapa = {};
   for (const [id, t] of Object.entries(vista.publico.territories)) {
-    const dueno = t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
+    const dueno =
+      t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
     const c = dueno ? infoColor(dueno.color) : null;
     const cambio = (ui.pendientes[id] ?? 0) + (ui.neutrales[id] ?? 0);
     let r: ResaltadoMapa | undefined = resaltado[id];

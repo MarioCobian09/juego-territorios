@@ -115,10 +115,16 @@ export function MapView({
     y: e.geometria().vistaAlto / 2,
   });
   const acercar = () => {
-    if (escena) escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), PASO_ZOOM, centro(escena)));
+    if (escena)
+      escena.fijarCamara(
+        zoomPorFactor(escena.camara(), escena.geometria(), PASO_ZOOM, centro(escena)),
+      );
   };
   const alejar = () => {
-    if (escena) escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), 1 / PASO_ZOOM, centro(escena)));
+    if (escena)
+      escena.fijarCamara(
+        zoomPorFactor(escena.camara(), escena.geometria(), 1 / PASO_ZOOM, centro(escena)),
+      );
   };
   const general = () => {
     if (escena) escena.fijarCamara(vistaGeneral(escena.geometria()));
@@ -197,7 +203,12 @@ export function MapView({
       }
       if (gesto.arrastrando) {
         escena.fijarCamara(
-          desplazar(escena.camara(), escena.geometria(), p.x - gesto.ultimo.x, p.y - gesto.ultimo.y),
+          desplazar(
+            escena.camara(),
+            escena.geometria(),
+            p.x - gesto.ultimo.x,
+            p.y - gesto.ultimo.y,
+          ),
         );
         gesto.ultimo = p;
       }

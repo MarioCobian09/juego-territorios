@@ -12,11 +12,16 @@ export interface FichaTerritorioProps {
 }
 
 /** Ficha al tocar un territorio sin acción en curso: nombre, dueño, ejércitos y continente. */
-export function FichaTerritorio({ id, vista, nombres, continente, onCerrar }: FichaTerritorioProps) {
+export function FichaTerritorio({
+  id,
+  vista,
+  nombres,
+  continente,
+  onCerrar,
+}: FichaTerritorioProps) {
   const t = vista.publico.territories[id];
   if (!t) return null;
-  const dueno =
-    t.owner === null ? "Sin dueño" : t.owner === "neutral" ? "Neutral" : null;
+  const dueno = t.owner === null ? "Sin dueño" : t.owner === "neutral" ? "Neutral" : null;
   const p = t.owner && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
   const c = p ? infoColor(p.color) : null;
   return (

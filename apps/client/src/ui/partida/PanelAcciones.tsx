@@ -3,6 +3,11 @@ import type { EstadoUI, EventoUI, Paso } from "../../flujo/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { infoColor } from "../colores";
 import { BotonPrincipal } from "./BotonPrincipal";
+import { PanelAtaque } from "./PanelAtaque";
+import { AvisoEliminacion, PanelConquista } from "./PanelConquista";
+import { PanelDefensa } from "./PanelDefensa";
+import { PanelMover } from "./PanelMover";
+import type { AtaqueRecibido, Eliminacion, ResumenTirada } from "./resumen";
 import { CanjeCartas } from "./PanelCartas";
 import { Stepper } from "./Stepper";
 import { plural, type Nombres } from "./textos";
@@ -18,7 +23,30 @@ export interface PanelAccionesProps {
   registrarPrincipal(f: (() => void) | null): void;
   /** A quién se espera cuando el jugador no tiene nada que hacer. */
   esperaA: string | null;
+  /** Lo que acaba de pasar y el panel muestra (todo público). */
+  extras?: ExtrasPanel;
 }
+
+export interface ExtrasPanel {
+  /** Resultado de la última tirada del jugador en este turno. */
+  tirada: ResumenTirada | null;
+  /** Eliminación hecha en el turno (conquista y canje obligatorio posterior). */
+  eliminacion: Eliminacion | null;
+  /** Eliminación hecha con la conquista pendiente. */
+  eliminacionConquista: Eliminacion | null;
+  /** El defensor: de dónde le atacan. */
+  ataqueRecibido: AtaqueRecibido | null;
+  /** El jugador robó una carta al terminar su turno (no se dice cuál). */
+  cartaRobada: boolean;
+}
+
+const SIN_EXTRAS: ExtrasPanel = {
+  tirada: null,
+  eliminacion: null,
+  eliminacionConquista: null,
+  ataqueRecibido: null,
+  cartaRobada: false,
+};
 
 /** Panel de acciones (SPEC-UX-001 §3, §4): pregunta y botones grandes según el paso. */
 export function PanelAcciones(props: PanelAccionesProps) {
@@ -38,6 +66,7 @@ function Contenido({
   despachar,
   registrarPrincipal,
   esperaA,
+  extras = SIN_EXTRAS,
 }: PanelAccionesProps) {
   const toque = (id: string | null) => despachar({ tipo: "tocarTerritorio", id });
 
@@ -87,7 +116,8 @@ function Contenido({
       const sel = ui.seleccion;
       const esNeutral = sel !== null && objetivosNeutrales(vista).includes(sel);
       const esPropio = sel !== null && objetivosColocar(vista).includes(sel);
-      const colocado = sel === null ? 0 : esNeutral ? (ui.neutrales[sel] ?? 0) : (ui.pendientes[sel] ?? 0);
+      const colocado =
+        sel === null ? 0 : esNeutral ? (ui.neutrales[sel] ?? 0) : (ui.pendientes[sel] ?? 0);
       const quedan = esNeutral ? neutrales : paso.faltan;
       const listo = paso.faltan === 0 && neutrales === 0;
       const puedeDeshacer = ui.historial.length > 0;
@@ -151,12 +181,20 @@ function Contenido({
               </kbd>
             </button>
             {sugerencia && (
-              <button type="button" className="boton" onClick={() => despachar({ tipo: "sugerir" })}>
+              <button
+                type="button"
+                className="boton"
+                onClick={() => despachar({ tipo: "sugerir" })}
+              >
                 Sugerir
               </button>
             )}
             {puedeCanjear && (
-              <button type="button" className="boton" onClick={() => despachar({ tipo: "abrirCanje" })}>
+              <button
+                type="button"
+                className="boton"
+                onClick={() => despachar({ tipo: "abrirCanje" })}
+              >
                 Canjear cartas
               </button>
             )}
@@ -190,6 +228,11 @@ function Contenido({
       ];
       return (
         <>
+          {extras.cartaRobada && (
+            <p className="aviso" role="status">
+              Robaste una carta.
+            </p>
+          )}
           <h2 className="panel-titulo">
             Tu turno
             {c && yo && (
@@ -216,6 +259,9 @@ function Contenido({
       return (
         <>
           <h2 className="panel-titulo">Canje de cartas</h2>
+          {paso.obligatorio && extras.eliminacion && (
+            <AvisoEliminacion eliminacion={extras.eliminacion} vista={vista} />
+          )}
           <CanjeCartas
             key={vista.mano.map((c) => c.id).join(",")}
             vista={vista}
@@ -229,6 +275,11 @@ function Contenido({
     case "espera":
       return (
         <>
+          {extras.cartaRobada && (
+            <p className="aviso" role="status">
+              Robaste una carta.
+            </p>
+          )}
           <h2 className="panel-titulo">Espera tu turno</h2>
           <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los demás jugadores."}</p>
         </>
@@ -240,49 +291,57 @@ function Contenido({
           <p>Pasando a los resultados…</p>
         </>
       );
-    default:
-      return <PasoPendiente paso={paso} vista={vista} despachar={despachar} registrar={registrarPrincipal} />;
+    case "ataque-menu":
+    case "ataque-origen":
+    case "ataque-destino":
+    case "ataque-opciones":
+      return (
+        <PanelAtaque
+          paso={paso}
+          vista={vista}
+          ui={ui}
+          nombres={nombres}
+          despachar={despachar}
+          registrarPrincipal={registrarPrincipal}
+          tirada={extras.tirada}
+        />
+      );
+    case "defensa":
+      return (
+        <PanelDefensa
+          vista={vista}
+          nombres={nombres}
+          despachar={despachar}
+          registrarPrincipal={registrarPrincipal}
+          ataque={extras.ataqueRecibido}
+        />
+      );
+    case "conquista":
+      return (
+        <PanelConquista
+          paso={paso}
+          vista={vista}
+          ui={ui}
+          nombres={nombres}
+          despachar={despachar}
+          registrarPrincipal={registrarPrincipal}
+          eliminacion={extras.eliminacionConquista}
+          tirada={extras.tirada}
+        />
+      );
+    case "mover-pregunta":
+    case "mover-origen":
+    case "mover-destino":
+    case "mover-cantidad":
+      return (
+        <PanelMover
+          paso={paso}
+          vista={vista}
+          ui={ui}
+          nombres={nombres}
+          despachar={despachar}
+          registrarPrincipal={registrarPrincipal}
+        />
+      );
   }
-}
-
-/**
- * Panel genérico mínimo de los pasos de ataque, conquista, defensa y mover tropas: la Tarea 7
- * lo reemplaza. «Continuar» envía lo que el flujo permite para no dejar la partida atascada.
- */
-function PasoPendiente({
-  paso,
-  vista,
-  despachar,
-  registrar,
-}: {
-  paso: Paso;
-  vista: Vista;
-  despachar(e: EventoUI): void;
-  registrar(f: (() => void) | null): void;
-}) {
-  const continuar = (): void => {
-    switch (paso.tipo) {
-      case "ataque-menu":
-      case "mover-pregunta":
-        despachar({ tipo: "terminarTurno" });
-        break;
-      case "conquista":
-        despachar({ tipo: "confirmarMover" });
-        break;
-      case "defensa": {
-        const max = Math.max(0, ...accionesDe(vista, "DEFEND").map((a) => a.dice));
-        if (max === 1 || max === 2) despachar({ tipo: "defender", dados: max });
-        break;
-      }
-      default:
-        despachar({ tipo: "cancelar" });
-    }
-  };
-  return (
-    <>
-      <h2 className="panel-titulo">Siguiente paso</h2>
-      <p>Este paso se completa en la siguiente tarea (pendiente: Tarea 7).</p>
-      <BotonPrincipal texto="Continuar" onClick={continuar} registrar={registrar} />
-    </>
-  );
 }

@@ -112,12 +112,7 @@ function medio(a: Punto, b: Punto): Punto {
  * Pellizco: el zoom sigue la razón entre las distancias de los dos dedos y la cámara sigue al
  * punto medio, de modo que el punto del mapa bajo el medio inicial queda bajo el medio actual.
  */
-export function pellizcar(
-  c: Camara,
-  g: Geometria,
-  antes: ParDePuntos,
-  ahora: ParDePuntos,
-): Camara {
+export function pellizcar(c: Camara, g: Geometria, antes: ParDePuntos, ahora: ParDePuntos): Camara {
   const d0 = distancia(antes[0], antes[1]);
   const d1 = distancia(ahora[0], ahora[1]);
   const m0 = medio(antes[0], antes[1]);
@@ -185,6 +180,20 @@ export const TAMANO_NOMBRE_MAPA = 10;
 /** Escala de un nombre de territorio (dibujado a TAMANO_NOMBRE_MAPA) para que mida PX_NOMBRE en pantalla. */
 export function escalaNombre(c: Camara, g: Geometria): number {
   return PX_NOMBRE / (TAMANO_NOMBRE_MAPA * escalaPantalla(c, g));
+}
+
+/** Límites de la escala en pantalla (px por unidad del mapa) de las píldoras de bono de continente. */
+export const ESCALA_BONO_MIN = 0.7;
+export const ESCALA_BONO_MAX = 1;
+
+/**
+ * Escala que se aplica a una píldora de continente (dibujada en unidades del mapa) para que en
+ * pantalla nunca sea ni diminuta ni enorme: su escala en pantalla es la del mapa acotada a
+ * [ESCALA_BONO_MIN, ESCALA_BONO_MAX]. Solo se ve con zoom < 1,5× (SPEC-UX-004 §4).
+ */
+export function escalaBono(c: Camara, g: Geometria): number {
+  const s = escalaPantalla(c, g);
+  return Math.min(ESCALA_BONO_MAX, Math.max(ESCALA_BONO_MIN, s)) / s;
 }
 
 /** Caja envolvente en unidades del mapa. */
