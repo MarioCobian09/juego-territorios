@@ -15,7 +15,7 @@
 - Todo el código del cliente en `apps/client` (paquete `@territorios/client`); no se modifica el motor (`packages/shared`) salvo exportar lo que falte en `src/index.ts` (cada cambio, anotado en el informe).
 - TypeScript `strict`, `noUncheckedIndexedAccess`. Identificadores del protocolo en inglés; nombres internos, comentarios y **todos los textos de la interfaz en español**.
 - Solo `src/sesion/local/**` puede importar de `@territorios/shared` el motor (`applyAction`, `validActions`, `suggest*`, `attackOdds`, `botAction`, `createGame`, …). El resto importa **solo tipos** (`import type`) y datos de mapa. Regla de ESLint (`no-restricted-imports`) que lo hace cumplir.
-- Nada de teclas, clic derecho, Shift ni cursor encima como única vía (ADR-0025). Objetivos táctiles ≥ 44 px. Probado en 390×844 y 1280×800.
+- Nada de teclas, clic derecho, Shift ni cursor encima como única vía (ADR-0025). Atajos de teclado: solo los de SPEC-UX-001 §5.1, concentrados en un único módulo `src/ui/atajos.ts`; cada uno invoca el mismo manejador que un botón visible. Objetivos táctiles ≥ 44 px. Probado en 390×844 y 1280×800.
 - Sin librerías de componentes ni de estado nuevas fuera de las listadas. Sin animaciones salvo transiciones CSS simples. Sin PixiJS ni GSAP.
 - Pruebas deterministas (semillas fijas). Cada CA de SPEC-UX-001 y SPEC-ARQ-005 con prueba cuyo nombre lleva el ID: `it("SPEC-UX-001 CA-1: …")`.
 - Comandos: `corepack pnpm install`, `corepack pnpm dev`, `corepack pnpm build`, `corepack pnpm test`, `corepack pnpm lint`, `corepack pnpm typecheck`.
@@ -109,7 +109,7 @@
 - [ ] `PanelConquista`: pregunta «¿Cuántos ejércitos mueves?» con `[Mínimo n] [La mitad] [Todos menos 1]` y el stepper; eliminación de un jugador (aviso con cartas heredadas) y canje obligatorio derivado. `PanelMover`: «¿Quieres mover tropas?», origen, destino (solo conectados), cantidad, `Mover` y `Terminar turno`. Aviso «Robaste una carta» sin mostrar cuál a los demás.
 - [ ] `Registro` (lista corta de eventos recientes del turno, plegable en celular; no es el chat).
 - [ ] Al `GAME_OVER` pasa a Resultados.
-- [ ] Pruebas: (a) con `Sesion` real, un turno completo de un humano en `prueba` (refuerzo, un ataque con conquista, mover, terminar) usando solo eventos de interfaz; (b) `Hasta ganar` envía `AUTO_ATTACK` con `stopAt` correcto; (c) `CA-1` y `CA-3` de SPEC-UX-001 (destinos válidos resaltados, turno completo sin teclado: la prueba falla si algún componente del panel usa `onKeyDown`, `contextmenu` o `shiftKey`).
+- [ ] Pruebas: (a) con `Sesion` real, un turno completo de un humano en `prueba` (refuerzo, un ataque con conquista, mover, terminar) usando solo eventos de interfaz; (b) `Hasta ganar` envía `AUTO_ATTACK` con `stopAt` correcto; (c) `CA-1` y `CA-3` de SPEC-UX-001 (destinos válidos resaltados, turno completo sin teclado: la prueba falla si algún componente del panel usa `contextmenu` o `shiftKey`, o si usa `onKeyDown` fuera de `src/ui/atajos.ts`); (d) el módulo `atajos.ts` implementa exactamente los atajos de §5.1 y cada uno produce el mismo envío que su botón.
 - [ ] Commit.
 
 ### Task 8 (Tarea 8): adaptación a pantallas, prueba de punta a punta y cierre

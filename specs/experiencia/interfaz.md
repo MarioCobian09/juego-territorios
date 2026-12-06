@@ -8,7 +8,7 @@
 | Relacionadas | SPEC-UX-002, SPEC-UX-003, SPEC-ARQ-002, SPEC-ARQ-005, ADR-0025 |
 
 ## 1. Principios (ADR-0025)
-- **Táctil primero, escritorio también:** todo se hace con un clic o un toque; nada exige teclas, clic derecho, Shift ni pasar el cursor. Objetivos táctiles de al menos 44 px.
+- **Táctil primero, escritorio también:** todo se hace con un clic o un toque; nada exige teclas, clic derecho, Shift ni pasar el cursor. Objetivos táctiles de al menos 44 px. Existen unos pocos **atajos de teclado complementarios** (§5.1): ayudan, pero nunca son la única vía.
 - **Números, no fichas:** cada territorio muestra una insignia con el color del dueño y la cantidad de ejércitos. Subir o bajar cantidades se hace con `[−] n [+]`.
 - **El juego guía:** la barra de fase siempre muestra dónde estás, y el panel de acciones pregunta «¿qué quieres hacer?» con botones grandes. Solo se pueden elegir acciones válidas (el cliente usa `validActions` del motor).
 - **Un mismo cliente para todos los tamaños de pantalla.**
@@ -102,6 +102,19 @@ Si el jugador ganó una carta se avisa («Robaste una carta»); sin mostrar cuá
 - Zoom: rueda y botones `+`/`−` en escritorio, pellizco en pantalla táctil. Desplazamiento: arrastrar el fondo. Un toque sin movimiento selecciona; un arrastre nunca selecciona.
 - Las conexiones marítimas del territorio elegido se destacan con una línea punteada.
 
+### 5.1 Atajos de teclado (complementarios)
+Solo en escritorio, pocos y fáciles de recordar; cada uno repite un botón que ya existe y se muestra como pista junto a él (p. ej. «Confirmar · Intro»). Se desactivan cuando hay un campo de texto enfocado.
+
+| Tecla | Hace lo mismo que |
+|---|---|
+| `Intro` | El botón principal del panel de acciones (Empezar, Confirmar, Mover…) |
+| `Esc` | Cancelar / cerrar el panel abierto / quitar la selección |
+| `+` / `−` | Acercar / alejar el mapa; con un contador de ejércitos enfocado, sumar / restar 1 |
+| `Espacio` | Vista general del mapa |
+| `Z` | Deshacer (en el refuerzo) |
+
+No hay más atajos en la Fase 1 y ninguna acción del juego depende de ellos.
+
 ## 6. Juego local con varios jugadores
 - Entre turnos aparece una **pantalla de relevo**: «Pasa el dispositivo a ● Azul — [Soy Azul]». Hasta que se pulsa, no se ve el mapa con cartas ni misión del siguiente jugador. Con un solo humano y el resto bots no aparece.
 - **Mis cartas** y **Misión** solo muestran la información del jugador que tiene el turno (o del que decide en la fase de preparación). Cambiar de jugador siempre pasa por la pantalla de relevo.
@@ -119,7 +132,7 @@ Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de ju
 ## 9. Criterios de aceptación
 - [ ] CA-1: En la fase de ataque, al seleccionar un origen se resaltan solo los destinos válidos.
 - [ ] CA-2: Un jugador sin turno no puede activar ningún control de acción (en juego local: nadie actúa mientras está la pantalla de relevo).
-- [ ] CA-3: Todo el turno de un jugador (refuerzo, ataque con conquista, mover tropas, fin) se completa solo con clics o toques, sin teclado.
+- [ ] CA-3: Todo el turno de un jugador (refuerzo, ataque con conquista, mover tropas, fin) se completa solo con clics o toques, sin teclado; los atajos de §5.1 existen y repiten botones visibles.
 - [ ] CA-4: Las pantallas de 360 px y de 1280 px de ancho muestran el mapa, la barra de fase y el panel de acciones sin desbordes ni controles tapados.
 - [ ] CA-5: La barra de fase siempre indica el paso actual y el siguiente, en todos los pasos del §4.
 - [ ] CA-6: Un jugador no puede ver las cartas ni la misión de otro sin pasar por la pantalla de relevo.
@@ -132,3 +145,4 @@ Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de ju
 | 2026-12-05 | Creación |
 | 2026-12-05 | §2.1: elementos clave del HUD (banner de fase, barra origen → destino, ayudas, botones laterales). |
 | 2026-12-05 | **Aceptada** para la Fase 1 (ADR-0025): interfaz táctil, guiada y con números; acomodo ancho y angosto; flujo del turno paso a paso; pantalla de relevo y guardado en juego local. Se aplazan a la Fase 2 el lobby en línea, el chat y los espectadores (§8). |
+| 2026-12-05 | §5.1: atajos de teclado complementarios (Intro, Esc, + / −, Espacio, Z); la interfaz sigue siendo táctil primero. |

@@ -11,7 +11,7 @@
 El grupo jugará con dispositivos mezclados: unos desde computadora y otros desde celular. La interfaz planeada dependía del mouse y del teclado (Shift+clic, clic derecho, pasar el cursor) y no funciona con el dedo. Además, el grupo no quiere manejar piezas de distinto valor (infantería, caballería, artillería): prefiere ver y ajustar **números**.
 
 ## Decisión
-1. **Táctil primero, escritorio también.** Toda acción se puede hacer con un clic o un toque. Ninguna acción exige teclas, clic derecho, Shift ni pasar el cursor. Los atajos de teclado pueden existir, pero nunca son la única vía.
+1. **Táctil primero, escritorio también.** Toda acción se puede hacer con un clic o un toque. Ninguna acción exige teclas, clic derecho, Shift ni pasar el cursor. Existen unos pocos atajos de teclado complementarios (SPEC-UX-001 §5.1), pero nunca son la única vía y no se agregan más sin pedirlo el grupo.
 2. **La interfaz se adapta al tamaño de pantalla** (ancha: paneles laterales; angosta: panel inferior sobre el mapa). Objetivos táctiles de al menos 44 px.
 3. **Números, no fichas.** Cada territorio muestra una insignia con el color del dueño y la cantidad de ejércitos. Colocar, atacar y mover consiste en subir o bajar números con botones `[−] n [+]` que aparecen junto al territorio.
 4. **El juego guía el turno.** Una barra de fase siempre visible muestra el paso actual y el siguiente, y un panel de acciones pregunta «¿qué quieres hacer?» con botones grandes. El orden es el del reglamento 2016: refuerzo → ataque → mover tropas (fortificar) → fin del turno.
