@@ -1,0 +1,229 @@
+// Sesión local (Fase 1): guarda el GameState completo y es la única pieza que ve las manos y
+// misiones de todos. Aplica las acciones con el motor, guarda tras cada una y mueve a los bots.
+import { applyAction, createGame, nextActors, restoreRng } from "@territorios/shared";
+import type {
+  Action,
+  GameConfig,
+  GameEvent,
+  GameState,
+  PlayerColor,
+  PlayerId,
+  Rng,
+} from "@territorios/shared";
+import {
+  cargarPartida,
+  guardarPartida,
+  VERSION_GUARDADO,
+  type Guardado,
+  type JugadorGuardado,
+} from "../../almacen/almacen";
+import type { MapId, ResultadoEnvio, Sesion, Vista } from "../tipos";
+import { accionDeBot, crearRngBots, proximoBot, restaurarRngBots } from "./bots";
+import { construirVista } from "./vista";
+
+/** Cuántos eventos públicos recientes conserva `eventos()`. */
+export const MAX_EVENTOS = 50;
+/** Pausa por defecto entre jugadas de bots, para que se vea (ms). */
+export const PAUSA_BOTS_MS = 600;
+
+export interface OpcionesSesionLocal {
+  mapa: MapId;
+  jugadores: { id: PlayerId; nombre: string; color: PlayerColor; bot: boolean }[];
+  config: GameConfig;
+  semilla: number;
+}
+
+export interface OpcionesJugarBots {
+  /** Máximo de jugadas de bots (sin tope por defecto). */
+  pasos?: number;
+  /** Sin pausa entre jugadas (pruebas). */
+  sinPausa?: boolean;
+  /** Pausa entre jugadas en ms (por defecto PAUSA_BOTS_MS). */
+  pausaMs?: number;
+}
+
+const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export class SesionLocal implements Sesion {
+  private state: GameState;
+  private readonly jugadores: JugadorGuardado[];
+  private rngBots: Rng;
+  private registro: GameEvent[];
+  private canjeTurno: number;
+  private readonly oyentes = new Set<() => void>();
+  private botsActivos = false;
+  private detenida = false;
+
+  constructor(datos: {
+    state: GameState;
+    jugadores: JugadorGuardado[];
+    rngBots: Rng;
+    eventos?: GameEvent[];
+    canjeTurno?: number;
+  }) {
+    this.state = datos.state;
+    this.jugadores = datos.jugadores;
+    this.rngBots = datos.rngBots;
+    this.registro = (datos.eventos ?? []).slice(-MAX_EVENTOS);
+    this.canjeTurno = datos.canjeTurno ?? 0;
+  }
+
+  vista(para: PlayerId): Vista {
+    return construirVista(this.state, para, this.canjeTurno);
+  }
+
+  enviar(jugador: PlayerId, accion: Action): ResultadoEnvio {
+    const r = applyAction(this.state, jugador, accion, restoreRng(this.state.rngState), Date.now());
+    if (!r.ok) return { ok: false, error: r.error }; // un rechazo no cambia nada ni guarda
+    this.state = r.state;
+    for (const e of r.events) {
+      if (e.type === "TURN_STARTED") this.canjeTurno = 0;
+      else if (e.type === "CARDS_TRADED" && e.player === this.state.currentPlayer) {
+        this.canjeTurno += e.armies;
+      }
+    }
+    this.registro = [...this.registro, ...r.events].slice(-MAX_EVENTOS);
+    this.guardar();
+    for (const cb of [...this.oyentes]) cb();
+    return { ok: true, eventos: r.events };
+  }
+
+  suscribir(cb: () => void): () => void {
+    this.oyentes.add(cb);
+    return () => {
+      this.oyentes.delete(cb);
+    };
+  }
+
+  eventos(): GameEvent[] {
+    return [...this.registro];
+  }
+
+  /** Jugadores con algo pendiente: el defensor, los que no confirmaron/eligieron cuartel o el jugador actual. */
+  quienDecide(): PlayerId[] {
+    return nextActors(this.state);
+  }
+
+  /** ¿Es `p` un bot? */
+  esBot(p: PlayerId): boolean {
+    return this.jugadores.find((j) => j.id === p)?.bot === true;
+  }
+
+  /**
+   * Juega a los bots hasta que le toque a un humano, termine la partida o se agoten `pasos`.
+   * Devuelve cuántas jugadas hizo. Una sola ejecución a la vez; `detener()` la corta.
+   */
+  async jugarBots(opciones: OpcionesJugarBots = {}): Promise<number> {
+    if (this.botsActivos) return 0;
+    this.botsActivos = true;
+    this.detenida = false;
+    const limite = opciones.pasos ?? Number.POSITIVE_INFINITY;
+    const pausa = opciones.sinPausa ? 0 : (opciones.pausaMs ?? PAUSA_BOTS_MS);
+    let hechos = 0;
+    try {
+      while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
+        const bot = proximoBot(this.state, (p) => this.esBot(p));
+        if (bot === null) break;
+        if (pausa > 0) {
+          await esperar(pausa);
+          if (this.detenida) break;
+        }
+        const accion = accionDeBot(this.state, bot, this.rngBots);
+        const r = this.enviar(bot, accion);
+        if (!r.ok) {
+          throw new Error(`Acción de bot rechazada (${r.error}): ${bot} ${JSON.stringify(accion)}`);
+        }
+        hechos++;
+      }
+    } finally {
+      this.botsActivos = false;
+    }
+    return hechos;
+  }
+
+  /** Corta una ejecución de `jugarBots` en curso (por ejemplo al salir de la partida). */
+  detener(): void {
+    this.detenida = true;
+  }
+
+  /** Estado completo: solo para el almacén y las pruebas, nunca para la interfaz. */
+  estadoParaGuardar(): GameState {
+    return this.state;
+  }
+
+  /** Guarda la partida en el almacén (se llama sola tras cada acción aceptada). */
+  guardar(): void {
+    const datos: Guardado = {
+      version: VERSION_GUARDADO,
+      config: this.state.config,
+      estado: this.state,
+      jugadores: this.jugadores,
+      rngBots: this.rngBots.getState(),
+      eventos: this.registro,
+      canjeTurno: this.canjeTurno,
+    };
+    guardarPartida(datos);
+  }
+}
+
+/**
+ * Crea la partida y la deja en su primera fase de preparación: el primer jugador es el
+ * anfitrión, los demás se marcan listos y se aplica START_GAME (motor con `createGame` +
+ * acciones del lobby). El color de cada jugador es el pedido. Guarda el estado inicial.
+ */
+export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
+  const { jugadores, semilla } = opciones;
+  const colores = new Set(jugadores.map((j) => j.color));
+  if (colores.size !== jugadores.length)
+    throw new RangeError("crearSesionLocal: colores repetidos");
+  const config: GameConfig = { ...opciones.config, mapId: opciones.mapa };
+
+  let state = createGame(
+    config,
+    jugadores.map((j) => ({ id: j.id, name: j.nombre })),
+    semilla,
+  );
+  // Los colores del lobby: se asignan directamente (no hay otros jugadores que se los disputen).
+  state = {
+    ...state,
+    players: Object.fromEntries(
+      jugadores.map((j) => [
+        j.id,
+        { ...(state.players[j.id] as GameState["players"][string]), color: j.color },
+      ]),
+    ),
+  };
+
+  const ahora = Date.now();
+  const aplicar = (p: PlayerId, a: Action): void => {
+    const r = applyAction(state, p, a, restoreRng(state.rngState), ahora);
+    if (!r.ok) throw new Error(`crearSesionLocal: ${a.type} rechazado (${r.error})`);
+    state = r.state;
+  };
+  const anfitrion = jugadores[0];
+  if (!anfitrion) throw new RangeError("crearSesionLocal: sin jugadores");
+  for (const j of jugadores.slice(1)) aplicar(j.id, { type: "SET_READY", ready: true });
+  aplicar(anfitrion.id, { type: "START_GAME" });
+
+  const sesion = new SesionLocal({
+    state,
+    jugadores: jugadores.map((j) => ({ ...j })),
+    rngBots: crearRngBots(semilla),
+  });
+  // Los eventos de arranque (GAME_STARTED…) no se registran: la partida arranca "limpia".
+  sesion.guardar();
+  return sesion;
+}
+
+/** Recupera la partida guardada; null si no hay o es de otra versión (nunca lanza). */
+export function restaurarSesionLocal(): SesionLocal | null {
+  const g = cargarPartida();
+  if (!g) return null;
+  return new SesionLocal({
+    state: g.estado,
+    jugadores: g.jugadores,
+    rngBots: restaurarRngBots(g.rngBots),
+    eventos: g.eventos,
+    canjeTurno: g.canjeTurno,
+  });
+}
