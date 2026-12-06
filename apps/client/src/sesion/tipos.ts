@@ -62,4 +62,6 @@ export interface Sesion {
   eventos(): GameEvent[];
   /** Jugadores que pueden actuar ahora (uno, o varios en la colocación simultánea). */
   quienDecide(): PlayerId[];
+  /** ¿Se está guardando bien la partida? (opcional: la sesión local sí lo informa; false si el navegador no deja guardar). */
+  guardadoOk?(): boolean;
 }

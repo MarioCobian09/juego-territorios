@@ -56,6 +56,7 @@ export class SesionLocal implements Sesion {
   private readonly oyentes = new Set<() => void>();
   private botsActivos = false;
   private detenida = false;
+  private guardadoCorrecto = true;
 
   constructor(datos: {
     state: GameState;
@@ -173,7 +174,21 @@ export class SesionLocal implements Sesion {
       eventos: this.registro,
       canjeTurno: this.canjeTurno,
     };
-    guardarPartida(datos);
+    this.guardadoCorrecto = guardarPartida(datos);
+  }
+
+  /** ¿El último guardado se pudo hacer? (false → avisar al usuario de que la partida no se guarda). */
+  guardadoOk(): boolean {
+    return this.guardadoCorrecto;
+  }
+
+  /** Lo necesario para repetir la partida con la misma configuración (revancha). */
+  opcionesRevancha(): Omit<OpcionesSesionLocal, "semilla"> {
+    return {
+      mapa: this.state.config.mapId,
+      jugadores: this.jugadores.map((j) => ({ ...j })),
+      config: structuredClone(this.state.config),
+    };
   }
 }
 
