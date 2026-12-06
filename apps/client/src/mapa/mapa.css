@@ -1,0 +1,143 @@
+/* Mapa: contenedor, capas y controles. Estilo minimalista (ADR-0022). */
+.mapa-vista {
+  --mapa-acento: #5cc8ff;
+  --mapa-elegible: #ffe27a;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  background: #0a2a35;
+  /* El navegador no debe robar los gestos: el zoom y el arrastre los maneja el mapa. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+
+.mapa-vista:active {
+  cursor: grabbing;
+}
+
+.mapa-lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.mapa-lienzo svg {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+
+/* Solo los territorios reciben toques. */
+.mapa-lienzo svg * {
+  pointer-events: none;
+}
+
+.mapa-lienzo svg path.territorio {
+  pointer-events: all;
+  cursor: pointer;
+  transition:
+    fill 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.mapa-lienzo svg path.territorio.res-atenuado {
+  opacity: 0.4;
+}
+
+/* Contornos de resalte: grosor constante en pantalla a cualquier zoom. */
+.mapa-lienzo .resalte {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.mapa-lienzo .resalte-elegible {
+  stroke: var(--mapa-elegible);
+  stroke-width: 2.5px;
+}
+
+.mapa-lienzo .resalte-destino {
+  stroke: var(--mapa-acento);
+  stroke-width: 3px;
+}
+
+.mapa-lienzo .resalte-seleccion {
+  stroke: #fff;
+  stroke-width: 4px;
+}
+
+/* Rutas marítimas del territorio seleccionado. */
+.mapa-lienzo #rutas path.ruta-activa {
+  stroke: #fff;
+  stroke-opacity: 1;
+  stroke-width: 3.6;
+}
+
+/* Detalle según el zoom (SPEC-UX-004 §4): los nombres de territorio salen desde 1.5×. */
+.mapa-lienzo[data-detalle="general"] #nombres {
+  display: none;
+}
+
+/* Insignias */
+.mapa-lienzo .insignia rect {
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+
+.mapa-lienzo .insignia-numero {
+  fill: #fff;
+  font: 700 13px var(--fuente, sans-serif);
+  stroke: #13212a;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.mapa-lienzo .insignia-emblema-fondo {
+  fill: #fff;
+  stroke-width: 2;
+}
+
+.mapa-lienzo .insignia-emblema {
+  fill: #13212a;
+}
+
+/* Controles */
+.mapa-controles {
+  position: absolute;
+  right: var(--espacio-2, 8px);
+  bottom: var(--espacio-2, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2, 8px);
+}
+
+.mapa-controles button {
+  width: var(--toque, 44px);
+  height: var(--toque, 44px);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--texto, #1a1d21);
+  background: var(--superficie, #fff);
+  border: 1px solid var(--borde, #c9ced6);
+  border-radius: var(--radio, 8px);
+  cursor: pointer;
+}
+
+.mapa-estado {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #e8eaee;
+}

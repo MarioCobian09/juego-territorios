@@ -1,0 +1,260 @@
+// MapView: dibuja el SVG del mapa, la cámara (zoom y arrastre) y las insignias. Solo recibe
+// datos y avisa con `onToque`; no conoce reglas ni acciones (SPEC-ARQ-005 §6).
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { Ref } from "react";
+import type { TerritoryId } from "@territorios/shared";
+import {
+  PASO_ZOOM,
+  desplazar,
+  esDobleToque,
+  pellizcar,
+  superaUmbral,
+  vistaGeneral,
+  zoomPorFactor,
+  type ParDePuntos,
+  type Punto,
+  type ToqueRegistrado,
+} from "./camara";
+import { crearEscena, type Escena } from "./escena";
+import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
+import type { CamaraControl, EstadoMapa } from "./tipos";
+import "./mapa.css";
+
+export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
+
+export interface MapViewProps {
+  mapaId: string;
+  estado: EstadoMapa;
+  /** Toque (sin arrastre) sobre un territorio, o `null` sobre el fondo. */
+  onToque: (territorio: TerritoryId | null) => void;
+  camaraRef?: Ref<CamaraControl>;
+  /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
+  recursos?: RecursosMapa;
+}
+
+/** Gesto en curso: desde que baja el primer puntero hasta que suben todos. */
+interface Gesto {
+  inicio: Punto;
+  ultimo: Punto;
+  objetivo: TerritoryId | null;
+  arrastrando: boolean;
+  /** Hubo dos o más punteros: nunca es un toque. */
+  multiple: boolean;
+}
+
+export function MapView({ mapaId, estado, onToque, camaraRef, recursos }: MapViewProps) {
+  const vistaRef = useRef<HTMLDivElement>(null);
+  const lienzoRef = useRef<HTMLDivElement>(null);
+  const [cargados, setCargados] = useState<{ id: string; recursos: RecursosMapa } | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [escena, setEscena] = useState<Escena | null>(null);
+  const alToque = useRef(onToque);
+
+  useEffect(() => {
+    alToque.current = onToque;
+  }, [onToque]);
+
+  // Carga del SVG y las anclas (salvo que lleguen ya por `recursos`).
+  useEffect(() => {
+    if (recursos) return;
+    let vigente = true;
+    cargarRecursosMapa(mapaId)
+      .then((r) => {
+        if (!vigente) return;
+        setFallo(null);
+        setCargados({ id: mapaId, recursos: r });
+      })
+      .catch((e: unknown) => {
+        if (vigente) setFallo(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [mapaId, recursos]);
+
+  const listos = recursos ?? (cargados?.id === mapaId ? cargados.recursos : null);
+
+  // El SVG se inserta una sola vez por mapa; después solo cambian atributos y clases.
+  useLayoutEffect(() => {
+    const vista = vistaRef.current;
+    const lienzo = lienzoRef.current;
+    if (!vista || !lienzo || !listos) return;
+    const nueva = crearEscena(vista, lienzo, listos);
+    setEscena(nueva);
+    return () => {
+      nueva.destruir();
+      setEscena(null);
+    };
+  }, [listos]);
+
+  useEffect(() => {
+    escena?.aplicarEstado(estado);
+  }, [escena, estado]);
+
+  // Tamaño de la vista.
+  useEffect(() => {
+    const vista = vistaRef.current;
+    if (!escena || !vista || typeof ResizeObserver === "undefined") return;
+    const obs = new ResizeObserver(() => escena.medir());
+    obs.observe(vista);
+    return () => obs.disconnect();
+  }, [escena]);
+
+  // Operaciones de la cámara (botones y control externo).
+  const centro = (e: Escena): Punto => ({
+    x: e.geometria().vistaAncho / 2,
+    y: e.geometria().vistaAlto / 2,
+  });
+  const acercar = () => {
+    if (escena) escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), PASO_ZOOM, centro(escena)));
+  };
+  const alejar = () => {
+    if (escena) escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), 1 / PASO_ZOOM, centro(escena)));
+  };
+  const general = () => {
+    if (escena) escena.fijarCamara(vistaGeneral(escena.geometria()));
+  };
+
+  useImperativeHandle(
+    camaraRef,
+    () => ({
+      vistaGeneral: general,
+      acercar,
+      alejar,
+      zoom: () => escena?.camara().zoom ?? 1,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [escena],
+  );
+
+  // Gestos con Pointer Events: un dedo arrastra, dos pellizcan, la rueda hace zoom.
+  useEffect(() => {
+    const vista = vistaRef.current;
+    if (!escena || !vista) return;
+
+    const punteros = new Map<number, Punto>();
+    let gesto: Gesto | null = null;
+    let ultimoToqueFondo: ToqueRegistrado | null = null;
+
+    const local = (e: { clientX: number; clientY: number }): Punto => {
+      const r = vista.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const enControles = (t: EventTarget | null) =>
+      t instanceof Element && t.closest(".mapa-controles") !== null;
+
+    const alBajar = (e: PointerEvent) => {
+      if (enControles(e.target)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const p = local(e);
+      punteros.set(e.pointerId, p);
+      vista.setPointerCapture?.(e.pointerId);
+      if (punteros.size === 1) {
+        gesto = {
+          inicio: p,
+          ultimo: p,
+          objetivo: escena.territorioEn(e.target),
+          arrastrando: false,
+          multiple: false,
+        };
+      } else if (gesto) {
+        gesto.multiple = true;
+      }
+    };
+
+    const alMover = (e: PointerEvent) => {
+      if (!punteros.has(e.pointerId) || !gesto) return;
+      const antes = [...punteros.values()];
+      const p = local(e);
+      punteros.set(e.pointerId, p);
+      if (punteros.size === 2) {
+        const ahora = [...punteros.values()];
+        const [a0, a1] = antes;
+        const [b0, b1] = ahora;
+        if (a0 && a1 && b0 && b1) {
+          const par = (x: Punto, y: Punto): ParDePuntos => [x, y];
+          escena.fijarCamara(
+            pellizcar(escena.camara(), escena.geometria(), par(a0, a1), par(b0, b1)),
+          );
+        }
+        return;
+      }
+      if (gesto.multiple || punteros.size !== 1) return;
+      if (!gesto.arrastrando && superaUmbral(p.x - gesto.inicio.x, p.y - gesto.inicio.y)) {
+        gesto.arrastrando = true;
+        gesto.ultimo = gesto.inicio;
+      }
+      if (gesto.arrastrando) {
+        escena.fijarCamara(
+          desplazar(escena.camara(), escena.geometria(), p.x - gesto.ultimo.x, p.y - gesto.ultimo.y),
+        );
+        gesto.ultimo = p;
+      }
+    };
+
+    const alSubir = (e: PointerEvent) => {
+      if (!punteros.has(e.pointerId)) return;
+      punteros.delete(e.pointerId);
+      vista.releasePointerCapture?.(e.pointerId);
+      if (punteros.size > 0 || !gesto) return;
+      const g = gesto;
+      gesto = null;
+      if (e.type === "pointercancel" || g.arrastrando || g.multiple) return;
+
+      // Toque limpio.
+      const toque: ToqueRegistrado = { t: Date.now(), x: g.inicio.x, y: g.inicio.y };
+      if (g.objetivo !== null) {
+        ultimoToqueFondo = null;
+        alToque.current(g.objetivo);
+      } else if (esDobleToque(ultimoToqueFondo, toque)) {
+        ultimoToqueFondo = null;
+        escena.fijarCamara(vistaGeneral(escena.geometria()));
+      } else {
+        ultimoToqueFondo = toque;
+        alToque.current(null);
+      }
+    };
+
+    const alRueda = (e: WheelEvent) => {
+      e.preventDefault();
+      const unidad = e.deltaMode === 1 ? 0.05 : 0.0015;
+      const factor = Math.exp(-e.deltaY * unidad);
+      escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), factor, local(e)));
+    };
+
+    vista.addEventListener("pointerdown", alBajar);
+    vista.addEventListener("pointermove", alMover);
+    vista.addEventListener("pointerup", alSubir);
+    vista.addEventListener("pointercancel", alSubir);
+    vista.addEventListener("wheel", alRueda, { passive: false });
+    return () => {
+      vista.removeEventListener("pointerdown", alBajar);
+      vista.removeEventListener("pointermove", alMover);
+      vista.removeEventListener("pointerup", alSubir);
+      vista.removeEventListener("pointercancel", alSubir);
+      vista.removeEventListener("wheel", alRueda);
+    };
+  }, [escena]);
+
+  return (
+    <div ref={vistaRef} className="mapa-vista" role="group" aria-label="Mapa">
+      <div ref={lienzoRef} className="mapa-lienzo" />
+      {!escena && (
+        <p className="mapa-estado" role="status">
+          {fallo ? "Este mapa no tiene dibujo." : "Cargando mapa…"}
+        </p>
+      )}
+      <div className="mapa-controles">
+        <button type="button" onClick={acercar} aria-label="Acercar">
+          +
+        </button>
+        <button type="button" onClick={alejar} aria-label="Alejar">
+          −
+        </button>
+        <button type="button" onClick={general} aria-label="Vista general">
+          🌐
+        </button>
+      </div>
+    </div>
+  );
+}

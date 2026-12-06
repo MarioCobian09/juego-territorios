@@ -1,0 +1,112 @@
+// Capa de insignias: un círculo/píldora por territorio con el color del dueño, el número de
+// ejércitos y el emblema. Se coloca en el ancla del territorio y se contra-escala con el zoom
+// para medir lo mismo en pantalla a cualquier aumento (SPEC-UX-004 §4, CA-4).
+import type { EstadoMapa, EstadoTerritorio } from "./tipos";
+
+const NS = "http://www.w3.org/2000/svg";
+
+/** Alto de la insignia en píxeles de pantalla. */
+export const ALTO_INSIGNIA = 24;
+
+/** Texto del número: `5`, o `5 (+3)` con un cambio pendiente. */
+export function textoInsignia(e: Pick<EstadoTerritorio, "ejercitos" | "cambio">): string {
+  if (e.cambio === undefined || e.cambio === 0) return String(e.ejercitos);
+  const signo = e.cambio > 0 ? "+" : "";
+  return `${e.ejercitos} (${signo}${e.cambio})`;
+}
+
+/** Ancho de la insignia en píxeles de pantalla según la longitud del texto. */
+export function anchoInsignia(texto: string): number {
+  return Math.max(26, texto.length * 8 + 14);
+}
+
+function el<K extends keyof SVGElementTagNameMap>(
+  nombre: K,
+  atributos: Record<string, string>,
+): SVGElementTagNameMap[K] {
+  const nodo = document.createElementNS(NS, nombre);
+  for (const [k, v] of Object.entries(atributos)) nodo.setAttribute(k, v);
+  return nodo;
+}
+
+interface Insignia {
+  g: SVGGElement;
+  fondo: SVGRectElement;
+  numero: SVGTextElement;
+  cuerpoEmblema: SVGCircleElement;
+  emblema: SVGTextElement;
+}
+
+export interface CapaInsignias {
+  elemento: SVGGElement;
+  /** Pinta las insignias del estado; las de territorios que ya no están se ocultan. */
+  actualizar(estado: EstadoMapa): void;
+  /** Aplica la contra-escala (1 / escala de pantalla) a todas las insignias. */
+  escalar(contra: number): void;
+}
+
+/** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
+export function crearCapaInsignias(
+  raiz: SVGSVGElement,
+  anclas: Record<string, readonly [number, number]>,
+): CapaInsignias {
+  const capa = el("g", { id: "capa-insignias", "pointer-events": "none" });
+  raiz.appendChild(capa);
+  const insignias = new Map<string, Insignia>();
+  let contra = 1;
+
+  const colocar = (id: string, i: Insignia) => {
+    const a = anclas[id];
+    if (!a) return;
+    i.g.setAttribute("transform", `translate(${a[0]} ${a[1]}) scale(${contra})`);
+  };
+
+  const crear = (id: string): Insignia => {
+    const g = el("g", { class: "insignia", "data-territorio": id });
+    const fondo = el("rect", { height: String(ALTO_INSIGNIA), y: String(-ALTO_INSIGNIA / 2) });
+    fondo.setAttribute("rx", String(ALTO_INSIGNIA / 2));
+    const numero = el("text", { class: "insignia-numero", "text-anchor": "middle", y: "4.5" });
+    const cuerpoEmblema = el("circle", { class: "insignia-emblema-fondo", r: "8", cy: "-12" });
+    const emblema = el("text", {
+      class: "insignia-emblema",
+      "text-anchor": "middle",
+      "font-size": "10",
+      y: "-8.5",
+    });
+    g.append(fondo, numero, cuerpoEmblema, emblema);
+    capa.appendChild(g);
+    const i = { g, fondo, numero, cuerpoEmblema, emblema };
+    insignias.set(id, i);
+    colocar(id, i);
+    return i;
+  };
+
+  return {
+    elemento: capa,
+    actualizar(estado) {
+      for (const [id, i] of insignias) {
+        if (!(id in estado)) i.g.setAttribute("display", "none");
+      }
+      for (const [id, e] of Object.entries(estado)) {
+        if (!anclas[id]) continue;
+        const i = insignias.get(id) ?? crear(id);
+        const texto = textoInsignia(e);
+        const ancho = anchoInsignia(texto);
+        i.g.removeAttribute("display");
+        i.g.setAttribute("opacity", e.resaltado === "atenuado" ? "0.45" : "1");
+        i.fondo.setAttribute("width", String(ancho));
+        i.fondo.setAttribute("x", String(-ancho / 2));
+        i.fondo.style.fill = e.color;
+        i.numero.textContent = texto;
+        i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
+        i.cuerpoEmblema.style.stroke = e.color;
+        i.emblema.setAttribute("x", String(ancho / 2 - 1));
+        i.emblema.textContent = e.emblema;
+      }
+    },
+    escalar(nueva) {
+      contra = nueva;
+      for (const [id, i] of insignias) colocar(id, i);
+    },
+  };
+}
