@@ -4,6 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
+    "dev": "corepack pnpm --filter @territorios/client dev",
+    "build": "corepack pnpm --filter @territorios/client build",
     "test": "corepack pnpm -r test",
     "lint": "eslint .",
     "typecheck": "corepack pnpm -r typecheck",
@@ -14,6 +16,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.11.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",

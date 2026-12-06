@@ -2,6 +2,27 @@
 import { builtinModules } from "node:module";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+
+const MENSAJE_RUTA_INTERNA =
+  "Importa solo desde '@territorios/shared' (su punto de entrada), no desde rutas internas.";
+
+/** Regla del cliente: de '@territorios/shared' solo tipos y, como mucho, los nombres permitidos. */
+function reglaImportacionesCliente(nombresPermitidos) {
+  return {
+    paths: [
+      {
+        name: "@territorios/shared",
+        allowTypeImports: true,
+        allowImportNames: nombresPermitidos,
+        message:
+          "Fuera de src/sesion/local solo se importan tipos del motor (import type). " +
+          "Los valores del motor viven detrás de la sesión (SPEC-ARQ-005 §2).",
+      },
+    ],
+    patterns: [{ group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA }],
+  };
+}
 
 export default tseslint.config(
   {
@@ -53,6 +74,38 @@ export default tseslint.config(
           })),
           patterns: [{ group: ["node:*"], message: "El motor no importa módulos de Node." }],
         },
+      ],
+    },
+  },
+  {
+    // Cliente web (SPEC-ARQ-005 §2): reglas de hooks de React.
+    files: ["apps/client/**/*.{ts,tsx}"],
+    ...reactHooks.configs.flat.recommended,
+  },
+  {
+    // Capas del cliente: solo sesion/local puede importar VALORES del motor; el resto
+    // importa únicamente tipos (`import type`). Tampoco se importan rutas internas.
+    files: ["apps/client/src/**/*.{ts,tsx}"],
+    ignores: ["apps/client/src/sesion/local/**", "apps/client/src/mapa/**"],
+    rules: {
+      "no-restricted-imports": ["error", reglaImportacionesCliente([])],
+    },
+  },
+  {
+    // Datos de mapa: src/mapa/ puede importar solo getMap y neighbors (datos, no motor).
+    files: ["apps/client/src/mapa/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", reglaImportacionesCliente(["getMap", "neighbors"])],
+    },
+  },
+  {
+    // sesion/local es la única capa que habla con el motor: sin restricción de valores,
+    // pero tampoco rutas internas del paquete.
+    files: ["apps/client/src/sesion/local/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA }] },
       ],
     },
   },
