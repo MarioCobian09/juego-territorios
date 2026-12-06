@@ -2,79 +2,133 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador |
+| Estado | Aceptada (Fase 1: juego local; lobby en línea, chat y espectadores en la Fase 2) |
 | Creada | 2026-12-05 |
 | Última revisión | 2026-12-05 |
-| Relacionadas | SPEC-UX-002, SPEC-ARQ-002 |
+| Relacionadas | SPEC-UX-002, SPEC-UX-003, SPEC-ARQ-002, SPEC-ARQ-005, ADR-0025 |
 
-## 1. Flujo de pantallas
+## 1. Principios (ADR-0025)
+- **Táctil primero, escritorio también:** todo se hace con un clic o un toque; nada exige teclas, clic derecho, Shift ni pasar el cursor. Objetivos táctiles de al menos 44 px.
+- **Números, no fichas:** cada territorio muestra una insignia con el color del dueño y la cantidad de ejércitos. Subir o bajar cantidades se hace con `[−] n [+]`.
+- **El juego guía:** la barra de fase siempre muestra dónde estás, y el panel de acciones pregunta «¿qué quieres hacer?» con botones grandes. Solo se pueden elegir acciones válidas (el cliente usa `validActions` del motor).
+- **Un mismo cliente para todos los tamaños de pantalla.**
 
+## 2. Flujo de pantallas
+
+Fase 1 (juego local, en un solo navegador):
 ```
-Inicio ──► Crear sala ──► Lobby ──► Partida ──► Resultados
-   │                        ▲
-   └──► Unirse con código ──┘   (o "Ver como espectador")
+Inicio ──► Preparar partida ──► Partida ──► Resultados
+(nueva / continuar)   (mapa, jugadores, reglas)
 ```
+Fase 2 añade: crear sala, unirse con código, lobby con chat y espectadores (se describen en §8).
 
 | Pantalla | Contenido |
 |---|---|
-| **Inicio** | Campo de apodo, botones "Crear sala" y "Unirse con código". |
-| **Lobby** | Código y enlace para copiar, lista de jugadores (color, listo, anfitrión), configuración (solo la edita el anfitrión), chat, botón "Iniciar". |
-| **Partida** | Tablero a pantalla completa + HUD (§2). |
-| **Resultados** | Ganador, estadísticas básicas (territorios en el tiempo, batallas ganadas), "Revancha" (misma sala y configuración). |
+| **Inicio** | «Nueva partida» y, si hay una guardada, «Continuar partida». |
+| **Preparar partida** | Mapa (tarjetas con miniatura, territorios y jugadores permitidos), jugadores (2 a 6: nombre y color; un jugador puede marcarse como bot), preset de reglas y modo de victoria (opciones inválidas se deshabilitan con la razón). Botón «Empezar». |
+| **Partida** | Mapa + barra de fase + panel de acciones (§3–§5). |
+| **Resultados** | Ganador y motivo, y estadísticas básicas (territorios y ejércitos por jugador). «Revancha» (misma configuración) y «Volver al inicio». |
 
-## 2. HUD de la partida
+## 3. Pantalla de partida: acomodo
 
+Pantalla ancha (escritorio, tableta apaisada):
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│ [Turno 7] Jugador activo: ● Rojo   Fase: ATAQUE   ⏱ 01:24        │ barra superior
-├───────────┬───────────────────────────────────────────┬─────────┤
-│ Jugadores │                                           │  Chat / │
-│ ● Rojo  14│              TABLERO (PixiJS)              │ registro│
-│ ● Azul  11│                                           │   de    │
-│ ● Verde  9│                                           │ eventos │
-│ (cartas)  │                                           │         │
-├───────────┴───────────────────────────────────────────┴─────────┤
-│ Acciones de la fase:  [Dados: 1 2 3] [Atacar] [Auto] [Terminar] │ barra inferior
-│ Mis cartas: 🂠 🂠 🂠  [Canjear]                                     │
-└─────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ ● Rojo · Turno 7      [1 Refuerzo]─►[2 Ataque]─►[3 Mover]─► Fin   │ barra de fase
+├───────────┬──────────────────────────────────────────────────────┤
+│ Jugadores │                                                      │
+│ ● Rojo 14 │                    MAPA                              │
+│ ● Azul 11 │          (zoom y desplazamiento)                     │
+│ Mis cartas│                                                      │
+│ Misión    ├──────────────────────────────────────────────────────┤
+│           │ Panel de acciones: «¿Qué quieres hacer?» [Atacar] …  │
+└───────────┴──────────────────────────────────────────────────────┘
 ```
+Pantalla angosta (celular): barra de fase arriba (compacta), mapa al centro, panel de acciones abajo como hoja que ocupa lo mínimo; «Jugadores», «Mis cartas» y «Misión» se abren con botones y cubren el mapa mientras estén abiertos.
 
-### 2.1 Elementos clave del HUD
-- **Banner de fase** arriba al centro: las fases del turno como pestañas (Refuerzo · Ataque · Fortificar), la actual resaltada, y un **botón grande para terminar la fase**.
-- **Barra de selección** abajo: `[Origen] ──► [Destino]` con los nombres de los territorios elegidos.
-- **Burbuja de ayuda** contextual (SPEC-UX-003 §7).
-- **Botones laterales:** estadísticas, vista general 🌐 y objetivo/cartas.
-- **Placa del jugador activo** (nombre, color, emblema) arriba a la izquierda.
-- Durante una batalla, el HUD cambia a la vista cinemática (SPEC-UX-004 §3).
+- **Barra de fase:** muestra el jugador activo (color y nombre), el turno y los pasos `Refuerzo → Ataque → Mover tropas → Fin`, con el actual resaltado y una línea de estado («te quedan 4 ejércitos por colocar»).
+- **Insignias de ejércitos:** tamaño constante en pantalla a cualquier zoom (SPEC-UX-004 §4).
+- **Tocar un territorio sin acción en curso** abre una ficha con nombre, dueño, ejércitos y continente (sustituye al cursor encima).
+- **Botones del mapa:** vista general 🌐 y «ir a mis territorios».
 
-## 3. Interacción con el tablero
+## 4. El turno, paso a paso
 
-| Fase | Interacción |
+El panel de acciones cambia con el estado. Cada paso se define con lo que el jugador ve, lo que se resalta y qué acción del motor se envía.
+
+### 4.1 Preparación de la partida (una sola vez)
+Según el modo y las opciones (SPEC-REG-003 §2): elegir territorios (`CLAIM`), colocar ejércitos de inicio (`PLACE`, `PLACE_NEUTRAL`, `CONFIRM_PLACEMENT`) y elegir cuartel general (`CHOOSE_HQ`). El panel dice qué toca y cuántos faltan; solo se resaltan los territorios válidos. En la colocación simultánea y en la elección de cuartel, la pantalla de relevo (§6) oculta lo que cada jugador decide.
+
+### 4.2 Inicio del turno
+Mensaje «Tu turno, ● Rojo — recibes 7 ejércitos (4 por territorios, 3 por África)» y botón **Empezar**. Si hay canje obligatorio, se abre primero el panel de cartas.
+
+### 4.3 Canje de cartas
+Panel con las cartas del jugador; el mejor grupo (`suggestTrade`) viene preseleccionado. Botón **Canjear** (`TRADE_CARDS`, con el territorio del bono +2 sugerido por `suggestBonusTerritory`). Si no es obligatorio, **Ahora no** cierra el panel.
+
+### 4.4 Refuerzo
+- Se tocan territorios propios; junto al tocado aparece `[−] n [+]  [Todos aquí]` con el contador «te quedan k». Mientras el contador es 0 no se puede sumar más.
+- **Deshacer** quita el último cambio antes de confirmar. **Sugerir** coloca la propuesta de `suggestReinforcements`.
+- Cuando no quedan ejércitos aparece **Confirmar y atacar** (envía los `PLACE` y `END_PHASE`).
+
+### 4.5 Ataque
+- Panel «¿Qué quieres hacer?»: **Atacar**, **Mover tropas** (pasa a 4.7) y **Terminar turno**. Si no existe ningún ataque válido, el panel lo dice y ofrece pasar a mover tropas.
+- **Atacar:** se resaltan solo los territorios propios desde donde se puede atacar; al tocar uno se resaltan solo sus vecinos enemigos; al tocar el objetivo aparece:
+  ```
+  México (8) ──► Texas (3)      Probabilidad de conquista: 78 %
+  Dados: [1] [2] [3·sugerido]
+  [Tirar una vez]  [Hasta ganar]  [Hasta quedarme con − 3 +]  [Cancelar]
+  ```
+  `Tirar una vez` envía `ATTACK`; las otras dos, `AUTO_ATTACK` con `stopAt`. Los dados por defecto son los de `suggestAttackDice`.
+- Tras cada tirada se muestran los dados y las bajas, y las mismas opciones siguen disponibles contra el mismo objetivo.
+- **Defensa:** si la configuración deja elegir dados al defensor (`defender-chooses`), el panel pasa al defensor con `[1 dado] [2 dados]` (`DEFEND`) tras la pantalla de relevo (§6).
+- **Conquista:** pregunta «¿Cuántos ejércitos mueves?» con `[Mínimo n]  [La mitad]  [Todos menos 1]`, un ajuste `[−] n [+]` y **Mover** (`MOVE_AFTER_CONQUEST`). El mínimo y el máximo vienen del motor.
+- Si el atacante conquista el último territorio de un rival, se informa de la eliminación y de las cartas heredadas; si hay canje obligatorio, se abre 4.3.
+
+### 4.6 Mover tropas (fortificar)
+- Panel «¿Quieres mover tropas?»: **Sí** o **Terminar turno**.
+- Tocar origen (se resaltan los propios con más de 1 ejército y camino al menos a otro propio), tocar destino (solo los conectados), ajustar `[−] n [+]`, **Mover** (`FORTIFY`) y después **Terminar turno** (`END_PHASE`). Solo se permite un movimiento por turno.
+
+### 4.7 Fin de turno
+Si el jugador ganó una carta se avisa («Robaste una carta»); sin mostrar cuál a los demás. Se pasa a la pantalla de relevo del jugador siguiente. Si hay un ganador, a Resultados.
+
+## 5. Mapa: interacción y resaltados
+| Estado de un territorio | Cómo se ve |
 |---|---|
-| Refuerzo | Clic en un territorio propio = +1 ejército. Shift+clic = +5. Clic derecho = deshacer (antes de confirmar). Botón "Confirmar colocación". |
-| Ataque | Clic en el origen (se resaltan los destinos válidos), clic en el destino, elegir dados, "Atacar" o "Auto". También se puede arrastrar del origen al destino. |
-| Conquista | Control deslizante entre el mínimo y el máximo de ejércitos a mover y botón "Mover". |
-| Fortificación | Origen → destino (se resaltan los conectados), deslizante de cantidad y "Mover", o "Terminar turno". |
-| Todas | Pasar el cursor sobre un territorio muestra su nombre, dueño, ejércitos y continente. Zoom con la rueda del ratón y desplazamiento arrastrando el fondo. |
+| Del jugador activo | Color del dueño; insignia con el número |
+| Elegible (acción válida) | Contorno brillante y ligero pulso; el resto se atenúa |
+| Seleccionado (origen) | Contorno blanco (`#capa-seleccion`) |
+| Destino válido | Contorno de color de acento |
+| Bajo cambio pendiente (refuerzo) | Insignia con el cambio, p. ej. `5 (+3)` |
 
-- Las acciones inválidas no se pueden ni elegir: el cliente usa el motor de reglas compartido para resaltar solo lo que es válido.
-- El jugador que **no** tiene el turno ve todo igual, pero sin controles activos.
+- Zoom: rueda y botones `+`/`−` en escritorio, pellizco en pantalla táctil. Desplazamiento: arrastrar el fondo. Un toque sin movimiento selecciona; un arrastre nunca selecciona.
+- Las conexiones marítimas del territorio elegido se destacan con una línea punteada.
 
-## 4. Espectadores
-- Ven lo mismo que un jugador sin turno, sin cartas de nadie.
-- Opción "Seguir la acción": la cámara se mueve automáticamente a cada batalla.
+## 6. Juego local con varios jugadores
+- Entre turnos aparece una **pantalla de relevo**: «Pasa el dispositivo a ● Azul — [Soy Azul]». Hasta que se pulsa, no se ve el mapa con cartas ni misión del siguiente jugador. Con un solo humano y el resto bots no aparece.
+- **Mis cartas** y **Misión** solo muestran la información del jugador que tiene el turno (o del que decide en la fase de preparación). Cambiar de jugador siempre pasa por la pantalla de relevo.
+- Los bots eligen su jugada con el motor (`botAction`); sus pasos se resumen en el registro de eventos y se pueden saltar.
+- La partida se guarda tras cada acción del motor en el almacenamiento del navegador; «Continuar partida» la recupera (SPEC-ARQ-005 §5).
 
-## 5. Accesibilidad
-- Los colores de los jugadores se distinguen también para daltonismo: la paleta se elige con ese criterio y cada jugador tiene además un patrón o emblema.
-- Todo el texto tiene buen contraste. El tamaño de la interfaz es escalable.
+## 7. Accesibilidad
+- Los colores de los jugadores se distinguen también para daltonismo: la paleta se elige con ese criterio y cada jugador tiene además un emblema (símbolo) junto a su número.
+- Todo el texto tiene buen contraste y el tamaño de la interfaz es escalable.
+- Los botones y la información no dependen solo del color.
 
-## 6. Criterios de aceptación
+## 8. Fase 2 (resumen; se detalla al aceptarla)
+Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de jugadores, configuración editable solo por el anfitrión y chat; espectadores que ven lo mismo que un jugador sin turno, sin cartas de nadie; el jugador sin turno ve todo, sin controles activos; resultados con «Revancha» en la misma sala.
+
+## 9. Criterios de aceptación
 - [ ] CA-1: En la fase de ataque, al seleccionar un origen se resaltan solo los destinos válidos.
-- [ ] CA-2: Un jugador sin turno no puede activar ningún control de acción.
-- [ ] CA-3: El enlace de invitación del lobby lleva directamente a la sala.
+- [ ] CA-2: Un jugador sin turno no puede activar ningún control de acción (en juego local: nadie actúa mientras está la pantalla de relevo).
+- [ ] CA-3: Todo el turno de un jugador (refuerzo, ataque con conquista, mover tropas, fin) se completa solo con clics o toques, sin teclado.
+- [ ] CA-4: Las pantallas de 360 px y de 1280 px de ancho muestran el mapa, la barra de fase y el panel de acciones sin desbordes ni controles tapados.
+- [ ] CA-5: La barra de fase siempre indica el paso actual y el siguiente, en todos los pasos del §4.
+- [ ] CA-6: Un jugador no puede ver las cartas ni la misión de otro sin pasar por la pantalla de relevo.
+- [ ] CA-7: Recargar la página en mitad de una partida y pulsar «Continuar partida» devuelve exactamente el mismo estado.
+- [ ] CA-8: *(Fase 2)* El enlace de invitación del lobby lleva directamente a la sala.
 
 ## Historial
 | Fecha | Cambio |
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-05 | §2.1: elementos clave del HUD (banner de fase, barra origen → destino, ayudas, botones laterales). |
+| 2026-12-05 | **Aceptada** para la Fase 1 (ADR-0025): interfaz táctil, guiada y con números; acomodo ancho y angosto; flujo del turno paso a paso; pantalla de relevo y guardado en juego local. Se aplazan a la Fase 2 el lobby en línea, el chat y los espectadores (§8). |

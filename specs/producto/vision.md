@@ -14,7 +14,7 @@ Un juego de estrategia por turnos de conquista de territorios que se juega en el
 ## 2. Público
 
 - Un grupo de amigos (de 2 a 6 jugadores por partida) más espectadores opcionales.
-- Juegan desde un navegador de escritorio. El móvil es deseable, pero no es prioridad en el MVP.
+- Juegan desde el navegador, con dispositivos mezclados: unos desde computadora y otros desde celular. La interfaz es táctil primero y se adapta al tamaño de pantalla (ADR-0025).
 
 ## 3. Pilares del producto
 
@@ -44,7 +44,6 @@ Un juego de estrategia por turnos de conquista de territorios que se juega en el
 - Bots (IA) para completar partidas o reemplazar a jugadores desconectados.
 - Repeticiones de partidas, historial y estadísticas.
 - Inicio de sesión con Discord.
-- Diseño adaptado a móvil.
 
 ### 4.3 Fuera de alcance
 - Matchmaking público con desconocidos.
@@ -69,3 +68,4 @@ Un juego de estrategia por turnos de conquista de territorios que se juega en el
 | 2026-12-05 | Creación |
 | 2026-12-05 | Pilares 6 y 7 (asistencia y cámara); los modos de juego entran al MVP; el mapa mundial es el primero. |
 | 2026-12-05 | Estilo visual resuelto: «tablero animado» (ADR-0019). |
+| 2026-12-05 | El móvil deja de ser posterior: público con dispositivos mezclados; interfaz táctil primero (ADR-0025). |
