@@ -93,7 +93,7 @@ function crearPartida({ humanos, total = 3, semilla = 11, modo, config }: Opcion
 }
 
 const SIN_PAUSA = { sinPausa: true } as const;
-const mostrar = () => render(<Partida opcionesBots={SIN_PAUSA} />);
+const mostrar = () => render(<Partida opcionesBots={SIN_PAUSA} antiReboteMs={0} />);
 const tick = () =>
   act(async () => {
     await new Promise((r) => setTimeout(r, 0));
@@ -343,6 +343,26 @@ describe("Partida II: dados, tiradas y auto-ataque", () => {
     expect(hayBoton("Hasta ganar")).toBeNull();
     expect(hayBoton(/^Hasta quedarme/)).toBeNull();
     expect(boton("Tirar una vez")).toBeEnabled();
+  });
+});
+
+describe("Partida II: doble toque en la tirada", () => {
+  it("dos toques seguidos en «Tirar una vez» o «Hasta quedarme con n» envían una sola acción", async () => {
+    const user = userEvent.setup();
+    const { sesion, a, b } = await aMenuDeAtaque(user, { humanos: 1, preparar: armar(30, 60) });
+    await elegirObjetivo(user, a, b);
+    // Con la ventana real (300 ms) el segundo toque se ignora.
+    cleanup();
+    render(<Partida opcionesBots={SIN_PAUSA} antiReboteMs={300} />);
+    await elegirObjetivo(user, a, b);
+    const tirar = await enviadas(sesion, () => user.dblClick(boton("Tirar una vez")));
+    expect(tirar.map((x) => x.type)).toEqual(["ATTACK"]);
+    // Tras la ventana, otro toque vuelve a funcionar.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+    const quedarme = await enviadas(sesion, () => user.dblClick(boton(/^Hasta quedarme con/)));
+    expect(quedarme.map((x) => x.type)).toEqual(["AUTO_ATTACK"]);
   });
 });
 

@@ -119,7 +119,10 @@ describe("SPEC-UX-001 §4.5 ataque", () => {
     ];
     expect(correr(v, [{ tipo: "hastaGanar" }], base).enviadas[0]).toEqual(accion(1));
     expect(correr(v, [auto(3)], base).enviadas[0]).toEqual(accion(3));
-    expect(correr(v, [auto(99)], base).enviadas[0]).toEqual(accion(4));
+    // Con n >= ejércitos del origen (5) no se envía nada: nunca se ataca por debajo de lo elegido.
+    expect(correr(v, [auto(99)], base).enviadas[0]).toEqual([]);
+    expect(correr(v, [auto(5)], base).enviadas[0]).toEqual([]);
+    expect(correr(v, [auto(4)], base).enviadas[0]).toEqual(accion(4));
     expect(correr(v, [auto(0)], base).enviadas[0]).toEqual(accion(1));
   });
 

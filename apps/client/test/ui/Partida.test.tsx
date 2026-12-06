@@ -84,7 +84,7 @@ function crearPartida({ humanos, total = 3, semilla = 11, modo, config }: Opcion
 }
 
 const SIN_PAUSA = { sinPausa: true } as const;
-const mostrar = () => render(<Partida opcionesBots={SIN_PAUSA} />);
+const mostrar = () => render(<Partida opcionesBots={SIN_PAUSA} antiReboteMs={0} />);
 const boton = (nombre: string | RegExp) => screen.getByRole("button", { name: nombre });
 const hayBoton = (nombre: string | RegExp) => screen.queryByRole("button", { name: nombre });
 const elegibles = () => Array.from(document.querySelectorAll<HTMLElement>('[data-res="elegible"]'));

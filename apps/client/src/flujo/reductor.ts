@@ -365,6 +365,8 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       if (paso.tipo !== "ataque-opciones" || !permiteAuto(vista, paso.origen, paso.destino)) {
         return nada;
       }
+      // «Hasta quedarme con n» con n >= ejércitos del origen no tiene sentido: no se ataca por debajo de lo elegido.
+      if (evento.tipo === "hastaQuedarme" && ejercitos(vista, paso.origen) <= evento.n) return nada;
       const stopAt =
         evento.tipo === "hastaGanar" ? 1 : acotar(evento.n, 1, ejercitos(vista, paso.origen) - 1);
       return { ui, enviar: [{ type: "AUTO_ATTACK", from: paso.origen, to: paso.destino, stopAt }] };

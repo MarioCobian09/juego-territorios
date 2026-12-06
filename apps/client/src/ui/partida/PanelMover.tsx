@@ -47,7 +47,7 @@ export function PanelMover({
             {paso.puedeMover ? (
               <>
                 <BotonPrincipal
-                  texto="Sí, mover tropas"
+                  texto="Sí"
                   onClick={() => despachar({ tipo: "elegirMoverTropas" })}
                   registrar={registrarPrincipal}
                 />

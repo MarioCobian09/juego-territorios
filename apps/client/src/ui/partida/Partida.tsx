@@ -46,10 +46,12 @@ type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<n
 export interface PartidaProps {
   /** Opciones para los bots (las pruebas usan `{ sinPausa: true }`). */
   opcionesBots?: OpcionesJugarBots;
+  /** Ventana (ms) en la que un segundo toque de tirada se ignora (doble toque); las pruebas la ponen a 0. */
+  antiReboteMs?: number;
 }
 
 /** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
-export function Partida({ opcionesBots }: PartidaProps = {}) {
+export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
   const partida = useApp((s) => s.partida);
   const irAInicio = useApp((s) => s.irAInicio);
@@ -64,7 +66,14 @@ export function Partida({ opcionesBots }: PartidaProps = {}) {
       </main>
     );
   }
-  return <PartidaActiva sesion={sesion} partida={partida} opcionesBots={opcionesBots} />;
+  return (
+    <PartidaActiva
+      sesion={sesion}
+      partida={partida}
+      opcionesBots={opcionesBots}
+      antiReboteMs={antiReboteMs}
+    />
+  );
 }
 
 function crearNombres(mapaId: string): Nombres & { continenteDe(id: string): string } {
@@ -82,10 +91,12 @@ function PartidaActiva({
   sesion,
   partida,
   opcionesBots,
+  antiReboteMs,
 }: {
   sesion: Sesion;
   partida: DatosPartida;
   opcionesBots: OpcionesJugarBots | undefined;
+  antiReboteMs: number;
 }) {
   const irAResultados = useApp((s) => s.irAResultados);
   const irAInicio = useApp((s) => s.irAInicio);
@@ -131,6 +142,8 @@ function PartidaActiva({
   const [robo, setRobo] = useState<PlayerId | null>(null);
   /** Los bots fallaron: la partida no avanza sola y hay que avisar. */
   const [falloBots, setFalloBots] = useState(false);
+  /** Instante del último envío de tirada (para el doble toque). */
+  const ultimaTirada = useRef(0);
   const principal = useRef<(() => void) | null>(null);
   const camara = useRef<CamaraControl>(null);
   const manejadores = useRef<ManejadoresAtajos>({});
@@ -174,6 +187,12 @@ function PartidaActiva({
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
   function despachar(evento: EventoUI): void {
     if (relevo || humano === null) return; // CA-2: nadie actúa durante el relevo ni en turno de un bot
+    // Doble toque: un segundo «Tirar» / «Hasta…» a continuación del primero se ignora.
+    const esTirada =
+      evento.tipo === "tirarUnaVez" ||
+      evento.tipo === "hastaGanar" ||
+      evento.tipo === "hastaQuedarme";
+    if (esTirada && Date.now() - ultimaTirada.current < antiReboteMs) return;
     const v = sesion.vista(visor);
     const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
     guardarUI(visor, r.ui);
@@ -199,6 +218,7 @@ function PartidaActiva({
       }
       nuevos.push(...res.eventos);
     }
+    if (esTirada && r.enviar.length > 0) ultimaTirada.current = Date.now();
     if (r.enviar.length > 0) {
       const resumen = resumirTirada(nuevos);
       setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
