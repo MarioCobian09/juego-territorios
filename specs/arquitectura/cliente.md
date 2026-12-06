@@ -38,6 +38,7 @@ interface Vista {
   publico: PublicGameState;            // estado visible para todos
   mano: Card[];                        // cartas de `yo` (nunca las de otros)
   mision: Mission | null;              // misión de `yo` (null si no hay o aún no se revela)
+  progreso: MissionProgress | null;    // missionProgress de `yo` (null sin misión)
   acciones: Action[];                  // validActions(estado, yo)
   ayudas: Ayudas;                      // sugerencias y cálculos ya hechos (abajo)
 }
@@ -45,6 +46,7 @@ interface Ayudas {
   refuerzos(): Record<TerritoryId, number> | null;       // suggestReinforcements
   canje(): { cartas: [CardId, CardId, CardId]; territorioBono?: TerritoryId } | null;
   dados(origen: TerritoryId): 1 | 2 | 3 | null;          // suggestAttackDice
+  desgloseRefuerzos(): { territorios: number; continentes: { id: string; bono: number }[]; canje: number; total: number } | null;  // reinforcementsFor + bonos
   minimoConquista(): { minimo: number; maximo: number } | null;
   moverTropas(origen: TerritoryId): number | null;       // suggestFortifyCount
   probabilidad(origen: TerritoryId, destino: TerritoryId, parar?: number): number;  // attackOdds
@@ -53,6 +55,7 @@ interface Sesion {
   vista(para: PlayerId): Vista;
   enviar(jugador: PlayerId, accion: Action): { ok: true; eventos: GameEvent[] } | { ok: false; error: ErrorCode };
   suscribir(cb: () => void): () => void;
+  eventos(): GameEvent[];              // eventos públicos recientes (para el registro y el resultado de cada tirada)
   quienDecide(): PlayerId[];           // jugadores que pueden actuar ahora (uno, o varios en la colocación simultánea)
 }
 ```
@@ -116,3 +119,4 @@ Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá d
 | Fecha | Cambio |
 |---|---|
 | 2026-12-05 | Creación y aceptación para la Fase 1 (ADR-0025, ADR-0026). |
+| 2026-12-05 | `Vista.progreso`, `Ayudas.desgloseRefuerzos` y `Sesion.eventos` (necesarios para misión, inicio de turno y registro). |
