@@ -1,0 +1,116 @@
+// Despachador del motor de reglas: applyAction(state, playerId, action, rng, now).
+// Función pura: no muta `state`, nunca lanza ante entradas del cliente y escribe
+// `rngState` solo cuando la acción se acepta.
+import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
+import { pickColor, setReady, startGame, updateConfig } from "./partida";
+import { chooseHq, claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
+import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
+import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
+import { endFortify, fortify } from "./fortificacion";
+import { checkVictory } from "./victoria";
+
+/**
+ * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
+ * verificado, la acción, el RNG y la hora en ms; devuelve el resultado. El despachador
+ * se encarga de `rngState`.
+ */
+export type Manejador<T extends Action["type"]> = (
+  state: GameState,
+  playerId: PlayerId,
+  action: Extract<Action, { type: T }>,
+  rng: Rng,
+  now: number,
+) => ApplyResult;
+
+function rechazo(error: ErrorCode): ApplyResult {
+  return { ok: false, error };
+}
+
+/** Aplica una acción del jugador. Ver SPEC-ARQ-002 §2 y §5. */
+export function applyAction(
+  state: GameState,
+  playerId: PlayerId,
+  action: Action,
+  rng: Rng,
+  now = 0,
+): ApplyResult {
+  if (state.status === "GAME_OVER") return rechazo("INVALID_ACTION");
+  if (typeof playerId !== "string" || !Object.hasOwn(state.players, playerId)) {
+    return rechazo("INVALID_ACTION");
+  }
+  if (typeof action !== "object" || action === null) return rechazo("INVALID_ACTION");
+
+  let r: ApplyResult;
+  switch (action.type) {
+    // Lobby
+    case "SET_READY":
+      r = setReady(state, playerId, action, rng, now);
+      break;
+    case "PICK_COLOR":
+      r = pickColor(state, playerId, action, rng, now);
+      break;
+    case "UPDATE_CONFIG":
+      r = updateConfig(state, playerId, action, rng, now);
+      break;
+    case "START_GAME":
+      r = startGame(state, playerId, action, rng, now);
+      break;
+    // Preparación
+    case "CLAIM":
+      r = claim(state, playerId, action, rng, now);
+      break;
+    case "PLACE":
+      // En SETUP_PLACE es la colocación inicial; en IN_TURN, el refuerzo.
+      if (state.status === "SETUP_PLACE") r = placeSetup(state, playerId, action, rng, now);
+      else if (state.status === "IN_TURN")
+        r = placeReinforcement(state, playerId, action, rng, now);
+      else r = rechazo("WRONG_PHASE");
+      break;
+    case "PLACE_NEUTRAL":
+      r = placeNeutral(state, playerId, action, rng, now);
+      break;
+    case "CONFIRM_PLACEMENT":
+      r = confirmPlacement(state, playerId, action, rng, now);
+      break;
+    // Turno
+    case "TRADE_CARDS":
+      r = tradeCards(state, playerId, action, rng, now);
+      break;
+    case "END_PHASE":
+      // Desde FORTIFY termina el turno; desde REINFORCE y ATTACK pasa a la fase siguiente.
+      if (state.phase === "FORTIFY") r = endFortify(state, playerId, action, rng, now);
+      else r = endPhase(state, playerId, action, rng, now);
+      break;
+    case "ATTACK":
+      r = attack(state, playerId, action, rng, now);
+      break;
+    case "DEFEND":
+      r = defend(state, playerId, action, rng, now);
+      break;
+    case "AUTO_ATTACK":
+      r = autoAttack(state, playerId, action, rng, now);
+      break;
+    case "MOVE_AFTER_CONQUEST":
+      r = moveAfterConquest(state, playerId, action, rng, now);
+      break;
+    case "FORTIFY":
+      r = fortify(state, playerId, action, rng, now);
+      break;
+    // Cuartel General
+    case "CHOOSE_HQ":
+      r = chooseHq(state, playerId, action, rng, now);
+      break;
+    default:
+      r = rechazo("INVALID_ACTION"); // tipo desconocido
+  }
+
+  if (!r.ok) return r;
+  // Comprobación de victoria centralizada tras cada acción aceptada durante el turno (incluye
+  // la que cierra la preparación o SETUP_HQ y deja la partida en IN_TURN). En SETUP_HQ no
+  // cambia ningún dueño, así que no hace falta comprobar ahí.
+  if (r.state.status === "IN_TURN") {
+    const v = checkVictory(r.state);
+    r = { ...r, state: v.state, events: [...r.events, ...v.events] };
+  }
+  return { ...r, state: { ...r.state, rngState: rng.getState() } };
+}

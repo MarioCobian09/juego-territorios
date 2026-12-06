@@ -1,0 +1,24 @@
+{
+  "name": "juego-territorios",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "test": "corepack pnpm -r test",
+    "lint": "eslint .",
+    "typecheck": "corepack pnpm -r typecheck",
+    "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps",
+    "calibrate": "corepack pnpm --filter @territorios/shared calibrate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.11.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

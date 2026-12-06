@@ -46,23 +46,25 @@ type Action =
   | { type: "END_PHASE" };   // refuerzo→ataque (si ya colocó todo), ataque→fortificar, fortificar→fin del turno
 ```
 
+`UPDATE_CONFIG` se rechaza con `INVALID_CONFIG` si deja `maxPlayers` por debajo de los jugadores que ya están en la sala. Un `UPDATE_CONFIG` aceptado pone `ready = false` a todos los jugadores: cada uno tiene que volver a marcarse listo con la configuración nueva antes de que el anfitrión pueda enviar `START_GAME`.
+
 ## 3. Eventos (lo que pasó; se usan para animar y para el registro)
 
 ```ts
 type GameEvent =
   | { type: "GAME_STARTED"; turnOrder: PlayerId[] }
-  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId> }
+  | { type: "TERRITORIES_ASSIGNED"; assignments: Record<TerritoryId, PlayerId | "neutral"> }
   | { type: "PHASE_CHANGED"; phase: Phase; player: PlayerId }
   | { type: "TURN_STARTED"; player: PlayerId; turn: number; deadline: number | null }
   | { type: "REINFORCEMENTS_GRANTED"; player: PlayerId; base: number; continents: { id: string; bonus: number }[] }
-  | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }
-  | { type: "ARMIES_PLACED"; player: PlayerId; territory: TerritoryId; count: number }
+  | { type: "CARDS_TRADED"; player: PlayerId; symbols: CardSymbol[]; armies: number; bonusTerritory?: TerritoryId }   // armies = valor del canje; el +2 del bono va aparte en un ARMIES_PLACED directo en el territorio
+  | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | { type: "BATTLE_RESOLVED"; from: TerritoryId; to: TerritoryId; attackerDice: number[]; defenderDice: number[]; attackerLosses: number; defenderLosses: number }
-  | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId }
+  | { type: "TERRITORY_CONQUERED"; territory: TerritoryId; by: PlayerId; from: PlayerId | "neutral" }   // "neutral" con 2 jugadores (SPEC-REG-001 §9)
   | { type: "ARMIES_MOVED"; from: TerritoryId; to: TerritoryId; count: number; reason: "conquest" | "fortify" }
   | { type: "CARD_AWARDED"; player: PlayerId }              // público: solo indica que recibió una carta
   | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
-  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase }
+  | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase | null }   // null en preparación; en simultánea y cuartel, uno por jugador pendiente
   | { type: "PLAYER_CONNECTION"; player: PlayerId; status: "connected" | "reconnecting" | "away" }
   | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number }     // dispara la cámara de batalla
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number }          // defensor elige dados
@@ -127,3 +129,4 @@ El estado completo del servidor (`GameState`) agrega datos privados que nunca se
 | 2026-12-05 | Creación |
 | 2026-12-05 | Acciones `PLACE_NEUTRAL`, `CONFIRM_PLACEMENT`, `CHOOSE_HQ` y `DEFEND`; eventos de ataque, defensa, cuartel general y misiones. |
 | 2026-12-05 | **Aceptada** para la Fase 0. `TRADE_CARDS` acepta `bonusTerritory?`; errores `INVALID_CONFIG`, `COLOR_TAKEN`, `PLAYERS_NOT_READY` e `INVALID_ACTION`; el motor devuelve además `privateEvents` y recibe `now` (ms) para los plazos. |
+| 2026-12-05 | Cierre de la Fase 0: `TERRITORY_CONQUERED.from` admite `"neutral"` (conquista de un territorio neutral con 2 jugadores, como `ARMIES_PLACED` y `TERRITORIES_ASSIGNED`). Un `UPDATE_CONFIG` aceptado reinicia `ready` de todos los jugadores; `maxPlayers` no puede quedar por debajo de los jugadores de la sala. |

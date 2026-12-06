@@ -194,8 +194,8 @@ Con eso se ajustan los bonos y las misiones. Los cambios se registran en el *His
 - [x] CA-1: El grafo tiene 45 territorios, es conexo y no tiene conexiones duplicadas ni a territorios inexistentes (validado con un script el 2026-12-05).
 - [x] CA-2: Cada continente tiene al menos 2 entradas y ninguno supera el 30 % del mapa.
 - [x] CA-3: Cada bono está dentro del rango `T/2` a `(T+E)/2`.
-- [ ] CA-4: `pnpm validate:maps` pasa con el JSON y el SVG definitivos.
-- [ ] CA-5: Tras la calibración de §9, ningún continente se mantiene más del doble de turnos que el promedio.
+- [x] CA-4: `pnpm validate:maps` pasa con el JSON y el SVG definitivos.
+- [x] CA-5: Tras la calibración de §9, ningún continente se mantiene más del doble de turnos que el promedio.
 
 ## 12. Preguntas abiertas
 - [ ] ¿Te gusta dividir México en Norte y Sur, o prefieres México como un solo territorio (y por ejemplo separar Cuba del resto del Caribe)?
@@ -216,3 +216,6 @@ Con eso se ajustan los bonos y las misiones. Los cambios se registran en el *His
 | 2026-12-05 | Estilo minimalista y geometría en raster (ADR-0022). Cajas ajustadas: Canadá corta en 58° N, Siberia Occidental/Oriental en 98° E, Nueva Zembla entera en Siberia Occidental, Amazonía hasta 12° S. |
 | 2026-12-05 | Fronteras rusas con líneas a mano (Urales, Yeniséi), Ungava a Canadá Oriental, enlace Ártico–Canadá Oriental por mar, sin montañas (ADR-0024). |
 | 2026-12-05 | Islandia agrandada ×1.45 (opción `escala` del generador) para que se pueda jugar sobre ella. |
+| 2026-12-05 | Calibración de la Fase 0 ([calibracion.md](calibracion.md), `corepack pnpm calibrate -- --partidas 2000`, semillas 1…2000, preset recomendado, bots): conquista mundial 57–78 turnos de media (17–21 rondas) para 3–6 jugadores, ninguna sin terminar. Control medio de continente 1,9 (Asia) a 5,2 turnos (Oceanía), promedio 3,4: CA-5 se cumple (máximo 1,5× el promedio). Misiones: las de dos continentes ganan 0,56–0,66 de lo esperado, `m-ocupar-26` 1,43 y «eliminar» 1,58. Sin cambios de bonos ni misiones (los decide el usuario). |
+| 2026-12-05 | Calibración regenerada al cerrar la Fase 0 (`corepack pnpm calibrate --partidas 2000 --fecha 2026-12-05`): mismas cifras que la entrada anterior (los bots de 3–6 jugadores no tienen neutral). Nuevo dato: sin los controles vigentes al terminar la partida, el promedio de control es 3,5 turnos (3,4–3,6 según jugadores) y CA-5 también se cumple. |
+| 2026-12-05 | Cierre de la Fase 0: CA-4 (`validate:maps` pasa) y CA-5 (calibración: el control medio máximo es 1,5× el promedio; ver `calibracion.md`) en verde. |

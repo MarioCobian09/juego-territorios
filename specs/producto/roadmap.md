@@ -9,7 +9,7 @@
 
 Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza hasta que sus specs están en estado `Aceptada`.
 
-## Fase 0: Motor de reglas
+## Fase 0: Motor de reglas ✅ (terminada el 2026-12-05)
 **Specs:** SPEC-REG-001, SPEC-REG-002, SPEC-REG-003, SPEC-ARQ-002 (tipos), SPEC-ARQ-003, SPEC-UX-003 §4–5 (funciones del motor)
 - Monorepo con pnpm, TypeScript, Vitest y ESLint.
 - Tipos del protocolo; PRNG con semilla.
@@ -19,6 +19,8 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 - JSON del grafo de `mundo` (sin arte) y **simulaciones de calibración** de bonos y misiones (SPEC-MAP-003 §9).
 
 **Salida:** pruebas que simulan partidas completas entre jugadores aleatorios en cada preset y modo, hasta que hay ganador; todos los CA de las specs REG en verde.
+
+**Resultado:** 346 pruebas; partidas completas con bots en los dos presets, los cuatro modos y de 2 a 6 jugadores, todas con ganador; calibración de `mundo` y `clasico` en [`calibracion.md`](../mapas/calibracion.md) (CA-5 se cumple; las misiones de dos continentes quedan bajas con bots, pendiente de decidir).
 
 ## Fase 1: Mapa mundial + juego local (hot-seat)
 **Specs:** SPEC-MAP-001, SPEC-MAP-002 (`mundo`), SPEC-UX-001, SPEC-UX-004 (modos general y libre)
@@ -54,3 +56,4 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-05 | `mundo` pasa a ser el primer mapa (Fase 1); los modos y la asistencia entran en la Fase 0; la cámara se reparte entre las Fases 1 y 3. |
+| 2026-12-05 | Fase 0 terminada (rama `fase-0-motor`). |

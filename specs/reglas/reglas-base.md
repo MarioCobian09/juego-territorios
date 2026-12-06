@@ -114,7 +114,7 @@ Si conquistó al menos 1 territorio en el turno, al terminarlo roba **1 carta** 
 - Al fortificar (o saltar la fase) termina el turno.
 
 ## 7. Tiempo y automatización por inactividad
-- Temporizador de turno ⚙️ (por defecto 120 s, o sin límite).
+- Temporizador de turno ⚙️ (por defecto 120 s, o sin límite). Si hay límite, es un número entero de segundos entre 1 y 3600; fuera de ese rango la configuración se rechaza con `INVALID_CONFIG`.
 - Al agotarse el tiempo:
   - refuerzos pendientes → el sistema los coloca en los territorios fronterizos más amenazados;
   - canje obligatorio pendiente → el sistema canjea el mejor grupo;
@@ -139,21 +139,21 @@ La define el **modo de juego** elegido en la sala (SPEC-REG-003): Conquista mund
 - En el modo Cuartel General, las cartas de los cuarteles se retiran del mazo (SPEC-REG-003 §4).
 
 ## 11. Criterios de aceptación
-- [ ] CA-1: Con 11 territorios y sin continentes, los refuerzos son 3; con 12, 4; con 14, 4; con 17, 5.
-- [ ] CA-2: Atacante [6,4,2] contra defensor [5,5] → atacante −1, defensor −1.
-- [ ] CA-3: Atacante [3] contra defensor [3] → el atacante pierde 1 (empate gana el defensor).
-- [ ] CA-4: No se puede atacar desde un territorio con 1 ejército ni hacia uno propio o no adyacente.
-- [ ] CA-5: Tras conquistar con 3 dados, mover 2 ejércitos se rechaza.
-- [ ] CA-6: Con 5 cartas al inicio del refuerzo, colocar sin canjear antes se rechaza.
-- [ ] CA-7: Los valores escalonados son 4, 6, 8, 10, 12, 15, 20, 25… y el contador es global de la partida.
-- [ ] CA-8: Solo se roba 1 carta por turno aunque se conquisten varios territorios.
-- [ ] CA-9: Fortificar hacia un territorio propio sin una cadena de territorios propios que lo una con el origen se rechaza.
-- [ ] CA-10: Al eliminar a un rival con 3 cartas teniendo 4 propias, se exige canjear antes de continuar.
-- [ ] CA-11: Canjear 2 grupos en el mismo turno, cada uno con un territorio propio, da +4 de bono en total.
-- [ ] CA-15: Si se conquista con 3 dados perdiendo 1 en la última tirada, el mínimo a mover es 2.
-- [ ] CA-12: En una partida de 2 jugadores, eliminar al rival termina la partida aunque queden territorios neutrales.
-- [ ] CA-13: El neutral nunca tiene turno ni recibe refuerzos.
-- [ ] CA-14: Al agotarse el tiempo con refuerzos pendientes, todos quedan colocados en territorios propios.
+- [x] CA-1: Con 11 territorios y sin continentes, los refuerzos son 3; con 12, 4; con 14, 4; con 17, 5.
+- [x] CA-2: Atacante [6,4,2] contra defensor [5,5] → atacante −1, defensor −1.
+- [x] CA-3: Atacante [3] contra defensor [3] → el atacante pierde 1 (empate gana el defensor).
+- [x] CA-4: No se puede atacar desde un territorio con 1 ejército ni hacia uno propio o no adyacente.
+- [x] CA-5: Tras conquistar con 3 dados, mover 2 ejércitos se rechaza.
+- [x] CA-6: Con 5 cartas al inicio del refuerzo, colocar sin canjear antes se rechaza.
+- [x] CA-7: Los valores escalonados son 4, 6, 8, 10, 12, 15, 20, 25… y el contador es global de la partida.
+- [x] CA-8: Solo se roba 1 carta por turno aunque se conquisten varios territorios.
+- [x] CA-9: Fortificar hacia un territorio propio sin una cadena de territorios propios que lo una con el origen se rechaza.
+- [x] CA-10: Al eliminar a un rival con 3 cartas teniendo 4 propias, se exige canjear antes de continuar.
+- [x] CA-11: Canjear 2 grupos en el mismo turno, cada uno con un territorio propio, da +4 de bono en total.
+- [x] CA-15: Tras conquistar con 2 dados, el mínimo a mover es 2 (en la tirada que conquista el atacante nunca tiene bajas, así que el mínimo siempre es igual a los dados de esa tirada).
+- [x] CA-12: En una partida de 2 jugadores, eliminar al rival termina la partida aunque queden territorios neutrales.
+- [x] CA-13: El neutral nunca tiene turno ni recibe refuerzos.
+- [x] CA-14: Al agotarse el tiempo con refuerzos pendientes, todos quedan colocados en territorios propios.
 
 ## 12. Diferencias con el reglamento 2016
 
@@ -181,3 +181,6 @@ El preset **"Oficial 2016"** desactiva todas las comodidades y juega exactamente
 | 2026-12-05 | Comparación con el reglamento de 2016: tabla de ejércitos configurable, `territoryBonusLimit`, `conquestMinMove`; §12 con tres columnas. |
 | 2026-12-05 | **Solo reglamento 2016** (ADR-0017): se eliminan las opciones del reglamento 1980; tabla de ejércitos 2016, bono +2 por canje, mínimo = atacantes supervivientes, fortificación conectada; §12 compara solo con 2016. |
 | 2026-12-05 | **Aceptada** para la Fase 0. §9: con 2 jugadores el reparto siempre es aleatorio en 3 partes; si N no es múltiplo de 3, el resto va al neutral. Colocación simultánea: cada jugador coloca también la mitad de los neutrales pendientes (el primero, la mitad hacia arriba). Uno por uno: cada ronda `min(2, propios)` + 1 neutral; los neutrales sobrantes los reparte el sistema. El paso de refuerzo a ataque es explícito (`END_PHASE`); el automático lo hace la interfaz. |
+| 2026-12-05 | CA-15 corregido: en la tirada que conquista el atacante nunca pierde ejércitos, así que el mínimo a mover es igual a los dados de esa tirada. |
+| 2026-12-05 | Cierre de la Fase 0: §7, `turnTimerSeconds` tiene un tope de 3600 s (una hora); más se rechaza con `INVALID_CONFIG`. |
+| 2026-12-05 | Cierre de la Fase 0: CA-1 a CA-15 en verde con pruebas del motor (`packages/shared/test`, buscar el ID del CA). |

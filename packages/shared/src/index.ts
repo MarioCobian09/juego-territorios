@@ -1,0 +1,38 @@
+// Punto de entrada de @territorios/shared: motor de reglas, tipos del protocolo y mapas.
+
+/** Versión del motor de reglas. */
+export const VERSION_MOTOR = "0.1.0";
+
+export type * from "./protocol/index";
+export { createRng, restoreRng } from "./engine/rng";
+export type * from "./maps/definicion";
+export { getMap, neighbors } from "./maps/registro";
+export { validateMap } from "./maps/validar";
+export { applyAction } from "./engine/aplicar";
+export { isValidSet, mustTrade, reinforcementsFor, tradeValue } from "./engine/refuerzo";
+export { applyPreset, createGame, PRESETS, toPublicState, validateConfig } from "./engine/partida";
+export {
+  activePlayers,
+  connectedOwned,
+  controlsContinent,
+  isAdjacent,
+  mapOf,
+  ownedBy,
+  threat,
+} from "./engine/consultas";
+export { hqTarget, missionProgress } from "./engine/victoria";
+export { attackOdds } from "./engine/probabilidades";
+export {
+  suggestAttackDice,
+  suggestBonusTerritory,
+  suggestConquestMove,
+  suggestDraftTerritory,
+  suggestFortifyCount,
+  suggestHq,
+  suggestReinforcements,
+  suggestTrade,
+} from "./engine/sugerencias";
+export { validActions } from "./engine/acciones-validas";
+export { applyTimeout } from "./engine/tiempo";
+export { botAction, nextActors, playGame } from "./bots/bot";
+export type { OpcionesPartida, ResultadoPartida } from "./bots/bot";
