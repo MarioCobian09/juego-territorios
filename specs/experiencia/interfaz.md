@@ -47,7 +47,7 @@ Pantalla ancha (escritorio, tableta apaisada):
 Pantalla angosta (celular): barra de fase arriba (compacta), mapa al centro, panel de acciones abajo como hoja que ocupa lo mínimo; «Jugadores», «Mis cartas» y «Misión» se abren con botones y cubren el mapa mientras estén abiertos.
 
 - **Barra de fase:** muestra el jugador activo (color y nombre), el turno y los pasos `Refuerzo → Ataque → Mover tropas → Fin`, con el actual resaltado y una línea de estado («te quedan 4 ejércitos por colocar»).
-- **Insignias de ejércitos:** tamaño constante en pantalla a cualquier zoom (SPEC-UX-004 §4).
+- **Insignias de ejércitos:** siempre legibles a cualquier zoom; crecen suavemente al acercar (SPEC-UX-004 §4).
 - **Tocar un territorio sin acción en curso** abre una ficha con nombre, dueño, ejércitos y continente (sustituye al cursor encima).
 - **Botones del mapa:** vista general 🌐 y «ir a mis territorios».
 
