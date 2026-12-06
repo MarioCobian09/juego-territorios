@@ -3,6 +3,7 @@
 // Vista (sus `acciones` ya traen lo que el motor acepta) y el EstadoUI.
 import type { Action, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
+import { acotar, ejercitos } from "./numeros";
 import { crearEstadoUI, type EstadoUI, type Paso } from "./tipos";
 
 type De<T extends Action["type"]> = Extract<Action, { type: T }>;
@@ -31,6 +32,7 @@ export function alinear(ui: EstadoUI, vista: Vista): EstadoUI {
 
 /** Ejércitos que aún se pueden colocar (el mayor `count` de PLACE; el motor lista 1 y el máximo). */
 export function porColocar(vista: Vista): number {
+  if (vista.colocacion) return vista.colocacion.propios;
   return accionesDe(vista, "PLACE").reduce((m, a) => Math.max(m, a.count), 0);
 }
 
@@ -88,16 +90,20 @@ export function exigeCanje(vista: Vista): boolean {
   );
 }
 
-/** Total de ejércitos colocados en el EstadoUI y aún sin confirmar. */
+/** Total de ejércitos propios colocados en el EstadoUI y aún sin confirmar. */
 export function totalPendiente(ui: EstadoUI): number {
   return Object.values(ui.pendientes).reduce((s, n) => s + n, 0);
 }
 
-const ejercitos = (vista: Vista, t: TerritoryId): number =>
-  vista.publico.territories[t]?.armies ?? 0;
+/** Total de ejércitos neutrales colocados en el EstadoUI y aún sin confirmar. */
+export function totalNeutrales(ui: EstadoUI): number {
+  return Object.values(ui.neutrales).reduce((s, n) => s + n, 0);
+}
 
-const acotar = (n: number, min: number, max: number): number =>
-  Math.max(min, Math.min(max, Math.trunc(n)));
+/** Neutrales que el motor aún pide colocar (la Vista; si no la trae, 1 si PLACE_NEUTRAL es válido). */
+export function neutralesPorColocar(vista: Vista): number {
+  return vista.colocacion?.neutrales ?? (accionesDe(vista, "PLACE_NEUTRAL").length > 0 ? 1 : 0);
+}
 
 // --- El paso ---
 
@@ -120,7 +126,7 @@ export function pasoActual(vista: Vista, uiRecibido: EstadoUI): Paso {
     return {
       tipo: "colocar-inicial",
       faltan: Math.max(0, porColocar(vista) - totalPendiente(ui)),
-      neutrales: accionesDe(vista, "PLACE_NEUTRAL").length > 0,
+      neutrales: Math.max(0, neutralesPorColocar(vista) - totalNeutrales(ui)),
     };
   }
   if (status !== "IN_TURN") return { tipo: "espera" };
@@ -198,7 +204,9 @@ export function cantidadActual(paso: Paso, ui: EstadoUI, vista: Vista): number |
   if (!lim) return null;
   const u = alinear(ui, vista);
   const sugerida =
-    paso.tipo === "mover-cantidad" ? (vista.ayudas.moverTropas(paso.origen) ?? lim.min) : lim.min;
+    paso.tipo === "mover-cantidad"
+      ? (vista.ayudas.moverTropas(paso.origen) ?? lim.min)
+      : (vista.ayudas.minimoConquista()?.sugerido ?? lim.min);
   return acotar(u.cantidad ?? sugerida, lim.min, lim.max);
 }
 

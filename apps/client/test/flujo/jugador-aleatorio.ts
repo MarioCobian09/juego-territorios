@@ -89,12 +89,19 @@ export function elegirEvento(vista: Vista, ui: EstadoUI, azar: Rng): EventoUI | 
         : tocarUno("elegible");
 
     case "colocar-inicial": {
-      if (paso.neutrales) {
+      if (paso.neutrales > 0) {
         const t = uno(azar, accionesDe(vista, "PLACE_NEUTRAL"))?.territory;
-        if (t !== undefined && azar.int(10) < 8) return { tipo: "tocarTerritorio", id: t };
+        if (t !== undefined && (paso.faltan <= 0 || azar.int(10) < 5)) {
+          return ponderado<EventoUI>(azar, [
+            [5, { tipo: "sumar", id: t }],
+            [3, { tipo: "todosAqui", id: t }],
+            [2, { tipo: "tocarTerritorio", id: t }],
+            [1, { tipo: "restar", id: t }],
+            [1, { tipo: "deshacer" }],
+          ]);
+        }
       }
       if (paso.faltan <= 0) {
-        if (paso.neutrales) return tocarUno("elegible");
         return azar.int(10) < 8 ? { tipo: "confirmar" } : { tipo: "deshacer" };
       }
       const id = uno(azar, accionesDe(vista, "PLACE"))?.territory;

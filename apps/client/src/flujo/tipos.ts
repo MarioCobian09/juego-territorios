@@ -7,13 +7,13 @@ export type ReforzosDesglose = NonNullable<ReturnType<Ayudas["desgloseRefuerzos"
 
 /**
  * Qué toca hacer ahora. Respecto a SPEC-ARQ-005 §4 se añaden: `espera` (el jugador no tiene
- * nada que hacer: turno de otro, o ya confirmó la colocación simultánea), `neutrales` en
- * `colocar-inicial` (partidas de 2 jugadores), y `puedeAtacar` / `puedeMover` para que el panel
+ * nada que hacer: turno de otro, o ya confirmó la colocación simultánea), `neutrales`
+ * (cuántos faltan) en `colocar-inicial` (partidas de 2 jugadores), y `puedeAtacar` / `puedeMover` para que el panel
  * diga que no hay ataques o movimientos posibles.
  */
 export type Paso =
   | { tipo: "reclamar" }
-  | { tipo: "colocar-inicial"; faltan: number; neutrales: boolean }
+  | { tipo: "colocar-inicial"; faltan: number; neutrales: number }
   | { tipo: "elegir-cuartel" }
   | { tipo: "inicio-turno"; refuerzos: ReforzosDesglose }
   | { tipo: "canje"; obligatorio: boolean }
@@ -43,8 +43,10 @@ export interface EstadoUI {
   seleccion: TerritoryId | null;
   /** Colocaciones sin confirmar (territorio → ejércitos). */
   pendientes: Record<TerritoryId, number>;
-  /** Estados anteriores de `pendientes`, para «Deshacer». */
-  historial: Record<TerritoryId, number>[];
+  /** Colocaciones neutrales sin confirmar (partidas de 2 jugadores). */
+  neutrales: Record<TerritoryId, number>;
+  /** Estados anteriores de `pendientes` y `neutrales`, para «Deshacer». */
+  historial: { pendientes: Record<TerritoryId, number>; neutrales: Record<TerritoryId, number> }[];
   /** Ya se pulsó «Empezar» en el panel de inicio de turno. */
   inicioVisto: boolean;
   /** Se pulsó «Ahora no» en el canje opcional de este turno. */
@@ -104,6 +106,7 @@ export function crearEstadoUI(contexto = ""): EstadoUI {
     contexto,
     seleccion: null,
     pendientes: {},
+    neutrales: {},
     historial: [],
     inicioVisto: false,
     canjeDescartado: false,

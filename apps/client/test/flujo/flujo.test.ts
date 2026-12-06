@@ -350,6 +350,7 @@ describe("SPEC-UX-001 §4.4 refuerzo", () => {
       ],
       ayudas: {
         desgloseRefuerzos: () => ({ territorios: 3, continentes: [], canje: 0, total: 4 }),
+        canje: () => ({ cartas: ["c-A", "c-B", "c-X"], territorioBono: "A" }),
       },
     });
     const a = correr(v, [empezar]);
@@ -368,9 +369,12 @@ describe("SPEC-UX-001 §4.4 refuerzo", () => {
     expect(correr(v, [canjear(["c-X", "c-A", "c-B"], "B")], a.ui).enviadas[0]).toEqual([
       { type: "TRADE_CARDS", cardIds: ["c-X", "c-A", "c-B"], bonusTerritory: "B" },
     ]);
-    expect(correr(v, [canjear(["c-A", "c-B", "c-X"], "X")], a.ui).enviadas[0]).toEqual([
-      { type: "TRADE_CARDS", cardIds: ["c-A", "c-B", "c-X"] },
-    ]);
+    // Un bono ajeno se descarta y se usa el sugerido; sin bono, también el sugerido.
+    for (const e of [canjear(["c-A", "c-B", "c-X"], "X"), canjear(["c-A", "c-B", "c-X"])]) {
+      expect(correr(v, [e], a.ui).enviadas[0]).toEqual([
+        { type: "TRADE_CARDS", cardIds: ["c-A", "c-B", "c-X"], bonusTerritory: "A" },
+      ]);
+    }
     expect(correr(v, [canjear(["c-A", "c-B", "zzz"])], a.ui).enviadas[0]).toEqual([]);
   });
 });
@@ -440,7 +444,7 @@ describe("SPEC-UX-001 §4.5 defensa y conquista", () => {
     ]);
   });
 
-  const conquista = (min: number, max: number) =>
+  const conquista = (min: number, max: number, sugerido: number | null = null) =>
     crearVista({
       phase: "ATTACK",
       territorios: { A: ["p1", max + 1], B: ["p1", min] },
@@ -449,7 +453,7 @@ describe("SPEC-UX-001 §4.5 defensa y conquista", () => {
         { type: "MOVE_AFTER_CONQUEST", count: min },
         { type: "MOVE_AFTER_CONQUEST", count: max },
       ],
-      ayudas: { minimoConquista: () => ({ minimo: min, maximo: max }) },
+      ayudas: { minimoConquista: () => ({ minimo: min, maximo: max, sugerido }) },
     });
 
   it("los botones de la conquista respetan el mínimo y el máximo del motor", () => {
@@ -468,6 +472,18 @@ describe("SPEC-UX-001 §4.5 defensa y conquista", () => {
     expect(cant([{ tipo: "elegirCantidad", n: 3.7 }])).toBe(3);
     const r = correr(v, [{ tipo: "elegirCantidad", n: 4 }, { tipo: "confirmarMover" }]);
     expect(r.enviadas[1]).toEqual([{ type: "MOVE_AFTER_CONQUEST", count: 4 }]);
+  });
+
+  it("la cantidad por defecto de la conquista es la sugerida por el motor", () => {
+    const v = conquista(2, 7, 4);
+    const { ui, paso } = correr(v, []);
+    expect(cantidadActual(paso, ui, v)).toBe(4);
+    expect(correr(v, [{ tipo: "confirmarMover" }]).enviadas[0]).toEqual([
+      { type: "MOVE_AFTER_CONQUEST", count: 4 },
+    ]);
+    expect(correr(v, [{ tipo: "moverMinimo" }, { tipo: "confirmarMover" }]).enviadas[1]).toEqual([
+      { type: "MOVE_AFTER_CONQUEST", count: 2 },
+    ]);
   });
 
   it("conquista con el mínimo igual al máximo: todos los botones dan lo mismo", () => {
@@ -619,7 +635,7 @@ describe("SPEC-UX-001 §4.1 preparación", () => {
   const colocacion = (
     simultanea: boolean,
     propios: number,
-    neutrales: boolean,
+    neutrales: number,
     confirmable = false,
   ) =>
     crearVista({
@@ -627,6 +643,7 @@ describe("SPEC-UX-001 §4.1 preparación", () => {
       phase: null,
       config: { initialPlacement: simultanea ? "simultaneous" : "one-by-one" },
       territorios: terr,
+      colocacion: { propios, neutrales },
       acciones: [
         ...(propios > 0
           ? ["A", "B"].flatMap((t): Action[] =>
@@ -638,17 +655,17 @@ describe("SPEC-UX-001 §4.1 preparación", () => {
                   ],
             )
           : []),
-        ...(neutrales ? [{ type: "PLACE_NEUTRAL", territory: "N" } as Action] : []),
+        ...(neutrales > 0 ? [{ type: "PLACE_NEUTRAL", territory: "N" } as Action] : []),
         ...(confirmable ? [{ type: "CONFIRM_PLACEMENT" } as Action] : []),
       ],
     });
 
   it("colocación simultánea: se acumula y al confirmar se envían los PLACE y CONFIRM_PLACEMENT", () => {
-    const v = colocacion(true, 3, false);
+    const v = colocacion(true, 3, 0);
     expect(pasoActual(v, crearEstadoUI())).toEqual({
       tipo: "colocar-inicial",
       faltan: 3,
-      neutrales: false,
+      neutrales: 0,
     });
     const r = correr(v, [
       sumar("A"),
@@ -665,32 +682,56 @@ describe("SPEC-UX-001 §4.1 preparación", () => {
   });
 
   it("si ya solo falta confirmar, se envía únicamente CONFIRM_PLACEMENT", () => {
-    const v = colocacion(true, 0, false, true);
+    const v = colocacion(true, 0, 0, true);
     expect(pasoActual(v, crearEstadoUI())).toEqual({
       tipo: "colocar-inicial",
       faltan: 0,
-      neutrales: false,
+      neutrales: 0,
     });
     expect(correr(v, [{ tipo: "confirmar" }]).enviadas[0]).toEqual([{ type: "CONFIRM_PLACEMENT" }]);
   });
 
   it("uno por uno: se envían los PLACE sin CONFIRM_PLACEMENT", () => {
-    const v = colocacion(false, 1, false);
+    const v = colocacion(false, 1, 0);
     const r = correr(v, [sumar("B"), { tipo: "confirmar" }]);
     expect(r.enviadas[1]).toEqual([{ type: "PLACE", territory: "B", count: 1 }]);
   });
 
-  it("2 jugadores: tocar un neutral coloca de a uno y bloquea confirmar mientras falten", () => {
-    const v = colocacion(true, 2, true);
+  it("2 jugadores: los neutrales se acumulan con contador, deshacer y confirmar; un doble toque no coloca de más", () => {
+    const v = colocacion(true, 2, 3);
     expect(pasoActual(v, crearEstadoUI())).toEqual({
       tipo: "colocar-inicial",
       faltan: 2,
-      neutrales: true,
+      neutrales: 3,
     });
-    const r = correr(v, [tocar("N"), { tipo: "todosAqui", id: "A" }, { tipo: "confirmar" }]);
-    expect(r.enviadas[0]).toEqual([{ type: "PLACE_NEUTRAL", territory: "N" }]);
-    expect(r.enviadas[2]).toEqual([]);
-    expect(correr(colocacion(true, 2, false), [tocar("N")]).enviadas[0]).toEqual([]);
+    const neutral = (e: EventoUI[]) => correr(v, [{ tipo: "todosAqui", id: "A" }, ...e]);
+    // Tocar (aunque sea dos veces) solo selecciona: no envía ni coloca.
+    const doble = neutral([tocar("N"), tocar("N")]);
+    expect(doble.enviadas.every((e) => e.length === 0)).toBe(true);
+    expect(doble.ui.neutrales).toEqual({});
+    // Con neutrales por colocar no se puede confirmar.
+    expect(neutral([{ tipo: "confirmar" }]).enviadas[1]).toEqual([]);
+    const sumados = neutral([sumar("N"), sumar("N")]);
+    expect(sumados.paso).toEqual({ tipo: "colocar-inicial", faltan: 0, neutrales: 1 });
+    const restados = correr(v, [{ tipo: "restar", id: "N" }], sumados.ui);
+    expect(restados.paso).toEqual({ tipo: "colocar-inicial", faltan: 0, neutrales: 2 });
+    const deshecho = correr(v, [{ tipo: "deshacer" }], sumados.ui);
+    expect(deshecho.ui.neutrales).toEqual({ N: 1 });
+    // «Todos aquí» completa los neutrales que faltan; no se pasa del tope.
+    const todos = correr(
+      v,
+      [{ tipo: "todosAqui", id: "N" }, sumar("N"), { tipo: "confirmar" }],
+      sumados.ui,
+    );
+    expect(todos.ui.neutrales).toEqual({});
+    expect(todos.enviadas[2]).toEqual([
+      { type: "PLACE", territory: "A", count: 2 },
+      { type: "PLACE_NEUTRAL", territory: "N" },
+      { type: "PLACE_NEUTRAL", territory: "N" },
+      { type: "PLACE_NEUTRAL", territory: "N" },
+      { type: "CONFIRM_PLACEMENT" },
+    ]);
+    expect(correr(colocacion(true, 2, 0), [tocar("N"), sumar("N")]).ui.neutrales).toEqual({});
   });
 
   it("sin nada que hacer el paso es de espera, y en GAME_OVER es fin", () => {
@@ -706,7 +747,7 @@ describe("SPEC-UX-001 CA-5 y pureza del reductor", () => {
   it("SPEC-UX-001 CA-5: cada paso tiene una etapa «actual» y una «siguiente» distintas", () => {
     const pasos: Record<Paso["tipo"], Paso> = {
       reclamar: { tipo: "reclamar" },
-      "colocar-inicial": { tipo: "colocar-inicial", faltan: 2, neutrales: false },
+      "colocar-inicial": { tipo: "colocar-inicial", faltan: 2, neutrales: 0 },
       "elegir-cuartel": { tipo: "elegir-cuartel" },
       "inicio-turno": {
         tipo: "inicio-turno",

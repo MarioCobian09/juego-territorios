@@ -40,6 +40,7 @@ export interface OpcionesVista {
   mano?: Card[];
   porColocar?: number;
   config?: Partial<GameConfig>;
+  colocacion?: { propios: number; neutrales: number };
   conquista?: { from: string; to: string; min: number; max: number };
 }
 
@@ -85,6 +86,7 @@ export function crearVista(o: OpcionesVista): Vista {
     mision: null,
     progreso: null,
     acciones: o.acciones,
+    colocacion: o.colocacion ?? null,
     ayudas: { ...AYUDAS_VACIAS, ...o.ayudas },
   };
 }

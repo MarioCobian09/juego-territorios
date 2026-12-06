@@ -40,6 +40,7 @@ interface Vista {
   mision: Mission | null;              // misión de `yo` (null si no hay o aún no se revela)
   progreso: MissionProgress | null;    // missionProgress de `yo` (null sin misión)
   acciones: Action[];                  // validActions(estado, yo)
+  colocacion: { propios: number; neutrales: number } | null;  // colocacionPendiente(estado, yo) en SETUP_PLACE; null fuera de ella
   ayudas: Ayudas;                      // sugerencias y cálculos ya hechos (abajo)
 }
 interface Ayudas {
@@ -47,7 +48,7 @@ interface Ayudas {
   canje(): { cartas: [CardId, CardId, CardId]; territorioBono?: TerritoryId } | null;
   dados(origen: TerritoryId): 1 | 2 | 3 | null;          // suggestAttackDice
   desgloseRefuerzos(): { territorios: number; continentes: { id: string; bono: number }[]; canje: number; total: number } | null;  // reinforcementsFor + bonos
-  minimoConquista(): { minimo: number; maximo: number } | null;
+  minimoConquista(): { minimo: number; maximo: number; sugerido: number | null } | null;  // sugerido = suggestConquestMove
   moverTropas(origen: TerritoryId): number | null;       // suggestFortifyCount
   probabilidad(origen: TerritoryId, destino: TerritoryId, parar?: number): number;  // attackOdds
 }
@@ -69,21 +70,24 @@ interface Sesion {
 Función pura central:
 ```ts
 type Paso =
-  | { tipo: "reclamar" } | { tipo: "colocar-inicial"; faltan: number } | { tipo: "elegir-cuartel" }
+  | { tipo: "reclamar" } | { tipo: "colocar-inicial"; faltan: number; neutrales: number } | { tipo: "elegir-cuartel" }
   | { tipo: "inicio-turno"; refuerzos: ReforzosDesglose }
   | { tipo: "canje"; obligatorio: boolean }
   | { tipo: "refuerzo"; faltan: number }
-  | { tipo: "ataque-menu" } | { tipo: "ataque-origen" } | { tipo: "ataque-destino"; origen: TerritoryId }
+  | { tipo: "ataque-menu"; puedeAtacar: boolean; puedeMover: boolean } | { tipo: "ataque-origen" } | { tipo: "ataque-destino"; origen: TerritoryId }
   | { tipo: "ataque-opciones"; origen: TerritoryId; destino: TerritoryId }
   | { tipo: "defensa" } | { tipo: "conquista"; minimo: number; maximo: number }
-  | { tipo: "mover-pregunta" } | { tipo: "mover-origen" } | { tipo: "mover-destino"; origen: TerritoryId }
+  | { tipo: "mover-pregunta"; puedeMover: boolean } | { tipo: "mover-origen" } | { tipo: "mover-destino"; origen: TerritoryId }
   | { tipo: "mover-cantidad"; origen: TerritoryId; destino: TerritoryId }
+  | { tipo: "espera" }                  // sin nada que hacer (turno de otro, colocación ya confirmada)
   | { tipo: "fin" };
 
 pasoActual(vista: Vista, ui: EstadoUI): Paso
 reducirUI(ui: EstadoUI, evento: EventoUI, vista: Vista): { ui: EstadoUI; enviar: Action[] }
 resaltados(paso: Paso, vista: Vista): Record<TerritoryId, "elegible" | "destino" | "atenuado">
 ```
+- Pasos añadidos respecto al primer borrador: `espera`; `neutrales` (cuántos faltan, partidas de 2 jugadores) en `colocar-inicial`; `puedeAtacar` y `puedeMover` en `ataque-menu` (el panel dice que no hay ataques) y `puedeMover` en `mover-pregunta`. Eventos: además de los de toque y botones, `abrirCanje` reabre el canje opcional tras «Ahora no».
+- Las colocaciones propias y neutrales de la preparación y del refuerzo se acumulan en `EstadoUI` (con contador, deshacer y confirmar) y se envían juntas; la cantidad por defecto de la conquista es `Ayudas.minimoConquista().sugerido` y el canje sin bono elegido usa el de `Ayudas.canje()`.
 - `EstadoUI` guarda lo que aún no se envía: territorio seleccionado, colocaciones pendientes de confirmar (con deshacer) y la cantidad en edición.
 - **Propiedad central (prueba de propiedades):** toda acción que `reducirUI` devuelve para enviar es aceptada por el motor; con partidas de bots se recorren todos los pasos.
 - El flujo es independiente de React: se prueba con Vitest sin navegador.
@@ -120,3 +124,4 @@ Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá d
 |---|---|
 | 2026-12-05 | Creación y aceptación para la Fase 1 (ADR-0025, ADR-0026). |
 | 2026-12-05 | `Vista.progreso`, `Ayudas.desgloseRefuerzos` y `Sesion.eventos` (necesarios para misión, inicio de turno y registro). |
+| 2026-12-05 | `Vista.colocacion`, `minimoConquista().sugerido` y pasos/eventos añadidos al flujo (`espera`, `neutrales`, `puedeAtacar`, `puedeMover`, `abrirCanje`). |

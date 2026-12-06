@@ -4,6 +4,7 @@
 // esté permitida por `vista.acciones`: un evento que no corresponde al paso actual no hace nada.
 import type { Action, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
+import { acotar, ejercitos } from "./numeros";
 import {
   accionesDe,
   alinear,
@@ -36,12 +37,6 @@ const SIN_SELECCION: Pick<
   parar: null,
 };
 
-const ejercitos = (vista: Vista, t: TerritoryId): number =>
-  vista.publico.territories[t]?.armies ?? 0;
-
-const acotar = (n: number, min: number, max: number): number =>
-  Math.max(min, Math.min(max, Math.trunc(Number.isFinite(n) ? n : min)));
-
 /** Agrupa lo pendiente en acciones PLACE (una por territorio, en el orden en que se tocaron). */
 function colocaciones(ui: EstadoUI, vista: Vista): Action[] {
   const validos = new Set(objetivosColocar(vista));
@@ -50,15 +45,32 @@ function colocaciones(ui: EstadoUI, vista: Vista): Action[] {
     .map(([territory, count]): Action => ({ type: "PLACE", territory, count }));
 }
 
+/** Agrupa los neutrales pendientes en acciones PLACE_NEUTRAL (una por ejército). */
+function colocacionesNeutrales(ui: EstadoUI, vista: Vista): Action[] {
+  const validos = new Set(objetivosNeutrales(vista));
+  return Object.entries(ui.neutrales)
+    .filter(([t]) => validos.has(t))
+    .flatMap(([territory, n]) =>
+      Array.from({ length: n }, (): Action => ({ type: "PLACE_NEUTRAL", territory })),
+    );
+}
+
 /** Aplica un cambio a las colocaciones pendientes guardando el estado anterior para deshacer. */
 function conPendientes(
   ui: EstadoUI,
   pendientes: Record<TerritoryId, number>,
   seleccion: TerritoryId | null,
+  neutrales: Record<TerritoryId, number> = ui.neutrales,
 ): EstadoUI {
-  const limpios: Record<TerritoryId, number> = {};
-  for (const [t, n] of Object.entries(pendientes)) if (n > 0) limpios[t] = n;
-  return { ...ui, pendientes: limpios, historial: [...ui.historial, ui.pendientes], seleccion };
+  const sinCeros = (r: Record<TerritoryId, number>) =>
+    Object.fromEntries(Object.entries(r).filter(([, n]) => n > 0));
+  return {
+    ...ui,
+    pendientes: sinCeros(pendientes),
+    neutrales: sinCeros(neutrales),
+    historial: [...ui.historial, { pendientes: ui.pendientes, neutrales: ui.neutrales }],
+    seleccion,
+  };
 }
 
 /** Toque en un territorio dentro del flujo de ataque (`atacar`) o de mover tropas (`mover`). */
@@ -100,12 +112,9 @@ function tocar(ui: EstadoUI, vista: Vista, paso: Paso, id: TerritoryId): Resulta
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
     case "colocar-inicial":
-      if (objetivosColocar(vista).includes(id)) return { ui: { ...ui, seleccion: id }, enviar: [] };
-      if (objetivosNeutrales(vista).includes(id)) {
-        // El motor no dice cuántos neutrales quedan: se colocan de uno en uno al tocar.
-        return { ui, enviar: [{ type: "PLACE_NEUTRAL", territory: id }] };
-      }
-      return mismo;
+      return objetivosColocar(vista).includes(id) || objetivosNeutrales(vista).includes(id)
+        ? { ui: { ...ui, seleccion: id }, enviar: [] }
+        : mismo;
     case "refuerzo":
       return objetivosColocar(vista).includes(id)
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
@@ -150,6 +159,17 @@ function colocar(
 ): EstadoUI {
   if (paso.tipo !== "refuerzo" && paso.tipo !== "colocar-inicial") return ui;
   const id = evento.id;
+  if (paso.tipo === "colocar-inicial" && objetivosNeutrales(vista).includes(id)) {
+    const hay = ui.neutrales[id] ?? 0;
+    if (evento.tipo === "restar") {
+      return hay > 0
+        ? conPendientes(ui, ui.pendientes, id, { ...ui.neutrales, [id]: hay - 1 })
+        : ui;
+    }
+    if (paso.neutrales <= 0) return { ...ui, seleccion: id };
+    const mas = evento.tipo === "sumar" ? 1 : paso.neutrales;
+    return conPendientes(ui, ui.pendientes, id, { ...ui.neutrales, [id]: hay + mas });
+  }
   if (!objetivosColocar(vista).includes(id)) return ui;
   const actual = ui.pendientes[id] ?? 0;
   if (evento.tipo === "restar") {
@@ -178,7 +198,13 @@ function sugerir(ui: EstadoUI, paso: Paso, vista: Vista): EstadoUI {
 
 function confirmar(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
   const nada = { ui, enviar: [] };
-  const limpio: EstadoUI = { ...ui, ...SIN_SELECCION, pendientes: {}, historial: [] };
+  const limpio: EstadoUI = {
+    ...ui,
+    ...SIN_SELECCION,
+    pendientes: {},
+    neutrales: {},
+    historial: [],
+  };
   switch (paso.tipo) {
     case "reclamar": {
       const t = ui.seleccion;
@@ -191,8 +217,8 @@ function confirmar(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
       return { ui: limpio, enviar: [{ type: "CHOOSE_HQ", territory: t }] };
     }
     case "colocar-inicial": {
-      if (paso.faltan > 0 || paso.neutrales) return nada;
-      const enviar = colocaciones(ui, vista);
+      if (paso.faltan > 0 || paso.neutrales > 0) return nada;
+      const enviar = [...colocaciones(ui, vista), ...colocacionesNeutrales(ui, vista)];
       if (vista.publico.config.initialPlacement === "simultaneous") {
         // Sin colocaciones nuevas, CONFIRM_PLACEMENT solo vale si el motor ya lo ofrece.
         const ofrecida = accionesDe(vista, "CONFIRM_PLACEMENT").length > 0;
@@ -262,7 +288,12 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       if (paso.tipo !== "refuerzo" && paso.tipo !== "colocar-inicial") return nada;
       const anterior = ui.historial[ui.historial.length - 1];
       if (anterior === undefined) return nada;
-      return soloUI({ ...ui, pendientes: anterior, historial: ui.historial.slice(0, -1) });
+      return soloUI({
+        ...ui,
+        pendientes: anterior.pendientes,
+        neutrales: anterior.neutrales,
+        historial: ui.historial.slice(0, -1),
+      });
     }
     case "sugerir":
       return soloUI(sugerir(ui, paso, vista));
@@ -292,9 +323,14 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
         .filter((c) => evento.cartas.includes(c.id) && c.territory !== null)
         .map((c) => c.territory as TerritoryId)
         .filter((t) => vista.publico.territories[t]?.owner === vista.yo);
+      // Sin bono pedido (o inválido): el sugerido por la ayuda si es para este mismo grupo.
+      const sugerido = vista.ayudas.canje();
+      const mismoGrupo = sugerido !== null && [...sugerido.cartas].sort().join("|") === pedidas;
+      const porDefecto = mismoGrupo ? sugerido.territorioBono : undefined;
+      const elegido = bono !== undefined && candidatos.includes(bono) ? bono : porDefecto;
       const accion: Action =
-        bono !== undefined && candidatos.includes(bono)
-          ? { type: "TRADE_CARDS", cardIds: evento.cartas, bonusTerritory: bono }
+        elegido !== undefined
+          ? { type: "TRADE_CARDS", cardIds: evento.cartas, bonusTerritory: elegido }
           : { type: "TRADE_CARDS", cardIds: evento.cartas };
       return { ui, enviar: [accion] };
     }

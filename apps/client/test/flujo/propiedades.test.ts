@@ -148,18 +148,17 @@ describe("SPEC-ARQ-005 CA-2: jugador de interfaz aleatorio", () => {
 
   it("SPEC-ARQ-005 CA-2: entre todas las partidas se recorren todos los pasos", async () => {
     const vistos = new Set<Paso["tipo"]>();
-    const muestra = CASOS.filter((_, i) => i % 3 === 0).slice(0, 14);
-    for (const caso of muestra) {
+    // Todas las partidas (incluidas las de cuartel general y las de cartas), con las mismas semillas.
+    for (const caso of CASOS) {
       const r = await jugar(caso);
       for (const p of r.pasosVistos) vistos.add(p);
-    }
-    for (const p of CASOS.filter((c) => c.preset === "official-2016").slice(0, 4)) {
-      for (const v of (await jugar(p)).pasosVistos) vistos.add(v);
     }
     const esperados: Paso["tipo"][] = [
       "reclamar",
       "colocar-inicial",
+      "elegir-cuartel",
       "inicio-turno",
+      "canje",
       "refuerzo",
       "ataque-menu",
       "ataque-origen",

@@ -33,6 +33,7 @@ export {
   suggestTrade,
 } from "./engine/sugerencias";
 export { validActions } from "./engine/acciones-validas";
+export { colocacionPendiente } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
 export type { OpcionesPartida, ResultadoPartida } from "./bots/bot";

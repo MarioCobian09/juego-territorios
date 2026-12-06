@@ -1,5 +1,10 @@
 // Construcción de la Vista de un jugador a partir del estado completo (solo SesionLocal la usa).
-import { toPublicState, validActions, missionProgress } from "@territorios/shared";
+import {
+  colocacionPendiente,
+  toPublicState,
+  validActions,
+  missionProgress,
+} from "@territorios/shared";
 import type { GameState, PlayerId } from "@territorios/shared";
 import type { Vista } from "../tipos";
 import { crearAyudas } from "./ayudas";
@@ -15,6 +20,7 @@ export function construirVista(state: GameState, p: PlayerId, canjeTurno: number
     mision: mision ? structuredClone(mision) : null,
     progreso: mision ? missionProgress(state, p) : null,
     acciones: validActions(state, p),
+    colocacion: state.status === "SETUP_PLACE" ? colocacionPendiente(state, p) : null,
     ayudas: crearAyudas(state, p, canjeTurno),
   };
 }

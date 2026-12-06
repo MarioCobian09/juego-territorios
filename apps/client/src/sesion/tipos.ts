@@ -31,8 +31,8 @@ export interface Ayudas {
     canje: number;
     total: number;
   } | null;
-  /** Rango de la tropa que se mueve tras conquistar. */
-  minimoConquista(): { minimo: number; maximo: number } | null;
+  /** Rango de la tropa que se mueve tras conquistar y la cantidad sugerida (suggestConquestMove). */
+  minimoConquista(): { minimo: number; maximo: number; sugerido: number | null } | null;
   /** Tropas sugeridas al mover (fortificar) desde `origen`. */
   moverTropas(origen: TerritoryId): number | null;
   /** Probabilidad de conquistar `destino` desde `origen` (attackOdds), parando en `parar` (1 por defecto). */
@@ -47,6 +47,8 @@ export interface Vista {
   mision: Mission | null;
   progreso: MissionProgress | null;
   acciones: Action[];
+  /** Lo que `yo` aún puede colocar en la colocación inicial (propios y neutrales); null fuera de ella. */
+  colocacion: { propios: number; neutrales: number } | null;
   ayudas: Ayudas;
 }
 

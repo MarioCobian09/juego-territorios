@@ -5,6 +5,7 @@ import {
   reinforcementsFor,
   suggestAttackDice,
   suggestBonusTerritory,
+  suggestConquestMove,
   suggestFortifyCount,
   suggestReinforcements,
   suggestTrade,
@@ -47,7 +48,7 @@ export function crearAyudas(state: GameState, p: PlayerId, canjeTurno: number): 
     },
     minimoConquista() {
       const c = state.pendingConquestMove;
-      return c ? { minimo: c.min, maximo: c.max } : null;
+      return c ? { minimo: c.min, maximo: c.max, sugerido: suggestConquestMove(state) } : null;
     },
     moverTropas(origen) {
       return suggestFortifyCount(state, origen);
