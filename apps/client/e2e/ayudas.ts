@@ -1,0 +1,252 @@
+// Ayudantes de la prueba de punta a punta: leen la INTERFAZ (DOM) y la manejan con clics/toques.
+// Nunca miran el estado interno de la aplicación (solo, para CA-6 de ARQ-005, el guardado en
+// localStorage, que es lo que persiste el navegador).
+import assert from "node:assert/strict";
+import type { Page } from "playwright-core";
+
+export const CLAVE_GUARDADO = "territorios:partida";
+
+/** Paso que muestra el panel de acciones (`data-paso`), o null si no hay panel (relevo, aviso…). */
+export const pasoEnPantalla = (page: Page): Promise<string | null> =>
+  page.evaluate(() => document.querySelector(".panel-acciones")?.getAttribute("data-paso") ?? null);
+
+/** Territorios resaltados en el mapa (`elegible` o `destino`), leídos de los contornos dibujados. */
+export const resaltados = (page: Page, como: "elegible" | "destino"): Promise<string[]> =>
+  page.evaluate(
+    (c) =>
+      Array.from(document.querySelectorAll(`.resalte-${c}[data-territorio]`)).map(
+        (e) => e.getAttribute("data-territorio") ?? "",
+      ),
+    como,
+  );
+
+export const hayBoton = async (page: Page, nombre: string | RegExp): Promise<boolean> =>
+  (await page.getByRole("button", { name: nombre }).count()) > 0;
+
+export async function pulsar(page: Page, nombre: string | RegExp): Promise<void> {
+  await page.getByRole("button", { name: nombre }).first().click();
+}
+
+/** Toca un territorio: busca un punto de su relleno que de verdad reciba el toque y hace clic ahí. */
+export async function tocarTerritorio(page: Page, id: string): Promise<void> {
+  const punto = await page.evaluate((idT) => {
+    const p = document.getElementById(idT) as SVGGeometryElement | null;
+    const svg = p?.ownerSVGElement;
+    const m = p?.getScreenCTM();
+    if (!p || !svg || !m) return { diag: "sin trazado" };
+    const b = p.getBBox();
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    const candidatos: { x: number; y: number; d: number }[] = [];
+    const N = 60;
+    for (let i = 0; i <= N; i++) {
+      for (let j = 0; j <= N; j++) {
+        const x = b.x + (b.width * i) / N;
+        const y = b.y + (b.height * j) / N;
+        candidatos.push({ x, y, d: (x - cx) ** 2 + (y - cy) ** 2 });
+      }
+    }
+    candidatos.sort((a, c) => a.d - c.d);
+    for (const c of candidatos) {
+      const pt = svg.createSVGPoint();
+      pt.x = c.x;
+      pt.y = c.y;
+      if (!p.isPointInFill(pt)) continue;
+      const s = pt.matrixTransform(m);
+      const el = document.elementFromPoint(s.x, s.y);
+      if (el === p) return { x: s.x, y: s.y };
+    }
+    const r = p.getBoundingClientRect();
+    return {
+      diag: `bbox en pantalla ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
+    };
+  }, id);
+  if (!punto || punto.x === undefined || punto.y === undefined)
+    assert.fail(`no hay un punto tocable del territorio ${id}: ${punto?.diag}`);
+  await page.mouse.click(punto.x, punto.y);
+}
+
+/** Desbordes horizontales (`scrollWidth > clientWidth`) de la página y de sus zonas principales. */
+export const desbordes = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const malos: string[] = [];
+    const de = document.documentElement;
+    if (de.scrollWidth > de.clientWidth) malos.push(`html ${de.scrollWidth}>${de.clientWidth}`);
+    for (const sel of [
+      "main",
+      ".barra-fase",
+      ".partida-nav",
+      ".partida-lateral",
+      ".partida-inferior",
+      ".panel-acciones",
+    ]) {
+      for (const e of Array.from(document.querySelectorAll(sel))) {
+        if (e.scrollWidth > e.clientWidth) malos.push(`${sel} ${e.scrollWidth}>${e.clientWidth}`);
+      }
+    }
+    return malos;
+  });
+
+/** Píldoras de continente que se salen de la vista del mapa (con zoom 1 deben verse enteras). */
+export const pildorasRecortadas = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const vista = document.querySelector(".mapa-vista")?.getBoundingClientRect();
+    if (!vista) return ["sin mapa"];
+    const malas: string[] = [];
+    for (const g of Array.from(document.querySelectorAll("#bonos > g[data-continente]"))) {
+      const r = g.getBoundingClientRect();
+      if (r.width === 0) continue;
+      if (r.left < vista.left - 0.5 || r.right > vista.right + 0.5)
+        malas.push(
+          `${g.getAttribute("data-continente")} ${Math.round(r.left)}..${Math.round(r.right)}`,
+        );
+    }
+    return malas;
+  });
+
+/** Medidas del panel de ataque con opciones: alto relativo y si sus botones clave se ven sin desplazar. */
+export const medidasPanelAtaque = (page: Page) =>
+  page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>(".partida-inferior");
+    if (!panel) return null;
+    const pr = panel.getBoundingClientRect();
+    const visible = (nombre: RegExp): boolean => {
+      const b = Array.from(document.querySelectorAll("button")).find((x) =>
+        nombre.test(x.textContent ?? ""),
+      );
+      if (!b) return false;
+      const r = b.getBoundingClientRect();
+      return r.top >= pr.top - 0.5 && r.bottom <= pr.bottom + 0.5 && r.bottom <= innerHeight;
+    };
+    return {
+      altoRelativo: pr.height / innerHeight,
+      desplazable: panel.scrollHeight > panel.clientHeight + 1,
+      hastaQuedarme: visible(/Hasta quedarme/),
+      cancelar: visible(/^Cancelar/),
+    };
+  });
+
+export const textoBarra = (page: Page): Promise<string> =>
+  page.evaluate(() => document.querySelector(".barra-fase")?.textContent ?? "");
+
+/** Guardado de la partida tal como lo deja el navegador (JSON ya leído). */
+export const guardado = async (page: Page): Promise<unknown> => {
+  const crudo = await page.evaluate((k) => localStorage.getItem(k), CLAVE_GUARDADO);
+  assert.ok(crudo, "no hay partida guardada");
+  return JSON.parse(crudo);
+};
+
+export interface EstadoJugador {
+  ataques: number;
+  movio: boolean;
+  /** Turnos que el humano ya terminó. */
+  terminados: number;
+  pasos: string[];
+}
+
+/**
+ * Hace UNA cosa con la interfaz (solo clics y toques). Port de `jugarUnPaso` de las pruebas de
+ * componentes. `alVer(paso)` deja comprobar la pantalla justo cuando aparece cada paso.
+ */
+export async function jugarUnPaso(
+  page: Page,
+  est: EstadoJugador,
+  ataquesPorTurno: number,
+): Promise<void> {
+  const soy = page.getByRole("button", { name: /^Soy / });
+  if (await soy.count()) {
+    await page.waitForTimeout(350); // el relevo ignora toques durante 300 ms
+    return void (await soy.first().click());
+  }
+  if (await hayBoton(page, "Entendido")) return void (await pulsar(page, "Entendido"));
+  const paso = await pasoEnPantalla(page);
+  const [primero] = await resaltados(page, "elegible");
+  // La interfaz aún se está repintando (p. ej. esperando a otro humano): se vuelve a mirar.
+  const [destinoRes] = await resaltados(page, "destino");
+  const sinPrimero = ["reclamar", "elegir-cuartel", "colocar-inicial", "refuerzo", "mover-origen"];
+  if (
+    (paso && sinPrimero.includes(paso) && !primero) ||
+    (/-destino$/.test(paso ?? "") && !destinoRes)
+  ) {
+    await page.waitForTimeout(60);
+    return;
+  }
+  est.pasos.push(paso ?? "-");
+  switch (paso) {
+    case "reclamar":
+      await tocarTerritorio(page, primero as string);
+      await pulsar(page, /^Reclamar /);
+      break;
+    case "elegir-cuartel":
+      await tocarTerritorio(page, primero as string);
+      await pulsar(page, "Elegir cuartel");
+      break;
+    case "colocar-inicial":
+      await tocarTerritorio(page, primero as string);
+      await pulsar(page, "Todos aquí");
+      await pulsar(page, "Confirmar");
+      break;
+    case "inicio-turno":
+      est.ataques = ataquesPorTurno;
+      est.movio = false;
+      await pulsar(page, "Empezar");
+      break;
+    case "canje":
+      await pulsar(page, (await hayBoton(page, "Ahora no")) ? "Ahora no" : "Canjear");
+      break;
+    case "refuerzo":
+      await tocarTerritorio(page, primero as string);
+      await pulsar(page, "Todos aquí");
+      await pulsar(page, /^Confirmar/);
+      break;
+    case "ataque-menu":
+      if ((await hayBoton(page, "Atacar")) && est.ataques > 0) {
+        est.ataques--;
+        await pulsar(page, "Atacar");
+      } else if (!est.movio && (await hayBoton(page, "Mover tropas"))) {
+        est.movio = true;
+        await pulsar(page, "Mover tropas");
+      } else {
+        est.terminados++;
+        await pulsar(page, "Terminar turno");
+      }
+      break;
+    case "ataque-origen":
+      if (primero) await tocarTerritorio(page, primero);
+      else await pulsar(page, "Cancelar");
+      break;
+    case "ataque-destino": {
+      const [destino] = await resaltados(page, "destino");
+      await tocarTerritorio(page, destino as string);
+      break;
+    }
+    case "ataque-opciones":
+      await pulsar(page, (await hayBoton(page, "Hasta ganar")) ? "Hasta ganar" : "Tirar una vez");
+      if ((await pasoEnPantalla(page)) === "ataque-opciones") await pulsar(page, "Cancelar");
+      break;
+    case "conquista":
+      await pulsar(page, "Mover");
+      break;
+    case "defensa":
+      await pulsar(page, (await hayBoton(page, "2 dados")) ? "2 dados" : "1 dado");
+      break;
+    case "mover-pregunta":
+      est.terminados++;
+      await pulsar(page, "Terminar turno");
+      break;
+    case "mover-origen":
+      await tocarTerritorio(page, primero as string);
+      break;
+    case "mover-destino": {
+      const [destino] = await resaltados(page, "destino");
+      await tocarTerritorio(page, destino as string);
+      break;
+    }
+    case "mover-cantidad":
+      est.terminados++; // mover tropas cierra el turno
+      await pulsar(page, "Mover");
+      break;
+    default:
+      await page.waitForTimeout(60);
+  }
+}

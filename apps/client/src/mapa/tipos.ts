@@ -1,0 +1,28 @@
+// Tipos públicos del mapa. El mapa solo recibe datos: no conoce reglas ni acciones.
+import type { TerritoryId } from "@territorios/shared";
+
+/** Resaltado de un territorio (SPEC-UX-001 §5). */
+export type ResaltadoMapa = "elegible" | "destino" | "seleccionado" | "atenuado";
+
+/** Lo que el mapa dibuja de un territorio. */
+export interface EstadoTerritorio {
+  /** Color CSS del dueño (relleno del territorio e insignia). */
+  color: string;
+  ejercitos: number;
+  /** Emblema del dueño (un carácter) para no depender solo del color. */
+  emblema: string;
+  resaltado?: ResaltadoMapa;
+  /** Cambio pendiente de refuerzo: la insignia muestra `5 (+3)`. */
+  cambio?: number;
+}
+
+export type EstadoMapa = Record<TerritoryId, EstadoTerritorio>;
+
+/** Control imperativo de la cámara, para los botones externos y las pruebas. */
+export interface CamaraControl {
+  vistaGeneral(): void;
+  acercar(): void;
+  alejar(): void;
+  /** Zoom actual (1 = vista general). */
+  zoom(): number;
+}

@@ -1,9 +1,17 @@
 # @territorios/client
 
-Cliente web: React (interfaz) + PixiJS (tablero) + GSAP (animaciones) + Howler (audio).
+Cliente web: React (interfaz) + Vite. (PixiJS, GSAP y Howler llegan en tareas posteriores.)
 
-- Specs: [SPEC-UX-001](../../specs/experiencia/interfaz.md), [SPEC-UX-002](../../specs/experiencia/animaciones-audio.md)
+- Specs: [SPEC-UX-001](../../specs/experiencia/interfaz.md), [SPEC-UX-002](../../specs/experiencia/animaciones-audio.md), [SPEC-ARQ-005](../../specs/arquitectura/cliente.md)
 - Decisión: [ADR-0004](../../specs/decisiones/0004-react-pixijs.md)
-- Estructura prevista: [SPEC-ARQ-003 §1](../../specs/arquitectura/estructura-repo.md)
 
-Pendiente: se crea en la Fase 1.
+## Comandos (desde la raíz)
+
+`corepack pnpm dev` · `build` · `test` · `lint` · `typecheck`
+
+## Capas e importaciones
+
+Solo `src/sesion/local/**` importa valores del motor de `@territorios/shared`. El resto importa
+únicamente tipos (`import type`). `src/mapa/` puede importar además `getMap` y `neighbors` (datos de
+mapa). Nadie importa rutas internas del paquete. Lo impone `no-restricted-imports` en
+`eslint.config.js` y lo prueba `test/importaciones.test.ts`.

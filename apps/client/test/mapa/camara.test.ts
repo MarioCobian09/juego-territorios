@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+import {
+  desplazar,
+  detalleDe,
+  encuadrar,
+  escalaBono,
+  escalaNombre,
+  factorInsignia,
+  esDobleToque,
+  escalaBase,
+  escalaContraria,
+  limitar,
+  pellizcar,
+  superaUmbral,
+  vistaGeneral,
+  zoomHacia,
+  zoomPorFactor,
+  type Geometria,
+} from "../../src/mapa/camara";
+
+// Mapa de 1600×937 en una vista de 800×600: la escala base es 0.5 y el mapa mide 800×468.5.
+const g: Geometria = { mapaAncho: 1600, mapaAlto: 937, vistaAncho: 800, vistaAlto: 600 };
+
+describe("cámara: vista general y límites (SPEC-UX-004 §2)", () => {
+  it("la escala base encaja el mapa completo", () => {
+    expect(escalaBase(g)).toBe(0.5);
+  });
+
+  it("la vista general centra el mapa", () => {
+    expect(vistaGeneral(g)).toEqual({ zoom: 1, x: 0, y: 65.75 });
+  });
+
+  it("zoom 1×–4×: se acota", () => {
+    expect(zoomHacia(vistaGeneral(g), g, 10, { x: 400, y: 300 }).zoom).toBe(4);
+    expect(zoomHacia(vistaGeneral(g), g, 0.2, { x: 400, y: 300 })).toEqual(vistaGeneral(g));
+  });
+
+  it("no se puede desplazar fuera del mapa", () => {
+    const c = zoomHacia(vistaGeneral(g), g, 2, { x: 400, y: 300 });
+    expect(c).toEqual({ zoom: 2, x: -400, y: -168.5 });
+    expect(desplazar(c, g, 1000, 1000)).toEqual({ zoom: 2, x: 0, y: 0 });
+    expect(desplazar(c, g, -1000, -1000)).toEqual({ zoom: 2, x: -800, y: -337 });
+  });
+
+  it("limitar corrige una cámara fuera de los bordes", () => {
+    expect(limitar({ zoom: 2, x: 50, y: -999 }, g)).toEqual({ zoom: 2, x: 0, y: -337 });
+  });
+});
+
+describe("cámara: zoom hacia un punto", () => {
+  it("el punto bajo el cursor queda fijo", () => {
+    // Bajo (400, 300) está el punto (800, 468.5) del mapa; a 2× sigue bajo el mismo píxel.
+    const c = zoomHacia(vistaGeneral(g), g, 2, { x: 400, y: 300 });
+    expect((400 - c.x) / (escalaBase(g) * c.zoom)).toBe(800);
+    expect((300 - c.y) / (escalaBase(g) * c.zoom)).toBe(468.5);
+  });
+
+  it("hacia una esquina, el límite del mapa manda", () => {
+    expect(zoomHacia(vistaGeneral(g), g, 4, { x: 0, y: 0 })).toEqual({ zoom: 4, x: 0, y: 0 });
+  });
+
+  it("zoomPorFactor multiplica el zoom actual", () => {
+    const c = zoomPorFactor(vistaGeneral(g), g, 1.5, { x: 400, y: 300 });
+    expect(c.zoom).toBe(1.5);
+    expect(zoomPorFactor(c, g, 1 / 1.5, { x: 400, y: 300 })).toEqual(vistaGeneral(g));
+  });
+
+  it("el pellizco con el doble de separación equivale a zoom 2× hacia el punto medio", () => {
+    const c = pellizcar(
+      vistaGeneral(g),
+      g,
+      [
+        { x: 300, y: 300 },
+        { x: 500, y: 300 },
+      ],
+      [
+        { x: 200, y: 300 },
+        { x: 600, y: 300 },
+      ],
+    );
+    expect(c).toEqual({ zoom: 2, x: -400, y: -168.5 });
+  });
+
+  it("el pellizco también arrastra con el punto medio", () => {
+    const c = pellizcar(
+      { zoom: 2, x: -400, y: -168.5 },
+      g,
+      [
+        { x: 300, y: 300 },
+        { x: 500, y: 300 },
+      ],
+      [
+        { x: 350, y: 320 },
+        { x: 550, y: 320 },
+      ],
+    );
+    expect(c).toEqual({ zoom: 2, x: -350, y: -148.5 });
+  });
+});
+
+describe("cámara: toque o arrastre", () => {
+  it("un movimiento de 6 px o menos es un toque; más de 6 px es un arrastre", () => {
+    expect(superaUmbral(6, 0)).toBe(false);
+    expect(superaUmbral(0, -6)).toBe(false);
+    expect(superaUmbral(4, 4)).toBe(false);
+    expect(superaUmbral(6.01, 0)).toBe(true);
+    expect(superaUmbral(5, 5)).toBe(true);
+  });
+
+  it("doble toque: poco tiempo y poca distancia", () => {
+    const a = { t: 1000, x: 100, y: 100 };
+    expect(esDobleToque(null, a)).toBe(false);
+    expect(esDobleToque(a, { t: 1300, x: 110, y: 100 })).toBe(true);
+    expect(esDobleToque(a, { t: 1351, x: 100, y: 100 })).toBe(false);
+    expect(esDobleToque(a, { t: 1100, x: 140, y: 100 })).toBe(false);
+  });
+});
+
+describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", () => {
+  it("niveles de detalle por zoom", () => {
+    expect(detalleDe(1)).toBe("general");
+    expect(detalleDe(1.49)).toBe("general");
+    expect(detalleDe(1.5)).toBe("medio");
+    expect(detalleDe(2.5)).toBe("medio");
+    expect(detalleDe(2.51)).toBe("alto");
+  });
+
+  it("SPEC-UX-004 CA-4: la insignia mide √zoom veces su tamaño base (doble a 4× que a 1×)", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    expect(factorInsignia(1)).toBe(1);
+    expect(factorInsignia(4)).toBe(2);
+    // Escala de pantalla = 0.5 · zoom; la contra-escala deja la insignia en √zoom píxeles por píxel.
+    expect(escalaContraria(cam(1), g)).toBe(2); // 1 / 0.5
+    expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2, 12); // √2 / 1
+    expect(escalaContraria(cam(4), g)).toBe(1); // 2 / 2
+    for (const z of [1, 2, 4]) {
+      const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
+      expect(enPantalla).toBeCloseTo(Math.sqrt(z), 12);
+    }
+  });
+
+  it("SPEC-UX-004 CA-4: las píldoras de continente se contra-escalan y nunca quedan enormes", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    for (const z of [1, 1.4, 2, 4]) {
+      const enPantalla = escalaBono(cam(z), g) * escalaBase(g) * z;
+      expect(enPantalla).toBeGreaterThanOrEqual(0.7 - 1e-9);
+      expect(enPantalla).toBeLessThanOrEqual(1 + 1e-9);
+    }
+    expect(escalaBono(cam(1), g) * 0.5).toBeCloseTo(0.7, 12); // mapa pequeño: sube a 0,7
+    expect(escalaBono(cam(4), g)).toBeCloseTo(0.5, 12); // zoom 4× (escala 2): baja a 1
+  });
+
+  it("SPEC-UX-004 CA-4: el nombre del territorio mide 16 px en pantalla a cualquier zoom", () => {
+    const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
+    expect(escalaNombre(cam(1), g)).toBeCloseTo(3.2, 12); // 16 / (10 · 0.5)
+    expect(escalaNombre(cam(2), g)).toBeCloseTo(1.6, 12);
+    expect(escalaNombre(cam(4), g)).toBeCloseTo(0.8, 12);
+    for (const z of [1, 1.5, 2, 4]) {
+      expect(escalaNombre(cam(z), g) * 10 * escalaBase(g) * z).toBeCloseTo(16, 12);
+    }
+  });
+});
+
+describe("cámara: encuadrar (ir a mis territorios)", () => {
+  it("una caja pequeña: zoom máximo y centrada (sin salirse del mapa)", () => {
+    expect(encuadrar([{ x: 200, y: 100, ancho: 100, alto: 50 }], g)).toEqual({
+      zoom: 4,
+      x: -100,
+      y: 0,
+    });
+  });
+
+  it("una caja grande: el zoom justo para que quepa con margen de 32 px", () => {
+    const c = encuadrar([{ x: 0, y: 0, ancho: 1000, alto: 400 }], g);
+    expect(c.zoom).toBeCloseTo(736 / 1000 / 0.5, 12);
+    expect(c.x).toBe(0);
+    expect(c.y).toBe(0);
+  });
+
+  it("varias cajas: encuadra su caja envolvente", () => {
+    const c = encuadrar(
+      [
+        { x: 200, y: 100, ancho: 100, alto: 50 },
+        { x: 1000, y: 600, ancho: 100, alto: 100 },
+      ],
+      g,
+    );
+    expect(c.zoom).toBeCloseTo(736 / 900 / 0.5, 12);
+    expect(c.x).toBeCloseTo(400 - 650 * (736 / 900), 9);
+    expect(c.y).toBeCloseTo(300 - 400 * (736 / 900), 9);
+  });
+
+  it("sin territorios: la vista general", () => {
+    expect(encuadrar([], g)).toEqual(vistaGeneral(g));
+  });
+});

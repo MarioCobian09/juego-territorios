@@ -65,7 +65,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 ### Experiencia
 | ID | Documento | Estado |
 |---|---|---|
-| SPEC-UX-001 | [Interfaz y flujo de pantallas](experiencia/interfaz.md) | Borrador |
+| SPEC-UX-001 | [Interfaz y flujo de pantallas](experiencia/interfaz.md) | Aceptada (Fase 1) |
 | SPEC-UX-002 | [Animaciones y audio](experiencia/animaciones-audio.md) | Borrador |
 | SPEC-UX-003 | [Asistencia al jugador](experiencia/asistencia.md) | Aceptada |
 | SPEC-UX-004 | [Cámara, zoom y vista de batalla](experiencia/camara-zoom.md) | Borrador |
@@ -85,11 +85,14 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | SPEC-ARQ-002 | [Protocolo de red: acciones, eventos y estado](arquitectura/protocolo-red.md) | Aceptada |
 | SPEC-ARQ-003 | [Estructura del repositorio y herramientas](arquitectura/estructura-repo.md) | Aceptada |
 | SPEC-ARQ-004 | [Despliegue y entornos](arquitectura/despliegue.md) | Borrador |
+| SPEC-ARQ-005 | [Arquitectura del cliente](arquitectura/cliente.md) | Aceptada (Fase 1) |
 
 ### Planes
 | Documento | Contenido |
 |---|---|
 | [Fase 0: motor de reglas](planes/2026-12-05-fase-0-motor.md) | Tareas, restricciones y decisiones del motor |
+| [Fase 0: pendientes](planes/2026-12-05-fase-0-pendientes.md) | Hallazgos que dejó la Fase 0 |
+| [Fase 1: cliente y juego local](planes/2026-12-05-fase-1-cliente.md) | 8 tareas del cliente (interfaz táctil, mapa SVG, flujo guiado) |
 
 ### Referencias
 | Documento | Contenido |
@@ -123,6 +126,8 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0022](decisiones/0022-estilo-minimalista-y-raster.md) | Estilo minimalista y geometría por partición en raster | Aceptada (revisada por 0024) |
 | [0023](decisiones/0023-clasico-con-regiones-tradicionales.md) | El mapa `clasico` usa las regiones tradicionales | Aceptada |
 | [0024](decisiones/0024-fronteras-organicas-sin-montanas.md) | Fronteras orgánicas, sin montañas y estrechos con ruta más anchos | Aceptada |
+| [0025](decisiones/0025-interfaz-tactil-guiada.md) | Interfaz táctil, guiada y con números | Aceptada |
+| [0026](decisiones/0026-mapa-svg-en-fase-1.md) | Mapa como SVG en el navegador durante la Fase 1 | Aceptada |
 
 ## Convenciones
 

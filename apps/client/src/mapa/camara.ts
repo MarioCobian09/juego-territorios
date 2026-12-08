@@ -1,0 +1,231 @@
+// Cámara del mapa: lógica pura, sin DOM (SPEC-UX-004 §2 modo libre y §5 controles).
+//
+// Convenciones:
+//  - La cámara es `{ zoom, x, y }`. `zoom` va de 1 (vista general: el mapa encaja entero) a 4.
+//  - `(x, y)` es la posición en píxeles de la vista donde cae la esquina (0, 0) del mapa.
+//  - La escala real (píxeles de pantalla por unidad del mapa) es `base * zoom`, con `base` la
+//    escala que encaja el mapa completo en la vista.
+
+export const ZOOM_MIN = 1;
+export const ZOOM_MAX = 4;
+/** Un movimiento mayor de este número de píxeles es un arrastre, nunca un toque (SPEC-UX-001 §5). */
+export const UMBRAL_ARRASTRE = 6;
+/** Tiempo máximo entre dos toques para contar como doble toque. */
+export const VENTANA_DOBLE_TOQUE_MS = 350;
+/** Distancia máxima entre dos toques para contar como doble toque. */
+export const DISTANCIA_DOBLE_TOQUE = 30;
+/** Factor de los botones `+` y `−`. */
+export const PASO_ZOOM = 1.5;
+
+export interface Camara {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+export interface Punto {
+  x: number;
+  y: number;
+}
+
+/** Tamaños del mapa (unidades del SVG) y de la vista (píxeles). */
+export interface Geometria {
+  mapaAncho: number;
+  mapaAlto: number;
+  vistaAncho: number;
+  vistaAlto: number;
+}
+
+/** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
+export function escalaBase(g: Geometria): number {
+  if (g.vistaAncho <= 0 || g.vistaAlto <= 0) return 1;
+  return Math.min(g.vistaAncho / g.mapaAncho, g.vistaAlto / g.mapaAlto);
+}
+
+/** Píxeles de pantalla por unidad del mapa con esta cámara. */
+export function escalaPantalla(c: Camara, g: Geometria): number {
+  return escalaBase(g) * c.zoom;
+}
+
+function acotar(valor: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, valor));
+}
+
+/** Posición válida en un eje: centrado si el mapa cabe, o sin salirse del mapa si no cabe. */
+function limitarEje(pos: number, contenido: number, vista: number): number {
+  if (contenido <= vista) return (vista - contenido) / 2;
+  return acotar(pos, vista - contenido, 0);
+}
+
+/** Corrige la cámara para que el mapa no se salga de la vista (y quede centrado si cabe). */
+export function limitar(c: Camara, g: Geometria): Camara {
+  const zoom = acotar(c.zoom, ZOOM_MIN, ZOOM_MAX);
+  const s = escalaBase(g) * zoom;
+  return {
+    zoom,
+    x: limitarEje(c.x, g.mapaAncho * s, g.vistaAncho),
+    y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto),
+  };
+}
+
+/** Vista general: el mapa completo, centrado. */
+export function vistaGeneral(g: Geometria): Camara {
+  return limitar({ zoom: ZOOM_MIN, x: 0, y: 0 }, g);
+}
+
+/** Punto del mapa que está bajo el punto `p` de la vista. */
+export function aCoordenadasMapa(c: Camara, g: Geometria, p: Punto): Punto {
+  const s = escalaPantalla(c, g);
+  return { x: (p.x - c.x) / s, y: (p.y - c.y) / s };
+}
+
+/** Cambia el zoom dejando fijo el punto del mapa que está bajo `p` (cursor o centro del pellizco). */
+export function zoomHacia(c: Camara, g: Geometria, nuevoZoom: number, p: Punto): Camara {
+  const zoom = acotar(nuevoZoom, ZOOM_MIN, ZOOM_MAX);
+  const bajo = aCoordenadasMapa(c, g, p);
+  const s = escalaBase(g) * zoom;
+  return limitar({ zoom, x: p.x - bajo.x * s, y: p.y - bajo.y * s }, g);
+}
+
+/** Multiplica el zoom por `factor` hacia el punto `p`. */
+export function zoomPorFactor(c: Camara, g: Geometria, factor: number, p: Punto): Camara {
+  return zoomHacia(c, g, c.zoom * factor, p);
+}
+
+/** Desplaza la cámara `dx`, `dy` píxeles (arrastre). */
+export function desplazar(c: Camara, g: Geometria, dx: number, dy: number): Camara {
+  return limitar({ zoom: c.zoom, x: c.x + dx, y: c.y + dy }, g);
+}
+
+/** Dos dedos: posiciones de cada uno. */
+export type ParDePuntos = readonly [Punto, Punto];
+
+function distancia(a: Punto, b: Punto): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function medio(a: Punto, b: Punto): Punto {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+/**
+ * Pellizco: el zoom sigue la razón entre las distancias de los dos dedos y la cámara sigue al
+ * punto medio, de modo que el punto del mapa bajo el medio inicial queda bajo el medio actual.
+ */
+export function pellizcar(c: Camara, g: Geometria, antes: ParDePuntos, ahora: ParDePuntos): Camara {
+  const d0 = distancia(antes[0], antes[1]);
+  const d1 = distancia(ahora[0], ahora[1]);
+  const m0 = medio(antes[0], antes[1]);
+  const m1 = medio(ahora[0], ahora[1]);
+  const factor = d0 > 0 ? d1 / d0 : 1;
+  const zoom = acotar(c.zoom * factor, ZOOM_MIN, ZOOM_MAX);
+  const bajo = aCoordenadasMapa(c, g, m0);
+  const s = escalaBase(g) * zoom;
+  return limitar({ zoom, x: m1.x - bajo.x * s, y: m1.y - bajo.y * s }, g);
+}
+
+/** `true` si el movimiento total supera el umbral y por tanto es un arrastre (estrictamente mayor). */
+export function superaUmbral(dx: number, dy: number, umbral = UMBRAL_ARRASTRE): boolean {
+  return Math.hypot(dx, dy) > umbral;
+}
+
+export interface ToqueRegistrado {
+  /** Instante en milisegundos. */
+  t: number;
+  x: number;
+  y: number;
+}
+
+/** `true` si `actual` es el segundo toque de un doble toque respecto a `previo`. */
+export function esDobleToque(
+  previo: ToqueRegistrado | null,
+  actual: ToqueRegistrado,
+  ventanaMs = VENTANA_DOBLE_TOQUE_MS,
+  distanciaMax = DISTANCIA_DOBLE_TOQUE,
+): boolean {
+  if (!previo) return false;
+  return (
+    actual.t - previo.t <= ventanaMs &&
+    Math.hypot(actual.x - previo.x, actual.y - previo.y) <= distanciaMax
+  );
+}
+
+/** Nivel de detalle según el zoom (SPEC-UX-004 §4). */
+export type Detalle = "general" | "medio" | "alto";
+
+export function detalleDe(zoom: number): Detalle {
+  if (zoom < 1.5) return "general";
+  if (zoom <= 2.5) return "medio";
+  return "alto";
+}
+
+/** Cuánto más grande que a 1× se ve una insignia con este zoom (SPEC-UX-004 §4: √zoom). */
+export function factorInsignia(zoom: number): number {
+  return Math.sqrt(zoom);
+}
+
+/**
+ * Escala que se aplica a una insignia (dibujada en píxeles) para que en pantalla mida
+ * √zoom veces su tamaño base: el doble a 4× que a 1×.
+ */
+export function escalaContraria(c: Camara, g: Geometria): number {
+  return factorInsignia(c.zoom) / escalaPantalla(c, g);
+}
+
+/** Tamaño en pantalla (px) de los nombres de territorio, a cualquier zoom. */
+export const PX_NOMBRE = 16;
+/** Tamaño de letra de los nombres en el SVG (unidades del mapa). */
+export const TAMANO_NOMBRE_MAPA = 10;
+
+/** Escala de un nombre de territorio (dibujado a TAMANO_NOMBRE_MAPA) para que mida PX_NOMBRE en pantalla. */
+export function escalaNombre(c: Camara, g: Geometria): number {
+  return PX_NOMBRE / (TAMANO_NOMBRE_MAPA * escalaPantalla(c, g));
+}
+
+/** Límites de la escala en pantalla (px por unidad del mapa) de las píldoras de bono de continente. */
+export const ESCALA_BONO_MIN = 0.7;
+export const ESCALA_BONO_MAX = 1;
+
+/**
+ * Escala que se aplica a una píldora de continente (dibujada en unidades del mapa) para que en
+ * pantalla nunca sea ni diminuta ni enorme: su escala en pantalla es la del mapa acotada a
+ * [ESCALA_BONO_MIN, ESCALA_BONO_MAX]. Solo se ve con zoom < 1,5× (SPEC-UX-004 §4).
+ */
+export function escalaBono(c: Camara, g: Geometria): number {
+  const s = escalaPantalla(c, g);
+  return Math.min(ESCALA_BONO_MAX, Math.max(ESCALA_BONO_MIN, s)) / s;
+}
+
+/** Caja envolvente en unidades del mapa. */
+export interface Caja {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+/** Margen (px) que se deja alrededor al encuadrar. */
+export const MARGEN_ENCUADRE = 32;
+
+/**
+ * Cámara que encuadra todas las cajas (con margen), con el zoom acotado a [1, 4] y centrada en su
+ * caja envolvente. Sin cajas: la vista general.
+ */
+export function encuadrar(cajas: readonly Caja[], g: Geometria, margen = MARGEN_ENCUADRE): Camara {
+  if (cajas.length === 0) return vistaGeneral(g);
+  const x0 = Math.min(...cajas.map((c) => c.x));
+  const y0 = Math.min(...cajas.map((c) => c.y));
+  const x1 = Math.max(...cajas.map((c) => c.x + c.ancho));
+  const y1 = Math.max(...cajas.map((c) => c.y + c.alto));
+  const ancho = x1 - x0;
+  const alto = y1 - y0;
+  const base = escalaBase(g);
+  const sx = ancho > 0 ? Math.max(g.vistaAncho - 2 * margen, 1) / ancho : Number.POSITIVE_INFINITY;
+  const sy = alto > 0 ? Math.max(g.vistaAlto - 2 * margen, 1) / alto : Number.POSITIVE_INFINITY;
+  const zoom = acotar(Math.min(sx, sy) / base, ZOOM_MIN, ZOOM_MAX);
+  const s = base * zoom;
+  return limitar(
+    { zoom, x: g.vistaAncho / 2 - ((x0 + x1) / 2) * s, y: g.vistaAlto / 2 - ((y0 + y1) / 2) * s },
+    g,
+  );
+}

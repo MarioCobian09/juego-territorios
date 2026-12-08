@@ -1,0 +1,486 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { GameEvent, PlayerId } from "@territorios/shared";
+import {
+  alinear,
+  cantidadActual,
+  contextoDe,
+  etapaDePaso,
+  pararActual,
+  pasoActual,
+} from "../../flujo/paso";
+import { necesitaRelevo, humanoQueDecide } from "../../flujo/relevo";
+import { resaltados } from "../../flujo/resaltados";
+import { reducirUI } from "../../flujo/reductor";
+import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
+import { cargarMapa } from "../../mapa/datos";
+import { MapView, type CamaraControl } from "../../mapa/MapView";
+import { useApp, type DatosPartida } from "../../estado/app";
+import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
+import type { Sesion } from "../../sesion/tipos";
+import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
+import { Relevo } from "../Relevo";
+import { BarraFase } from "./BarraFase";
+import { estadoMapa } from "./estadoMapa";
+import { FichaTerritorio } from "./FichaTerritorio";
+import { BotonPrincipal } from "./BotonPrincipal";
+import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
+import { PanelCartas } from "./PanelCartas";
+import { PanelJugadores } from "./PanelJugadores";
+import { PanelMision } from "./PanelMision";
+import { Registro } from "./Registro";
+import {
+  ataqueRecibido,
+  eliminacionDelTurno,
+  resumirTirada,
+  robaCarta,
+  type ResumenTirada,
+} from "./resumen";
+import { lineaEstado, type Nombres } from "./textos";
+import { autoActivo } from "../../ayudaAuto";
+import "./partida.css";
+
+type PanelLateral = "jugadores" | "cartas" | "mision";
+
+/** La sesión local, si es capaz de mover a los bots (la de pruebas puede no serlo). */
+type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
+
+export interface PartidaProps {
+  /** Opciones para los bots (las pruebas usan `{ sinPausa: true }`). */
+  opcionesBots?: OpcionesJugarBots;
+  /** Ventana (ms) en la que un segundo toque de tirada se ignora (doble toque); las pruebas la ponen a 0. */
+  antiReboteMs?: number;
+}
+
+/**
+ * Ayuda de desarrollo documentada (no afecta a la partida normal): con `?auto=1` en la dirección,
+ * los bots juegan sin pausa y aparece el botón «Auto (desarrollo)» que pasa al humano a bot.
+ */
+const OPCIONES_AUTO: OpcionesJugarBots = { sinPausa: true };
+/** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
+export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
+  const sesion = useApp((s) => s.sesion);
+  const partida = useApp((s) => s.partida);
+  const irAInicio = useApp((s) => s.irAInicio);
+  if (!sesion || !partida) {
+    return (
+      <main className="pantalla partida-vacia">
+        <h1>Partida</h1>
+        <p>No hay ninguna partida en curso.</p>
+        <button type="button" className="boton primario" onClick={irAInicio}>
+          Volver al inicio
+        </button>
+      </main>
+    );
+  }
+  return (
+    <PartidaActiva
+      sesion={sesion}
+      partida={partida}
+      opcionesBots={opcionesBots}
+      antiReboteMs={antiReboteMs}
+    />
+  );
+}
+
+function crearNombres(mapaId: string): Nombres & { continenteDe(id: string): string } {
+  const mapa = cargarMapa(mapaId);
+  const territorios = new Map(mapa.territories.map((t) => [t.id, t]));
+  const continentes = new Map(mapa.continents.map((c) => [c.id, c.name]));
+  return {
+    territorio: (id) => territorios.get(id)?.name ?? id,
+    continente: (id) => continentes.get(id) ?? id,
+    continenteDe: (id) => territorios.get(id)?.continent ?? "",
+  };
+}
+
+function PartidaActiva({
+  sesion,
+  partida,
+  opcionesBots: opcionesProp,
+  antiReboteMs,
+}: {
+  sesion: Sesion;
+  partida: DatosPartida;
+  opcionesBots: OpcionesJugarBots | undefined;
+  antiReboteMs: number;
+}) {
+  const irAResultados = useApp((s) => s.irAResultados);
+  const irAInicio = useApp((s) => s.irAInicio);
+  const pasarABot = useApp((s) => s.pasarABot);
+  const auto = useMemo(() => autoActivo(), []);
+  const opcionesBots = auto ? (opcionesProp ?? OPCIONES_AUTO) : opcionesProp;
+  const nombres = useMemo(() => crearNombres(partida.mapa), [partida.mapa]);
+  const jugadores = useMemo(
+    () => partida.jugadores.map((j) => ({ id: j.id, bot: j.bot })),
+    [partida.jugadores],
+  );
+  const humanos = jugadores.filter((j) => !j.bot);
+
+  // La sesión avisa tras cada acción aceptada: `version` fuerza el repintado.
+  const almacen = useMemo(() => {
+    let n = 0;
+    return {
+      suscribir: (cb: () => void) =>
+        sesion.suscribir(() => {
+          n++;
+          cb();
+        }),
+      version: () => n,
+    };
+  }, [sesion]);
+  const version = useSyncExternalStore(almacen.suscribir, almacen.version);
+
+  // Un EstadoUI por jugador (lo pendiente de uno no pasa a otro).
+  const [uis, setUis] = useState<Record<PlayerId, EstadoUI>>({});
+  /** Copia al día de `uis` para los manejadores (dos toques seguidos ven lo que dejó el primero). */
+  const uisRef = useRef(uis);
+  const guardarUI = (id: PlayerId, nuevo: EstadoUI): void => {
+    uisRef.current = { ...uisRef.current, [id]: nuevo };
+    setUis(uisRef.current);
+  };
+  /** La partida viene de «Continuar»: lo pendiente de confirmar no se guardó. */
+  const [avisoRecarga, setAvisoRecarga] = useState(() => useApp.getState().restaurada);
+  /** Último humano que pulsó «Soy …» en la pantalla de relevo. */
+  const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
+  const [panel, setPanel] = useState<PanelLateral | null>(null);
+  const [ficha, setFicha] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
+  const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
+  /** Quien terminó su turno con una carta robada y aún no lo vio (solo se dice que robó, no cuál). */
+  const [robo, setRobo] = useState<PlayerId | null>(null);
+  /** Los bots fallaron: la partida no avanza sola y hay que avisar. */
+  const [falloBots, setFalloBots] = useState(false);
+  /** Instante del último envío de tirada (para el doble toque). */
+  const ultimaTirada = useRef(0);
+  const principal = useRef<(() => void) | null>(null);
+  const camara = useRef<CamaraControl>(null);
+  const manejadores = useRef<ManejadoresAtajos>({});
+
+  const decide = sesion.quienDecide();
+  const humano = humanoQueDecide(decide, jugadores, confirmado);
+  const relevo = necesitaRelevo(confirmado, humano, jugadores);
+  const visor: PlayerId = humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const registro = useMemo(() => sesion.eventos(), [sesion, version]);
+  const fin = vista.publico.status === "GAME_OVER";
+
+  useEffect(() => {
+    if (fin) irAResultados();
+  }, [fin, irAResultados]);
+
+  // Tras cada acción, si le toca a un bot, se le deja jugar (una sola ejecución a la vez).
+  useEffect(() => {
+    const s = sesion as SesionConBots;
+    if (typeof s.jugarBots !== "function") return;
+    s.jugarBots(opcionesBots).catch((e: unknown) => {
+      console.error("Partida: fallo al mover a los bots", e);
+      setFalloBots(true);
+    });
+  }, [sesion, version, opcionesBots]);
+
+  // Paso con el que se abrió la pantalla: si era el inicio del turno, no había nada pendiente que descartar.
+  const [pasoAlCargar] = useState(() => pasoActual(sesion.vista(visor), crearEstadoUI()).tipo);
+  const ui = alinear(uis[visor] ?? crearEstadoUI(), vista);
+  const paso = pasoActual(vista, ui);
+  // El aviso de recarga solo tiene sentido donde se coloca.
+  const hayColocacion = paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial";
+  useEffect(() => {
+    if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
+  }, []);
+  const resalte = resaltados(paso, vista);
+  const estado = estadoMapa(vista, ui, paso, resalte);
+
+  /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
+  function despachar(evento: EventoUI): void {
+    if (relevo || humano === null) return; // CA-2: nadie actúa durante el relevo ni en turno de un bot
+    // Doble toque: un segundo «Tirar» / «Hasta…» a continuación del primero se ignora.
+    const esTirada =
+      evento.tipo === "tirarUnaVez" ||
+      evento.tipo === "hastaGanar" ||
+      evento.tipo === "hastaQuedarme";
+    if (esTirada && Date.now() - ultimaTirada.current < antiReboteMs) return;
+    const v = sesion.vista(visor);
+    const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
+    guardarUI(visor, r.ui);
+    setAviso(null);
+    setRobo(null);
+    if (
+      evento.tipo === "cancelar" ||
+      evento.tipo === "tocarTerritorio" ||
+      evento.tipo === "elegirAtacar" ||
+      evento.tipo === "elegirMoverTropas"
+    ) {
+      setTirada(null); // otro objetivo: el resultado anterior ya no viene al caso
+    }
+    const nuevos: GameEvent[] = [];
+    for (const accion of r.enviar) {
+      const res = sesion.enviar(visor, accion);
+      if (!res.ok) {
+        guardarUI(visor, crearEstadoUI(contextoDe(sesion.vista(visor))));
+        setAviso(
+          "La jugada no se pudo aplicar y se ha restaurado la pantalla. Inténtalo de nuevo.",
+        );
+        break;
+      }
+      nuevos.push(...res.eventos);
+    }
+    if (esTirada && r.enviar.length > 0) ultimaTirada.current = Date.now();
+    if (r.enviar.length > 0) {
+      const resumen = resumirTirada(nuevos);
+      setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
+      if (robaCarta(nuevos, visor)) setRobo(visor);
+    }
+  }
+
+  function alToque(id: string | null): void {
+    if (id === null) {
+      setFicha(null);
+      despachar({ tipo: "tocarTerritorio", id: null });
+      return;
+    }
+    const r = resalte[id];
+    if (r === "elegible" || r === "destino") {
+      setFicha(null);
+      despachar({ tipo: "tocarTerritorio", id });
+    } else {
+      setFicha(id); // sin acción en curso con este territorio: su ficha
+    }
+  }
+
+  const cancelar = (): void => {
+    if (ficha !== null) setFicha(null);
+    else if (panel !== null) setPanel(null);
+    else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
+    else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
+      despachar({ tipo: "cancelar" }); // lo mismo que el botón «Cancelar» del panel
+    } else despachar({ tipo: "tocarTerritorio", id: null });
+  };
+
+  /** Suma o resta 1 al contador enfocado según el paso (colocar, mover tropas, conquista o «hasta quedarme»). */
+  const ajustar = (delta: 1 | -1): void => {
+    if (paso.tipo === "ataque-opciones") {
+      const n = pararActual(paso, ui, vista);
+      if (n !== null) despachar({ tipo: "elegirCantidad", n: n + delta });
+    } else if (paso.tipo === "conquista" || paso.tipo === "mover-cantidad") {
+      const n = cantidadActual(paso, ui, vista);
+      if (n !== null) despachar({ tipo: "elegirCantidad", n: n + delta });
+    } else if (selColocar !== null) {
+      despachar({ tipo: delta === 1 ? "sumar" : "restar", id: selColocar });
+    }
+  };
+
+  // Atajos de teclado (SPEC-UX-001 §5.1): los mismos manejadores que los botones; nada durante el relevo.
+  const selColocar = ui.seleccion;
+  // Con varios humanos, quien terminó su turno ve el aviso de la carta antes de la pantalla de relevo.
+  const avisoRobo = robo !== null && humanos.length > 1;
+  function manejadoresActuales(): ManejadoresAtajos {
+    if (avisoRobo) return { principal: () => principal.current?.() };
+    return relevo || fin
+      ? {}
+      : {
+          principal: () => principal.current?.(),
+          cancelar,
+          acercar: () => camara.current?.acercar(),
+          alejar: () => camara.current?.alejar(),
+          vistaGeneral: () => camara.current?.vistaGeneral(),
+          deshacer: () => despachar({ tipo: "deshacer" }),
+          sumar: () => ajustar(1),
+          restar: () => ajustar(-1),
+        };
+  }
+  useEffect(() => {
+    manejadores.current = manejadoresActuales();
+  });
+  useEffect(() => instalarAtajos(() => manejadores.current), []);
+
+  if (avisoRobo) {
+    return (
+      <main className="pantalla partida">
+        <h1 className="solo-lector">Partida</h1>
+        <section className="relevo-carta" aria-label="Fin de tu turno">
+          <h2 className="panel-titulo">Robaste una carta</h2>
+          <p>Ya está en tu mano. No se muestra cuál: los demás no deben verla.</p>
+          <BotonPrincipal
+            texto="Entendido"
+            onClick={() => {
+              principal.current = null;
+              setRobo(null);
+            }}
+            registrar={(f) => {
+              principal.current = f;
+            }}
+          />
+        </section>
+      </main>
+    );
+  }
+
+  if (relevo && humano !== null) {
+    const p = partida.jugadores.find((j) => j.id === humano);
+    return (
+      <main className="pantalla partida">
+        <h1 className="solo-lector">Partida</h1>
+        <Relevo
+          jugador={{ nombre: p?.nombre ?? humano, color: p?.color ?? "red" }}
+          onListo={() => {
+            setPanel(null);
+            setFicha(null);
+            setAviso(null);
+            setConfirmado(humano);
+          }}
+        />
+      </main>
+    );
+  }
+
+  const publico = vista.publico;
+  const enPreparacion = publico.status.startsWith("SETUP");
+  const idActivo = enPreparacion ? visor : (publico.currentPlayer ?? visor);
+  const activo = publico.players[idActivo] ?? publico.players[visor];
+  const esperaA =
+    decide
+      .filter((id) => id !== visor)
+      .map((id) => publico.players[id]?.name)
+      .filter((n): n is string => n !== undefined)
+      .join(" y ") || (enPreparacion ? null : (activo?.name ?? null));
+  // Las cartas y la misión son privadas: solo con un humano al mando (o si es el único humano).
+  const verPrivado = humano !== null || humanos.length === 1;
+  const hayMisiones = publico.config.mode.type === "secret-missions";
+  const tipoPanel: PanelLateral = panel ?? "jugadores";
+  const misTerritorios = Object.entries(publico.territories)
+    .filter(([, t]) => t.owner === visor)
+    .map(([id]) => id);
+  const extras: ExtrasPanel = {
+    tirada: tirada && tirada.turno === publico.turn ? tirada.resumen : null,
+    eliminacion: eliminacionDelTurno(registro, visor),
+    eliminacionConquista: eliminacionDelTurno(registro, visor, true),
+    ataqueRecibido: paso.tipo === "defensa" ? ataqueRecibido(registro) : null,
+    cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
+  };
+  const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
+
+  return (
+    <main className="pantalla partida">
+      <h1 className="solo-lector">Partida</h1>
+      {activo && (
+        <BarraFase
+          jugador={{ nombre: activo.name, color: activo.color }}
+          turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
+          etapa={etapaDePaso(paso)}
+          estado={lineaEstado(paso, vista, esperaA)}
+        />
+      )}
+      <nav className="partida-nav" aria-label="Información de la partida">
+        {(
+          [
+            ["jugadores", "Jugadores"],
+            ["cartas", "Mis cartas"],
+            ...(hayMisiones ? ([["mision", "Misión"]] as const) : []),
+          ] as const
+        ).map(([id, texto]) => (
+          <button
+            key={id}
+            type="button"
+            className="boton"
+            aria-pressed={panel === id}
+            onClick={() => setPanel(panel === id ? null : id)}
+          >
+            {texto}
+          </button>
+        ))}
+        {auto && humano !== null && (
+          <button type="button" className="boton" onClick={() => pasarABot(humano)}>
+            Auto (desarrollo)
+          </button>
+        )}
+        <button type="button" className="boton nav-salir" onClick={irAInicio}>
+          Salir
+        </button>
+      </nav>
+      <div className="partida-cuerpo">
+        <aside className={`partida-lateral${panel !== null ? " abierto" : ""}`}>
+          {panel !== null && (
+            <button type="button" className="boton cerrar-lateral" onClick={() => setPanel(null)}>
+              Cerrar
+              <kbd className="pista" aria-hidden="true">
+                Esc
+              </kbd>
+            </button>
+          )}
+          {tipoPanel === "jugadores" && <PanelJugadores vista={vista} />}
+          {tipoPanel === "cartas" &&
+            (verPrivado ? (
+              <PanelCartas vista={vista} nombres={nombres} />
+            ) : (
+              <p className="detalle">Tus cartas se muestran cuando te toca jugar.</p>
+            ))}
+          {tipoPanel === "mision" &&
+            (verPrivado ? (
+              <PanelMision vista={vista} nombres={nombres} />
+            ) : (
+              <p className="detalle">Tu misión se muestra cuando te toca jugar.</p>
+            ))}
+        </aside>
+        <div className="partida-centro">
+          <div className="partida-mapa">
+            <MapView
+              mapaId={partida.mapa}
+              estado={estado}
+              onToque={alToque}
+              camaraRef={camara}
+              misTerritorios={misTerritorios}
+            />
+            {ficha !== null && seleccionFicha && (
+              <FichaTerritorio
+                id={ficha}
+                vista={vista}
+                nombres={nombres}
+                continente={nombres.continenteDe(ficha)}
+                onCerrar={() => setFicha(null)}
+              />
+            )}
+          </div>
+          <div className="partida-inferior">
+            {falloBots && (
+              <div className="aviso error" role="alert">
+                <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>
+                <button type="button" className="boton" onClick={irAInicio}>
+                  Volver al inicio
+                </button>
+              </div>
+            )}
+            {avisoRecarga && hayColocacion && pasoAlCargar !== "inicio-turno" && (
+              <div className="aviso" role="status">
+                <p>Las colocaciones sin confirmar se descartaron.</p>
+                <button type="button" className="boton" onClick={() => setAvisoRecarga(false)}>
+                  Cerrar
+                </button>
+              </div>
+            )}
+            {aviso && (
+              <p className="aviso error" role="alert">
+                {aviso}
+              </p>
+            )}
+            <PanelAcciones
+              paso={paso}
+              vista={vista}
+              ui={ui}
+              nombres={nombres}
+              despachar={despachar}
+              registrarPrincipal={(f) => {
+                principal.current = f;
+              }}
+              esperaA={esperaA}
+              extras={extras}
+            />
+            <Registro eventos={registro} vista={vista} nombres={nombres} />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

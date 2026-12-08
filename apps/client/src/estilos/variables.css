@@ -1,0 +1,61 @@
+/* Variables de diseño. Colores de jugador basados en la paleta Okabe-Ito (aptos para
+   daltonismo); cada jugador tiene además un emblema para no depender solo del color. */
+:root {
+  color-scheme: light dark;
+
+  /* Espaciados */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+
+  /* Tamaño mínimo táctil (ADR-0025) */
+  --toque: 44px;
+
+  --radio: 8px;
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Colores de jugador (modo claro) */
+  --jugador-1: #0072b2; /* azul */
+  --jugador-2: #d55e00; /* bermellón */
+  --jugador-3: #009e73; /* verde azulado */
+  --jugador-4: #cc79a7; /* rosa */
+  --jugador-5: #e69f00; /* naranja */
+  --jugador-6: #56b4e9; /* celeste */
+
+  /* Emblemas (uno por jugador, para usar como contenido de texto o aria) */
+  --emblema-1: "●";
+  --emblema-2: "▲";
+  --emblema-3: "■";
+  --emblema-4: "◆";
+  --emblema-5: "★";
+  --emblema-6: "✚";
+
+  /* Superficies y texto (modo claro) */
+  --fondo: #f6f7f9;
+  --superficie: #ffffff;
+  --texto: #1a1d21;
+  --texto-suave: #4a5260;
+  --borde: #c9ced6;
+  --acento: #0b5cad;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --jugador-1: #4aa3df;
+    --jugador-2: #ff8a3d;
+    --jugador-3: #2ec9a0;
+    --jugador-4: #e59cc4;
+    --jugador-5: #f2b933;
+    --jugador-6: #8fd0f5;
+
+    --fondo: #12151a;
+    --superficie: #1c2128;
+    --texto: #e8eaee;
+    --texto-suave: #aab2bf;
+    --borde: #3a424d;
+    --acento: #6cb2f2;
+  }
+}

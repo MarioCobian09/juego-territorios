@@ -28,13 +28,35 @@ juego-territorios/
 
 ## Estado
 
-Fase 0 terminada: el motor de reglas completo (reglamento 2016, cuatro modos de victoria, asistencia, bots y calibración) vive en `packages/shared`; `corepack pnpm test` corre sus 346 pruebas y `corepack pnpm calibrate` la calibración de mapas. El mapa `mundo` tiene vista previa animada (`cd tools/mapas && npm run vista`). Siguiente: Fase 1 (mapa y juego local); ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md).
+Fase 0 (motor de reglas, en `packages/shared`) y Fase 1 (cliente web con juego local) terminadas. Siguiente: Fase 2, multijugador; ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md) y los pendientes en [`specs/planes/2026-12-05-fase-1-pendientes.md`](specs/planes/2026-12-05-fase-1-pendientes.md).
 
-Comandos (pnpm vía corepack):
+## Cómo jugar
+
+En tu computadora:
+
+```
+corepack pnpm install
+corepack pnpm dev        # abre http://localhost:5173
+```
+
+Elige «Nueva partida», el mapa (`mundo` o `clasico`), los jugadores (humanos o bots) y las reglas. La partida se guarda sola en el navegador; «Continuar partida» la recupera. Con varios humanos en el mismo dispositivo, una pantalla de relevo tapa las cartas y la misión al pasar el turno.
+
+En el celular, en la misma red Wi-Fi: `corepack pnpm --filter @territorios/client dev --host`, y abre en el celular la dirección «Network» que imprime Vite (por ejemplo `http://192.168.1.20:5173`). Si no abre, permite Node en el cortafuegos de tu computadora.
+
+### Ayuda de desarrollo `?auto=1`
+
+Solo para probar: funciona con `corepack pnpm dev` o en una compilación hecha con `VITE_PERMITIR_AUTO=1` (la que usa `corepack pnpm e2e`, en `apps/client/dist-e2e/`); en `corepack pnpm build` el parámetro se ignora. Sin él la partida es la normal. El humano pasado a bot no se guarda (al recargar vuelve a ser humano). Con `http://localhost:5173/?auto=1` los bots juegan sin pausa y aparece el botón «Auto (desarrollo)», que pasa al humano que tiene el turno a bot para que la partida siga sola hasta el final. Con `&semilla=N` las partidas nuevas usan esa semilla (reproducibles).
+
+## Comandos (pnpm vía corepack)
 
 ```
 corepack pnpm install       # instala las dependencias de desarrollo
-corepack pnpm -r test       # pruebas (Vitest)
+corepack pnpm dev           # cliente en modo desarrollo
+corepack pnpm build         # compila el cliente
+corepack pnpm test          # pruebas (Vitest): motor y cliente
 corepack pnpm lint          # ESLint
-corepack pnpm -r typecheck  # comprobación de tipos (tsc --noEmit)
+corepack pnpm typecheck     # comprobación de tipos (tsc --noEmit)
+corepack pnpm e2e           # prueba de punta a punta (compila, abre Chrome local con playwright-core)
 ```
+
+La prueba de punta a punta necesita Chrome instalado, juega partidas completas en 390×844 y 1280×800 (`mundo` y `clasico`) y deja capturas en `apps/client/e2e/capturas/` (no se versionan). `E2E_FILTRO=mundo-movil` ejecuta solo una combinación.

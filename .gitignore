@@ -16,3 +16,7 @@ Thumbs.db
 tools/mapas/pruebas/capturas/
 # Espacio de trabajo de los subagentes
 .superpowers/
+
+# Capturas de la prueba de punta a punta del cliente
+apps/client/e2e/capturas/
+apps/client/dist-e2e/
