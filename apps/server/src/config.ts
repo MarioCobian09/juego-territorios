@@ -1,0 +1,42 @@
+// Configuración del servidor desde variables de entorno (SPEC-ARQ-004 §3, plan de la Fase 2).
+
+export interface ConfigServidor {
+  /** Puerto HTTP/WebSocket (un solo puerto). */
+  puerto: number;
+  /** Salas activas como máximo. */
+  maxSalas: number;
+  /** Segundos que un jugador desconectado conserva su asiento antes de pasar a `away`. */
+  reconnectSeconds: number;
+  /** Carpeta de datos (base SQLite). */
+  dataDir: string;
+  /** URL pública para los enlaces de invitación, si se da. */
+  publicUrl: string | undefined;
+}
+
+function entero(
+  env: Record<string, string | undefined>,
+  nombre: string,
+  porDefecto: number,
+  min: number,
+  max: number,
+): number {
+  const crudo = env[nombre];
+  if (crudo === undefined || crudo.trim() === "") return porDefecto;
+  const n = Number(crudo);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    throw new RangeError(`${nombre} debe ser un entero entre ${min} y ${max} (recibido: ${crudo})`);
+  }
+  return n;
+}
+
+/** Lee la configuración. Lanza `RangeError` con un mensaje claro si un valor no es válido. */
+export function leerConfig(env: Record<string, string | undefined> = process.env): ConfigServidor {
+  const publicUrl = env["PUBLIC_URL"]?.trim();
+  return {
+    puerto: entero(env, "PORT", 2567, 0, 65535),
+    maxSalas: entero(env, "MAX_SALAS", 50, 1, 10_000),
+    reconnectSeconds: entero(env, "RECONNECT_SECONDS", 120, 1, 86_400),
+    dataDir: env["DATA_DIR"]?.trim() || "./data",
+    publicUrl: publicUrl ? publicUrl : undefined,
+  };
+}
