@@ -70,6 +70,8 @@ export type Action =
   | { type: "PICK_COLOR"; color: PlayerColor }
   | { type: "UPDATE_CONFIG"; config: Partial<GameConfig> } // solo el anfitrión
   | { type: "START_GAME" } // solo el anfitrión
+  | { type: "ADD_BOT" } // solo el anfitrión, solo en LOBBY (Fase 2)
+  | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo
   // Preparación
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }
@@ -109,6 +111,8 @@ export type GameEvent =
   | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | {
       type: "BATTLE_RESOLVED";
+      attacker: PlayerId;
+      defender: PlayerId | "neutral";
       from: TerritoryId;
       to: TerritoryId;
       attackerDice: number[];
@@ -166,6 +170,7 @@ export interface PublicGameState {
       name: string;
       color: PlayerColor;
       isHost: boolean;
+      isBot: boolean;
       ready: boolean;
       connection: "connected" | "reconnecting" | "away";
       eliminated: boolean;

@@ -8,6 +8,7 @@ import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
 import { endFortify, fortify } from "./fortificacion";
 import { checkVictory } from "./victoria";
+import { addBot, removePlayer } from "./sala";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -51,6 +52,12 @@ export function applyAction(
       break;
     case "UPDATE_CONFIG":
       r = updateConfig(state, playerId, action, rng, now);
+      break;
+    case "ADD_BOT":
+      r = addBot(state, playerId, action, rng, now);
+      break;
+    case "REMOVE_PLAYER":
+      r = removePlayer(state, playerId, action, rng, now);
       break;
     case "START_GAME":
       r = startGame(state, playerId, action, rng, now);

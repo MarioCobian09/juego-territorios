@@ -106,6 +106,7 @@ export function estadoEnTurno(opts: {
       name: `Jugador ${i + 1}`,
       color: COLORES[i] as PlayerColor,
       isHost: i === 0,
+      isBot: false,
       ready: true,
       connection: "connected",
       eliminated: false,

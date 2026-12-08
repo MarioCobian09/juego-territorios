@@ -160,6 +160,8 @@ describe("ATTACK: resolución", () => {
       { type: "ATTACK_DECLARED", from: "n1", to: "n2", dice: 3 },
       {
         type: "BATTLE_RESOLVED",
+        attacker: "p1",
+        defender: "p2",
         from: "n1",
         to: "n2",
         attackerDice: [6, 4, 2],
@@ -293,6 +295,8 @@ describe("defensor elige los dados (defender-chooses)", () => {
     expect(d.events).toEqual([
       {
         type: "BATTLE_RESOLVED",
+        attacker: "p1",
+        defender: "p2",
         from: "n1",
         to: "n2",
         attackerDice: [6, 5, 4],
@@ -326,7 +330,12 @@ describe("defensor elige los dados (defender-chooses)", () => {
       config,
     });
     const r = aplicarOk(s, "p1", atacar("n1", "n2", 3), rngFijo([6, 6, 6, 1, 1]));
-    expect(r.events[1]).toMatchObject({ type: "BATTLE_RESOLVED", defenderDice: [1, 1] });
+    expect(r.events[1]).toMatchObject({
+      type: "BATTLE_RESOLVED",
+      attacker: "p1",
+      defender: "neutral",
+      defenderDice: [1, 1],
+    });
     expect(r.state.pendingDefense).toBeNull();
     expect(r.state.currentPlayer).toBe("p1");
     expect(r.state.turnOrder).not.toContain("neutral");
@@ -358,7 +367,12 @@ describe("AUTO_ATTACK", () => {
     const r = aplicarOk(s, "p1", auto("n1", "n2", 3), rngFijo([1, 1, 1, 6, 6, 1, 1, 1, 6, 6]));
     const tiradas = r.events.filter((e) => e.type === "BATTLE_RESOLVED");
     expect(tiradas).toHaveLength(2);
-    expect(tiradas[0]).toMatchObject({ attackerDice: [1, 1, 1], defenderDice: [6, 6] });
+    expect(tiradas[0]).toMatchObject({
+      attacker: "p1",
+      defender: "p2",
+      attackerDice: [1, 1, 1],
+      defenderDice: [6, 6],
+    });
     expect(r.events[0]).toEqual({ type: "ATTACK_DECLARED", from: "n1", to: "n2", dice: 3 });
     expect(r.state.territories.n1?.armies).toBe(2);
     expect(r.state.territories.n2?.armies).toBe(10);

@@ -184,9 +184,9 @@ export const ORDEN_COLORES: readonly PlayerColor[] = [
 ];
 
 /** Formato seguro de un id de jugador (sirve de clave en `players`, `hands`, etc.). */
-const FORMATO_ID_JUGADOR = /^[A-Za-z0-9_-]{1,32}$/;
+export const FORMATO_ID_JUGADOR = /^[A-Za-z0-9_-]{1,32}$/;
 /** Ids reservados: el dueño neutral y la clave que alteraría el prototipo de un objeto. */
-const IDS_RESERVADOS: readonly string[] = ["neutral", "__proto__"];
+export const IDS_RESERVADOS: readonly string[] = ["neutral", "__proto__"];
 
 /** Lanza RangeError si algún id de jugador no es válido: vacío, con formato inseguro, reservado o repetido. */
 function validarIdsJugadores(ids: readonly unknown[]): void {
@@ -207,7 +207,7 @@ function validarIdsJugadores(ids: readonly unknown[]): void {
  */
 export function createGame(
   config: GameConfig,
-  players: { id: PlayerId; name: string }[],
+  players: { id: PlayerId; name: string; isBot?: boolean }[],
   seed: number,
 ): GameState {
   const mapa = getMap(config.mapId);
@@ -223,6 +223,7 @@ export function createGame(
       name: p.name,
       color: ORDEN_COLORES[i] as PlayerColor,
       isHost: i === 0,
+      isBot: p.isBot ?? false,
       ready: false,
       connection: "connected",
       eliminated: false,
@@ -276,6 +277,7 @@ export function toPublicState(state: GameState): PublicGameState {
       name: p.name,
       color: p.color,
       isHost: p.isHost,
+      isBot: p.isBot,
       ready: p.ready,
       connection: p.connection,
       eliminated: p.eliminated,

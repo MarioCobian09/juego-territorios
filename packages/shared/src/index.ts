@@ -4,6 +4,7 @@
 export const VERSION_MOTOR = "0.1.0";
 
 export type * from "./protocol/index";
+export { MAX_NOMBRE, MAX_PAYLOAD_BYTES, normalizarNombre, validarMensaje } from "./protocol/index";
 export { createRng, restoreRng } from "./engine/rng";
 export type * from "./maps/definicion";
 export { getMap, neighbors } from "./maps/registro";
@@ -33,6 +34,9 @@ export {
   suggestTrade,
 } from "./engine/sugerencias";
 export { validActions } from "./engine/acciones-validas";
+export { joinLobby, leaveLobby, setConnection, setSpectators } from "./engine/sala";
+export type { ResultadoSala } from "./engine/sala";
+export { estadoDeMirada, snapshotPrivado } from "./engine/mirada";
 export { colocacionPendiente } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
