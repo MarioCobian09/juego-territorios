@@ -741,7 +741,7 @@ describe("Partida II: registro y avisos", () => {
     expect(plegable).toHaveAttribute("aria-expanded", "true");
     const lista = within(screen.getByRole("region", { name: "Registro" })).getByRole("list");
     expect(within(lista).getAllByRole("listitem").length).toBeLessThanOrEqual(8);
-    expect(lista.textContent).toMatch(/ataca a .*: bajas \d+ y \d+\./);
+    expect(lista.textContent).toMatch(/atacó a .*: \d(, \d)* – \d(, \d)*/);
     await user.click(plegable);
     expect(plegable).toHaveAttribute("aria-expanded", "false");
     expect(within(screen.getByRole("region", { name: "Registro" })).queryByRole("list")).toBeNull();

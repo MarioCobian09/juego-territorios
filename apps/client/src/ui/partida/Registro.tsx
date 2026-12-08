@@ -8,6 +8,8 @@ export interface RegistroProps {
   eventos: readonly GameEvent[];
   vista: Vista;
   nombres: Nombres;
+  /** El asiento de este dispositivo en una partida en línea: «Robaste una carta» al dueño de la mano. */
+  yo?: string;
 }
 
 /** En pantallas anchas el registro empieza abierto; en celular, plegado. */
@@ -18,7 +20,7 @@ function abiertoPorDefecto(): boolean {
 }
 
 /** Lista corta de lo último que pasó en la partida (no es el chat); plegable. */
-export function Registro({ eventos, vista, nombres }: RegistroProps) {
+export function Registro({ eventos, vista, nombres, yo }: RegistroProps) {
   const [abierto, setAbierto] = useState(abiertoPorDefecto);
   const lineas = lineasRegistro(
     eventos,
@@ -26,6 +28,7 @@ export function Registro({ eventos, vista, nombres }: RegistroProps) {
       jugador: (id) =>
         id === "neutral" ? "Los neutrales" : (vista.publico.players[id]?.name ?? id),
       territorio: nombres.territorio,
+      ...(yo !== undefined ? { yo } : {}),
     },
     8,
   );

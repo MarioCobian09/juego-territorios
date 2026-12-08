@@ -1,12 +1,40 @@
 /* Pantalla de partida (SPEC-UX-001 §3): barra de fase, mapa, panel de acciones y paneles laterales. */
 .app.app-partida {
+  display: flex;
+  flex-direction: column;
   max-width: none;
+  height: 100dvh;
   padding: 0;
 }
+/* Los avisos de red (en línea) ocupan su propia fila arriba y el mapa cede ese alto: nunca tapan el panel de acciones. */
+.app.app-partida > div[aria-live] {
+  flex: none;
+}
+.app.app-partida .banda {
+  margin: 0;
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+.app.app-partida .banda p {
+  margin: 0;
+}
 .pantalla.partida {
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   gap: 0;
   overflow: hidden;
+}
+.plazo {
+  align-self: center;
+  padding: 2px var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.plazo.urgente {
+  border-color: #b3261e;
+  font-weight: 700;
 }
 .solo-lector {
   position: absolute;

@@ -10,6 +10,8 @@ const raizRepo = fileURLToPath(new URL("../..", import.meta.url));
 export default defineConfig({
   plugins: [react()],
   server: { fs: { allow: [raizRepo] } },
+  // El SDK de Colyseus (partidas en línea) lleva el paquete a ~575 kB; es un solo juego, sin rutas que separar.
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     environment: "jsdom",
     include: ["test/**/*.test.{ts,tsx}"],

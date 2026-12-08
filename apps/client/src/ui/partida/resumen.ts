@@ -91,10 +91,18 @@ export function ataqueRecibido(registro: readonly GameEvent[]): AtaqueRecibido |
 
 // --- Registro ---
 
-interface Nombrador {
+export interface Nombrador {
   jugador(id: PlayerId | "neutral"): string;
   territorio(id: TerritoryId): string;
+  /**
+   * El asiento de quien mira (solo en una partida en línea: cada dispositivo es un jugador). Con
+   * él, el registro le dice «Robaste una carta» al dueño de la mano y «Beto robó una carta» a los demás.
+   */
+  yo?: PlayerId;
 }
+
+/** Dados de mayor a menor, separados por comas («6, 4, 3»). */
+const dados = (xs: readonly number[]): string => [...xs].sort((a, b) => b - a).join(", ");
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -106,13 +114,13 @@ export function lineaRegistro(e: GameEvent, n: Nombrador): string | null {
     case "CARDS_TRADED":
       return `${n.jugador(e.player)} canjeó cartas por ${plural(e.armies, "ejército", "ejércitos")}.`;
     case "BATTLE_RESOLVED":
-      return `${n.territorio(e.from)} ataca a ${n.territorio(e.to)}: bajas ${e.attackerLosses} y ${e.defenderLosses}.`;
+      return `${n.jugador(e.attacker)} atacó a ${e.defender === "neutral" ? "los neutrales" : n.jugador(e.defender)}: ${dados(e.attackerDice)} – ${dados(e.defenderDice)}`;
     case "TERRITORY_CONQUERED":
       return `${n.jugador(e.by)} conquistó ${n.territorio(e.territory)}.`;
     case "ARMIES_MOVED":
       return `${e.reason === "conquest" ? "Tras conquistar, pasan" : "Pasan"} ${plural(e.count, "ejército", "ejércitos")} de ${n.territorio(e.from)} a ${n.territorio(e.to)}.`;
     case "CARD_AWARDED":
-      return `${n.jugador(e.player)} robó una carta.`;
+      return e.player === n.yo ? "Robaste una carta." : `${n.jugador(e.player)} robó una carta.`;
     case "PLAYER_ELIMINATED":
       return `${n.jugador(e.by)} eliminó a ${n.jugador(e.player)} y heredó ${plural(e.cardsTransferred, "carta", "cartas")}.`;
     case "TURN_TIMED_OUT":

@@ -250,3 +250,140 @@ td {
   margin: 0;
   font-size: 1.2rem;
 }
+
+/* En línea: Inicio, Unirse, Lobby */
+.en-linea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4) var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.en-linea h2,
+.lobby h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.unirse,
+.lobby {
+  max-width: 640px;
+  margin: var(--espacio-3) auto;
+  width: 100%;
+}
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+.codigo-sala {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.invitacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.invitacion p {
+  margin: 0;
+}
+.codigo-grande {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: clamp(1.8rem, 9vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.lista-asientos {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--espacio-2);
+  padding: 0;
+  list-style: none;
+}
+.asiento {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+  min-height: var(--toque);
+  padding: var(--espacio-2) 0;
+  border-bottom: 1px solid var(--borde);
+}
+.asiento-datos {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  min-width: 0;
+}
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1);
+}
+.etiqueta {
+  padding: 1px var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.etiqueta.ok {
+  border-color: #1b7a43;
+}
+.etiqueta.aviso-conexion {
+  border-color: #b3261e;
+  font-weight: 600;
+}
+.mis-ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-3);
+}
+.config-lectura {
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--espacio-1) var(--espacio-4);
+  margin: 0;
+}
+.datos dt {
+  color: var(--texto-suave);
+}
+.datos dd {
+  margin: 0;
+}
+.empezar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+}
+.motivo-empezar {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--texto-suave);
+}
+.motivo-tarjeta {
+  color: #b3261e;
+}
+/* En columnas, los campos no deben crecer a lo alto (su flex-basis es para las filas). */
+.en-linea > .campo,
+.invitacion > .campo,
+.formulario > .campo {
+  flex: none;
+}

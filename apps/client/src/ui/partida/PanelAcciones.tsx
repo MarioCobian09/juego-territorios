@@ -280,7 +280,7 @@ function Contenido({
               Robaste una carta.
             </p>
           )}
-          <h2 className="panel-titulo">Espera tu turno</h2>
+          <h2 className="panel-titulo">{esperaA ? `Espera a ${esperaA}` : "Espera tu turno"}</h2>
           <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los demás jugadores."}</p>
         </>
       );

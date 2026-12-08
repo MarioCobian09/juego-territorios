@@ -1,6 +1,9 @@
 import type { PlayerId } from "@territorios/shared";
+import { useState } from "react";
 import { useApp } from "../estado/app";
+import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
+import { comoRemota } from "./usarSesion";
 
 type Motivo = "world-conquest" | "mission" | "headquarters" | "turn-limit";
 
@@ -17,6 +20,10 @@ export function Resultados() {
   const partida = useApp((s) => s.partida);
   const irAInicio = useApp((s) => s.irAInicio);
   const revancha = useApp((s) => s.revancha);
+  const sala = useApp((s) => s.sala);
+  const revanchaEnLinea = useApp((s) => s.revanchaEnLinea);
+  const [creando, setCreando] = useState(false);
+  const [errorRevancha, setErrorRevancha] = useState<string | null>(null);
 
   // Solo se lee estado público: vale cualquier jugador como punto de vista (se usa el primero).
   const yo: PlayerId | undefined = partida?.jugadores[0]?.id;
@@ -52,6 +59,24 @@ export function Resultados() {
   });
   filas.sort((a, b) => b.territorios - a.territorios || b.ejercitos - a.ejercitos);
   const infoGanador = ganador ? publico.players[ganador.winner] : undefined;
+  // En línea: solo el anfitrión crea la revancha (sala nueva con el mismo grupo); salir libera el asiento.
+  const remota = comoRemota(sesion);
+  const soyAnfitrion = remota !== null && publico.players[remota.yo()]?.isHost === true;
+
+  async function alRevancha() {
+    setCreando(true);
+    setErrorRevancha(null);
+    const error = await revanchaEnLinea();
+    if (error !== null) {
+      setErrorRevancha(error);
+      setCreando(false);
+    }
+  }
+
+  function volver() {
+    if (sala) borrarAsiento(sala.codigo); // la partida terminó: el asiento ya no sirve
+    irAInicio();
+  }
 
   return (
     <main className="pantalla resultados">
@@ -101,11 +126,30 @@ export function Resultados() {
         </table>
       </div>
 
+      <div aria-live="polite">
+        {errorRevancha && (
+          <p className="aviso error" role="alert">
+            {errorRevancha}
+          </p>
+        )}
+      </div>
+      {remota !== null && !soyAnfitrion && remota.rol() === "player" && (
+        <p className="detalle">
+          Si el anfitrión crea una revancha, te pasará un enlace nuevo para volver a entrar.
+        </p>
+      )}
       <div className="acciones-fila">
-        <button type="button" className="boton primario" onClick={() => revancha()}>
-          Revancha
-        </button>
-        <button type="button" className="boton" onClick={irAInicio}>
+        {remota === null && (
+          <button type="button" className="boton primario" onClick={() => revancha()}>
+            Revancha
+          </button>
+        )}
+        {remota !== null && soyAnfitrion && (
+          <button type="button" className="boton primario" disabled={creando} onClick={alRevancha}>
+            {creando ? "Creando la sala…" : "Revancha"}
+          </button>
+        )}
+        <button type="button" className="boton" onClick={volver}>
           Volver al inicio
         </button>
       </div>

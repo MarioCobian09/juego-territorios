@@ -3,6 +3,7 @@
 Lo que quedó fuera de la Fase 1 (cliente con juego local), con la fase en la que conviene resolverlo. Se guarda aquí porque el registro de trabajo de los subagentes no se versiona.
 
 ## Para la Fase 2 (multijugador)
+> **Resueltos en la Tarea 8 de la Fase 2** (`test/ui/PartidaSesionFalsa.test.tsx`, `test/ui/resumen.test.ts`, `test/ui/PartidaEnLinea.test.tsx`): CA-7 con una `Sesion` falsa (Tarea 7), registro con `attacker`/`defender` («Ana atacó a Beto: 6 – 2», también en el registro local), «Robaste una carta» solo al dueño de la mano y «Beto robó una carta» a los demás en el registro (sin duplicados al reconectar), colocaciones sin confirmar descartadas con el aviso al recargar (D11). `?auto=1` no aplica en línea (la ayuda se desactiva con `DatosPartida.local`).
 - **SPEC-ARQ-005 CA-7:** probar la pantalla de partida con una `Sesion` de mentira (solo `Resultados` se prueba así). Es lo que garantiza que `SesionRemota` entra sin tocar la interfaz.
 - **Registro:** `BATTLE_RESOLVED` no trae el jugador, así que el registro no dice quién atacó. Pedir `attacker`/`defender` en el evento (SPEC-ARQ-002) y mostrarlo.
 - **Colocaciones sin confirmar:** no se guardan; al recargar se descartan con aviso. En multijugador conviene decidir si el servidor las conserva.
