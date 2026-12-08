@@ -2,7 +2,9 @@
 // Nada de esto revela más que lo público de una sala (SPEC-ARQ-001 §7).
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { esCodigoValido } from "../rooms/codigo";
+import { relojReal, type Reloj } from "../rooms/reloj";
 import type { ResumenSala } from "../rooms/tipos";
+import { limitePorIp, type OpcionesLimiteHttp } from "./limiteHttp";
 
 /** Lo que la API necesita del gestor de salas. */
 export interface GestorSalas {
@@ -19,11 +21,25 @@ export interface GestorSalas {
 /** Cuerpo de `GET /api/salas/:codigo`. */
 export type RespuestaSala = ResumenSala & { roomId: string };
 
-export function crearApp(gestor: GestorSalas): Express {
+export interface OpcionesApp {
+  /** Reloj del límite de tasa (las pruebas inyectan uno falso). */
+  reloj?: Reloj;
+  /** Límite de altas de sala por IP; por defecto D13 (10 cada 10 minutos). */
+  limiteCreacion?: OpcionesLimiteHttp;
+}
+
+export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Express {
   const app = express();
   app.disable("x-powered-by");
+  const limite = limitePorIp(opciones.reloj ?? relojReal, opciones.limiteCreacion);
 
-  app.post("/api/salas", (_req: Request, res: Response, next: NextFunction) => {
+  app.post("/api/salas", (req: Request, res: Response, next: NextFunction) => {
+    const espera = limite.intentar(req.ip ?? req.socket.remoteAddress ?? "desconocida");
+    if (espera !== null) {
+      res.set("Retry-After", String(Math.ceil(espera / 1000)));
+      res.status(429).json({ error: "Demasiadas salas creadas desde tu red. Espera un poco." });
+      return;
+    }
     if (gestor.total() >= gestor.maximo) {
       res.status(503).json({ error: "Hay demasiadas salas activas. Inténtalo más tarde." });
       return;

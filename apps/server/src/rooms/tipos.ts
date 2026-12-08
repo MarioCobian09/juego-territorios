@@ -79,4 +79,6 @@ export const CIERRE = {
   REEMPLAZADA: 4001,
   QUITADO: 4002,
   RECHAZADA: 4003,
+  /** Demasiados mensajes descartados por el límite de tasa (D13). */
+  DEMASIADO_RAPIDO: 4008,
 } as const;

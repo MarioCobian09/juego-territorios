@@ -236,6 +236,7 @@ export function jugarConBots(
         continue; // no le toca
       }
       const antes = m.nucleo.instantanea().seq;
+      m.reloj.avanzar(100); // respeta el límite de tasa (D13) sin temporizadores reales
       m.nucleo.recibir(conn, accion(ref++, a));
       if (m.nucleo.instantanea().seq !== antes) {
         enviadas++;

@@ -29,6 +29,13 @@ import {
   type Rol,
   type Yo,
 } from "@territorios/shared";
+import {
+  LIMITE_MENSAJES,
+  contadorDescartes,
+  limiteTasa,
+  type LimiteTasa,
+  type OpcionesLimite,
+} from "./limite";
 import type { Reloj } from "./reloj";
 import {
   CIERRE,
@@ -87,6 +94,8 @@ export interface OpcionesNucleo {
   motor?: Motor;
   /** Dónde se registran los fallos internos; por defecto `console.error`. */
   registro?: (mensaje: string, error: unknown) => void;
+  /** Límite de mensajes por conexión (D13); por defecto 20 de ráfaga y 20 por segundo. */
+  limite?: OpcionesLimite;
   /** Se llama cuando el lobby lleva `ESPERA_LOBBY_VACIO_MS` sin jugadores conectados (D14). */
   alEliminar?: () => void;
 }
@@ -94,7 +103,19 @@ export interface OpcionesNucleo {
 interface Conexion {
   rol: Rol;
   player: PlayerId | null;
+  /** Fichas de mensajes de esta conexión (D13). */
+  limite: LimiteTasa;
+  /** Cuenta los mensajes descartados; al pasar el máximo en la ventana, se expulsa. */
+  descartes: { registrar(): boolean };
+  /** Ms (reloj del servidor) del último `RATE_LIMITED` enviado, para avisar una vez por segundo. */
+  ultimoAviso: number | null;
 }
+
+/** D13: 201 mensajes descartados en 10 s expulsan la conexión. */
+const MAX_DESCARTES = 201;
+const VENTANA_DESCARTES_MS = 10_000;
+/** Un solo aviso `RATE_LIMITED` por segundo. */
+const INTERVALO_AVISO_MS = 1000;
 
 interface Plaza {
   tokenHash: string;
@@ -102,6 +123,9 @@ interface Plaza {
 }
 
 const MAX_REF = 2 ** 31;
+
+/** Espectadores simultáneos como máximo por sala. */
+export const MAX_ESPECTADORES = 20;
 
 function sha256(texto: string): string {
   return createHash("sha256").update(texto).digest("hex");
@@ -135,6 +159,7 @@ export class NucleoSala {
   readonly #motor: Motor;
   readonly #registro: (mensaje: string, error: unknown) => void;
   readonly #alEliminar: (() => void) | undefined;
+  readonly #opcionesLimite: OpcionesLimite;
   /** Cancela el temporizador de eliminación del lobby vacío, si hay uno activo. */
   #cancelarEliminacion: (() => void) | null = null;
   /** Tras `alEliminar` la sala ya no admite entradas. */
@@ -146,8 +171,6 @@ export class NucleoSala {
   readonly #conexiones = new Map<ConexionId, Conexion>();
   readonly #plazas = new Map<PlayerId, Plaza>();
   readonly #porHash = new Map<string, PlayerId>();
-  /** Último snapshot privado enviado a cada jugador (para no repetir lo que no cambió). */
-  readonly #ultimoPrivado = new Map<PlayerId, string>();
 
   constructor(o: OpcionesNucleo) {
     const invalida = validateConfig(o.config);
@@ -159,6 +182,7 @@ export class NucleoSala {
     this.#motor = o.motor ?? { applyAction };
     this.#registro = o.registro ?? ((m, e) => console.error(`[sala ${o.codigo}] ${m}`, e));
     this.#alEliminar = o.alEliminar;
+    this.#opcionesLimite = o.limite ?? LIMITE_MENSAJES;
     this.#estado = createGame(o.config, [], o.semilla);
     // Una sala que nadie ocupa tampoco debe vivir para siempre (cuenta contra MAX_SALAS).
     this.#vigilarLobbyVacio();
@@ -206,8 +230,15 @@ export class NucleoSala {
     if (o.rol !== undefined && o.rol !== "player" && o.rol !== "spectator") return "INVALID_ACTION";
     if (o.token !== undefined && this.#porHash.has(sha256(o.token))) return null;
     const s = this.#estado;
-    if (o.rol === "spectator") return s.config.allowSpectators ? null : "INVALID_ACTION";
-    if (s.status !== "LOBBY") return "WRONG_PHASE";
+    if (o.rol === "spectator") {
+      if (!s.config.allowSpectators) return "INVALID_ACTION";
+      return this.#contarEspectadores() >= MAX_ESPECTADORES ? "GAME_FULL" : null;
+    }
+    // Partida empezada y sin asiento: solo se puede mirar (si se permite), nunca ocupar un asiento.
+    if (s.status !== "LOBBY") {
+      if (!s.config.allowSpectators) return "GAME_FULL";
+      return this.#contarEspectadores() >= MAX_ESPECTADORES ? "GAME_FULL" : null;
+    }
     if (normalizarNombre(o.nombre) === null) return "INVALID_ACTION";
     if (Object.keys(s.players).length >= s.config.maxPlayers) return "GAME_FULL";
     return null;
@@ -229,13 +260,23 @@ export class NucleoSala {
     let r: ResultadoUnirse;
     if (existente !== undefined && o.token !== undefined) {
       r = this.#reconectar(conn, existente, o.token);
-    } else if (o.rol === "spectator") {
+    } else if (o.rol === "spectator" || this.#estado.status !== "LOBBY") {
       r = this.#entrarEspectador(conn);
     } else {
       r = this.#sentarNuevo(conn, o.nombre);
     }
     this.#vigilarLobbyVacio();
     return r;
+  }
+
+  #nuevaConexion(rol: Rol, player: PlayerId | null): Conexion {
+    return {
+      rol,
+      player,
+      limite: limiteTasa(this.#reloj, this.#opcionesLimite),
+      descartes: contadorDescartes(this.#reloj, MAX_DESCARTES, VENTANA_DESCARTES_MS),
+      ultimoAviso: null,
+    };
   }
 
   #reconectar(conn: ConexionId, player: PlayerId, token: string): ResultadoUnirse {
@@ -250,7 +291,7 @@ export class NucleoSala {
       );
     }
     plaza.conn = conn;
-    this.#conexiones.set(conn, { rol: "player", player });
+    this.#conexiones.set(conn, this.#nuevaConexion("player", player));
     const estado = setConnection(this.#estado, player, "connected");
     if (estado !== this.#estado) {
       const eventos: GameEvent[] = [{ type: "PLAYER_CONNECTION", player, status: "connected" }];
@@ -261,7 +302,7 @@ export class NucleoSala {
   }
 
   #entrarEspectador(conn: ConexionId): ResultadoUnirse {
-    this.#conexiones.set(conn, { rol: "spectator", player: null });
+    this.#conexiones.set(conn, this.#nuevaConexion("spectator", null));
     this.#publicar(setSpectators(this.#estado, this.#contarEspectadores()), [], [], conn);
     this.#sincronizar(conn, { role: "spectator", player: null });
     return { ok: true, token: "", rol: "spectator", player: null };
@@ -280,7 +321,7 @@ export class NucleoSala {
     // La plaza aún no tiene conexión: `publicar` no le manda `private` (lo hace `sincronizar`).
     this.#publicar(r.state, [], [], conn);
     (this.#plazas.get(id) as Plaza).conn = conn;
-    this.#conexiones.set(conn, { rol: "player", player: id });
+    this.#conexiones.set(conn, this.#nuevaConexion("player", id));
     this.#sincronizar(conn, { role: "player", player: id });
     return { ok: true, token, rol: "player", player: id };
   }
@@ -351,7 +392,6 @@ export class NucleoSala {
     const plaza = this.#plazas.get(player);
     if (plaza) this.#porHash.delete(plaza.tokenHash);
     this.#plazas.delete(player);
-    this.#ultimoPrivado.delete(player);
   }
 
   // --- Mensajes entrantes ---
@@ -360,6 +400,12 @@ export class NucleoSala {
   recibir(conn: ConexionId, crudo: unknown): void {
     const c = this.#conexiones.get(conn);
     if (!c) return;
+
+    // 0. Límite de tasa (D13): antes de parsear, validar o tocar nada.
+    if (!c.limite.intentar()) {
+      this.#descartar(conn, c);
+      return;
+    }
 
     // 1. Tamaño, antes de parsear o validar nada.
     const objeto = this.#leerCrudo(crudo);
@@ -465,6 +511,21 @@ export class NucleoSala {
     }
   }
 
+  /** Mensaje por encima del límite: un aviso por segundo y, si no cesa, expulsión (4008). */
+  #descartar(conn: ConexionId, c: Conexion): void {
+    if (c.descartes.registrar()) {
+      this.#salir(conn, false);
+      this.#salida.expulsar(conn, CIERRE.DEMASIADO_RAPIDO, MENSAJES_ERROR.RATE_LIMITED);
+      this.#vigilarLobbyVacio();
+      return;
+    }
+    const t = this.#reloj.ahora();
+    if (c.ultimoAviso === null || t - c.ultimoAviso >= INTERVALO_AVISO_MS) {
+      c.ultimoAviso = t;
+      this.#error(conn, "RATE_LIMITED");
+    }
+  }
+
   #error(conn: ConexionId, code: ErrorCode, actionRef?: number): void {
     this.#salida.enviar(conn, {
       type: "error",
@@ -488,14 +549,16 @@ export class NucleoSala {
     });
     if (you.role === "player" && you.player !== null) {
       const snapshot = snapshotPrivado(this.#estado, you.player);
-      this.#ultimoPrivado.set(you.player, JSON.stringify(snapshot));
       this.#salida.enviar(conn, { type: "private", seq: this.#seq, snapshot, events: [] });
     }
   }
 
   /**
-   * Cambia el estado, sube `seq`, lo guarda y solo después lo transmite: `events` a todos
-   * (salvo `excepto`) y `private` a cada jugador cuyo snapshot cambió o que tiene eventos.
+   * Cambia el estado, sube `seq`, lo guarda y solo después lo transmite: primero `private` a
+   * cada jugador conectado (su snapshot completo y sus eventos privados, cambie o no su mano) y
+   * después `events` a todos (salvo `excepto`). Así, cuando llega el `events` de una `seq`, el
+   * cliente ya tiene su `private` de esa misma `seq` y nunca arma su vista con datos de otra.
+   * `excepto` (la conexión que acaba de entrar) tampoco recibe `private`: ya lo recibe en su `sync`.
    */
   #publicar(
     estado: GameState,
@@ -507,6 +570,16 @@ export class NucleoSala {
     this.#seq++;
     this.#reconciliarPlazas();
     this.#guardar();
+    for (const [player, plaza] of this.#plazas) {
+      if (plaza.conn === null || plaza.conn === excepto) continue;
+      const mios = privados.filter((p) => p.player === player).map((p) => p.event);
+      this.#salida.enviar(plaza.conn, {
+        type: "private",
+        seq: this.#seq,
+        snapshot: snapshotPrivado(estado, player),
+        events: structuredClone(mios),
+      });
+    }
     const msg: MensajeServidor = {
       type: "events",
       seq: this.#seq,
@@ -515,21 +588,6 @@ export class NucleoSala {
       state: toPublicState(estado),
     };
     this.#salida.difundir(msg, excepto);
-
-    for (const [player, plaza] of this.#plazas) {
-      if (plaza.conn === null) continue;
-      const mios = privados.filter((p) => p.player === player).map((p) => p.event);
-      const snapshot = snapshotPrivado(estado, player);
-      const huella = JSON.stringify(snapshot);
-      if (mios.length === 0 && this.#ultimoPrivado.get(player) === huella) continue;
-      this.#ultimoPrivado.set(player, huella);
-      this.#salida.enviar(plaza.conn, {
-        type: "private",
-        seq: this.#seq,
-        snapshot,
-        events: structuredClone(mios),
-      });
-    }
   }
 
   #guardar(): void {

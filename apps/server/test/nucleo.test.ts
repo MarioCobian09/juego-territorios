@@ -540,7 +540,8 @@ describe("NucleoSala: el motor falla (try/catch)", () => {
     nucleo.unirse("c2", { nombre: "Beto" });
     orden.length = 0;
     nucleo.recibir("c1", accion(1, { type: "SET_READY", ready: true }));
-    expect(orden.slice(0, 2)).toEqual(["guardar", "difundir:events"]);
+    expect(orden.slice(0, 3)).toEqual(["guardar", "enviar:private", "enviar:private"]);
+    expect(orden[3]).toBe("difundir:events");
     expect(repo.ultimo?.seq).toBe(nucleo.instantanea().seq);
   });
 });
@@ -585,12 +586,18 @@ describe("NucleoSala: asientos y tokens", () => {
     const r = entrar(b, "c2", "Intruso", ra.token);
     expect(r.ok && r.player).toBe("j2");
     expect(b.nucleo.instantanea().estado.players["j1"]?.name).toBe("Zeta");
-    // En una partida empezada, un token ajeno no da asiento.
+    // En una partida empezada, un token ajeno no da asiento: se entra como espectador.
     b.nucleo.recibir("c1", accion(1, { type: "SET_READY", ready: true }));
     b.nucleo.recibir("c2", accion(2, { type: "SET_READY", ready: true }));
     b.nucleo.recibir("c1", accion(3, { type: "START_GAME" }));
     expect(b.nucleo.instantanea().estado.status).not.toBe("LOBBY");
-    expect(entrar(b, "c3", "Otro", ra.token)).toEqual({ ok: false, error: "WRONG_PHASE" });
+    expect(entrar(b, "c3", "Otro", ra.token)).toEqual({
+      ok: true,
+      token: "",
+      rol: "spectator",
+      player: null,
+    });
+    expect(Object.keys(b.nucleo.instantanea().estado.players)).toEqual(["j1", "j2"]);
   });
 
   it("un token de otro asiento de la misma sala solo da su propio asiento", () => {
@@ -604,7 +611,7 @@ describe("NucleoSala: asientos y tokens", () => {
     expect(m.nucleo.instantanea().estado.players["j1"]?.connection).toBe("connected");
   });
 
-  it("tokens inventados no dan asiento en una partida empezada", () => {
+  it("tokens inventados no dan asiento en una partida empezada (entran como espectadores)", () => {
     const m = montar();
     entrar(m, "c1", "Ana");
     entrar(m, "c2", "Beto");
@@ -613,9 +620,15 @@ describe("NucleoSala: asientos y tokens", () => {
     m.nucleo.recibir("c1", accion(3, { type: "START_GAME" }));
     expect(m.nucleo.instantanea().estado.status).not.toBe("LOBBY");
     for (const [i, t] of ["", "0".repeat(32), "x", "a".repeat(10_000)].entries()) {
-      expect(entrar(m, "cx" + i, "Colado", t)).toEqual({ ok: false, error: "WRONG_PHASE" });
+      expect(entrar(m, "cx" + i, "Colado", t)).toEqual({
+        ok: true,
+        token: "",
+        rol: "spectator",
+        player: null,
+      });
     }
-    expect(m.nucleo.conectados).toBe(2);
+    expect(Object.keys(m.nucleo.instantanea().estado.players)).toEqual(["j1", "j2"]);
+    expect(m.nucleo.instantanea().estado.spectators).toBe(4);
   });
 
   it("nadie entra como jugador a una partida empezada sin su token, pero con él sí", () => {
@@ -626,8 +639,16 @@ describe("NucleoSala: asientos y tokens", () => {
     m.nucleo.recibir("c1", accion(1, { type: "SET_READY", ready: true }));
     m.nucleo.recibir("c2", accion(2, { type: "SET_READY", ready: true }));
     m.nucleo.recibir("c1", accion(3, { type: "START_GAME" }));
-    expect(entrar(m, "c3", "Cami")).toEqual({ ok: false, error: "WRONG_PHASE" });
-    expect(m.nucleo.comprobarUnirse({ nombre: "Cami", rol: "player" })).toBe("WRONG_PHASE");
+    // Sin token: solo se puede mirar (allowSpectators), nunca ocupar un asiento libre.
+    expect(m.nucleo.comprobarUnirse({ nombre: "Cami", rol: "player" })).toBeNull();
+    expect(entrar(m, "c3", "Cami")).toEqual({
+      ok: true,
+      token: "",
+      rol: "spectator",
+      player: null,
+    });
+    expect(Object.keys(m.nucleo.instantanea().estado.players)).toEqual(["j1", "j2"]);
+    m.nucleo.salir("c3", true);
 
     // Ana se cae y vuelve con su token.
     m.nucleo.salir("c1", false);

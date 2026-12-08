@@ -186,11 +186,15 @@ describe("Lobby: arranque", () => {
     expect(Object.keys(jugadores(m))).toEqual(["j1", "j2", "j3"]);
   });
 
-  it("después de empezar, un asiento nuevo no entra (WRONG_PHASE) y salir no consentido no libera el asiento", () => {
+  it("después de empezar, un asiento nuevo no entra (solo como espectador) y salir no consentido no libera el asiento", () => {
     const m = sala(3);
     marcarListos(m, "c2", "c3");
     enviar(m, "c1", { type: "START_GAME" });
-    expect(m.nucleo.comprobarUnirse({ nombre: "Gus" })).toBe("WRONG_PHASE");
+    expect(m.nucleo.comprobarUnirse({ nombre: "Gus" })).toBeNull(); // espectador, no asiento
+    expect(m.nucleo.unirse("cg", { nombre: "Gus" })).toMatchObject({
+      rol: "spectator",
+      player: null,
+    });
     m.nucleo.salir("c3", true); // incluso consentido: ya no es el lobby
     expect(Object.keys(jugadores(m))).toEqual(["j1", "j2", "j3"]);
     expect(jugadores(m)["j3"]?.connection).toBe("reconnecting");
@@ -266,7 +270,9 @@ describe("Lobby: listo, color y configuración", () => {
     marcarListos(m, "c1", "c2", "c3");
     expect(Object.values(jugadores(m)).every((p) => p.ready)).toBe(true);
     const antes = seq(m);
-    expect(intentar(m, "c1", { type: "UPDATE_CONFIG", config: { showOdds: false } })).toBeUndefined();
+    expect(
+      intentar(m, "c1", { type: "UPDATE_CONFIG", config: { showOdds: false } }),
+    ).toBeUndefined();
     expect(seq(m)).toBe(antes + 1);
     expect(estadoDe(m).config.showOdds).toBe(false);
     expect(Object.values(jugadores(m)).map((p) => p.ready)).toEqual([false, false, false]);
@@ -413,7 +419,9 @@ describe("Lobby: salida y traspaso de anfitrión", () => {
     expect(jugadores(m)["j1"]).toMatchObject({ connection: "reconnecting", isHost: true });
     expect(Object.keys(jugadores(m))).toEqual(["j1", "j2", "j3"]);
     const e = m.salida.ultimo("c2", "events");
-    expect(e?.events).toEqual([{ type: "PLAYER_CONNECTION", player: "j1", status: "reconnecting" }]);
+    expect(e?.events).toEqual([
+      { type: "PLAYER_CONNECTION", player: "j1", status: "reconnecting" },
+    ]);
     expect(m.repo.ultimo?.asientos.map((a) => a.player)).toEqual(["j1", "j2", "j3"]);
   });
 
@@ -507,7 +515,12 @@ describe("Lobby: bots y quitar jugadores", () => {
     expect(ultimoError(m, "c2")).toBe("INVALID_ACTION");
     expect(jugadores(m)["j3"]?.ready).toBe(true);
     // Un mensaje con otra forma de raíz tampoco sirve.
-    m.nucleo.recibir("c2", { type: "action", ref: 100, player: "j3", action: { type: "SET_READY", ready: false } });
+    m.nucleo.recibir("c2", {
+      type: "action",
+      ref: 100,
+      player: "j3",
+      action: { type: "SET_READY", ready: false },
+    });
     expect(ultimoError(m, "c2")).toBe("INVALID_ACTION");
     expect(jugadores(m)["j3"]?.ready).toBe(true);
   });
@@ -568,7 +581,10 @@ describe("Lobby: eliminación del lobby vacío (D14)", () => {
     m.reloj.avanzar(MIN30);
     expect(m.nucleo.comprobarUnirse({ nombre: "Ana" })).toBe("INVALID_ACTION");
     m.salida.conectar("c1");
-    expect(m.nucleo.unirse("c1", { nombre: "Ana" })).toEqual({ ok: false, error: "INVALID_ACTION" });
+    expect(m.nucleo.unirse("c1", { nombre: "Ana" })).toEqual({
+      ok: false,
+      error: "INVALID_ACTION",
+    });
     expect(m.nucleo.conectados).toBe(0);
   });
 
