@@ -143,6 +143,15 @@ describe("servidor real", () => {
     expect(e.mensajes.some((m) => m.type === "private")).toBe(false);
   });
 
+  it("el emparejamiento público no ve las salas: join/joinOrCreate sin roomId se rechazan, joinById funciona", async () => {
+    const { roomId } = await crearSala();
+    const client = new Client(`ws://127.0.0.1:${servidor.puerto}`);
+    await expect(client.join("partida", { nombre: "Intruso" })).rejects.toThrow();
+    await expect(client.joinOrCreate("partida", { nombre: "Intruso" })).rejects.toThrow();
+    const c = await conectar(roomId, { nombre: "Ana" });
+    await esperar(() => c.mensajes.some((m) => m.type === "sync"));
+  });
+
   it("no se puede crear una sala saltándose POST /api/salas", async () => {
     const client = new Client(`ws://127.0.0.1:${servidor.puerto}`);
     await expect(client.create("partida", { codigo: "ABC234", semilla: 1 })).rejects.toThrow();

@@ -41,7 +41,10 @@ export class GestorSalasColyseus implements GestorSalas {
   }
 
   total(): number {
-    return salasVivas.size + this.#reservados.size;
+    // Una sala en creación está a la vez reservada y viva: se cuenta una sola vez.
+    let n = salasVivas.size;
+    for (const c of this.#reservados) if (!salasVivas.has(c)) n++;
+    return n;
   }
 
   async crear(): Promise<{ codigo: string }> {

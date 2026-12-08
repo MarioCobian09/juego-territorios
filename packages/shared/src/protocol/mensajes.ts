@@ -59,9 +59,7 @@ export interface PrivateSnapshot {
 
 // --- Cliente → servidor ---
 
-export type MensajeCliente =
-  | { type: "action"; ref: number; action: Action }
-  | { type: "resync" };
+export type MensajeCliente = { type: "action"; ref: number; action: Action } | { type: "resync" };
 
 // --- Servidor → cliente ---
 
@@ -69,4 +67,6 @@ export type MensajeServidor =
   | { type: "sync"; seq: number; t: number; state: PublicGameState; you: Yo }
   | { type: "events"; seq: number; t: number; events: GameEvent[]; state: PublicGameState }
   | { type: "private"; seq: number; snapshot: PrivateSnapshot; events: PrivateEvent[] }
-  | { type: "error"; code: ErrorCode; message: string; actionRef?: number };
+  | { type: "error"; code: ErrorCode; message: string; actionRef?: number }
+  /** Solo al cliente que acaba de crear un asiento; el token no se vuelve a enviar. */
+  | { type: "token"; token: string; role: Rol; player: PlayerId | null };

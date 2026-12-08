@@ -59,7 +59,7 @@ export class GameRoom extends Room {
   nucleo!: NucleoSala;
   codigo = "";
 
-  onCreate(options: OpcionesCreacion): void {
+  async onCreate(options: OpcionesCreacion): Promise<void> {
     if (options?.clave !== CLAVE_CREACION) {
       throw new ServerError(CIERRE.RECHAZADA, "Las salas solo se crean con POST /api/salas");
     }
@@ -72,6 +72,8 @@ export class GameRoom extends Room {
       salida: this.#salida(),
     });
     salasVivas.set(this.codigo, this);
+    // Privada: el emparejamiento público (join/joinOrCreate sin roomId) no la ve ni la une.
+    await this.setPrivate(true);
 
     // Un solo canal de entrada: el `type` real del mensaje va dentro del cuerpo.
     this.onMessage("*", (client, _type, mensaje) => {
@@ -100,7 +102,8 @@ export class GameRoom extends Room {
     }
     // El token solo se entrega la primera vez (cuando se crea el asiento).
     if (r.rol === "player" && r.token !== opciones.token) {
-      client.send("token", { type: "token", token: r.token, role: r.rol, player: r.player });
+      const m: MensajeServidor = { type: "token", token: r.token, role: r.rol, player: r.player };
+      client.send(m.type, m);
     }
   }
 
