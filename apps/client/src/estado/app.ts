@@ -6,12 +6,19 @@ import {
   restaurarSesionLocal,
   type OpcionesSesionLocal,
 } from "../sesion/local/SesionLocal";
+import type { PlayerId } from "@territorios/shared";
 import type { Sesion } from "../sesion/tipos";
 
 export type Pantalla = "inicio" | "preparar" | "partida" | "resultados";
 
 /** Cómo se creó la partida (sin la semilla): sirve para la revancha y para saber quién es bot. */
-export type DatosPartida = Omit<OpcionesSesionLocal, "semilla">;
+export type DatosPartida = Omit<OpcionesSesionLocal, "semilla"> & {
+  /**
+   * Modo remoto: el asiento de este dispositivo (`""` si solo mira). `Partida` lo usa para elegir quién mira
+   * y quién decide, y no hay relevo ni bots locales. Ausente en la partida local.
+   */
+  local?: PlayerId;
+};
 
 export interface EstadoApp {
   pantalla: Pantalla;
@@ -43,6 +50,11 @@ function pararBots(s: Sesion | null): void {
   (s as { detener?: () => void } | null)?.detener?.();
 }
 
+/** Cierra la conexión de una sesión remota (la local no tiene). */
+function cerrarRed(s: Sesion | null): void {
+  (s as { cerrar?: () => void } | null)?.cerrar?.();
+}
+
 export const useApp = create<EstadoApp>((set, get) => ({
   pantalla: "inicio",
   sesion: null,
@@ -50,6 +62,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
   restaurada: false,
   irAInicio() {
     pararBots(get().sesion);
+    cerrarRed(get().sesion);
     set({ pantalla: "inicio", sesion: null, partida: null, restaurada: false });
   },
   irAPreparar() {
@@ -57,6 +70,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
   },
   empezar(datos, semilla = semillaAleatoria()) {
     pararBots(get().sesion);
+    cerrarRed(get().sesion);
     const sesion = crearSesionLocal({ ...datos, semilla });
     set({ pantalla: "partida", sesion, partida: datos, restaurada: false });
   },

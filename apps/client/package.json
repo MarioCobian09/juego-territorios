@@ -11,6 +11,7 @@
     "e2e": "tsx e2e/jugar.e2e.ts"
   },
   "dependencies": {
+    "@colyseus/sdk": "^0.18.10",
     "@territorios/shared": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -26,7 +26,7 @@ function reglaImportacionesCliente(nombresPermitidos) {
         allowTypeImports: true,
         allowImportNames: nombresPermitidos,
         message:
-          "Fuera de src/sesion/local solo se importan tipos del motor (import type). " +
+          "Fuera de src/sesion solo se importan tipos del motor (import type). " +
           "Los valores del motor viven detrás de la sesión (SPEC-ARQ-005 §2).",
       },
     ],
@@ -96,10 +96,10 @@ export default tseslint.config(
     ...reactHooks.configs.flat.recommended,
   },
   {
-    // Capas del cliente: solo sesion/local puede importar VALORES del motor; el resto
+    // Capas del cliente: solo sesion/** (local, remota y común) importa VALORES del motor; el resto
     // importa únicamente tipos (`import type`). Tampoco se importan rutas internas.
     files: ["apps/client/src/**/*.{ts,tsx}"],
-    ignores: ["apps/client/src/sesion/local/**", "apps/client/src/mapa/**"],
+    ignores: ["apps/client/src/sesion/**", "apps/client/src/mapa/**"],
     rules: {
       "no-restricted-imports": ["error", reglaImportacionesCliente([])],
     },
@@ -112,9 +112,9 @@ export default tseslint.config(
     },
   },
   {
-    // sesion/local es la única capa que habla con el motor: sin restricción de valores,
-    // pero tampoco rutas internas del paquete.
-    files: ["apps/client/src/sesion/local/**/*.{ts,tsx}"],
+    // sesion/** (local, remota y común) es la única capa que habla con el motor: sin restricción
+    // de valores, pero tampoco rutas internas del paquete.
+    files: ["apps/client/src/sesion/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",

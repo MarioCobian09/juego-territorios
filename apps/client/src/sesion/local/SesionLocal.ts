@@ -20,7 +20,7 @@ import {
 } from "../../almacen/almacen";
 import type { MapId, ResultadoEnvio, Sesion, Vista } from "../tipos";
 import { accionDeBot, crearRngBots, proximoBot, restaurarRngBots } from "./bots";
-import { construirVista } from "./vista";
+import { construirVista } from "../comun/vista";
 
 /** Cuántos eventos públicos recientes conserva `eventos()`. */
 export const MAX_EVENTOS = 50;
@@ -231,7 +231,7 @@ export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
 
   let state = createGame(
     config,
-    jugadores.map((j) => ({ id: j.id, name: j.nombre })),
+    jugadores.map((j) => ({ id: j.id, name: j.nombre, isBot: j.bot })),
     semilla,
   );
   // Los colores del lobby: se asignan directamente (no hay otros jugadores que se los disputen).

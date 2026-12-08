@@ -158,9 +158,12 @@ function PartidaActiva({
   const manejadores = useRef<ManejadoresAtajos>({});
 
   const decide = sesion.quienDecide();
-  const humano = humanoQueDecide(decide, jugadores, confirmado);
-  const relevo = necesitaRelevo(confirmado, humano, jugadores);
-  const visor: PlayerId = humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
+  // Modo remoto (`local`): este dispositivo es un solo asiento (o espectador, `""`): sin relevo.
+  const remoto = partida.local !== undefined;
+  const humano = remoto ? partida.local || null : humanoQueDecide(decide, jugadores, confirmado);
+  const relevo = !remoto && necesitaRelevo(confirmado, humano, jugadores);
+  const visor: PlayerId =
+    partida.local ?? humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
