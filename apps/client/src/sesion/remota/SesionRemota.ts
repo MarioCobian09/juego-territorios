@@ -64,7 +64,7 @@ const TEXTOS_ERROR: Record<ErrorCode, string> = {
   GAME_FULL: "La sala está llena.",
   RATE_LIMITED: "Vas demasiado rápido: espera un momento.",
   INVALID_CONFIG: "La configuración no es válida.",
-  COLOR_TAKEN: "Ese color ya lo tiene otro jugador.",
+  COLOR_TAKEN: "Ese color ya está elegido.",
   PLAYERS_NOT_READY: "Faltan jugadores por marcarse listos.",
   INVALID_ACTION: "La jugada no se pudo aplicar.",
 };
@@ -129,6 +129,11 @@ export interface OpcionesSesionRemota {
 interface Cerrojo {
   /** `seq` del espejo al enviar. */
   seqEnvio: number;
+  /**
+   * Se envió en el lobby: sus jugadas aceptadas no traen eventos de juego ni cambian `acciones`
+   * (`validActions` no lista las del lobby), así que basta con que `seq` avance.
+   */
+  lobby: boolean;
   /** `acciones` de la Vista al enviar (JSON), para saber si la respuesta las cambió. */
   accionesAlEnviar: string;
   /** Cuántas jugadas de este lote siguen sin respuesta. */
@@ -179,6 +184,11 @@ export class SesionRemota implements Sesion {
   /** Mi asiento (`""` si soy espectador o aún no hay `sync`). */
   yo(): PlayerId {
     return this.espejo.you?.player ?? "";
+  }
+
+  /** Cuántos eventos públicos han llegado en total (sube con cada uno; un `sync` no lo baja). */
+  contadorEventos(): number {
+    return this.espejo.contador;
   }
 
   /** `seq` del último estado público aplicado. */
@@ -301,6 +311,7 @@ export class SesionRemota implements Sesion {
       });
       this.cerrojo = {
         seqEnvio: e.seq,
+        lobby: e.publico.status === "LOBBY",
         accionesAlEnviar: JSON.stringify(this.vista(jugador).acciones),
         esperadas: 0,
         refs: new Set(),
@@ -358,6 +369,7 @@ export class SesionRemota implements Sesion {
     const c = this.cerrojo;
     if (c === null || m.type !== "events" || this.espejo.seq < c.seqEnvio + c.esperadas)
       return false;
+    if (c.lobby) return true;
     if (m.events.some((e) => e.type !== "PLAYER_CONNECTION")) return true;
     return JSON.stringify(this.vista(this.yo()).acciones) !== c.accionesAlEnviar;
   }

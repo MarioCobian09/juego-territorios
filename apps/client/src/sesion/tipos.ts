@@ -60,6 +60,12 @@ export interface Sesion {
   suscribir(cb: () => void): () => void;
   /** Eventos públicos recientes (registro y resultado de cada tirada). */
   eventos(): GameEvent[];
+  /**
+   * Cuántos eventos públicos ha visto la sesión en total (opcional: la sesión remota lo informa). Con
+   * el contador la interfaz sabe cuáles de `eventos()` son nuevos, sin repetir los ya vistos tras
+   * reconectar.
+   */
+  contadorEventos?(): number;
   /** Jugadores que pueden actuar ahora (uno, o varios en la colocación simultánea). */
   quienDecide(): PlayerId[];
   /** ¿Se está guardando bien la partida? (opcional: la sesión local sí lo informa; false si el navegador no deja guardar). */

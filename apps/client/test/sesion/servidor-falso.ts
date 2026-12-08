@@ -6,6 +6,7 @@ import {
   applyAction,
   botAction,
   createGame,
+  joinLobby,
   restoreRng,
   snapshotPrivado,
   toPublicState,
@@ -46,6 +47,10 @@ export interface OpcionesServidorFalso {
   config: GameConfig;
   jugadores: number;
   semilla: number;
+  /** Deja la sala en el lobby (sin marcar a nadie listo ni empezar). */
+  enLobby?: boolean;
+  /** Nombres de los jugadores (por defecto «Jugador N»). */
+  nombres?: string[];
 }
 
 export class ServidorFalso {
@@ -70,7 +75,7 @@ export class ServidorFalso {
     const ids = Array.from({ length: op.jugadores }, (_, i) => `j${i + 1}`);
     let s = createGame(
       op.config,
-      ids.map((id, i) => ({ id, name: `Jugador ${i + 1}` })),
+      ids.map((id, i) => ({ id, name: op.nombres?.[i] ?? `Jugador ${i + 1}` })),
       op.semilla,
     );
     s = {
@@ -87,8 +92,10 @@ export class ServidorFalso {
       if (!r.ok) throw new Error(`ServidorFalso: ${a.type} rechazado (${r.error})`);
       s = r.state;
     };
-    for (const id of ids.slice(1)) aplicar(id, { type: "SET_READY", ready: true });
-    aplicar("j1", { type: "START_GAME" });
+    if (!op.enLobby) {
+      for (const id of ids.slice(1)) aplicar(id, { type: "SET_READY", ready: true });
+      aplicar("j1", { type: "START_GAME" });
+    }
     this.state = s;
   }
 
@@ -273,6 +280,19 @@ export class ServidorFalso {
   mutarPublico(cambio: (s: GameState) => GameState): void {
     this.state = cambio(this.state);
     this.publicar([], false);
+  }
+
+  /** Un jugador nuevo entra al lobby (lo que hace el servidor al unirse alguien). */
+  unirJugador(id: PlayerId, nombre: string): void {
+    const r = joinLobby(this.state, id, nombre);
+    if (!r.ok) throw new Error(`ServidorFalso: no se pudo unir a ${id} (${r.error})`);
+    this.state = r.state;
+    this.publicar([], false);
+  }
+
+  /** Difunde eventos públicos sin cambiar el estado (para probar el registro y los avisos). */
+  inyectarEventos(eventos: GameEvent[]): void {
+    this.publicar(eventos, false);
   }
 
   /** Mensaje de error fabricado por el servidor para un cliente. */

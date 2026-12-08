@@ -32,10 +32,15 @@ export class Espejo {
     readonly eventos: readonly GameEvent[],
     /** Ejércitos que el jugador actual ganó por canjes en este turno. */
     readonly canjeTurno: number,
+    /**
+     * Cuántos eventos públicos se han recibido en total (nunca baja, ni siquiera con un `sync`): la
+     * interfaz lo usa para saber cuáles son nuevos sin repetir los que ya vio.
+     */
+    readonly contador: number,
   ) {}
 
   static vacio(): Espejo {
-    return new Espejo(0, 0, null, null, null, 0, [], 0);
+    return new Espejo(0, 0, null, null, null, 0, [], 0, 0);
   }
 
   /**
@@ -59,6 +64,7 @@ export class Espejo {
             0,
             [],
             0,
+            this.contador,
           ),
           resync: false,
         };
@@ -84,6 +90,7 @@ export class Espejo {
             this.seqPrivado,
             [...this.eventos, ...structuredClone(msg.events)].slice(-MAX_EVENTOS_ESPEJO),
             canje,
+            this.contador + msg.events.length,
           ),
           resync: false,
         };
@@ -100,6 +107,7 @@ export class Espejo {
             msg.seq,
             this.eventos,
             this.canjeTurno,
+            this.contador,
           ),
           resync: false,
         };
