@@ -17,7 +17,7 @@ Lo que quedó fuera de la Fase 1 (cliente con juego local), con la fase en la qu
 - Prueba de usabilidad real (SPEC-UX-003 CA-1: un jugador nuevo completa su turno sin leer reglas).
 - La prueba de punta a punta usa bots sin pausa (`?auto=1`); con las animaciones de la Fase 3 habrá que ajustarla.
 - **Revancha en línea:** mensaje `rematch` del servidor para avisar a todos los de la sala terminada (hoy solo el anfitrión ve el enlace nuevo y debe pasarlo al grupo; el texto de Resultados lo dice con honestidad).
-- **Diferidos de la revisión de la Tarea 8 (M4, M6, M8):** pulidos menores de las pantallas en línea que se aplazaron a propósito; retomarlos en la Fase 3 junto con el resto del pulido.
+- **Diferidos de la revisión de la Tarea 8:** (M4) en el lobby el cerrojo de envíos se suelta con cualquier `events`, así que un doble toque puede colarse y el servidor responde con error; (M6) tras reconectar se pierde el aviso de una carta ganada durante la caída, porque el `sync` no la trae; (M8) «Salir» de la partida no pide confirmación, y en línea cuesta más. Retomarlos en la Fase 3 con el resto del pulido.
 
 ## Para decidir tras jugar con gente
 - **Balance de misiones** ([`calibracion.md`](../mapas/calibracion.md)): las misiones de dos continentes ganan poco (0,53–0,66 del equilibrio) y «ocupar» y «eliminar» ganan de más (1,4–1,6). Con bots que no persiguen su misión las cifras son solo indicativas.
