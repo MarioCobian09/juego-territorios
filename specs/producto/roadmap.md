@@ -39,6 +39,8 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 
 **Salida:** criterios CA-1 a CA-4 de SPEC-PRD-001 con amigos reales.
 
+**Plan:** [`2026-12-07-fase-2-multijugador.md`](../planes/2026-12-07-fase-2-multijugador.md) (10 tareas; ADR-0027). Specs aceptadas: SPEC-ARQ-001, SPEC-ARQ-002 y SPEC-ARQ-004.
+
 ## Fase 3: Pulido ("se siente vivo")
 **Specs:** SPEC-UX-002, SPEC-UX-003 completa, SPEC-UX-004 completa
 - Vista cinemática de batalla, cola de animaciones y todo el catálogo de animaciones.
@@ -61,3 +63,4 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 | 2026-12-05 | Fase 0 terminada (rama `fase-0-motor`). |
 | 2026-12-05 | Fase 1 redefinida: cliente con SVG (sin PixiJS), interfaz táctil y adaptable, relevo y guardado local (ADR-0025, ADR-0026, SPEC-ARQ-005). |
 | 2026-12-07 | Fase 1 terminada (rama `fase-1-cliente`). |
+| 2026-12-07 | Plan de la Fase 2 (rama `fase-2-multijugador`); SPEC-ARQ-001 y SPEC-ARQ-004 aceptadas para la fase. |

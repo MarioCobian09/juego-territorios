@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador |
+| Estado | Aceptada (Fase 2) |
 | Creada | 2026-12-05 |
-| Última revisión | 2026-12-05 |
+| Última revisión | 2026-12-07 |
 | Relacionadas | ADR-0009, ADR-0008 |
 
 ## 1. Requisito clave
@@ -68,3 +68,4 @@ Se versiona un `.env.example`; el `.env` real nunca se sube al repositorio.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-05 | Creación |
+| 2026-12-07 | **Aceptada** para la Fase 2 (plan `2026-12-07-fase-2-multijugador.md`): un puerto, variables de entorno de §3 más `MAX_SALAS` y `DATA_DIR`, SQLite con libsql (ADR-0027), túnel rápido de Cloudflare como opción por defecto (ADR-0009). Hosting definitivo y dominio siguen abiertos (decisión del usuario). |

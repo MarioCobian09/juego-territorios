@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada |
+| Estado | Aceptada (matizada por ADR-0027) |
 | Fecha | 2026-12-05 |
 | Specs afectadas | SPEC-ARQ-001 §5, SPEC-ARQ-004 |
 

@@ -2,12 +2,14 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador |
+| Estado | Aceptada (Fase 2) |
 | Creada | 2026-12-05 |
-| Última revisión | 2026-12-05 |
+| Última revisión | 2026-12-07 |
 | Relacionadas | SPEC-ARQ-002, SPEC-ARQ-003, SPEC-ARQ-004, ADR-0001 a ADR-0008 |
 
 ## 1. Vista general
+
+> **Nota de la Fase 2 (ADR-0027):** el estado público no se sincroniza con `@colyseus/schema` (deltas); cada acción aceptada se difunde como un mensaje `events` con los eventos y el `PublicGameState` completo, y lo privado va por `private` a su dueño. La `GameRoom` es un adaptador sobre un `NucleoSala` sin red. Colyseus aporta salas, clientes y transporte.
 
 ```
  ┌──────────────── Navegador (jugador o espectador) ────────────────┐
@@ -67,14 +69,14 @@
 ## 5. Persistencia
 
 - **Registro de eventos:** cada acción aceptada se guarda (`game_id`, `seq`, `action`, `events`, `timestamp`).
-- **Copias del estado:** se guarda el estado completo al final de cada turno.
-- **Recuperación:** si el servidor se reinicia, las partidas activas se restauran desde la última copia más las acciones posteriores.
+- **Copias del estado:** se guarda el estado completo tras cada acción aceptada y antes de transmitirla (una fila por partida que se sobrescribe; ADR-0027).
+- **Recuperación:** si el servidor se reinicia, las partidas activas se restauran desde el último estado guardado (con el RNG), sin reproducir acciones. El registro de acciones queda para las repeticiones.
 - **Repeticiones:** la semilla + el registro de acciones reproducen la partida exacta.
 
 ## 6. Conexiones y reconexión
 
-- Al desconectarse, el servidor reserva el lugar del jugador durante 120 s (`allowReconnection`).
-- El cliente guarda el token de reconexión en `sessionStorage` y lo reintenta al recargar.
+- Al desconectarse, el servidor reserva el lugar del jugador durante `RECONNECT_SECONDS` (120 s por defecto) con un temporizador propio (no `allowReconnection`; ADR-0027).
+- Cada asiento tiene un token secreto (el servidor guarda su hash); el cliente lo guarda en `localStorage` y lo usa al recargar, al volver tras un reinicio del servidor o desde otra pestaña (la conexión anterior se cierra).
 - Si el tiempo de reconexión vence, el jugador queda como "ausente": sus turnos se resuelven por tiempo (SPEC-REG-001 §7) hasta que vuelva. Después habrá un bot.
 
 ## 7. Seguridad
@@ -94,3 +96,4 @@
 | Fecha | Cambio |
 |---|---|
 | 2026-12-05 | Creación |
+| 2026-12-07 | **Aceptada** para la Fase 2: sincronización por mensajes, asientos con token y persistencia del último estado (ADR-0027); límite de tasa y validaciones concretados en el plan de la Fase 2. |
