@@ -500,7 +500,7 @@ describe("NucleoSala: el motor falla (try/catch)", () => {
     expect(m.nucleo.resumen().fase).toBe("terminada");
   });
 
-  it("si el repositorio lanza, se registra y la sala sigue", () => {
+  it("si el repositorio lanza, se registra, el primer asiento se rechaza (M-1) y la sala sigue", () => {
     const registro = vi.fn();
     const salida = new SalidaEspia();
     const repo = {
@@ -518,9 +518,10 @@ describe("NucleoSala: el motor falla (try/catch)", () => {
       registro,
     });
     salida.conectar("c1");
-    expect(nucleo.unirse("c1", { nombre: "Ana" }).ok).toBe(true);
+    expect(nucleo.unirse("c1", { nombre: "Ana" }).ok).toBe(false);
     expect(registro).toHaveBeenCalled();
-    expect(nucleo.instantanea().seq).toBe(1);
+    expect(nucleo.instantanea().seq).toBe(0);
+    expect(nucleo.resumen().jugadores).toBe(0);
   });
 
   it("el estado se guarda antes de transmitirse", () => {

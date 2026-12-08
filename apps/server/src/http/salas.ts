@@ -95,9 +95,22 @@ export class GestorSalasColyseus implements GestorSalas {
     await matchMaker.createRoom(NOMBRE_SALA, opciones);
   }
 
-  consultar(codigo: string) {
+  /**
+   * La sala viva, o (si no está en memoria) lo público de la partida guardada: una terminada
+   * responde `fase: "terminada"` con `roomId` vacío (ya no hay sala a la que unirse).
+   */
+  async consultar(codigo: string) {
     const sala = salasVivas.get(codigo);
-    if (!sala) return null;
-    return { roomId: sala.roomId, ...sala.nucleo.resumen() };
+    if (sala) return { roomId: sala.roomId, ...sala.nucleo.resumen() };
+    const g = await this.#repo?.consultarPartida(codigo);
+    // Una activa que no está en memoria (no se pudo recuperar) no se puede unir: no existe.
+    if (!g || g.estado === "lobby" || g.estado === "curso") return null;
+    return {
+      roomId: "",
+      fase: "terminada",
+      jugadores: g.jugadores,
+      maxPlayers: g.maxPlayers,
+      admiteEspectadores: g.admiteEspectadores,
+    } as const;
   }
 }

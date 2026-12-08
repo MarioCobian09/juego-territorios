@@ -38,6 +38,8 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 - `src/persistence/`: `esquema.ts` (Drizzle: `partidas`, `asientos`, `acciones`), `db.ts` (libsql + migraciones de `drizzle/`), `repositorio.ts` (interfaz `Repositorio` independiente del dialecto y su implementación SQLite) y `recuperar.ts`.
 - Cada cambio se guarda **antes** de transmitirse (`NucleoSala`); si guardar falla, la jugada se revierte y el emisor recibe un `error` genérico. Las salas recuperadas dejan a los humanos `reconnecting` (D10).
 - Migraciones: `corepack pnpm --filter @territorios/server db:generar` tras cambiar `esquema.ts`; se aplican solas al abrir la base.
+- Permisos: la carpeta de la base se crea con modo 0o700 y el archivo se deja en 0o600 (en Windows se ignora). La base contiene estados completos de partida (con mazos y misiones) y los hashes de los tokens: no se versiona (`data/`, `*.sqlite*` en `.gitignore`) ni se comparte.
+- Un archivo de base ilegible aborta el arranque con un mensaje claro y no se modifica.
 - Si `iniciarServidor` no recibe `base`, las salas viven solo en memoria (las pruebas de red lo usan así).
 
 ## API HTTP

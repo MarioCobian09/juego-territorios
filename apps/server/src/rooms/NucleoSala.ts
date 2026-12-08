@@ -138,6 +138,8 @@ interface Origen {
   ref?: number;
   /** Estado del RNG de los bots antes de esta jugada (se restaura si se revierte). */
   botsAntes?: RngState;
+  /** Se llama si el cambio se revierte (p. ej. deshacer un asiento recién creado). */
+  alRevertir?: () => void;
 }
 
 const sistema = (motivo: string, critico = false): Origen => ({
@@ -324,6 +326,11 @@ export class NucleoSala {
       this.#vigilarLobbyVacio();
     });
     return this.libre();
+  }
+
+  /** ¿Sigue `conn` dentro de la sala? (tras un guardado fallido de su entrada ya no). */
+  conectada(conn: ConexionId): boolean {
+    return this.#conexiones.has(conn);
   }
 
   /** Datos de una sala recién creada, para insertar su fila en la base (solo el repositorio). */
@@ -540,8 +547,26 @@ export class NucleoSala {
       cancelarReconexion: null,
     });
     this.#porHash.set(tokenHash, id);
+    // El primer asiento es una decisión del juego: si no se puede guardar, se deshace y se
+    // rechaza la entrada (el token no llega a salir, ver `GameRoom`).
+    let revertido = false;
+    const origen: Origen = {
+      ...sistema("UNIRSE", true),
+      alRevertir: () => {
+        revertido = true;
+        this.#olvidar(id);
+        if (this.#conexiones.delete(conn)) {
+          this.#salida.expulsar(
+            conn,
+            CIERRE.RECHAZADA,
+            "No se pudo guardar tu entrada. Inténtalo de nuevo.",
+          );
+        }
+      },
+    };
     // La plaza aún no tiene conexión: `publicar` no le manda `private` (lo hace `sincronizar`).
-    this.#publicar(r.state, [], [], sistema("UNIRSE"), conn);
+    this.#publicar(r.state, [], [], origen, conn);
+    if (revertido) return { ok: false, error: "INVALID_ACTION" };
     (this.#plazas.get(id) as Plaza).conn = conn;
     this.#conexiones.set(conn, this.#nuevaConexion("player", id));
     this.#sincronizar(conn, { role: "player", player: id });
@@ -773,9 +798,17 @@ export class NucleoSala {
     return s === "GAME_OVER" && this.#conexiones.size === 0;
   }
 
-  /** Borra la fila de la base (si hay) y avisa a quien eliminó la sala; síncrono sin base. */
+  /**
+   * Avisa a quien eliminó la sala. Un lobby vacío borra además su fila; una partida terminada
+   * solo sale de memoria: su fila y su registro de acciones (repeticiones, Fase 4) se conservan
+   * hasta `purgar`. Síncrono sin base.
+   */
   #borrarYEliminar(): void {
     const fin = (): void => this.#alEliminar?.();
+    if (this.#estado.status !== "LOBBY") {
+      fin();
+      return;
+    }
     const falla = (e: unknown): void => {
       this.#registro("no se pudo borrar la partida de la base", e);
       fin();
@@ -938,6 +971,7 @@ export class NucleoSala {
       this.#plazoPrep = previo.plazoPrep;
       this.#progresoPrep = previo.progresoPrep;
       if (origen.botsAntes) this.#bots.restaurar(origen.botsAntes);
+      origen.alRevertir?.();
       this.#falloConsecutivo();
       if (origen.conn !== undefined && this.#conexiones.has(origen.conn)) {
         this.#error(
@@ -950,28 +984,38 @@ export class NucleoSala {
       this.#planificar();
     };
 
+    // Nada de lo que falle al transmitir o revertir debe dejar la sala `ocupada` para siempre.
+    const seguro = (f: () => void): void => {
+      try {
+        f();
+      } catch (e) {
+        this.#registro("fallo al transmitir un cambio de la sala", e);
+      }
+    };
     let espera: void | Promise<void>;
     try {
-      espera = this.#guardar(eventos, origen);
+      espera = this.#guardar(eventos, origen, soloPublico);
     } catch (e) {
-      fallo(e);
+      seguro(() => fallo(e));
       return;
     }
     if (espera === undefined) {
-      transmitir();
+      seguro(transmitir);
       return;
     }
     this.#ocupado = true;
+    const fin = (): void => {
+      this.#ocupado = false;
+      this.#vaciarCola();
+    };
     void espera.then(
       () => {
-        transmitir();
-        this.#ocupado = false;
-        this.#vaciarCola();
+        seguro(transmitir);
+        fin();
       },
       (e: unknown) => {
-        fallo(e);
-        this.#ocupado = false;
-        this.#vaciarCola();
+        seguro(() => fallo(e));
+        fin();
       },
     );
   }
@@ -1183,7 +1227,7 @@ export class NucleoSala {
    * Guarda el cambio (antes de transmitirlo). Devuelve una promesa si el repositorio es
    * asíncrono; lanza (o rechaza) si no se pudo guardar. Tras eliminar la sala no guarda.
    */
-  #guardar(eventos: GameEvent[], origen: Origen): void | Promise<void> {
+  #guardar(eventos: GameEvent[], origen: Origen, soloPublico: boolean): void | Promise<void> {
     if (!this.#repo || this.#eliminada) return undefined;
     // Un jugador quitado (REMOVE_PLAYER) ya no está en el estado: su asiento no se guarda.
     const asientos: Asiento[] = [...this.#plazas]
@@ -1200,12 +1244,10 @@ export class NucleoSala {
       asientos,
       rngBots: this.#bots.estado(),
       ts: this.#reloj.ahora(),
-      registro: {
-        jugador: origen.jugador,
-        accion: origen.accion,
-        eventos,
-        ts: this.#reloj.ahora(),
-      },
+      // Entradas, salidas y conexiones (solo públicas) no van al registro de acciones.
+      registro: soloPublico
+        ? null
+        : { jugador: origen.jugador, accion: origen.accion, eventos, ts: this.#reloj.ahora() },
     });
   }
 

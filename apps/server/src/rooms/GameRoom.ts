@@ -159,6 +159,8 @@ export class GameRoom extends Room {
     // le envía `token: ""`: debe borrar el suyo.
     if ((r.rol === "player" || opciones.token !== undefined) && r.token !== opciones.token) {
       await this.nucleo.libre();
+      // Si el guardado de su asiento falló, el núcleo ya lo deshizo y lo expulsó: sin token.
+      if (!this.nucleo.conectada(client.sessionId)) return;
       const m: MensajeServidor = { type: "token", token: r.token, role: r.rol, player: r.player };
       client.send(m.type, m);
     }

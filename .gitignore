@@ -9,6 +9,8 @@ coverage/
 !.env.example
 *.sqlite
 *.db
+*.sqlite-*
+data/
 .DS_Store
 Thumbs.db
 

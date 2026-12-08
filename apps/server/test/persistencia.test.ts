@@ -27,6 +27,9 @@ import {
   type Repositorio,
 } from "../src/persistence/repositorio";
 import { NucleoSala } from "../src/rooms/NucleoSala";
+import { GestorSalasColyseus } from "../src/http/salas";
+import { inspect } from "node:util";
+import { chmodSync, statSync, writeFileSync } from "node:fs";
 import type { ConexionId, Instantanea, Motor, RepositorioSala } from "../src/rooms/tipos";
 import { SIN_LIMITE, RelojFalso, SalidaEspia, accion, configDePrueba } from "./ayudas";
 
@@ -132,6 +135,8 @@ interface Mundo {
   nucleo: NucleoSala;
   ctl: RepoControlado;
   registros: string[];
+  /** Los errores tal como los recibió el registro del núcleo. */
+  errores: unknown[];
   /** Estado completo (el último guardado). */
   completo(): GameState;
 }
@@ -157,6 +162,7 @@ async function crearMundo(o: OpcionesMundo): Promise<Mundo> {
   const id = o.recuperada?.id ?? `id-${Math.random().toString(36).slice(2)}`;
   const ctl = new RepoControlado(repositorioDeSala(o.repo, id));
   const registros: string[] = [];
+  const errores: unknown[] = [];
   const config = o.recuperada?.juego.config ?? configDePrueba(o.config);
   const nucleo = new NucleoSala({
     codigo: o.recuperada?.codigo ?? o.codigo ?? "ABC234",
@@ -166,7 +172,10 @@ async function crearMundo(o: OpcionesMundo): Promise<Mundo> {
     salida,
     repo: ctl,
     limite: SIN_LIMITE,
-    registro: (m) => registros.push(m),
+    registro: (m, e) => {
+      registros.push(m);
+      errores.push(e);
+    },
     ...(o.reconnectSeconds !== undefined ? { reconnectSeconds: o.reconnectSeconds } : {}),
     ...(o.motor ? { motor: o.motor } : {}),
     ...(o.alEliminar ? { alEliminar: o.alEliminar } : {}),
@@ -203,6 +212,7 @@ async function crearMundo(o: OpcionesMundo): Promise<Mundo> {
     nucleo,
     ctl,
     registros,
+    errores,
     completo: () => (ctl.ultimo as Instantanea).estado,
   };
   return m;
@@ -318,7 +328,7 @@ describe("repositorio SQLite", () => {
     const b = await abrirBase(url); // reabrir vuelve a migrar
     await migrar(b.db);
     const filas = await b.cliente.execute("select count(*) as n from __drizzle_migrations");
-    expect(Number(filas.rows[0]?.["n"])).toBe(1);
+    expect(Number(filas.rows[0]?.["n"])).toBe(2);
     b.cerrar();
   });
 
@@ -523,15 +533,17 @@ describe("guardar antes de transmitir", () => {
   it("una conexión que entra o sale no se deshace si no se guarda: se transmite y el siguiente guardado lo recoge", async () => {
     const m = await crearMundo({ repo: await repoMemoria() });
     await entrarP(m, "c1", "Ana");
+    await entrarP(m, "c2", "Beto");
     const seq0 = m.nucleo.instantanea().seq;
     m.ctl.fallar = 1;
-    const r = await entrarP(m, "c2", "Beto");
-    expect(r.ok).toBe(true);
+    m.nucleo.salir("c2", false);
+    await libre(m);
     expect(m.nucleo.instantanea().seq).toBe(seq0 + 1);
-    expect(m.completo().players["j2"]).toBeUndefined(); // lo guardado aún no lo tiene
+    expect(m.nucleo.instantanea().estado.players["j2"]?.connection).toBe("reconnecting");
+    expect(m.completo().players["j2"]?.connection).toBe("connected"); // lo guardado aún no
     // El siguiente guardado ya lo recoge.
     await enviar(m, "c1", 1, { type: "SET_READY", ready: true });
-    expect(m.completo().players["j2"]?.name).toBe("Beto");
+    expect(m.completo().players["j2"]?.connection).toBe("reconnecting");
   });
 
   it("un fallo al guardar la jugada de un bot revierte también el RNG del bot, y el reintento juega lo mismo", async () => {
@@ -1172,7 +1184,15 @@ describe("cerrar() y eliminación de la sala", () => {
     m.reloj.avanzar(30 * 60 * 1000);
     await new Promise((r) => setTimeout(r, 20));
     expect(eliminadas).toBe(1);
-    expect(await repo.existeCodigo("ABC234")).toBe(false);
+    // I-3: la terminada sale de memoria pero conserva su fila y su registro hasta `purgar`.
+    expect(m.ctl.borrados).toBe(0);
+    expect(await repo.existeCodigo("ABC234")).toBe(true);
+    expect((await repo.consultarPartida("ABC234"))?.estado).toBe("terminada");
+    const gestor = new GestorSalasColyseus(10, 120, repo);
+    expect(await gestor.consultar("ABC234")).toMatchObject({ roomId: "", fase: "terminada" });
+    expect(await gestor.consultar("ZZZ999")).toBeNull();
+    expect(await repo.purgar(m.reloj.ahora() + 8 * 24 * 3600 * 1000)).toBe(1);
+    expect(await gestor.consultar("ABC234")).toBeNull();
   }, 60_000);
 
   it("si no se puede borrar la fila, la sala se elimina igual y el fallo se registra", async () => {
@@ -1229,5 +1249,252 @@ describe("utilidades de las pruebas", () => {
   it("los eventos de conexión se descartan en la comparación de corridas", () => {
     const e: GameEvent = { type: "PLAYER_CONNECTION", player: "j1", status: "away" };
     expect(sinConexion(e)).toBe(false);
+  });
+});
+
+// --- Ronda de arreglo 1 de la revisión ---
+
+/** Todo el texto que un registro podría volcar de un error (mensaje, pila, propiedades, causa). */
+function volcado(e: unknown): string {
+  return (
+    inspect(e, { depth: 8, showHidden: true }) +
+    JSON.stringify(e, Object.getOwnPropertyNames(Object(e)))
+  );
+}
+
+describe("I-1: los registros no llevan datos de la partida", () => {
+  it("un fallo de la base sale sin consulta, parámetros, JSON del estado ni token_hash", async () => {
+    const repo = await repoMemoria();
+    const m = await crearMundo({ repo });
+    await entrarP(m, "c1", "Ana");
+    await entrarP(m, "c2", "Beto");
+    const hash = (m.ctl.ultimo as Instantanea).asientos[0]?.tokenHash as string;
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    repo.cerrar(); // la base «se cae»: el siguiente guardado falla
+    m.nucleo.recibir("c2", accion(1, { type: "SET_READY", ready: true }));
+    await libre(m);
+    expect(m.registros.some((r) => r.includes("no se pudo guardar"))).toBe(true);
+    const texto = m.errores.map(volcado).join("\n");
+    expect(texto.length).toBeGreaterThan(10);
+    for (const prohibido of [
+      hash,
+      "token_hash",
+      "estado_json",
+      "insert into",
+      'update "',
+      '"status"',
+      "Ana",
+      "rngState",
+    ]) {
+      expect(texto.toLowerCase(), prohibido).not.toContain(prohibido.toLowerCase());
+    }
+    expect(texto).toContain("base de datos (guardarEstado)");
+  });
+
+  it("un error de restricción (código duplicado) tampoco arrastra los parámetros", async () => {
+    const repo = await repoMemoria();
+    await crearMundo({ repo, codigo: "DUP222" });
+    const error = await crearMundo({ repo, codigo: "DUP222" }).catch((e: unknown) => e);
+    const texto = volcado(error);
+    expect(texto).toContain("base de datos (crearPartida)");
+    expect(texto).not.toContain("estado_json");
+    expect(texto).not.toContain("DUP222");
+  });
+});
+
+describe("I-2: la cola no se atasca si transmitir lanza", () => {
+  it("transmitir lanza (tras guardar y tras fallar) y la sala sigue operativa, sin rechazos sin manejar", async () => {
+    const sinManejar: unknown[] = [];
+    const escucha = (e: unknown): void => void sinManejar.push(e);
+    process.on("unhandledRejection", escucha);
+    try {
+      const repo = await repoMemoria();
+      const m = await crearMundo({ repo });
+      await entrarP(m, "c1", "Ana");
+      await entrarP(m, "c2", "Beto");
+      const real = m.salida.difundir.bind(m.salida);
+      let lanzar = 2;
+      m.salida.difundir = (...a: Parameters<typeof real>) => {
+        if (lanzar-- > 0) throw new Error("salida rota");
+        real(...a);
+      };
+      // 1) el guardado funciona y transmitir lanza
+      await enviar(m, "c2", 1, { type: "SET_READY", ready: true });
+      expect(m.nucleo.ocupado).toBe(false);
+      expect(m.registros.some((r) => r.includes("transmitir"))).toBe(true);
+      // 2) el guardado falla (se revierte) y la salida lanza al reportar
+      m.ctl.fallar = 1;
+      m.salida.enviar = () => {
+        throw new Error("salida rota 2");
+      };
+      m.nucleo.recibir("c2", accion(2, { type: "SET_READY", ready: false }));
+      await libre(m);
+      expect(m.nucleo.ocupado).toBe(false);
+      // 3) todo sigue funcionando
+      const bueno = m.nucleo.instantanea().seq;
+      m.salida.enviar = SalidaEspia.prototype.enviar.bind(m.salida);
+      await enviar(m, "c2", 3, { type: "SET_READY", ready: false });
+      expect(m.nucleo.instantanea().seq).toBe(bueno + 1);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(sinManejar).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", escucha);
+    }
+  });
+});
+
+describe("I-4: versión y forma del estado guardado", () => {
+  async function conPartidaEnArchivo() {
+    const dir = carpetaTemporal();
+    const url = `file:${join(dir, "v.sqlite")}`;
+    const repo = await crearRepositorioSqlite(url);
+    abiertos.push(repo);
+    const mk = async (codigo: string) => {
+      const m = await crearMundo({ repo, codigo });
+      await entrarP(m, "c1", "Ana");
+      return m;
+    };
+    return { url, repo, mk };
+  }
+  async function sql(url: string, consulta: string): Promise<void> {
+    const b = await abrirBase(url);
+    await b.cliente.execute(consulta);
+    b.cerrar();
+  }
+  async function cargarCapturando(
+    repo: Repositorio,
+  ): Promise<{ codigos: string[]; avisos: string }> {
+    const avisos: unknown[] = [];
+    const original = console.error;
+    console.error = (...a: unknown[]) => void avisos.push(a);
+    try {
+      return {
+        codigos: (await repo.cargarActivas()).map((p) => p.codigo),
+        avisos: JSON.stringify(avisos),
+      };
+    } finally {
+      console.error = original;
+    }
+  }
+
+  it("una fila con otra versión de estado, una malformada y una con asientos que no cuadran se omiten con aviso", async () => {
+    const { url, repo, mk } = await conPartidaEnArchivo();
+    await mk("BUE222");
+    await mk("VER222");
+    await mk("MAL222");
+    await mk("ASI222");
+    await sql(url, "update partidas set version_estado = 1 where codigo = 'VER222'");
+    await sql(
+      url,
+      "update partidas set estado_json = '{\"status\":\"IN_TURN\"}' where codigo = 'MAL222'",
+    );
+    await sql(
+      url,
+      "delete from asientos where partida_id = (select id from partidas where codigo = 'ASI222')",
+    );
+    const { codigos, avisos } = await cargarCapturando(repo);
+    expect(codigos).toEqual(["BUE222"]);
+    for (const c of ["VER222", "MAL222", "ASI222"]) expect(avisos).toContain(c);
+    expect(avisos).toContain("versión de estado 1");
+    expect(avisos).not.toMatch(/[0-9a-f]{64}/);
+  });
+
+  it("recuperarPartidas no recibe las omitidas", async () => {
+    const { url, repo, mk } = await conPartidaEnArchivo();
+    await mk("BUE222");
+    await mk("VER222");
+    await sql(url, "update partidas set version_estado = 99 where codigo = 'VER222'");
+    const vistas: string[] = [];
+    const original = console.error;
+    console.error = () => undefined;
+    try {
+      await recuperarPartidas(repo, 1_000_000, async (p) => void vistas.push(p.codigo));
+    } finally {
+      console.error = original;
+    }
+    expect(vistas).toEqual(["BUE222"]);
+  });
+});
+
+describe("M-1: el primer asiento no entrega token si no se guardó", () => {
+  it("guardado rechazado: se deshace el asiento y se expulsa a la conexión", async () => {
+    const m = await crearMundo({ repo: await repoMemoria() });
+    m.ctl.fallar = 1;
+    m.salida.conectar("c1");
+    const r = m.nucleo.unirse("c1", { nombre: "Ana" });
+    expect(r.ok).toBe(true); // el núcleo aún no sabe el resultado: la GameRoom espera libre()
+    await libre(m);
+    expect(m.nucleo.conectada("c1")).toBe(false);
+    expect(m.salida.expulsados).toHaveLength(1);
+    expect(Object.keys(m.nucleo.instantanea().estado.players)).toEqual([]);
+    expect(m.nucleo.resumen().jugadores).toBe(0);
+    // El token que se generó ya no vale y el siguiente intento funciona.
+    const token = r.ok ? r.token : "";
+    const otra = await entrarP(m, "c2", "Beto", token);
+    expect(otra).toMatchObject({ ok: true, player: "j1" });
+    expect(otra.ok && otra.token).not.toBe(token);
+  });
+
+  it("guardado que lanza de forma síncrona: la entrada se rechaza", async () => {
+    const m = await crearMundo({ repo: await repoMemoria() });
+    m.ctl.guardar = () => {
+      throw new Error("síncrono");
+    };
+    const r = m.nucleo.unirse("c1", { nombre: "Ana" });
+    expect(r).toEqual({ ok: false, error: "INVALID_ACTION" });
+    expect(m.nucleo.conectada("c1")).toBe(false);
+    expect(m.nucleo.resumen().jugadores).toBe(0);
+  });
+});
+
+describe("M-4: los cambios solo públicos no escriben filas de acciones", () => {
+  it("un espectador que entra y sale, y una conexión que cae, no añaden filas a acciones", async () => {
+    const dir = carpetaTemporal();
+    const url = `file:${join(dir, "a.sqlite")}`;
+    const repo = await crearRepositorioSqlite(url);
+    abiertos.push(repo);
+    const m = await crearMundo({ repo });
+    await entrarP(m, "c1", "Ana");
+    await enviar(m, "c1", 1, { type: "ADD_BOT" });
+    const contar = async (): Promise<number> => {
+      const b = await abrirBase(url);
+      const r = await b.cliente.execute("select count(*) as n from acciones");
+      b.cerrar();
+      return Number(r.rows[0]?.["n"]);
+    };
+    const antes = await contar();
+    const seq = m.nucleo.instantanea().seq;
+    m.salida.conectar("e1");
+    m.nucleo.unirse("e1", { nombre: "Mirón", rol: "spectator" });
+    await libre(m);
+    m.nucleo.salir("e1", true);
+    m.nucleo.salir("c1", false);
+    await libre(m);
+    expect(m.nucleo.instantanea().seq).toBeGreaterThan(seq); // sí hubo cambios (y se guardaron)
+    expect(await contar()).toBe(antes);
+  });
+});
+
+describe("M-5 y M-2: archivo ilegible y permisos", () => {
+  it("un archivo que no es SQLite aborta el arranque con un mensaje claro y no se toca", async () => {
+    const dir = carpetaTemporal();
+    const archivo = join(dir, "roto.sqlite");
+    const contenido = "esto no es una base de datos SQLite ".repeat(200);
+    writeFileSync(archivo, contenido);
+    const error = await crearRepositorioSqlite(`file:${archivo}`).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    const msg = (error as Error).message;
+    expect(msg).toContain("No se pudo abrir la base de datos");
+    expect(msg).toContain("no se ha modificado");
+    expect(readFileSync(archivo, "utf8")).toBe(contenido);
+  });
+
+  it.skipIf(process.platform === "win32")("la carpeta se crea 0700 y el archivo 0600", async () => {
+    const dir = carpetaTemporal();
+    const archivo = join(dir, "datos", "p.sqlite");
+    chmodSync(dir, 0o755);
+    await repoArchivo(archivo);
+    expect(statSync(join(dir, "datos")).mode & 0o777).toBe(0o700);
+    expect(statSync(archivo).mode & 0o777).toBe(0o600);
   });
 });

@@ -15,7 +15,9 @@ export interface GestorSalas {
   /** Crea una sala en LOBBY y devuelve su código. */
   crear(): Promise<{ codigo: string }>;
   /** Resumen público de la sala, o null si no existe. */
-  consultar(codigo: string): (ResumenSala & { roomId: string }) | null;
+  consultar(
+    codigo: string,
+  ): (ResumenSala & { roomId: string }) | null | Promise<(ResumenSala & { roomId: string }) | null>;
 }
 
 /** Cuerpo de `GET /api/salas/:codigo`. */
@@ -47,9 +49,9 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
     gestor.crear().then(({ codigo }) => res.status(201).json({ codigo }), next);
   });
 
-  app.get("/api/salas/:codigo", (req: Request, res: Response) => {
+  app.get("/api/salas/:codigo", async (req: Request, res: Response) => {
     const codigo = String(req.params["codigo"] ?? "").toUpperCase();
-    const sala = esCodigoValido(codigo) ? gestor.consultar(codigo) : null;
+    const sala = esCodigoValido(codigo) ? await gestor.consultar(codigo) : null;
     if (!sala) {
       res.status(404).json({ error: "Sala no encontrada" });
       return;

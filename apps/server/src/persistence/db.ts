@@ -1,6 +1,6 @@
 // Apertura de la base SQLite (libsql, ADR-0027) y aplicación de las migraciones de `drizzle/`.
 // Es lo único que conoce el driver: para pasar a PostgreSQL se cambia este archivo y el esquema.
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient, type Client } from "@libsql/client";
@@ -40,15 +40,33 @@ export async function abrirBase(
   carpetaMigraciones: string = CARPETA_MIGRACIONES,
 ): Promise<BaseAbierta> {
   const archivo = archivoDe(url);
-  if (archivo !== null) mkdirSync(dirname(archivo), { recursive: true });
-  const cliente = createClient({ url });
+  // Carpeta solo del usuario (0o700); en Windows el modo se ignora.
+  if (archivo !== null) mkdirSync(dirname(archivo), { recursive: true, mode: 0o700 });
+  let cliente: Client | null = null;
   try {
+    cliente = createClient({ url });
     await cliente.execute("PRAGMA foreign_keys = ON");
     const db = drizzle(cliente, { schema: esquema });
     await migrar(db, carpetaMigraciones);
-    return { db, cliente, cerrar: () => cliente.close() };
+    // Archivo solo del usuario (0o600); puede fallar en Windows y no importa.
+    if (archivo !== null) {
+      try {
+        chmodSync(archivo, 0o600);
+      } catch {
+        /* sin permisos POSIX */
+      }
+    }
+    const abierto = cliente;
+    return { db, cliente, cerrar: () => abierto.close() };
   } catch (e) {
-    cliente.close();
-    throw e;
+    cliente?.close();
+    // Nunca se pisa un archivo ilegible: se aborta con un mensaje claro y se deja tal cual.
+    const detalle = e instanceof Error ? (e.cause instanceof Error ? e.cause : e).message : "";
+    // Sin `cause`: el error original de Drizzle lleva la consulta y sus parámetros (I-1).
+    // eslint-disable-next-line preserve-caught-error
+    throw new Error(
+      `No se pudo abrir la base de datos ${archivo ?? url}: ${detalle.split("\n")[0]?.slice(0, 200) ?? ""}. ` +
+        "El archivo no se ha modificado; revísalo, restaura una copia o cambia DATABASE_URL.",
+    );
   }
 }

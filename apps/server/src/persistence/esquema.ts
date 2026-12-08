@@ -3,6 +3,12 @@
 // resto del servidor solo conoce la interfaz de `repositorio.ts`.
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+/**
+ * Versión del formato de `estado_json`. Debe subir junto con `ESQUEMA_MOTOR` del cliente
+ * (`apps/client/src/almacen/almacen.ts`) cuando cambie la forma del `GameState`.
+ */
+export const ESQUEMA_ESTADO = 2;
+
 /** Estados de una partida guardada. */
 export const ESTADOS_PARTIDA = ["lobby", "curso", "terminada", "abandonada"] as const;
 export type EstadoPartida = (typeof ESTADOS_PARTIDA)[number];
@@ -16,6 +22,8 @@ export const partidas = sqliteTable(
     estado: text("estado", { enum: ESTADOS_PARTIDA }).notNull(),
     seq: integer("seq").notNull(),
     estadoJson: text("estado_json").notNull(),
+    /** Esquema del estado guardado (`ESQUEMA_ESTADO`): una fila de otra versión no se recupera. */
+    versionEstado: integer("version_estado").notNull().default(0),
     /** Estado del RNG de los bots (JSON `[a, b, c, d]`). */
     rngBots: text("rng_bots").notNull(),
     creada: integer("creada").notNull(),

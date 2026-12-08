@@ -1,0 +1,1 @@
+ALTER TABLE `partidas` ADD `version_estado` integer DEFAULT 0 NOT NULL;

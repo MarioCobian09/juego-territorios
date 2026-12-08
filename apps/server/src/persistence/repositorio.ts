@@ -4,7 +4,7 @@
 import { eq, inArray, lt } from "drizzle-orm";
 import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
 import { abrirBase, type Base, type BaseAbierta } from "./db";
-import { acciones, asientos, partidas, type EstadoPartida } from "./esquema";
+import { ESQUEMA_ESTADO, acciones, asientos, partidas, type EstadoPartida } from "./esquema";
 import type { Instantanea, RepositorioSala } from "../rooms/tipos";
 
 /** Un asiento tal como se guarda. Los bots no tienen token (`tokenHash: null`). */
@@ -54,6 +54,50 @@ export interface NuevaPartida {
   ts: number;
 }
 
+/** Lo público de una partida guardada. */
+export interface ResumenGuardado {
+  estado: EstadoPartida;
+  jugadores: number;
+  maxPlayers: number;
+  admiteEspectadores: boolean;
+}
+
+/**
+ * Un error de la base sin los datos: Drizzle adjunta al error la consulta y sus parámetros
+ * (estado de la partida, `token_hash`), que no deben llegar a los registros.
+ */
+export function errorSinDatos(operacion: string, e: unknown): Error {
+  const causa = e instanceof Error && e.cause !== undefined ? e.cause : e;
+  const bruto = causa instanceof Error ? causa.message : "error desconocido";
+  const codigo = (causa as { code?: unknown } | null)?.code;
+  const linea = (bruto.split("\n")[0] ?? "").slice(0, 200);
+  return new Error(
+    `base de datos (${operacion}): ${linea}${typeof codigo === "string" ? ` [${codigo}]` : ""}`,
+  );
+}
+
+/** ¿Tiene el estado guardado la forma que el servidor necesita para reanudarlo? */
+function formaValida(j: unknown, as: AsientoGuardado[]): boolean {
+  if (typeof j !== "object" || j === null) return false;
+  const g = j as Record<string, unknown>;
+  const players = g["players"];
+  if (typeof g["status"] !== "string" || typeof g["config"] !== "object" || g["config"] === null) {
+    return false;
+  }
+  if (typeof g["territories"] !== "object" || g["territories"] === null) return false;
+  if (!Array.isArray(g["rngState"]) || g["rngState"].length !== 4) return false;
+  if (typeof g["seed"] !== "number") return false;
+  if (typeof players !== "object" || players === null || Array.isArray(players)) return false;
+  const jugadores = players as Record<string, { isBot?: unknown } | null>;
+  for (const a of as) {
+    const p = jugadores[a.player];
+    if (!p || Boolean(p.isBot) !== a.bot) return false;
+    if (!a.bot && typeof a.tokenHash !== "string") return false;
+  }
+  // Todo jugador del estado tiene su asiento.
+  return Object.keys(jugadores).every((id) => as.some((a) => a.player === id));
+}
+
 export interface Repositorio {
   /** Inserta la fila de una partida nueva (seq 0, sin asientos). Falla si el código ya existe. */
   crearPartida(p: NuevaPartida): Promise<void>;
@@ -81,6 +125,11 @@ export interface Repositorio {
   marcarTerminada(id: string): Promise<void>;
   /** Borra la partida (sus asientos y su registro incluidos). */
   borrar(id: string): Promise<void>;
+  /**
+   * Resumen público de una partida guardada (esté o no en memoria), o `null` si no existe.
+   * Sirve a `GET /api/salas/:codigo` para las terminadas que ya no están en memoria.
+   */
+  consultarPartida(codigo: string): Promise<ResumenGuardado | null>;
   /** ¿Algún registro (en cualquier estado) usa ya este código de sala? */
   existeCodigo(codigo: string): Promise<boolean>;
   /** Borra las partidas sin cambios desde antes de `antesDe` (ms). Devuelve cuántas. */
@@ -116,6 +165,7 @@ class RepositorioSqlite implements Repositorio {
       estado: estadoDe(p.juego),
       seq: 0,
       estadoJson: JSON.stringify(p.juego),
+      versionEstado: ESQUEMA_ESTADO,
       rngBots: JSON.stringify(p.rngBots),
       creada: p.ts,
       actualizada: p.ts,
@@ -137,6 +187,7 @@ class RepositorioSqlite implements Repositorio {
           estado: estadoDe(estado),
           seq,
           estadoJson: JSON.stringify(estado),
+          versionEstado: ESQUEMA_ESTADO,
           rngBots: JSON.stringify(extras.rngBots),
           actualizada: extras.ts,
         })
@@ -199,27 +250,42 @@ class RepositorioSqlite implements Repositorio {
       .orderBy(partidas.creada);
     const resultado: PartidaGuardada[] = [];
     for (const f of filas) {
-      // Una fila ilegible no debe impedir arrancar el servidor: se registra y se salta.
+      // Una fila ajena o ilegible no debe impedir arrancar: se avisa (sin datos) y se omite.
       try {
+        if (f.versionEstado !== ESQUEMA_ESTADO) {
+          console.error(
+            `[base] la partida ${f.codigo} tiene la versión de estado ${f.versionEstado} (se espera ${ESQUEMA_ESTADO}); se omite`,
+          );
+          continue;
+        }
         const as = await this.#db.select().from(asientos).where(eq(asientos.partidaId, f.id));
+        const guardados = as.map((x) => ({
+          player: x.playerId,
+          nombre: x.nombre,
+          tokenHash: x.tokenHash,
+          bot: x.esBot,
+        }));
+        const juego: unknown = JSON.parse(f.estadoJson);
+        if (!formaValida(juego, guardados)) {
+          console.error(`[base] la partida ${f.codigo} no tiene la forma esperada; se omite`);
+          continue;
+        }
         resultado.push({
           id: f.id,
           codigo: f.codigo,
           estado: f.estado,
           seq: f.seq,
-          juego: JSON.parse(f.estadoJson) as GameState,
+          juego: juego as GameState,
           rngBots: rngDe(f.rngBots),
-          asientos: as.map((a) => ({
-            player: a.playerId,
-            nombre: a.nombre,
-            tokenHash: a.tokenHash,
-            bot: a.esBot,
-          })),
+          asientos: guardados,
           creada: f.creada,
           actualizada: f.actualizada,
         });
       } catch (e) {
-        console.error(`[base] la partida ${f.codigo} no se pudo leer; se omite`, e);
+        console.error(
+          `[base] la partida ${f.codigo} no se pudo leer; se omite`,
+          errorSinDatos("leer", e).message,
+        );
       }
     }
     return resultado;
@@ -235,6 +301,26 @@ class RepositorioSqlite implements Repositorio {
       this.#db.delete(asientos).where(eq(asientos.partidaId, id)),
       this.#db.delete(partidas).where(eq(partidas.id, id)),
     ]);
+  }
+
+  async consultarPartida(codigo: string): Promise<ResumenGuardado | null> {
+    const f = await this.#db
+      .select({ estado: partidas.estado, json: partidas.estadoJson })
+      .from(partidas)
+      .where(eq(partidas.codigo, codigo))
+      .limit(1);
+    const fila = f[0];
+    if (!fila) return null;
+    const j = JSON.parse(fila.json) as {
+      players?: Record<string, unknown>;
+      config?: { maxPlayers?: number; allowSpectators?: boolean };
+    };
+    return {
+      estado: fila.estado,
+      jugadores: Object.keys(j.players ?? {}).length,
+      maxPlayers: j.config?.maxPlayers ?? 0,
+      admiteEspectadores: j.config?.allowSpectators ?? false,
+    };
   }
 
   async existeCodigo(codigo: string): Promise<boolean> {
@@ -268,7 +354,34 @@ class RepositorioSqlite implements Repositorio {
 
 /** Abre (y migra) la base SQLite en `url` (`file:./data/dev.sqlite` o `:memory:`). */
 export async function crearRepositorioSqlite(url: string): Promise<Repositorio> {
-  return new RepositorioSqlite(await abrirBase(url));
+  return sinDatosEnErrores(new RepositorioSqlite(await abrirBase(url)));
+}
+
+/** Decora cada método para que un fallo salga sin la consulta ni sus parámetros (I-1). */
+function sinDatosEnErrores(repo: Repositorio): Repositorio {
+  const envuelto = {} as Record<string, unknown>;
+  const nombres: (keyof Repositorio)[] = [
+    "crearPartida",
+    "guardarEstado",
+    "registrarAccion",
+    "cargarActivas",
+    "marcarTerminada",
+    "borrar",
+    "consultarPartida",
+    "existeCodigo",
+    "purgar",
+  ];
+  for (const n of nombres) {
+    envuelto[n] = async (...args: unknown[]): Promise<unknown> => {
+      try {
+        return await (repo[n] as (...a: unknown[]) => Promise<unknown>)(...args);
+      } catch (e) {
+        throw errorSinDatos(n, e);
+      }
+    };
+  }
+  envuelto["cerrar"] = () => repo.cerrar();
+  return envuelto as unknown as Repositorio;
 }
 
 /** Adaptador: el repositorio visto desde una sala (`RepositorioSala`) con el `id` de su partida. */
