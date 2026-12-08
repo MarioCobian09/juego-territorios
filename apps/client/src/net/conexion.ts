@@ -200,7 +200,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
           throw new Error("sala aún no disponible"); // tras un reinicio puede tardar en volver
         }
         if (resumen.roomId === "") {
-          caer({ causa: "sala-terminada", mensaje: "Esa partida ya terminó." });
+          caer({ causa: "sala-terminada", mensaje: "La partida ya terminó." });
           return;
         }
         const asiento = op.rol === "spectator" ? null : leerAsiento(op.codigo);

@@ -25,18 +25,23 @@ const batalla = (
 });
 
 describe("registro (pendientes de la Fase 1, D11)", () => {
-  it("BATTLE_RESOLVED dice quién atacó a quién y los dados: «Ana atacó a Beto: 6 – 2»", () => {
-    expect(lineaRegistro(batalla(), nombrador())).toBe("Ana atacó a Beto: 6 – 2");
+  it("BATTLE_RESOLVED dice quién atacó a quién, los dados y las bajas", () => {
+    expect(lineaRegistro(batalla(), nombrador())).toBe("Ana atacó a Beto: 6 – 2 (bajas: 0 y 1)");
   });
 
-  it("con varios dados los muestra de mayor a menor", () => {
-    const e = batalla({ attackerDice: [3, 6, 4], defenderDice: [1, 5] });
-    expect(lineaRegistro(e, nombrador())).toBe("Ana atacó a Beto: 6, 4, 3 – 5, 1");
+  it("con varios dados los muestra de mayor a menor, y las bajas de cada bando", () => {
+    const e = batalla({
+      attackerDice: [3, 6, 4],
+      defenderDice: [1, 5],
+      attackerLosses: 0,
+      defenderLosses: 2,
+    });
+    expect(lineaRegistro(e, nombrador())).toBe("Ana atacó a Beto: 6, 4, 3 – 5, 1 (bajas: 0 y 2)");
   });
 
   it("contra neutrales dice «los neutrales» en minúscula", () => {
     expect(lineaRegistro(batalla({ defender: "neutral" }), nombrador())).toBe(
-      "Ana atacó a los neutrales: 6 – 2",
+      "Ana atacó a los neutrales: 6 – 2 (bajas: 0 y 1)",
     );
   });
 
@@ -54,9 +59,9 @@ describe("registro (pendientes de la Fase 1, D11)", () => {
       batalla({ attacker: "j2", defender: "j3", attackerDice: [4], defenderDice: [4] }),
     ];
     expect(lineasRegistro(eventos, nombrador(), 8)).toEqual([
-      "Beto atacó a Carla: 4 – 4",
+      "Beto atacó a Carla: 4 – 4 (bajas: 0 y 1)",
       "Carla robó una carta.",
-      "Ana atacó a Beto: 6 – 2",
+      "Ana atacó a Beto: 6 – 2 (bajas: 0 y 1)",
     ]);
   });
 });

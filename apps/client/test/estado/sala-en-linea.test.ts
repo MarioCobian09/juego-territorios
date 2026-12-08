@@ -178,12 +178,14 @@ describe("iniciarDesdeUrl (SPEC-UX-001 CA-8)", () => {
     expect(useApp.getState().sala?.reentrada).toBe(true);
   });
 
-  it("sin ?sala= o con un código mal formado no hace nada", () => {
+  it("sin ?sala= no hace nada; con un código mal formado abre Unirse con un aviso", () => {
     useApp.getState().iniciarDesdeUrl();
     expect(useApp.getState().pantalla).toBe("inicio");
     window.history.replaceState(null, "", "/?sala=XYZ");
     useApp.getState().iniciarDesdeUrl();
-    expect(useApp.getState().pantalla).toBe("inicio");
+    expect(useApp.getState().pantalla).toBe("unirse");
+    expect(useApp.getState().codigoInicial).toBe("XYZ");
+    expect(useApp.getState().avisoUnirse).toMatch(/no es válido/);
   });
 
   it("solo actúa desde Inicio", () => {

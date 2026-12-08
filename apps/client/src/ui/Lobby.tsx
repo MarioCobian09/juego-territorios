@@ -267,7 +267,6 @@ export function Lobby() {
             <button
               type="button"
               className={`boton${yoJugador.ready ? "" : " primario"}`}
-              aria-pressed={yoJugador.ready}
               onClick={() => enviar({ type: "SET_READY", ready: !yoJugador.ready })}
             >
               {yoJugador.ready ? "No estoy listo" : "Listo"}

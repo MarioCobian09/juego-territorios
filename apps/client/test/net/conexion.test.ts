@@ -273,6 +273,17 @@ describe("conectarColyseus", () => {
     expect(falso.estado.uniones).toHaveLength(0);
   });
 
+  it("una partida terminada (roomId vacío) cae con «La partida ya terminó.», sin unirse ni reintentar", async () => {
+    respuestaSala = () =>
+      new Response(JSON.stringify({ ...RESUMEN, roomId: "", fase: "terminada" }), { status: 200 });
+    const { estados, caidas } = abrir();
+    await esperar(() => estados.includes("caida"));
+    expect(caidas[0]).toEqual({ causa: "sala-terminada", mensaje: "La partida ya terminó." });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fetchFalso).toHaveBeenCalledTimes(1); // sin bucle de reintentos
+    expect(falso.estado.uniones).toHaveLength(0);
+  });
+
   it("GAME_FULL al unirse es un rechazo definitivo con texto claro", async () => {
     falso.estado.fallo = new Error("GAME_FULL");
     const { estados, caidas } = abrir();

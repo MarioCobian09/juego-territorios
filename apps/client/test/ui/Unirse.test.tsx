@@ -233,7 +233,7 @@ describe("Unirse", () => {
     await user.type(apodo(), "Beto");
     await user.type(codigo(), "ABC234");
     await user.click(screen.getByRole("button", { name: "Unirse" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Esa partida ya terminó");
+    expect(await screen.findByRole("alert")).toHaveTextContent("La partida ya terminó");
   });
 
   it("si no hay red, muestra el texto del fallo", async () => {

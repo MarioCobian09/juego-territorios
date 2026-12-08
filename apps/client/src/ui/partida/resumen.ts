@@ -114,7 +114,7 @@ export function lineaRegistro(e: GameEvent, n: Nombrador): string | null {
     case "CARDS_TRADED":
       return `${n.jugador(e.player)} canjeó cartas por ${plural(e.armies, "ejército", "ejércitos")}.`;
     case "BATTLE_RESOLVED":
-      return `${n.jugador(e.attacker)} atacó a ${e.defender === "neutral" ? "los neutrales" : n.jugador(e.defender)}: ${dados(e.attackerDice)} – ${dados(e.defenderDice)}`;
+      return `${n.jugador(e.attacker)} atacó a ${e.defender === "neutral" ? "los neutrales" : n.jugador(e.defender)}: ${dados(e.attackerDice)} – ${dados(e.defenderDice)} (bajas: ${e.attackerLosses} y ${e.defenderLosses})`;
     case "TERRITORY_CONQUERED":
       return `${n.jugador(e.by)} conquistó ${n.territorio(e.territory)}.`;
     case "ARMIES_MOVED":

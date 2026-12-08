@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useApp } from "../estado/app";
 import { consultarSala, ErrorApi } from "../net/api";
 import { esCodigoValido, guardarApodo, leerApodo, normalizarCodigo } from "../net/enlace";
@@ -20,11 +20,13 @@ export function Unirse() {
   const irAInicio = useApp((s) => s.irAInicio);
   const usarSalaEnLinea = useApp((s) => s.usarSalaEnLinea);
   const codigoInicial = useApp((s) => s.codigoInicial);
+  const avisoInicial = useApp((s) => s.avisoUnirse);
   const [apodo, setApodo] = useState(leerApodo);
   const [codigo, setCodigo] = useState(() => normalizarCodigo(codigoInicial));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(avisoInicial || null);
   const [puedeMirar, setPuedeMirar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const enCurso = useRef(false);
 
   function cambiarCodigo(texto: string) {
     setCodigo(normalizarCodigo(texto));
@@ -38,7 +40,7 @@ export function Unirse() {
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (ocupado) return;
+    if (enCurso.current) return;
     setPuedeMirar(false);
     if (!esCodigoValido(codigo)) {
       setError(TEXTO_CODIGO_MAL);
@@ -56,6 +58,7 @@ export function Unirse() {
       usarSalaEnLinea(codigo, { nombre, reentrada: true });
       return;
     }
+    enCurso.current = true;
     setOcupado(true);
     setError(null);
     try {
@@ -63,9 +66,13 @@ export function Unirse() {
       if (sala === null) {
         setError(TEXTO_SALA_NO_ENCONTRADA);
       } else if (sala.fase === "terminada") {
-        setError("Esa partida ya terminó");
+        setError("La partida ya terminó");
       } else if (sala.fase === "en-curso") {
-        setError(TEXTO_PARTIDA_EMPEZADA);
+        setError(
+          sala.admiteEspectadores
+            ? TEXTO_PARTIDA_EMPEZADA
+            : "La partida ya empezó y no admite espectadores",
+        );
         setPuedeMirar(sala.admiteEspectadores);
       } else if (sala.jugadores >= sala.maxPlayers) {
         setError(TEXTO_SALA_LLENA);
@@ -77,6 +84,7 @@ export function Unirse() {
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : "No se pudo consultar la sala.");
     }
+    enCurso.current = false;
     setOcupado(false);
   }
 

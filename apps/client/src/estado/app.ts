@@ -69,6 +69,8 @@ export interface EstadoApp {
   sala: DatosSala | null;
   /** Código que Unirse muestra escrito de entrada (viene del enlace de invitación). */
   codigoInicial: string;
+  /** Aviso que Unirse muestra de entrada (un `?sala=` mal formado). */
+  avisoUnirse: string;
   irAInicio(): void;
   irAPreparar(): void;
   /** Pantalla «Unirse a una sala», con el código ya escrito si se conoce. */
@@ -124,6 +126,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
   restaurada: false,
   sala: null,
   codigoInicial: "",
+  avisoUnirse: "",
   irAInicio() {
     pararBots(get().sesion);
     cerrarRed(get().sesion);
@@ -135,13 +138,14 @@ export const useApp = create<EstadoApp>((set, get) => ({
       restaurada: false,
       sala: null,
       codigoInicial: "",
+      avisoUnirse: "",
     });
   },
   irAPreparar() {
     set({ pantalla: "preparar" });
   },
   irAUnirse(codigo = "") {
-    set({ pantalla: "unirse", codigoInicial: codigo });
+    set({ pantalla: "unirse", codigoInicial: codigo, avisoUnirse: "" });
   },
   usarSalaEnLinea(codigo, opciones = {}) {
     pararBots(get().sesion);
@@ -179,6 +183,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
     if (!remota || !sala || typeof remota.lista !== "function" || !remota.lista()) return false;
     const yo = remota.yo();
     const publico = remota.vista(yo).publico;
+    if (publico.status === "GAME_OVER") borrarAsiento(sala.codigo); // el asiento ya no sirve
     if (publico.status === "LOBBY") {
       if (!sala.vioLobby) set({ sala: { ...sala, vioLobby: true } });
       return false;
@@ -205,7 +210,18 @@ export const useApp = create<EstadoApp>((set, get) => ({
   iniciarDesdeUrl() {
     if (get().pantalla !== "inicio") return;
     const codigo = codigoDeUrl(window.location.search);
-    if (codigo === null) return;
+    if (codigo === null) {
+      const crudo = new URLSearchParams(window.location.search).get("sala");
+      if (crudo !== null) {
+        set({
+          pantalla: "unirse",
+          codigoInicial: crudo,
+          avisoUnirse:
+            "El enlace de la sala no es válido: el código debe tener 6 caracteres. Escríbelo abajo.",
+        });
+      }
+      return;
+    }
     const asiento = leerAsiento(codigo);
     if (asiento) get().usarSalaEnLinea(codigo, { nombre: asiento.nombre, reentrada: true });
     else get().irAUnirse(codigo);
@@ -255,6 +271,8 @@ export const useApp = create<EstadoApp>((set, get) => ({
     }
   },
   irAResultados() {
+    const sala = get().sala;
+    if (sala) borrarAsiento(sala.codigo);
     pararBots(get().sesion);
     set({ pantalla: "resultados" });
   },

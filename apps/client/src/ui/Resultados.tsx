@@ -1,5 +1,5 @@
 import type { PlayerId } from "@territorios/shared";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useApp } from "../estado/app";
 import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
@@ -23,6 +23,7 @@ export function Resultados() {
   const sala = useApp((s) => s.sala);
   const revanchaEnLinea = useApp((s) => s.revanchaEnLinea);
   const [creando, setCreando] = useState(false);
+  const enCurso = useRef(false);
   const [errorRevancha, setErrorRevancha] = useState<string | null>(null);
 
   // Solo se lee estado público: vale cualquier jugador como punto de vista (se usa el primero).
@@ -64,12 +65,15 @@ export function Resultados() {
   const soyAnfitrion = remota !== null && publico.players[remota.yo()]?.isHost === true;
 
   async function alRevancha() {
+    if (enCurso.current) return;
+    enCurso.current = true;
     setCreando(true);
     setErrorRevancha(null);
     const error = await revanchaEnLinea();
     if (error !== null) {
       setErrorRevancha(error);
       setCreando(false);
+      enCurso.current = false;
     }
   }
 

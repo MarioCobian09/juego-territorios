@@ -79,6 +79,13 @@ const ACCIONES_LOBBY = new Set<Action["type"]>([
   "REMOVE_PLAYER",
 ]);
 
+const ACCIONES_ANFITRION = new Set<Action["type"]>([
+  "UPDATE_CONFIG",
+  "START_GAME",
+  "ADD_BOT",
+  "REMOVE_PLAYER",
+]);
+
 /** Campos que varían dentro de una misma jugada «representante» de `validActions`. */
 const CAMPOS_LIBRES = new Set(["count", "stopAt", "bonusTerritory"]);
 
@@ -290,6 +297,14 @@ export class SesionRemota implements Sesion {
     }
     if (e.you?.role !== "player" || e.you.player !== jugador) {
       return { ok: false, error: "INVALID_ACTION" };
+    }
+    // Solo el anfitrión configura, añade bots, quita jugadores y empieza (el servidor lo vuelve a comprobar).
+    if (
+      e.publico.status === "LOBBY" &&
+      ACCIONES_ANFITRION.has(accion.type) &&
+      e.publico.players[jugador]?.isHost !== true
+    ) {
+      return { ok: false, error: "NOT_HOST" };
     }
     if (this.cerrojo !== null && !this.enLote) return { ok: true, eventos: [] };
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { descartarPartida, hayPartidaGuardada } from "../almacen/almacen";
 import { useApp } from "../estado/app";
 import { crearSala, ErrorApi } from "../net/api";
@@ -16,6 +16,8 @@ export function Inicio() {
   const usarSalaEnLinea = useApp((s) => s.usarSalaEnLinea);
   const [apodo, setApodo] = useState(leerApodo);
   const [creando, setCreando] = useState(false);
+  /** Cerrojo síncrono: dos toques seguidos no crean dos salas (el estado tarda en repintar). */
+  const enCurso = useRef(false);
   const [errorLinea, setErrorLinea] = useState<string | null>(null);
   const [hayGuardada, setHayGuardada] = useState(hayPartidaGuardada);
   const [confirmando, setConfirmando] = useState(false);
@@ -59,6 +61,8 @@ export function Inicio() {
       setErrorLinea("Escribe tu apodo para jugar en línea.");
       return;
     }
+    if (enCurso.current) return;
+    enCurso.current = true;
     setCreando(true);
     setErrorLinea(null);
     try {
@@ -67,6 +71,7 @@ export function Inicio() {
     } catch (error) {
       setErrorLinea(error instanceof ErrorApi ? error.message : "No se pudo crear la sala.");
       setCreando(false);
+      enCurso.current = false;
     }
   }
 

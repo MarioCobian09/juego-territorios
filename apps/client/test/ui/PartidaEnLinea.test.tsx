@@ -2,7 +2,7 @@
 // cartas y misión solo del asiento propio, espectador, «Espera a…», plazo, avisos de red fuera
 // del mapa y los pendientes de la Fase 1 (D11: «Robaste una carta» solo al dueño de la mano).
 import { useImperativeHandle } from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyPreset, createRng, nextActors } from "@territorios/shared";
@@ -137,16 +137,15 @@ describe("Partida en línea", () => {
     await userEvent.click(screen.getByRole("button", { name: "Misión" }));
     expect(s.state.missions?.[yo]).toBeDefined();
     const propia = screen.getByRole("region", { name: "Misión" });
-    expect(propia.textContent).toMatch(/Conquista |Ocupa d|Elimina a /);
-    // la misión de otro asiento no aparece en ninguna parte
+    expect(propia.textContent).toMatch(/Conquista |Ocupa \d|Elimina a /);
+    const sesion = useApp.getState().sesion as SesionRemota;
+    expect(sesion.vista(yo).mision).toEqual(s.state.missions?.[yo]);
+    // la sesión no entrega la misión de ningún otro asiento y el panel muestra una sola
     for (const otro of ["j1", "j2", "j3"].filter((id) => id !== yo)) {
-      const m = s.state.missions?.[otro];
-      if (m && m.type === "eliminate-player") {
-        expect(document.body.textContent).not.toContain(
-          `Elimina a ${s.state.players[m.target]?.name}`,
-        );
-      }
+      expect(s.state.missions?.[otro]).toBeDefined();
+      expect(sesion.vista(otro).mision).toBeNull();
     }
+    expect(screen.getAllByRole("region", { name: "Misión" })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Mis cartas" }));
     expect(screen.getByRole("region", { name: /cartas/i })).toBeInTheDocument();
   });
@@ -262,6 +261,41 @@ describe("Partida en línea: «Robaste una carta» (D11)", () => {
     act(() => s.inyectarEventos([robo(yo)]));
     expect(screen.queryByRole("button", { name: "Entendido" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Fin de tu turno" })).toBeNull();
+  });
+});
+
+describe("Partida en línea: D11 con 3 sesiones remotas sobre la misma sala", () => {
+  it("el dueño ve «Robaste una carta» y los otros dos «Ana robó una carta», sin duplicados al reconectar", async () => {
+    const s = servidor();
+    const sesiones = ["j1", "j2", "j3"].map(
+      (id) => new SesionRemota({ conectar: s.puente(id), reloj: () => s.reloj }),
+    );
+    const mostrar = (i: number) => {
+      cleanup();
+      useApp.setState({ pantalla: "inicio", sesion: null, partida: null, sala: null });
+      useApp
+        .getState()
+        .usarSalaEnLinea("ABC234", { nombre: "X", sesion: sesiones[i] as SesionRemota });
+      expect(useApp.getState().entrarAPartidaEnLinea()).toBe(true);
+      render(<App />);
+    };
+    mostrar(0); // Ana, la dueña de la mano
+    act(() => s.inyectarEventos([{ type: "CARD_AWARDED", player: "j1" }]));
+    expect(screen.queryAllByText("Robaste una carta.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Ana robó una carta.")).toBeNull();
+    for (const i of [1, 2]) {
+      mostrar(i);
+      await userEvent.click(screen.getByRole("button", { name: /^Registro/ }));
+      expect(screen.getByText("Ana robó una carta.")).toBeInTheDocument();
+      expect(screen.queryByText("Robaste una carta.")).toBeNull();
+    }
+    // reconexión del segundo: el registro no repite la línea ni aparece el aviso
+    const c = s.clientes[1] as (typeof s.clientes)[number];
+    mostrar(1);
+    act(() => s.caer(c));
+    act(() => s.volver(c));
+    expect(screen.queryByText("Robaste una carta.")).toBeNull();
+    expect(screen.queryAllByText("Ana robó una carta.").length).toBeLessThanOrEqual(1);
   });
 });
 
