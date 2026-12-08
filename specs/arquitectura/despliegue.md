@@ -76,13 +76,14 @@ La producción usará PostgreSQL (incluido en la plataforma elegida o en un serv
 Se versiona un `.env.example`; el `.env` real nunca se sube al repositorio.
 
 ## 4. Criterios de aceptación
-- [x] CA-1 (comprobado en la Tarea 9, `test/arranque.test.ts` y a mano en `localhost:2567`): `pnpm build && pnpm start` deja el juego completo accesible en un solo puerto.
-- [ ] CA-2: Con `cloudflared tunnel --url http://localhost:2567`, un amigo en otra red se une a una sala y juega.
+- [x] CA-1 (`apps/server/test/arranque.test.ts`, a mano en `localhost:2567` y `corepack pnpm e2e:multi`): `pnpm build && pnpm start` deja el juego completo accesible en un solo puerto. La prueba multijugador arranca el servidor real como proceso (`apps/server/src/index.ts`, el mismo punto de entrada que `start`) con un SQLite temporal y cuatro navegadores independientes juegan una partida completa por ese único puerto.
+- [ ] CA-2: Con `cloudflared tunnel --url http://localhost:2567`, un amigo en otra red se une a una sala y juega. _Pendiente: lo comprueba el usuario con `cloudflared` y amigos reales (la prueba automática no usa el túnel); pasos en `specs/planes/2026-12-07-fase-2-pendientes.md`._
 - [x] CA-3 (`apps/client/test/bundle.test.ts`): El cliente se conecta al WebSocket del mismo origen desde el que se cargó (sin URLs fijas en el código).
 
 ## Historial
 | Fecha | Cambio |
 |---|---|
+| 2026-12-08 | Fase 2, Tarea 10: CA-1 se comprueba además con la prueba de punta a punta multijugador (proceso real, reinicio sobre el mismo archivo y puerto). CA-2 sigue pendiente del usuario. |
 | 2026-12-08 | Fase 2, Tarea 9: procedimiento comprobado del túnel (§2.2), `TRUST_PROXY` y limitaciones del túnel rápido. |
 | 2026-12-05 | Creación |
 | 2026-12-07 | **Aceptada** para la Fase 2 (plan `2026-12-07-fase-2-multijugador.md`): un puerto, variables de entorno de §3 más `MAX_SALAS` y `DATA_DIR`, SQLite con libsql (ADR-0027), túnel rápido de Cloudflare como opción por defecto (ADR-0009). Hosting definitivo y dominio siguen abiertos (decisión del usuario). |

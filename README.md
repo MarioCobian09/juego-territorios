@@ -28,7 +28,7 @@ juego-territorios/
 
 ## Estado
 
-Fase 0 (motor de reglas, en `packages/shared`) y Fase 1 (cliente web con juego local) terminadas. Fase 2 (multijugador en línea) en curso; ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md) y los pendientes en [`specs/planes/2026-12-05-fase-1-pendientes.md`](specs/planes/2026-12-05-fase-1-pendientes.md).
+Fase 0 (motor de reglas, en `packages/shared`) y Fase 1 (cliente web con juego local) terminadas. Fase 2 (multijugador en línea) implementada y probada de punta a punta con tres navegadores; **pendiente de la noche de prueba con amigos** por el túnel (ver [`specs/producto/roadmap.md`](specs/producto/roadmap.md)). Pendientes: [Fase 2](specs/planes/2026-12-07-fase-2-pendientes.md) y [Fase 1](specs/planes/2026-12-05-fase-1-pendientes.md).
 
 ## Cómo jugar
 
@@ -79,7 +79,10 @@ corepack pnpm start:tunel   # igual, para usarlo detrás de cloudflared (TRUST_P
 corepack pnpm test          # pruebas (Vitest): motor y cliente
 corepack pnpm lint          # ESLint
 corepack pnpm typecheck     # comprobación de tipos (tsc --noEmit)
-corepack pnpm e2e           # prueba de punta a punta (compila, abre Chrome local con playwright-core)
+corepack pnpm e2e           # prueba de punta a punta del juego local (compila, abre Chrome local con playwright-core)
+corepack pnpm e2e:multi     # prueba multijugador: servidor real, 3 humanos + 1 bot + espectador (unos 2 min)
 ```
 
 La prueba de punta a punta necesita Chrome instalado, juega partidas completas en 390×844 y 1280×800 (`mundo` y `clasico`) y deja capturas en `apps/client/e2e/capturas/` (no se versionan). `E2E_FILTRO=mundo-movil` ejecuta solo una combinación.
+
+`e2e:multi` compila el cliente en `apps/client/dist`, arranca el servidor real como proceso (puerto libre y SQLite en una carpeta temporal) y abre cuatro contextos de Chrome independientes: el anfitrión (390×844) crea la sala, dos invitados (1280×800 y 360×740) entran por el enlace de invitación y un espectador entra a mitad de partida. Comprueba, entre otras cosas, la recarga de un invitado, el reinicio del servidor con reconexión automática, el temporizador jugando la segunda ronda hasta el final, que unas acciones basura enviadas a mano no cambian el estado y que ningún jugador recibe lo privado de otro por la red. `E2E_TRAZA=1` muestra los pasos lentos. Las capturas quedan en `apps/client/e2e/capturas/`.

@@ -4,21 +4,25 @@
 | --------------- | ------------------------------------ |
 | Estado          | Aceptada                             |
 | Creada          | 2026-12-05                           |
-| Última revisión | 2026-12-05                           |
+| Última revisión | 2026-12-08                           |
 | Relacionadas    | SPEC-ARQ-001, SPEC-REG-001, ADR-0003 |
 
 ## 1. Canales
 
-| Dirección          | Mensaje                      | Contenido                                                      |
-| ------------------ | ---------------------------- | -------------------------------------------------------------- |
-| Cliente → Servidor | `action`                     | Un `Action` (§2)                                               |
-| Cliente → Servidor | `chat`                       | `{ text: string }` (máximo 300 caracteres)                     |
-| Servidor → Cliente | _(sincronización de estado)_ | Cambios del `GameState` público (§4), gestionados por Colyseus |
-| Servidor → Sala    | `events`                     | `{ seq: number, events: GameEvent[] }` (§3)                    |
-| Servidor → Cliente | `private`                    | Datos privados: la mano de cartas y los eventos privados       |
-| Servidor → Cliente | `error`                      | `{ code: ErrorCode, message: string, actionRef?: number }`     |
+Todos los mensajes son objetos con un campo `type` (tipos en `packages/shared/src/protocol/mensajes.ts`; `validarMensaje` valida lo entrante). Sin `@colyseus/schema`: Colyseus es solo transporte (ADR-0027).
 
-`seq` es creciente por partida. El cliente lo usa para detectar si le faltan eventos y, en ese caso, se resincroniza con el estado completo.
+| Dirección | Mensaje | Contenido |
+| --- | --- | --- |
+| Cliente → Servidor | `action` | `{ ref: number, action: Action }` (§2); `ref` lo elige el cliente y vuelve en el `error` como `actionRef` |
+| Cliente → Servidor | `resync` | `{}`: pide el estado completo (tras un salto de `seq`) |
+| Cliente → Servidor | `chat` | `{ text: string }` (máximo 300 caracteres). **Fase 3:** hasta entonces el servidor lo rechaza con `INVALID_ACTION` (D16) |
+| Servidor → Cliente | `sync` | `{ seq, t, state: PublicGameState, you }`: estado completo al entrar, al reconectar y tras un `resync`. `you = { role: "player" \| "spectator", player: PlayerId \| null }`; `t` es el reloj del servidor en ms (el cliente calcula el desfase para mostrar los plazos) |
+| Servidor → Sala | `events` | `{ seq, t, events: GameEvent[], state: PublicGameState }` (§3): lo que pasó y el estado público resultante, atómicos |
+| Servidor → Cliente | `private` | `{ seq, snapshot: PrivateSnapshot, events: PrivateEvent[] }` (§4.1): solo al dueño del asiento; **nunca a un espectador** |
+| Servidor → Cliente | `error` | `{ code: ErrorCode, message: string, actionRef?: number }`, solo al emisor |
+| Servidor → Cliente | `token` | `{ token, role, player }`: solo al crear un asiento (el token no se vuelve a enviar); `token: ""` indica espectador (§6) |
+
+`seq` es creciente por partida. El cliente lo usa para detectar si le faltan eventos (un salto) y, en ese caso, envía `resync` y se resincroniza con el estado completo.
 
 ## 2. Acciones (intenciones del cliente)
 
@@ -29,6 +33,8 @@ type Action =
   | { type: "PICK_COLOR"; color: PlayerColor }
   | { type: "UPDATE_CONFIG"; config: Partial<GameConfig> } // solo el anfitrión
   | { type: "START_GAME" } // solo el anfitrión
+  | { type: "ADD_BOT" } // solo el anfitrión, solo en LOBBY (Fase 2)
+  | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo (Fase 2)
   // Preparación
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }
@@ -128,6 +134,7 @@ interface PublicGameState {
       color: PlayerColor;
       isHost: boolean;
       ready: boolean;
+      isBot: boolean; // bot del servidor (Fase 2)
       connection: "connected" | "reconnecting" | "away";
       eliminated: boolean;
       cardCount: number;
@@ -149,7 +156,28 @@ interface PublicGameState {
 }
 ```
 
-El estado completo del servidor (`GameState`) agrega datos privados que nunca se sincronizan: `hands`, `deck`, `missions`, `pendingHqChoices`, `rngState` y `seed`.
+El estado completo del servidor (`GameState`) agrega datos privados que nunca salen de él: `hands`, `deck`, `missions`, `pendingHqChoices`, `rngState` y `seed`. En la Fase 2 el estado público viaja entero en cada `sync` y `events` (no hay deltas): es pequeño y así estado y eventos son atómicos.
+
+### 4.1 Estado privado de un jugador (`PrivateSnapshot`)
+
+Lo único que el motor necesita de un jugador y no está en el estado público; solo lo recibe su dueño por `private`. Con el estado público, `estadoDeMirada` reconstruye un `GameState` con el que funcionan `validActions` y las sugerencias.
+
+```ts
+interface PrivateSnapshot {
+  hand: Card[];
+  mission: Mission | null;
+  hqChoice: TerritoryId | null; // cuartel elegido en SETUP_HQ, oculto hasta HQ_REVEALED
+  setupHidden: Record<TerritoryId, number>; // sus colocaciones ocultas de la colocación simultánea
+  round: number;
+  fortifiedThisTurn: boolean;
+  tradeRequiredByElimination: boolean;
+  pendingAttack: { from: TerritoryId; to: TerritoryId; dice: number } | null;
+  setup: {
+    placeIndex: number; roundOwnPlaced: number; roundNeutralPlaced: number;
+    neutralToPlace: number; confirmed: boolean; neutralShare: number;
+  } | null; // lo que el motor lleva de la preparación y le afecta; null fuera de ella
+}
+```
 
 ## 5. Códigos de error
 
@@ -157,8 +185,8 @@ El estado completo del servidor (`GameState`) agrega datos privados que nunca se
 
 ## 6. Roles
 
-- **Jugador:** puede enviar `action` y `chat`.
-- **Espectador:** recibe el estado y los eventos públicos; puede usar `chat` si `allowSpectators`. Sus `action` se rechazan.
+- **Jugador:** puede enviar `action` (y `chat` desde la Fase 3). Los bots no son conexiones: los juega el servidor.
+- **Espectador:** recibe `sync` y `events` (estado y eventos públicos), nunca `private`; podrá usar `chat` si `allowSpectators` (Fase 3). Sus `action` se rechazan.
 
 ### Reglas del cliente remoto (Fase 2)
 
@@ -171,9 +199,9 @@ El estado completo del servidor (`GameState`) agrega datos privados que nunca se
 
 ## 7. Criterios de aceptación
 
-- [ ] CA-1: Todos los tipos de §2–§4 viven en `packages/shared/src/protocol` y se usan tal cual en el cliente y en el servidor.
-- [ ] CA-2: Un espectador nunca recibe mensajes del canal `private`.
-- [ ] CA-3: Si el cliente detecta un salto en `seq`, pide el estado completo y la vista vuelve a quedar consistente.
+- [x] CA-1: Todos los tipos de §2–§4 viven en `packages/shared/src/protocol` y se usan tal cual en el cliente y en el servidor. _Verificado: `corepack pnpm typecheck` (cliente y servidor importan los mismos tipos de `@territorios/shared`; ESLint prohíbe las rutas internas del paquete y que cliente y servidor se importen entre sí) y `packages/shared/test/mensajes.test.ts`._
+- [x] CA-2: Un espectador nunca recibe mensajes del canal `private`. _Verificado: `apps/server/test/privacidad.test.ts` y `espectadores.test.ts`, y `corepack pnpm e2e:multi` (los fotogramas WebSocket del navegador del espectador, entrado a mitad de partida, no incluyen ningún `private` hasta el final de la partida)._
+- [x] CA-3: Si el cliente detecta un salto en `seq`, pide el estado completo y la vista vuelve a quedar consistente. _Verificado: `apps/client/test/sesion/sesion-remota-red.test.ts` (`SesionRemota` contra un servidor falso en memoria: un salto de `seq` envía `resync` y la `Vista` coincide con el estado completo)._
 
 ## Historial
 
@@ -183,6 +211,7 @@ El estado completo del servidor (`GameState`) agrega datos privados que nunca se
 | 2026-12-05 | Acciones `PLACE_NEUTRAL`, `CONFIRM_PLACEMENT`, `CHOOSE_HQ` y `DEFEND`; eventos de ataque, defensa, cuartel general y misiones.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 2026-12-05 | **Aceptada** para la Fase 0. `TRADE_CARDS` acepta `bonusTerritory?`; errores `INVALID_CONFIG`, `COLOR_TAKEN`, `PLAYERS_NOT_READY` e `INVALID_ACTION`; el motor devuelve además `privateEvents` y recibe `now` (ms) para los plazos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 2026-12-05 | Cierre de la Fase 0: `TERRITORY_CONQUERED.from` admite `"neutral"` (conquista de un territorio neutral con 2 jugadores, como `ARMIES_PLACED` y `TERRITORIES_ASSIGNED`). Un `UPDATE_CONFIG` aceptado reinicia `ready` de todos los jugadores; `maxPlayers` no puede quedar por debajo de los jugadores de la sala.                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-08 | Fase 2 terminada (Tarea 10): §1 reescrita con los mensajes reales (`sync`, `events`, `private`, `error`, `token`, `resync`; sin `@colyseus/schema`), §4.1 con `PrivateSnapshot` completo (incluido `setup`), `ADD_BOT`/`REMOVE_PLAYER` e `isBot` en §2 y §4; CA-1 a CA-3 verificados. |
 | 2026-12-07 | Fase 2 (multijugador, Tarea 1; ADR-0027): `action` pasa a `{ ref, action }`; mensajes `sync` `{ seq, t, state, you }`, `events` `{ seq, t, events, state }`, `private` `{ seq, snapshot, events }`, `error` `{ code, message, actionRef? }` y `resync` `{}` (tipos en `protocol/mensajes.ts`; `validarMensaje` valida lo entrante y rechaza `chat` con `INVALID_ACTION` hasta la Fase 3). Acciones `ADD_BOT` y `REMOVE_PLAYER { player }` (anfitrión, solo `LOBBY`). `players[*].isBot`. `BATTLE_RESOLVED` gana `attacker` y `defender` (`"neutral"` si defiende el neutral). `PrivateSnapshot` (mano, misión, cuartel elegido, colocaciones ocultas e indicadores internos del motor) y `estadoDeMirada`. |
 | 2026-12-07 | Fase 2 (Tarea 2): sobre Colyseus, el `type` del mensaje de red es el `type` del `MensajeServidor`; mensaje adicional `token` `{ type: "token", token, role, player }`, solo al crear un asiento. `seq` sube con todo cambio del estado público (también entradas, salidas y conexión). Detalle en `apps/server/README.md`.                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2026-12-07 | Fase 2 (Tarea 4): `private` (snapshot completo del jugador, aunque su mano no cambie) se envía a cada jugador conectado en cada `seq`, antes del `events` de esa `seq`; el que entra lo recibe en su `sync`. Sin token, entrar como jugador a una partida empezada da rol espectador si `allowSpectators`, o `GAME_FULL` si no (nunca un asiento libre); máximo 20 espectadores (el 21.º, `GAME_FULL`). Límite de tasa (D13): 20 mensajes de ráfaga y 20/s por conexión (`RATE_LIMITED`, un aviso por segundo; 201 descartados en 10 s cierran con el código 4008) y 10 `POST /api/salas` por IP cada 10 min (HTTP 429 con `Retry-After`).                                                                 |

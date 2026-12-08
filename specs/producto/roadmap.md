@@ -32,7 +32,7 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 
 **Resultado:** cliente completo (`corepack pnpm dev`); partidas completas en `mundo` y `clasico` con bots, de 1 a 3 humanos, probadas de punta a punta en 390×844 y 1280×800 (`corepack pnpm e2e`); CA-1 a CA-7 de SPEC-UX-001 y CA-1 a CA-6 de SPEC-ARQ-005 cumplidos. Lo que queda: [`2026-12-05-fase-1-pendientes.md`](../planes/2026-12-05-fase-1-pendientes.md).
 
-## Fase 2: Multijugador
+## Fase 2: Multijugador (implementada; pendiente de la noche de prueba con amigos)
 **Specs:** SPEC-ARQ-001, SPEC-ARQ-002, SPEC-ARQ-004
 - Servidor Colyseus autoritativo; lobby con código de sala; espectadores; reconexión; temporizador.
 - Persistencia en SQLite; `pnpm start` en un solo puerto; prueba con Cloudflare Tunnel.
@@ -40,6 +40,8 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 **Salida:** criterios CA-1 a CA-4 de SPEC-PRD-001 con amigos reales.
 
 **Plan:** [`2026-12-07-fase-2-multijugador.md`](../planes/2026-12-07-fase-2-multijugador.md) (10 tareas; ADR-0027). Specs aceptadas: SPEC-ARQ-001, SPEC-ARQ-002 y SPEC-ARQ-004.
+
+**Estado (2026-12-08):** Fase 2 implementada; pendiente de la noche de prueba con amigos. La prueba de punta a punta multijugador (`corepack pnpm e2e:multi`) arranca el servidor real y juega con tres humanos en navegadores independientes (390×844, 1280×800 y 360×740) más un bot y un espectador: entran por el enlace de invitación, juegan solo con toques su primer turno, uno recarga y vuelve a su asiento, el servidor se detiene y se vuelve a levantar sobre el mismo archivo y puerto y los clientes reconectan solos, el temporizador juega la segunda ronda hasta `GAME_OVER` y un cliente de Node con acciones basura no cambia el estado; además se comprueba por los fotogramas WebSocket que nadie recibe lo privado de otro. CA-1 a CA-4 de SPEC-PRD-001 con amigos reales y CA-2 de SPEC-ARQ-004 (túnel de Cloudflare) quedan sin marcar hasta que el usuario haga la noche de prueba: lista de comprobación en [`2026-12-07-fase-2-pendientes.md`](../planes/2026-12-07-fase-2-pendientes.md). Lo que queda fuera de la fase: esa misma lista de pendientes.
 
 ## Fase 3: Pulido ("se siente vivo")
 **Specs:** SPEC-UX-002, SPEC-UX-003 completa, SPEC-UX-004 completa
@@ -63,4 +65,5 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 | 2026-12-05 | Fase 0 terminada (rama `fase-0-motor`). |
 | 2026-12-05 | Fase 1 redefinida: cliente con SVG (sin PixiJS), interfaz táctil y adaptable, relevo y guardado local (ADR-0025, ADR-0026, SPEC-ARQ-005). |
 | 2026-12-07 | Fase 1 terminada (rama `fase-1-cliente`). |
+| 2026-12-08 | Fase 2 implementada (rama `fase-2-multijugador`); pendiente de la noche de prueba con amigos (SPEC-PRD-001 CA-1 a CA-4 reales y SPEC-ARQ-004 CA-2). |
 | 2026-12-07 | Plan de la Fase 2 (rama `fase-2-multijugador`); SPEC-ARQ-001 y SPEC-ARQ-004 aceptadas para la fase. |

@@ -11,7 +11,7 @@ Cliente web: React (interfaz) + Vite. (PixiJS, GSAP y Howler llegan en tareas po
 
 ## Capas e importaciones
 
-Solo `src/sesion/local/**` importa valores del motor de `@territorios/shared`. El resto importa
+Solo `src/sesion/**` (`local`, `remota` y `comun`) importa valores del motor de `@territorios/shared`. El resto importa
 únicamente tipos (`import type`). `src/mapa/` puede importar además `getMap` y `neighbors` (datos de
 mapa). Nadie importa rutas internas del paquete. Lo impone `no-restricted-imports` en
 `eslint.config.js` y lo prueba `test/importaciones.test.ts`.

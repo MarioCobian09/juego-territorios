@@ -2,6 +2,27 @@
 
 Lo que quedó fuera de la Fase 2 (multijugador en línea sobre un solo puerto), con la fase en la que conviene resolverlo. Se guarda aquí porque el registro de trabajo de los subagentes no se versiona.
 
+## Paso manual pendiente: la noche de prueba con amigos (U3)
+
+Lo único que la Fase 2 deja sin comprobar, porque necesita a otras personas y `cloudflared` instalado por el usuario (la prueba automática, `corepack pnpm e2e:multi`, ya cubre lo demás con navegadores locales). Cuando se haga, marcar los criterios en sus specs.
+
+Preparación: `corepack pnpm build && corepack pnpm start:tunel`, y en otra terminal `cloudflared tunnel --url http://localhost:2567` (procedimiento y límites del túnel rápido en [SPEC-ARQ-004](../arquitectura/despliegue.md) §2.2). Pasar la URL `https://….trycloudflare.com` a 2–5 amigos y **no cerrar el túnel durante la partida** (cambiaría la URL y los asientos).
+
+- [ ] **SPEC-ARQ-004 CA-2:** un amigo en otra red abre la URL del túnel, se une a una sala (por código y por enlace) y juega.
+- [ ] **SPEC-PRD-001 CA-1:** 3 amigos en computadoras distintas completan una partida de principio a fin en el mapa pequeño (`clasico`), con dispositivos mezclados (celular y computadora).
+- [ ] **SPEC-PRD-001 CA-2:** alguien entra como espectador con la partida empezada y ve el estado actual correcto (las animaciones siguientes llegan en la Fase 3; hoy se ve el mapa y el registro al día).
+- [ ] **SPEC-PRD-001 CA-3:** un jugador recarga la página (o cierra y reabre la pestaña) durante su turno y vuelve a su mismo asiento sin pulsar nada; probar también con el celular bloqueado un minuto.
+- [ ] **SPEC-PRD-001 CA-4:** desde la consola del navegador de un amigo, enviar acciones inválidas o fuera de turno (por ejemplo `room.send("action", …)`) no cambia el estado de nadie.
+- [ ] Anotar lo que molestó (latencia por el túnel, avisos confusos, plazos) para decidir el pulido de la Fase 3.
+
+## Lo que la prueba automática multijugador no cubre
+
+- **Túnel real y red de internet:** la prueba usa `127.0.0.1` con Chrome local (no hay WebSocket por `trycloudflare.com`, ni latencia, ni dispositivos reales; los celulares son contextos de 390×844 y 360×740 con toque, no teléfonos).
+- **Plazo de turno de 20 s:** la lista de la interfaz arranca en 30 s (`ConfiguracionPartida`), así que la prueba usa 30 s; los 20 s no se pueden elegir sin cambiar la interfaz.
+- **El servidor se detiene de golpe** (`kill`, como una caída), no con Ctrl+C: el cierre ordenado con guardado final lo cubre `apps/server/test/arranque.test.ts`.
+- **Privacidad en red:** la comprobación busca en los fotogramas las cartas de cada jugador (ids `c-<territorio>`) y campos internos; en la partida de prueba solo se roban unas pocas cartas, por lo que la parte de cartas es una muestra pequeña (la cobertura amplia está en `privacidad.test.ts`). Las misiones no se comprueban en red (la prueba usa el modo límite de rondas, sin misiones).
+- **Un solo mapa y un solo modo:** `clasico` con `turn-limit` de 2 rondas. Los demás modos y `mundo` los cubren las pruebas del motor, del servidor (`NucleoSala` con bots) y del cliente.
+
 ## Para la Fase 3 (pulido y juego con amigos)
 - **Reclamar asiento con URL fija (U2).** Con el túnel rápido de Cloudflare, reiniciar `cloudflared` cambia el origen y el token del asiento queda en el `localStorage` del origen anterior: en una partida empezada los jugadores entran como espectadores. Solución completa: URL fija (túnel con nombre y dominio propio, `PUBLIC_URL`) y un «reclamar asiento» que el anfitrión aprueba (el espectador pide un asiento ocupado por alguien desconectado; el anfitrión acepta y el servidor emite un token nuevo). Mientras tanto: no cerrar el túnel durante la partida.
 - **Revancha con aviso `rematch`.** Hoy solo el anfitrión ve el enlace a la sala nueva y debe pasarlo al grupo (el texto de Resultados lo dice). Añadir un mensaje `rematch` del servidor a todos los de la sala terminada, con el código de la sala nueva.
