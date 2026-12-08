@@ -71,7 +71,7 @@ export const ESPERA_LOBBY_VACIO_MS = 30 * 60 * 1000;
  * Gancho del plazo de preparación (D8): ms (reloj del servidor) en que vence la preparación,
  * o `null` si no hay plazo. La Tarea 5 lo implementa; hasta entonces nunca hay plazo.
  */
-export function plazoPreparacion(estado: GameState): number | null {
+export function plazoPreparacion(estado: Pick<GameState, "status">): number | null {
   void estado; // la Tarea 5 lo usa para calcular el plazo
   return null;
 }
@@ -137,6 +137,8 @@ export class NucleoSala {
   readonly #alEliminar: (() => void) | undefined;
   /** Cancela el temporizador de eliminación del lobby vacío, si hay uno activo. */
   #cancelarEliminacion: (() => void) | null = null;
+  /** Tras `alEliminar` la sala ya no admite entradas. */
+  #eliminada = false;
 
   /** Estado completo: privado de la clase; solo lo lee el repositorio. */
   #estado: GameState;
@@ -158,6 +160,8 @@ export class NucleoSala {
     this.#registro = o.registro ?? ((m, e) => console.error(`[sala ${o.codigo}] ${m}`, e));
     this.#alEliminar = o.alEliminar;
     this.#estado = createGame(o.config, [], o.semilla);
+    // Una sala que nadie ocupa tampoco debe vivir para siempre (cuenta contra MAX_SALAS).
+    this.#vigilarLobbyVacio();
   }
 
   // --- Consultas ---
@@ -195,6 +199,7 @@ export class NucleoSala {
    * `onAuth` para rechazar antes de que el cliente quede dentro).
    */
   comprobarUnirse(o: OpcionesUnirse): ErrorCode | null {
+    if (this.#eliminada) return "INVALID_ACTION";
     if (typeof o !== "object" || o === null) return "INVALID_ACTION";
     if (typeof o.nombre !== "string") return "INVALID_ACTION";
     if (o.token !== undefined && typeof o.token !== "string") return "INVALID_ACTION";
@@ -422,6 +427,7 @@ export class NucleoSala {
     this.#cancelarEliminacion = this.#reloj.programar(ESPERA_LOBBY_VACIO_MS, () => {
       this.#cancelarEliminacion = null;
       if (this.#estado.status === "LOBBY" && !this.#hayJugadoresConectados()) {
+        this.#eliminada = true;
         this.#alEliminar?.();
       }
     });

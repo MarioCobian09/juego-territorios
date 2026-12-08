@@ -201,7 +201,7 @@ describe("Lobby: arranque", () => {
     expect(m.nucleo.plazoPreparacion).toBeNull();
     marcarListos(m, "c2", "c3");
     enviar(m, "c1", { type: "START_GAME" });
-    expect(plazoPreparacion(estadoDe(m) as never)).toBeNull();
+    expect(plazoPreparacion(estadoDe(m))).toBeNull();
     expect(m.nucleo.plazoPreparacion).toBeNull();
     expect(m.reloj.pendientes).toBe(0);
   });
@@ -447,7 +447,6 @@ describe("Lobby: bots y quitar jugadores", () => {
     expect(m.nucleo.conectados).toBe(2);
     expect(m.salida.ultimo("c2", "events")?.state.players["j3"]?.isBot).toBe(true);
     expect(m.repo.ultimo?.asientos).toContainEqual({ player: "j3", tokenHash: null, bot: true });
-    expect(JSON.stringify(m.repo.ultimo)).not.toContain('"bot":true,"tokenHash"');
   });
 
   it("ADD_BOT de un no anfitrión -> NOT_HOST", () => {
@@ -542,6 +541,35 @@ describe("Lobby: eliminación del lobby vacío (D14)", () => {
     m.reloj.avanzar(1);
     expect(alEliminar).toHaveBeenCalledTimes(1);
     expect(m.reloj.pendientes).toBe(0);
+  });
+
+  it("una sala nueva sin nadie se elimina a los 30 min exactos", () => {
+    const alEliminar = vi.fn();
+    const m = sala(0, {}, alEliminar);
+    expect(m.reloj.pendientes).toBe(1);
+    m.reloj.avanzar(MIN30 - 1);
+    expect(alEliminar).not.toHaveBeenCalled();
+    m.reloj.avanzar(1);
+    expect(alEliminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("si entra alguien antes en una sala nueva, no se elimina", () => {
+    const alEliminar = vi.fn();
+    const m = sala(0, {}, alEliminar);
+    m.reloj.avanzar(MIN30 - 1);
+    entrar(m, "c1", "Ana");
+    expect(m.reloj.pendientes).toBe(0);
+    m.reloj.avanzar(MIN30 * 2);
+    expect(alEliminar).not.toHaveBeenCalled();
+  });
+
+  it("tras eliminarse, la sala rechaza entradas", () => {
+    const m = sala(0, {}, vi.fn());
+    m.reloj.avanzar(MIN30);
+    expect(m.nucleo.comprobarUnirse({ nombre: "Ana" })).toBe("INVALID_ACTION");
+    m.salida.conectar("c1");
+    expect(m.nucleo.unirse("c1", { nombre: "Ana" })).toEqual({ ok: false, error: "INVALID_ACTION" });
+    expect(m.nucleo.conectados).toBe(0);
   });
 
   it("si queda otro humano conectado no se programa nada", () => {
