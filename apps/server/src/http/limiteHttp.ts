@@ -14,6 +14,9 @@ export const LIMITE_CREACION: Readonly<OpcionesLimiteHttp> = {
   ventanaMs: 10 * 60 * 1000,
 };
 
+/** I3: consultas de sala y emparejamiento: 60 por IP por minuto (cubo aparte del de altas). */
+export const LIMITE_CONSULTA: Readonly<OpcionesLimiteHttp> = { maximo: 60, ventanaMs: 60 * 1000 };
+
 /** Tope de IPs recordadas a la vez (evita que un barrido de IPs agote la memoria). */
 const MAX_IPS = 10_000;
 

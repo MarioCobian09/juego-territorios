@@ -63,6 +63,16 @@ describe("Inicio en línea", () => {
     expect(screen.getByRole("button", { name: "Nueva partida" })).toBeInTheDocument();
   });
 
+  it("Unirse avisa de abrir el enlace en Safari o Chrome y no cambiar de navegador", async () => {
+    const user = userEvent.setup();
+    await abrirUnirse(user);
+    expect(
+      screen.getByText(
+        "Abre el enlace en Safari o Chrome y no cambies de navegador durante la partida.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("el apodo se recuerda en localStorage y vuelve a aparecer", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);

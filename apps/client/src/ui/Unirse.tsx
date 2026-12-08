@@ -123,6 +123,7 @@ export function Unirse() {
             Son 6 caracteres. También puedes pegar el enlace que te pasaron.
           </small>
         </label>
+        <p className="detalle aviso-navegador">Abre el enlace en Safari o Chrome y no cambies de navegador durante la partida.</p>
         <div aria-live="polite">
           {error && (
             <p className="aviso error" role="alert">

@@ -55,10 +55,10 @@ Para que entren tus amigos desde otra red, expón ese puerto con un túnel de Cl
 
 ```
 corepack pnpm start:tunel                      # igual que start, confiando en 1 proxy (ver abajo)
-cloudflared tunnel --url http://localhost:2567 # en otra terminal; imprime https://….trycloudflare.com
+cloudflared tunnel --url http://127.0.0.1:2567 # en otra terminal; imprime https://….trycloudflare.com
 ```
 
-Comparte esa URL: cada uno crea o se une a una sala con el código o con el enlace de invitación (`?sala=CÓDIGO`). `start:tunel` es `start` con `TRUST_PROXY=1` y escuchando solo en 127.0.0.1 (el túnel conecta desde tu propia PC, así nadie de tu red local llega al servidor por fuera del túnel; para probar desde el celular en la red local usa `start`): el servidor lee la IP real del cliente de `X-Forwarded-For`, que es lo que usa el límite de salas por IP. Sin túnel déjalo en el valor por defecto (0), así nadie puede falsear su IP con ese encabezado.
+Usa `127.0.0.1` y no `localhost` en el comando de `cloudflared`: `start:tunel` escucha solo en IPv4 (127.0.0.1) y en Windows `localhost` puede resolverse a `::1`, donde no hay nadie escuchando. Comparte esa URL: cada uno crea o se une a una sala con el código o con el enlace de invitación (`?sala=CÓDIGO`). `start:tunel` es `start` con `TRUST_PROXY=1` y escuchando solo en 127.0.0.1 (el túnel conecta desde tu propia PC, así nadie de tu red local llega al servidor por fuera del túnel; para probar desde el celular en la red local usa `start`): el servidor lee la IP real del cliente de `X-Forwarded-For`, que es lo que usa el límite de salas por IP. Sin túnel déjalo en el valor por defecto (0), así nadie puede falsear su IP con ese encabezado.
 
 **Limitación importante:** reiniciar el *servidor* conserva la partida y los asientos (se guardan en SQLite), pero reiniciar `cloudflared` **cambia la URL**, y el token de cada asiento vive en el `localStorage` de la URL anterior: en una partida ya empezada los jugadores entrarían solo como espectadores. **No cierres el túnel durante la partida.**
 

@@ -85,7 +85,7 @@ describe("limiteTasa (cubo de fichas)", () => {
 
 /** Pareja de jugadores en un lobby y un espectador. */
 function sala(): Montaje {
-  const m = montar();
+  const m = montar({ limite: { capacidad: 20, porSegundo: 20 } });
   entrar(m, "c1", "Ana");
   entrar(m, "c2", "Beto");
   m.salida.conectar("e1");
@@ -157,7 +157,7 @@ describe("núcleo: límite de mensajes por conexión", () => {
   });
 
   it("un asiento expulsado por tasa se recupera con su token", () => {
-    const m = montar();
+    const m = montar({ limite: { capacidad: 20, porSegundo: 20 } });
     const a = entrar(m, "c1", "Ana");
     entrar(m, "c2", "Beto");
     for (let i = 0; i < 221; i++) m.nucleo.recibir("c1", { type: "resync" });

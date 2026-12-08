@@ -5,7 +5,7 @@ import { esCodigoValido } from "../rooms/codigo";
 import { relojReal, type Reloj } from "../rooms/reloj";
 import type { ResumenSala } from "../rooms/tipos";
 import { cabecerasDeSeguridad, montarEstaticos } from "./estaticos";
-import { limitePorIp, type OpcionesLimiteHttp } from "./limiteHttp";
+import { LIMITE_CONSULTA, limitePorIp, type OpcionesLimiteHttp } from "./limiteHttp";
 
 /** Lo que la API necesita del gestor de salas. */
 export interface GestorSalas {
@@ -29,6 +29,8 @@ export interface OpcionesApp {
   reloj?: Reloj;
   /** Límite de altas de sala por IP; por defecto D13 (10 cada 10 minutos). */
   limiteCreacion?: OpcionesLimiteHttp;
+  /** Límite por IP de `GET /api/salas/:codigo`; por defecto 60 por minuto (el de `/matchmake`, en `limiteMatchmake`). */
+  limiteConsulta?: OpcionesLimiteHttp;
   /**
    * Saltos de proxy de confianza (`trust proxy`): con N, la IP del cliente se lee de
    * `X-Forwarded-For` saltando los N últimos saltos; con 0 (por defecto) el encabezado se ignora y
@@ -46,7 +48,19 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
   app.disable("x-powered-by");
   app.set("trust proxy", opciones.trustProxy ?? 0);
   app.use(cabecerasDeSeguridad);
-  const limite = limitePorIp(opciones.reloj ?? relojReal, opciones.limiteCreacion);
+  const reloj = opciones.reloj ?? relojReal;
+  const limite = limitePorIp(reloj, opciones.limiteCreacion);
+  // Otro cubo: adivinar códigos o inundar el emparejamiento no gasta el cupo de altas ni al revés.
+  const limiteConsulta = limitePorIp(reloj, opciones.limiteConsulta ?? LIMITE_CONSULTA);
+  const frenarConsultas = (req: Request, res: Response, next: NextFunction): void => {
+    const espera = limiteConsulta.intentar(req.ip ?? req.socket.remoteAddress ?? "desconocida");
+    if (espera === null) {
+      next();
+      return;
+    }
+    res.set("Retry-After", String(Math.ceil(espera / 1000)));
+    res.status(429).json({ error: "Demasiadas consultas desde tu red. Espera un poco." });
+  };
 
   app.post("/api/salas", (req: Request, res: Response, next: NextFunction) => {
     const espera = limite.intentar(req.ip ?? req.socket.remoteAddress ?? "desconocida");
@@ -62,7 +76,7 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
     gestor.crear().then(({ codigo }) => res.status(201).json({ codigo }), next);
   });
 
-  app.get("/api/salas/:codigo", async (req: Request, res: Response) => {
+  app.get("/api/salas/:codigo", frenarConsultas, async (req: Request, res: Response) => {
     const codigo = String(req.params["codigo"] ?? "").toUpperCase();
     const sala = esCodigoValido(codigo) ? await gestor.consultar(codigo) : null;
     if (!sala) {

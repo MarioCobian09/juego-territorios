@@ -180,6 +180,7 @@ export function Lobby() {
           )}
         </div>
         <div aria-live="polite">{copiado && <p className="detalle">{copiado}</p>}</div>
+        <p className="detalle aviso-navegador">Abre el enlace en Safari o Chrome y no cambies de navegador durante la partida.</p>
       </section>
 
       <section aria-labelledby="titulo-asientos">

@@ -148,6 +148,9 @@ export class GameRoom extends Room {
     const opciones = leerOpciones(options);
     // Un guardado en curso encola los cambios: se entra cuando la sala está libre.
     while (this.nucleo.ocupado) await this.nucleo.libre();
+    // Si el cliente se fue mientras esperaba, `onLeave` ya pasó sin que existiera su conexión:
+    // no se le abre una (quedaría colgada, ocupando un asiento o un cupo de espectador).
+    if (!this.clients.getById(client.sessionId)) return;
     const r = this.nucleo.unirse(client.sessionId, opciones);
     if (!r.ok) {
       // Carrera entre onAuth y onJoin (p. ej. se llenó la sala en medio).
@@ -161,6 +164,11 @@ export class GameRoom extends Room {
       await this.nucleo.libre();
       // Si el guardado de su asiento falló, el núcleo ya lo deshizo y lo expulsó: sin token.
       if (!this.nucleo.conectada(client.sessionId)) return;
+      if (!this.clients.getById(client.sessionId)) {
+        // Se fue durante el guardado: se le da de baja como a cualquier desconexión.
+        this.nucleo.salir(client.sessionId, false);
+        return;
+      }
       const m: MensajeServidor = { type: "token", token: r.token, role: r.rol, player: r.player };
       client.send(m.type, m);
     }

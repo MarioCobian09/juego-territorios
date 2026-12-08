@@ -15,6 +15,17 @@ Preparación: `corepack pnpm build && corepack pnpm start:tunel`, y en otra term
 - [ ] **SPEC-PRD-001 CA-4:** desde la consola del navegador de un amigo, enviar acciones inválidas o fuera de turno (por ejemplo `room.send("action", …)`) no cambia el estado de nadie.
 - [ ] Anotar lo que molestó (latencia por el túnel, avisos confusos, plazos) para decidir el pulido de la Fase 3.
 
+## Avisos para la noche de prueba (revisión final de la Fase 2)
+
+- **WhatsApp, iOS y navegadores internos:** abrir el enlace desde WhatsApp u otras apps abre un navegador interno con **otro almacenamiento** que Safari o Chrome: el token del asiento queda en ese navegador y, si luego se abre en otro, se entra como espectador. Las pantallas Unirse y Lobby avisan: «Abre el enlace en Safari o Chrome y no cambies de navegador durante la partida». Hay que decírselo a los amigos.
+- **Pestañas dormidas:** el celular suspende el WebSocket con la pestaña en segundo plano. Al volver (`visibilitychange`, `online`, `pageshow`) el cliente pide `resync` y, si en ~4 s no llega `sync`, cierra y se une de nuevo con el token. Comprobado con un SDK falso; **sin probar en dispositivos reales**.
+- **CSP y Safari antiguo:** la CSP usa `connect-src 'self'`; Safari antiguo podría no tratar `ws(s)` del mismo host como `'self'`. Probado en Chrome y Firefox, no en Safari.
+- **`pendingAttack` en `private`:** se envía a todos los jugadores (no solo al atacante); es inocuo (lo conoce todo el que ve el registro del ataque), pero conviene acotarlo en la Fase 3.
+- **IPv6 /64:** los límites por IP cuentan cada dirección IPv6 por separado; un cliente con un /64 entero puede esquivarlos. Agrupar por /64 en la Fase 3.
+- **`fogOfWar`:** existe en `GameConfig` (siempre `false`) pero **no está implementado** y la interfaz no lo ofrece; no ofrecerlo hasta la Fase 4.
+- **Sin probar en dispositivos reales:** celulares y computadoras de verdad por el túnel de Cloudflare, Safari/iOS, navegadores internos de apps, latencia real y suspensión de pestañas. Todo lo automático se probó con Chrome local y contextos de 390×844, 360×740 y 1280×800.
+- **Partidas pausadas:** tras 30 min sin humanos conectados la sala sale de memoria; el enlace sigue valiendo hasta la purga (7 días sin cambios).
+
 ## Lo que la prueba automática multijugador no cubre
 
 - **Túnel real y red de internet:** la prueba usa `127.0.0.1` con Chrome local (no hay WebSocket por `trycloudflare.com`, ni latencia, ni dispositivos reales; los celulares son contextos de 390×844 y 360×740 con toque, no teléfonos).

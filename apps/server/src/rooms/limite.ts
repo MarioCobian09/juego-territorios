@@ -15,8 +15,8 @@ export interface LimiteTasa {
   intentar(): boolean;
 }
 
-/** Valores de D13 para los mensajes de una conexión. */
-export const LIMITE_MENSAJES: Readonly<OpcionesLimite> = { capacidad: 20, porSegundo: 20 };
+/** Valores de D13 para los mensajes de una conexión. Ráfaga de 50: un «Confirmar» reparte como mucho un `PLACE` por territorio (45 en `mundo`) más `END_PHASE`. */
+export const LIMITE_MENSAJES: Readonly<OpcionesLimite> = { capacidad: 50, porSegundo: 20 };
 
 export function limiteTasa(reloj: Reloj, o: OpcionesLimite): LimiteTasa {
   if (!(Number.isFinite(o.capacidad) && o.capacidad >= 1)) {

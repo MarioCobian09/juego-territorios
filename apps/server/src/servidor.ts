@@ -4,10 +4,14 @@ import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { MAX_PAYLOAD_BYTES } from "@territorios/shared";
 import { crearApp } from "./http/app";
+import { limitarMatchmake } from "./http/limiteMatchmake";
 import { GestorSalasColyseus } from "./http/salas";
 import { GameRoom, NOMBRE_SALA } from "./rooms/GameRoom";
 import { crearRepositorioSqlite, type Repositorio } from "./persistence/repositorio";
-import { recuperarPartidas } from "./persistence/recuperar";
+import { RETENCION_MS, recuperarPartidas } from "./persistence/recuperar";
+
+/** D14: además de al arrancar, se purga cada 24 h. */
+const PURGA_CADA_MS = 24 * 60 * 60 * 1000;
 
 export interface OpcionesServidor {
   puerto: number;
@@ -64,7 +68,14 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
   });
   server.define(NOMBRE_SALA, GameRoom);
   // Colyseus cierra las salas (`onDispose` espera a su guardado en curso) y después se cierra la base.
+  // La purga de partidas antiguas (D14) corre al arrancar y cada 24 h; se detiene al cerrar.
+  let purga: ReturnType<typeof setInterval> | null = null;
+  const detenerPurga = (): void => {
+    if (purga !== null) clearInterval(purga);
+    purga = null;
+  };
   const cerrarBase = (): void => {
+    detenerPurga();
     if (propia) repo?.cerrar();
   };
   server.onShutdown(cerrarBase);
@@ -72,7 +83,14 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
     // El `matchMaker` de Colyseus solo admite crear salas tras `listen`: se recupera enseguida,
     // antes de devolver el control a quien arranca el servidor.
     await server.listen(o.puerto, o.host);
+    if (transport.server) limitarMatchmake(transport.server, { trustProxy: o.trustProxy ?? 0 });
     if (repo) {
+      purga = setInterval(() => {
+        repo.purgar(Date.now() - RETENCION_MS).catch((e: unknown) => {
+          console.error("[purga] no se pudo purgar", e);
+        });
+      }, PURGA_CADA_MS);
+      purga.unref();
       const r = await recuperarPartidas(repo, Date.now(), (p) => gestor.recuperar(p));
       if (r.recuperadas + r.purgadas + r.fallidas.length > 0) {
         console.log(

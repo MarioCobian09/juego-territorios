@@ -325,7 +325,10 @@ describe("enfriamiento del límite de tasa por asiento (4008)", () => {
   const ruido = { type: "resync" };
 
   function expulsado() {
-    const m = montar({ config: { turnTimerSeconds: null } });
+    const m = montar({
+      config: { turnTimerSeconds: null },
+      limite: { capacidad: 20, porSegundo: 20 },
+    });
     const a = entrar(m, "c1", "Ana");
     entrar(m, "c2", "Beto");
     if (!a.ok) throw new Error();
@@ -372,7 +375,10 @@ describe("enfriamiento del límite de tasa por asiento (4008)", () => {
   });
 
   it("el límite es del asiento: reemplazar la conexión tampoco repone fichas", () => {
-    const m = montar({ config: { turnTimerSeconds: null } });
+    const m = montar({
+      config: { turnTimerSeconds: null },
+      limite: { capacidad: 20, porSegundo: 20 },
+    });
     const a = entrar(m, "c1", "Ana");
     if (!a.ok) throw new Error();
     for (let i = 0; i < 20; i++) m.nucleo.recibir("c1", ruido); // vacía el cubo

@@ -38,6 +38,8 @@ export class GestorSalasColyseus implements GestorSalas {
   readonly #repo: Repositorio | undefined;
   /** Códigos reservados mientras la sala se crea, para que dos peticiones no repitan código. */
   readonly #reservados = new Set<string>();
+  /** Recuperaciones de salas pausadas en marcha, para que dos peticiones no creen la misma sala. */
+  readonly #recuperando = new Map<string, Promise<void>>();
 
   constructor(maximo: number, reconnectSeconds?: number, repo?: Repositorio) {
     this.#reconnectSeconds = reconnectSeconds;
@@ -96,11 +98,34 @@ export class GestorSalasColyseus implements GestorSalas {
   }
 
   /**
+   * Una partida en curso que se pausó (30 min sin ningún humano conectado: salió de memoria con su
+   * fila intacta) vuelve a la memoria cuando alguien la consulta: `recuperar` la reconstruye y su
+   * `reanudar()` deja a los humanos `reconnecting` con el plazo alargado (D10).
+   */
+  async #reanudarPausada(codigo: string) {
+    if (!this.#repo) return undefined;
+    let enMarcha = this.#recuperando.get(codigo);
+    if (!enMarcha) {
+      enMarcha = (async () => {
+        const p = await this.#repo?.cargarActiva(codigo);
+        if (p && p.estado === "curso" && !salasVivas.has(codigo)) await this.recuperar(p);
+      })().finally(() => this.#recuperando.delete(codigo));
+      this.#recuperando.set(codigo, enMarcha);
+    }
+    try {
+      await enMarcha;
+    } catch (e) {
+      console.error(`[sala ${codigo}] no se pudo reanudar la partida pausada`, e);
+    }
+    return salasVivas.get(codigo);
+  }
+
+  /**
    * La sala viva, o (si no está en memoria) lo público de la partida guardada: una terminada
    * responde `fase: "terminada"` con `roomId` vacío (ya no hay sala a la que unirse).
    */
   async consultar(codigo: string) {
-    const sala = salasVivas.get(codigo);
+    const sala = salasVivas.get(codigo) ?? (await this.#reanudarPausada(codigo));
     if (sala) return { roomId: sala.roomId, ...sala.nucleo.resumen() };
     const g = await this.#repo?.consultarPartida(codigo);
     // Una activa que no está en memoria (no se pudo recuperar) no se puede unir: no existe.

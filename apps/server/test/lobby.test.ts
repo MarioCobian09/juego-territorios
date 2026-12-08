@@ -651,12 +651,12 @@ describe("Lobby: eliminación del lobby vacío (D14)", () => {
     expect(alEliminar).toHaveBeenCalledTimes(1);
   });
 
-  it("una partida empezada nunca se elimina por este plazo", () => {
+  it("una partida empezada con algún humano conectado nunca se elimina por este plazo", () => {
     const alEliminar = vi.fn();
     const m = sala(3, {}, alEliminar);
     marcarListos(m, "c2", "c3");
     enviar(m, "c1", { type: "START_GAME" });
-    for (const c of ["c1", "c2", "c3"]) m.nucleo.salir(c, false);
+    for (const c of ["c2", "c3"]) m.nucleo.salir(c, false);
     m.reloj.avanzar(MIN30 * 10);
     expect(alEliminar).not.toHaveBeenCalled();
   });

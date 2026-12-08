@@ -91,6 +91,8 @@ export interface OpcionesConexion {
   intentosSalaNoDisponible?: number;
   /** Intentos fallidos de la primera conexión antes de rendirse. */
   intentosIniciales?: number;
+  /** Ms que se espera el `sync` tras pedirlo al volver a la página (4000 por defecto). */
+  esperaSyncMs?: number;
 }
 
 const retardoPorDefecto = (n: number): number => Math.min(10_000, 500 * 2 ** n);
@@ -114,9 +116,70 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
     let noDisponible = 0;
     let estable: ReturnType<typeof setTimeout> | null = null;
     let temporizador: ReturnType<typeof setTimeout> | null = null;
+    /** Espera del `sync` que pidió `comprobarConexion`. */
+    let esperandoSync: ReturnType<typeof setTimeout> | null = null;
+    const esperaSyncMs = op.esperaSyncMs ?? 4000;
+
+    const dejarDeEsperarSync = (): void => {
+      if (esperandoSync !== null) clearTimeout(esperandoSync);
+      esperandoSync = null;
+    };
+
+    /**
+     * Al volver a la página (pestaña de nuevo visible, red recuperada, página restaurada de la caché)
+     * el WebSocket puede estar muerto sin que nadie lo haya notado (el celular lo suspende). Se
+     * pide `resync`; si no llega un `sync` en `esperaSyncMs`, se cierra la sala y se reintenta con
+     * el token.
+     */
+    const comprobarConexion = (): void => {
+      const r = room;
+      if (cerrada || r === null) return; // sin sala ya hay un reintento en marcha
+      dejarDeEsperarSync();
+      const muerta = (): void => {
+        if (room !== r || cerrada) return;
+        dejarDeEsperarSync();
+        room = null;
+        if (estable !== null) clearTimeout(estable);
+        estable = null;
+        void r.leave().catch(() => {});
+        reintentar();
+      };
+      try {
+        r.send("resync", { type: "resync" });
+      } catch {
+        muerta();
+        return;
+      }
+      esperandoSync = setTimeout(muerta, esperaSyncMs);
+    };
+    const alVolverVisible = (): void => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        comprobarConexion();
+      }
+    };
+    const alMostrarPagina = (): void => comprobarConexion();
+    const alRecuperarRed = (): void => comprobarConexion();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", alVolverVisible);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", alRecuperarRed);
+      window.addEventListener("pageshow", alMostrarPagina);
+    }
+    const soltarEscuchas = (): void => {
+      dejarDeEsperarSync();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", alVolverVisible);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", alRecuperarRed);
+        window.removeEventListener("pageshow", alMostrarPagina);
+      }
+    };
 
     const caer = (c: Caida): void => {
       cerrada = true;
+      soltarEscuchas();
       oyentes.estado("caida", c);
     };
 
@@ -148,6 +211,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       }, estableMs);
       for (const tipo of ["sync", "events", "private", "error"] as const) {
         r.onMessage(tipo, (m: unknown) => {
+          if (tipo === "sync") dejarDeEsperarSync();
           if (esObjeto(m)) oyentes.mensaje({ ...m, type: tipo } as unknown as MensajeServidor);
         });
       }
@@ -236,6 +300,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       },
       cerrar() {
         cerrada = true;
+        soltarEscuchas();
         if (temporizador !== null) clearTimeout(temporizador);
         temporizador = null;
         if (estable !== null) clearTimeout(estable);

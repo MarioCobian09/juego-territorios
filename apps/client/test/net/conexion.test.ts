@@ -1,5 +1,5 @@
 // Conexión con el servidor: el SDK de Colyseus se sustituye por uno falso en memoria.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MensajeCliente, MensajeServidor } from "@territorios/shared";
 import { conectarColyseus, type Caida, type EstadoConexion } from "../../src/net/conexion";
 import { guardarAsiento, leerAsiento } from "../../src/net/identidad";
@@ -67,6 +67,12 @@ async function esperar(cond: () => boolean, ms = 2000): Promise<void> {
   }
 }
 
+/** Conexiones abiertas por la prueba: se cierran al acabar para soltar sus escuchas de la página. */
+const abiertas: { cerrar(): void }[] = [];
+afterEach(() => {
+  for (const e of abiertas.splice(0)) e.cerrar();
+});
+
 function abrir(extra: Partial<Parameters<typeof conectarColyseus>[0]> = {}) {
   const estados: EstadoConexion[] = [];
   const caidas: Caida[] = [];
@@ -85,6 +91,7 @@ function abrir(extra: Partial<Parameters<typeof conectarColyseus>[0]> = {}) {
       if (c) caidas.push(c);
     },
   });
+  abiertas.push(enlace);
   return { enlace, estados, caidas, mensajes };
 }
 const ultimaSala = () => falso.estado.salas.at(-1) as InstanceType<typeof falso.SalaFalsa>;
@@ -324,5 +331,68 @@ describe("conectarColyseus", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(estados).toEqual(["conectando", "conectada"]);
     expect(falso.estado.uniones).toHaveLength(1);
+  });
+});
+
+describe("volver a la página: resync y conexión muerta (revisión final, I2)", () => {
+  const disparar = {
+    visibilitychange: () => document.dispatchEvent(new Event("visibilitychange")),
+    online: () => window.dispatchEvent(new Event("online")),
+    pageshow: () => window.dispatchEvent(new Event("pageshow")),
+  };
+
+  for (const [nombre, evento] of Object.entries(disparar)) {
+    it(`${nombre}: envía resync y, si llega el sync, no toca la conexión`, async () => {
+      const { estados } = abrir({ esperaSyncMs: 30 });
+      await esperar(() => estados.includes("conectada"));
+      const sala = ultimaSala();
+      evento();
+      expect(sala.enviados).toEqual([["resync", { type: "resync" }]]);
+      sala.manejadores["sync"]?.({ type: "sync", seq: 1, t: 1, state: {}, you: {} });
+      await new Promise((r) => setTimeout(r, 60));
+      expect(sala.salio).toBe(false);
+      expect(falso.estado.uniones).toHaveLength(1);
+      expect(estados).toEqual(["conectando", "conectada"]);
+    });
+
+    it(`${nombre}: si no llega sync en el plazo, cierra la sala y reintenta con el token`, async () => {
+      guardarAsiento("ABC234", { token: "tok-1", nombre: "Ana" });
+      const { estados } = abrir({ esperaSyncMs: 20 });
+      await esperar(() => estados.includes("conectada"));
+      const muerta = ultimaSala();
+      evento();
+      await esperar(() => falso.estado.uniones.length === 2 && estados.at(-1) === "conectada");
+      expect(muerta.salio).toBe(true);
+      expect(estados).toEqual(["conectando", "conectada", "reconectando", "conectada"]);
+      expect(falso.estado.uniones[1]?.opciones).toEqual({ nombre: "Ana", token: "tok-1" });
+      // La conexión vieja ya no cuenta: su cierre tardío no provoca otro reintento.
+      muerta.cerrarCon(1006);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(falso.estado.uniones).toHaveLength(2);
+    });
+  }
+
+  it("con la pestaña oculta no se comprueba nada", async () => {
+    const { estados } = abrir({ esperaSyncMs: 20 });
+    await esperar(() => estados.includes("conectada"));
+    const sala = ultimaSala();
+    const original = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    try {
+      disparar.visibilitychange();
+    } finally {
+      delete (document as unknown as Record<string, unknown>)["visibilityState"];
+      if (original) Object.defineProperty(Document.prototype, "visibilityState", original);
+    }
+    expect(sala.enviados).toEqual([]);
+  });
+
+  it("tras cerrar() los eventos de la página ya no hacen nada", async () => {
+    const { enlace, estados } = abrir({ esperaSyncMs: 20 });
+    await esperar(() => estados.includes("conectada"));
+    const sala = ultimaSala();
+    enlace.cerrar();
+    disparar.online();
+    expect(sala.enviados).toEqual([]);
   });
 });

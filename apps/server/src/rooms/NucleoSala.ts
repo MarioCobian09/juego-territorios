@@ -104,7 +104,7 @@ export interface OpcionesNucleo {
   motor?: Motor;
   /** Dónde se registran los fallos internos; por defecto `console.error`. */
   registro?: (mensaje: string, error: unknown) => void;
-  /** Límite de mensajes por conexión (D13); por defecto 20 de ráfaga y 20 por segundo. */
+  /** Límite de mensajes por conexión (D13); por defecto 50 de ráfaga y 20 por segundo. */
   limite?: OpcionesLimite;
   /** Se llama cuando el lobby lleva `ESPERA_LOBBY_VACIO_MS` sin jugadores conectados (D14). */
   alEliminar?: () => void;
@@ -159,6 +159,8 @@ interface Conexion {
   descartes: { registrar(): boolean };
   /** Ms (reloj del servidor) del último `RATE_LIMITED` enviado, para avisar una vez por segundo. */
   ultimoAviso: number | null;
+  /** Ya se encoló su expulsión por exceso de mensajes. */
+  expulsando?: boolean;
 }
 
 /** D13: 201 mensajes descartados en 10 s expulsan la conexión. */
@@ -414,6 +416,11 @@ export class NucleoSala {
   /** Vencimiento (ms, reloj del servidor) del plazo de preparación vigente (D8), o `null`. */
   get plazoPreparacion(): number | null {
     return enPreparacion(this.#estado) ? this.#estado.turnDeadline : null;
+  }
+
+  /** Mensajes y cambios esperando a que termine un guardado (para comprobar que no crece). */
+  get enCola(): number {
+    return this.#cola.length;
   }
 
   /** Conexiones abiertas (jugadores y espectadores). */
@@ -695,18 +702,20 @@ export class NucleoSala {
 
   /** Procesa un mensaje crudo (texto JSON, bytes u objeto ya decodificado) de una conexión. */
   recibir(conn: ConexionId, crudo: unknown): void {
+    const c = this.#conexiones.get(conn);
+    if (!c) return;
+    // 0. Límite de tasa (D13): al llegar el mensaje, antes de encolarlo. Así un cliente que
+    // inunda no hace crecer la cola mientras hay un guardado lento en curso.
+    if (!c.limite.intentar()) {
+      this.#descartar(conn, c);
+      return;
+    }
     this.#cuandoLibre(() => this.#procesar(conn, crudo));
   }
 
   #procesar(conn: ConexionId, crudo: unknown): void {
     const c = this.#conexiones.get(conn);
     if (!c) return;
-
-    // 0. Límite de tasa (D13): antes de parsear, validar o tocar nada.
-    if (!c.limite.intentar()) {
-      this.#descartar(conn, c);
-      return;
-    }
 
     // 1. Tamaño, antes de parsear o validar nada.
     const objeto = this.#leerCrudo(crudo);
@@ -786,16 +795,28 @@ export class NucleoSala {
         this.#eliminada = true;
         this.#cancelarPlan?.();
         this.#cancelarPlan = null;
+        // Sala pausada: sin reconexiones, ausentes ni bots; no se vuelve a escribir en la base.
+        for (const plaza of this.#plazas.values()) {
+          plaza.cancelarReconexion?.();
+          plaza.cancelarReconexion = null;
+        }
         this.#borrarYEliminar();
       });
     });
   }
 
-  /** Lobby sin jugadores conectados, o partida terminada sin ninguna conexión. */
+  /**
+   * Lobby sin jugadores conectados, partida terminada sin ninguna conexión, o partida en curso
+   * sin ningún humano conectado (pausa: la sala sale de memoria sin tocar su fila y el gestor la
+   * recupera con `reanudar()` cuando alguien vuelve; su `actualizada` no se renueva, así que la
+   * purga de 7 días la alcanza).
+   */
   #sinNadie(): boolean {
     const s = this.#estado.status;
     if (s === "LOBBY") return !this.#hayJugadoresConectados();
-    return s === "GAME_OVER" && this.#conexiones.size === 0;
+    if (s === "GAME_OVER") return this.#conexiones.size === 0;
+    // Partida en curso sin ningún humano conectado: se pausa (sale de memoria; la fila se queda).
+    return !this.#hayJugadoresConectados();
   }
 
   /**
@@ -857,9 +878,15 @@ export class NucleoSala {
   /** Mensaje por encima del límite: un aviso por segundo y, si no cesa, expulsión (4008). */
   #descartar(conn: ConexionId, c: Conexion): void {
     if (c.descartes.registrar()) {
-      this.#salir(conn, false);
-      this.#salida.expulsar(conn, CIERRE.DEMASIADO_RAPIDO, MENSAJES_ERROR.RATE_LIMITED);
-      this.#vigilarLobbyVacio();
+      // La expulsión toca el estado: va por la cola (una sola vez) y no mientras se guarda.
+      if (c.expulsando) return;
+      c.expulsando = true;
+      this.#cuandoLibre(() => {
+        if (this.#conexiones.get(conn) !== c) return;
+        this.#salir(conn, false);
+        this.#salida.expulsar(conn, CIERRE.DEMASIADO_RAPIDO, MENSAJES_ERROR.RATE_LIMITED);
+        this.#vigilarLobbyVacio();
+      });
       return;
     }
     const t = this.#reloj.ahora();

@@ -73,6 +73,7 @@
 - **Copias del estado:** se guarda el estado completo tras cada acción aceptada y antes de transmitirla (una fila por partida que se sobrescribe; ADR-0027).
 - **Recuperación:** si el servidor se reinicia, las partidas activas se restauran desde el último estado guardado (con el RNG), sin reproducir acciones. El registro de acciones queda para las repeticiones. Al arrancar se aplican las migraciones, se purga lo antiguo y se recuperan las partidas en `lobby` y en curso (el servidor no escucha hasta terminar). En la base solo vive el **hash** del token de cada asiento, nunca el token.
 - **Retención (D14):** partidas terminadas, 7 días; partidas en curso sin actividad durante 7 días pasan a `abandonada`; un lobby sin conectados durante 30 minutos se elimina.
+- **Partidas abandonadas (pausa):** una partida en curso sin ningún humano conectado durante 30 min se pausa: sin plazos, ausentes ni bots, la sala sale de memoria y la fila de la base queda intacta (su `actualizada` no se renueva, así que la purga de 7 días la alcanza). Cuando alguien consulta su código (`GET /api/salas/:codigo`), el servidor la recrea con `reanudar()` (humanos `reconnecting`, plazos alargados). La purga corre al arrancar y cada 24 h.
 - **Archivo y proceso:** un solo archivo SQLite y un solo proceso de servidor; con varios procesos habría que pasar a PostgreSQL (Fase 4).
 - **Repeticiones:** la semilla + el registro de acciones reproducen la partida exacta.
 
@@ -87,7 +88,7 @@
 ## 7. Seguridad
 
 - Toda acción se valida en el servidor: turno, fase, propiedad, adyacencia y cantidades.
-- Límite de mensajes por cliente (D13): cubo de 20 mensajes con recarga de 20 por segundo; los de más se descartan con `RATE_LIMITED` (a lo sumo un aviso por segundo) y más de 200 descartados en 10 s expulsan al cliente (código 4008). `maxPayload` de 8 KB. `POST /api/salas`: 10 por 10 min por IP y 50 salas activas como máximo; `TRUST_PROXY` decide si se lee la IP real de `X-Forwarded-For` (SPEC-ARQ-004).
+- Límite de mensajes por cliente (D13): cubo de 50 mensajes (cabe un «Confirmar» con un `PLACE` por territorio —45 en `mundo`— más `END_PHASE`) con recarga de 20 por segundo, aplicado al llegar el mensaje (antes de encolarlo, así un guardado lento no hace crecer la cola); los de más se descartan con `RATE_LIMITED` (a lo sumo un aviso por segundo) y más de 200 descartados en 10 s expulsan al cliente (código 4008). `maxPayload` de 8 KB. `POST /api/salas`: 10 por 10 min por IP y 50 salas activas como máximo; `GET /api/salas/:codigo` y `POST /matchmake/*`: 60 por minuto por IP cada uno (cubos aparte); `TRUST_PROXY` decide si se lee la IP real de `X-Forwarded-For` (SPEC-ARQ-004).
 - El código de sala no es adivinable (6 caracteres alfanuméricos sin ambiguos).
 - El chat se escapa al mostrarse (React lo hace por defecto) y tiene un límite de longitud.
 

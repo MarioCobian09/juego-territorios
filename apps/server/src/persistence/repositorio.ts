@@ -1,7 +1,7 @@
 // Repositorio de partidas (ADR-0008, ADR-0027): la única puerta del servidor a la base. La
 // interfaz `Repositorio` no menciona SQLite, así que el paso a PostgreSQL consiste en otra
 // implementación (con `drizzle-orm/pg-core`) sin tocar el núcleo de la sala ni `recuperar.ts`.
-import { eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
 import { abrirBase, type Base, type BaseAbierta } from "./db";
 import { ESQUEMA_ESTADO, acciones, asientos, partidas, type EstadoPartida } from "./esquema";
@@ -122,6 +122,8 @@ export interface Repositorio {
   ): Promise<void>;
   /** Partidas en `lobby` o `curso`, de la más antigua a la más nueva. */
   cargarActivas(): Promise<PartidaGuardada[]>;
+  /** La partida en `lobby` o `curso` con ese código (para recuperar una sala pausada), o `null`. */
+  cargarActiva(codigo: string): Promise<PartidaGuardada | null>;
   marcarTerminada(id: string): Promise<void>;
   /** Borra la partida (sus asientos y su registro incluidos). */
   borrar(id: string): Promise<void>;
@@ -242,11 +244,20 @@ class RepositorioSqlite implements Repositorio {
     });
   }
 
+  async cargarActiva(codigo: string): Promise<PartidaGuardada | null> {
+    return (await this.#cargar(codigo))[0] ?? null;
+  }
+
   async cargarActivas(): Promise<PartidaGuardada[]> {
+    return this.#cargar();
+  }
+
+  async #cargar(codigo?: string): Promise<PartidaGuardada[]> {
+    const activas = inArray(partidas.estado, ["lobby", "curso"]);
     const filas = await this.#db
       .select()
       .from(partidas)
-      .where(inArray(partidas.estado, ["lobby", "curso"]))
+      .where(codigo === undefined ? activas : and(activas, eq(partidas.codigo, codigo)))
       .orderBy(partidas.creada);
     const resultado: PartidaGuardada[] = [];
     for (const f of filas) {
@@ -365,6 +376,7 @@ function sinDatosEnErrores(repo: Repositorio): Repositorio {
     "guardarEstado",
     "registrarAccion",
     "cargarActivas",
+    "cargarActiva",
     "marcarTerminada",
     "borrar",
     "consultarPartida",

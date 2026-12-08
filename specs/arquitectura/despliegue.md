@@ -26,7 +26,7 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 
 **Procedimiento comprobado (túnel rápido de Cloudflare):**
 1. `corepack pnpm build && corepack pnpm start:tunel` (`start:tunel` = `start` con `TRUST_PROXY=1`).
-2. En otra terminal: `cloudflared tunnel --url http://localhost:2567`; imprime la URL `https://….trycloudflare.com` (U3: la instala el usuario; el servidor y el cliente se comprobaron en `localhost:2567`, el túnel real queda para la prueba con amigos de la Tarea 10).
+2. En otra terminal: `cloudflared tunnel --url http://127.0.0.1:2567` (con `127.0.0.1`, no `localhost`: `start:tunel` escucha solo en IPv4 y en Windows `localhost` puede resolverse a `::1`); imprime la URL `https://….trycloudflare.com` (U3: la instala el usuario; el servidor y el cliente se comprobaron en `localhost:2567`, el túnel real queda para la prueba con amigos de la Tarea 10).
 3. Comparte esa URL o el enlace de invitación de la sala (`?sala=CÓDIGO`). Si se define `PUBLIC_URL`, el enlace de invitación del lobby se construye sobre ella; si no, sobre `location.origin`.
 
 **`TRUST_PROXY`.** Delante del servidor hay un proxy (`cloudflared`, que conecta desde la propia PC; Cloudflare pone a la derecha de `X-Forwarded-For` la IP real). Con 1 salto de confianza el límite de altas de sala por IP cuenta por la IP real; con 0 (valor por defecto del servidor) el encabezado se ignora, para que en una PC sin túnel nadie pueda falsearlo. Por eso `start:tunel` lo fija en 1 y `start` no. No subas el valor por encima de los proxies propios que de verdad haya.
@@ -40,7 +40,7 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 
 | Opción | Cómo | Ventajas | Inconvenientes |
 |---|---|---|---|
-| **Cloudflare Tunnel (rápido)** ⭐ | `cloudflared tunnel --url http://localhost:2567` | Gratis y sin cuenta. HTTPS/WSS automático. Funciona aunque tu proveedor de internet use CGNAT. | La URL `*.trycloudflare.com` cambia cada vez que lo arrancas. Sin garantía de disponibilidad. |
+| **Cloudflare Tunnel (rápido)** ⭐ | `cloudflared tunnel --url http://127.0.0.1:2567` | Gratis y sin cuenta. HTTPS/WSS automático. Funciona aunque tu proveedor de internet use CGNAT. | La URL `*.trycloudflare.com` cambia cada vez que lo arrancas. Sin garantía de disponibilidad. |
 | Cloudflare Tunnel (con nombre) | Cuenta gratuita + un dominio propio en Cloudflare | URL fija (por ejemplo, `juego.tudominio.com`). | Requiere un dominio (~10 USD/año). |
 | ngrok | `ngrok http 2567` | Muy fácil; el plan gratuito incluye un dominio fijo. | El plan gratuito muestra una página de aviso a los visitantes y tiene límites de uso. |
 | Tailscale | Red privada entre tú y tus amigos | Privado y seguro. | Cada amigo debe instalar Tailscale. |
@@ -77,7 +77,7 @@ Se versiona un `.env.example`; el `.env` real nunca se sube al repositorio.
 
 ## 4. Criterios de aceptación
 - [x] CA-1 (`apps/server/test/arranque.test.ts`, a mano en `localhost:2567` y `corepack pnpm e2e:multi`): `pnpm build && pnpm start` deja el juego completo accesible en un solo puerto. La prueba multijugador arranca el servidor real como proceso (`apps/server/src/index.ts`, el mismo punto de entrada que `start`) con un SQLite temporal y cuatro navegadores independientes juegan una partida completa por ese único puerto.
-- [ ] CA-2: Con `cloudflared tunnel --url http://localhost:2567`, un amigo en otra red se une a una sala y juega. _Pendiente: lo comprueba el usuario con `cloudflared` y amigos reales (la prueba automática no usa el túnel); pasos en `specs/planes/2026-12-07-fase-2-pendientes.md`._
+- [ ] CA-2: Con `cloudflared tunnel --url http://127.0.0.1:2567`, un amigo en otra red se une a una sala y juega. _Pendiente: lo comprueba el usuario con `cloudflared` y amigos reales (la prueba automática no usa el túnel); pasos en `specs/planes/2026-12-07-fase-2-pendientes.md`._
 - [x] CA-3 (`apps/client/test/bundle.test.ts`): El cliente se conecta al WebSocket del mismo origen desde el que se cargó (sin URLs fijas en el código).
 
 ## Historial
