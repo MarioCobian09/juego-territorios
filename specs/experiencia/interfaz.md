@@ -126,8 +126,16 @@ No hay más atajos en la Fase 1 y ninguna acción del juego depende de ellos.
 - Todo el texto tiene buen contraste y el tamaño de la interfaz es escalable.
 - Los botones y la información no dependen solo del color.
 
-## 8. Fase 2 (resumen; se detalla al aceptarla)
-Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de jugadores, configuración editable solo por el anfitrión y chat; espectadores que ven lo mismo que un jugador sin turno, sin cartas de nadie; el jugador sin turno ve todo, sin controles activos; resultados con «Revancha» en la misma sala.
+## 8. Fase 2 (resumen; el lobby se detalla en §8.1)
+Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de jugadores y configuración editable solo por el anfitrión (el chat queda fuera, D16); espectadores que ven lo mismo que un jugador sin turno, sin cartas de nadie; el jugador sin turno ve todo, sin controles activos; resultados con «Revancha» en la misma sala.
+
+### 8.1 Lobby (detalle)
+- **Lista de asientos** por orden de asiento: color y emblema, nombre, «Anfitrión», listo / no listo, estado de conexión con texto («Reconectando…», «Ausente»; no solo color) y etiqueta «Bot» para los bots. Contador de espectadores.
+- **Cada jugador** puede marcarse «Listo» / «No estoy listo», elegir color (si está ocupado, aviso «Ese color ya está elegido») y «Salir». Salir libera el asiento; cerrar la pestaña o perder la red lo conserva como «Reconectando…».
+- **Solo el anfitrión** edita la configuración (los demás la ven en lectura), añade bots, quita jugadores (humanos o bots) y empieza. Cualquier cambio de configuración quita el «listo» a todos. Si el anfitrión sale, el primer humano por orden de asiento pasa a serlo (si solo quedan bots, el primer bot) y se ve en la lista al instante.
+- **«Empezar»** está deshabilitado con el motivo a la vista: «Falta que Ana esté lista», «Mínimo 2 jugadores» o el que dé la validación de la configuración para el número de jugadores (p. ej. «Las misiones secretas piden al menos 3 jugadores»). El anfitrión no necesita marcarse listo; los bots siempre lo están.
+- **Sala llena** («La sala está llena.»): ni jugadores ni «Añadir bot» entran; quitar a alguien libera el cupo.
+- **Lobby vacío:** si pasan 30 minutos sin ningún jugador conectado (por ejemplo, solo quedan bots), la sala se elimina.
 
 ## 9. Criterios de aceptación
 - [x] CA-1: En la fase de ataque, al seleccionar un origen se resaltan solo los destinos válidos. _Verificado: `test/ui/PartidaAtaque.test.tsx` y `test/ui/Partida.test.tsx` (destinos resaltados = acciones válidas del motor)._
@@ -147,3 +155,4 @@ Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de ju
 | 2026-12-05 | **Aceptada** para la Fase 1 (ADR-0025): interfaz táctil, guiada y con números; acomodo ancho y angosto; flujo del turno paso a paso; pantalla de relevo y guardado en juego local. Se aplazan a la Fase 2 el lobby en línea, el chat y los espectadores (§8). |
 | 2026-12-05 | §5.1: atajos de teclado complementarios (Intro, Esc, + / −, Espacio, Z); la interfaz sigue siendo táctil primero. |
 | 2026-12-07 | Fase 1 terminada: CA-1 a CA-7 verificados (pruebas de componentes y prueba de punta a punta en 390×844, 360×740 y 1280×800); CA-8 sigue para la Fase 2. Adaptación a pantallas estrechas: barra de fase compacta y panel de ataque compacto (~25 % del alto en celular). |
+| 2026-12-07 | §8.1: detalle del lobby de la Fase 2 (asientos, anfitrión, motivos de «Empezar», sala llena, lobby vacío a los 30 min). |

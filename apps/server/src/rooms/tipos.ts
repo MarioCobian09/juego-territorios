@@ -34,10 +34,14 @@ export interface Motor {
   ): ApplyResult;
 }
 
-/** Asiento de un jugador humano: solo se conoce el hash de su token. */
+/**
+ * Asiento de la sala. Un humano solo tiene el hash de su token; un bot (`bot: true`) no tiene
+ * token (`tokenHash: null`) y lo controla el servidor.
+ */
 export interface Asiento {
   player: PlayerId;
-  tokenHash: string;
+  tokenHash: string | null;
+  bot: boolean;
 }
 
 /** Lo que se guarda tras cada cambio (la Tarea 3 lo conecta a la base de datos). */

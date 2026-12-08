@@ -64,6 +64,18 @@ export const MENSAJES_ERROR: Readonly<Record<ErrorCode, string>> = {
   INVALID_ACTION: "Esa acción no está permitida.",
 };
 
+/** D14: un lobby sin jugadores conectados se elimina a los 30 minutos. */
+export const ESPERA_LOBBY_VACIO_MS = 30 * 60 * 1000;
+
+/**
+ * Gancho del plazo de preparación (D8): ms (reloj del servidor) en que vence la preparación,
+ * o `null` si no hay plazo. La Tarea 5 lo implementa; hasta entonces nunca hay plazo.
+ */
+export function plazoPreparacion(estado: GameState): number | null {
+  void estado; // la Tarea 5 lo usa para calcular el plazo
+  return null;
+}
+
 export interface OpcionesNucleo {
   codigo: string;
   config: GameConfig;
@@ -75,6 +87,8 @@ export interface OpcionesNucleo {
   motor?: Motor;
   /** Dónde se registran los fallos internos; por defecto `console.error`. */
   registro?: (mensaje: string, error: unknown) => void;
+  /** Se llama cuando el lobby lleva `ESPERA_LOBBY_VACIO_MS` sin jugadores conectados (D14). */
+  alEliminar?: () => void;
 }
 
 interface Conexion {
@@ -120,6 +134,9 @@ export class NucleoSala {
   readonly #repo: RepositorioSala | undefined;
   readonly #motor: Motor;
   readonly #registro: (mensaje: string, error: unknown) => void;
+  readonly #alEliminar: (() => void) | undefined;
+  /** Cancela el temporizador de eliminación del lobby vacío, si hay uno activo. */
+  #cancelarEliminacion: (() => void) | null = null;
 
   /** Estado completo: privado de la clase; solo lo lee el repositorio. */
   #estado: GameState;
@@ -139,6 +156,7 @@ export class NucleoSala {
     this.#repo = o.repo;
     this.#motor = o.motor ?? { applyAction };
     this.#registro = o.registro ?? ((m, e) => console.error(`[sala ${o.codigo}] ${m}`, e));
+    this.#alEliminar = o.alEliminar;
     this.#estado = createGame(o.config, [], o.semilla);
   }
 
@@ -157,6 +175,12 @@ export class NucleoSala {
       maxPlayers: s.config.maxPlayers,
       admiteEspectadores: s.config.allowSpectators,
     };
+  }
+
+  /** Plazo de preparación vigente (D8); `null` hasta que la Tarea 5 lo implemente. */
+  get plazoPreparacion(): number | null {
+    const s = this.#estado;
+    return s.status === "SETUP_CLAIM" || s.status === "SETUP_PLACE" ? plazoPreparacion(s) : null;
   }
 
   /** Conexiones abiertas (jugadores y espectadores). */
@@ -197,11 +221,16 @@ export class NucleoSala {
     if (error) return { ok: false, error };
 
     const existente = o.token !== undefined ? this.#porHash.get(sha256(o.token)) : undefined;
+    let r: ResultadoUnirse;
     if (existente !== undefined && o.token !== undefined) {
-      return this.#reconectar(conn, existente, o.token);
+      r = this.#reconectar(conn, existente, o.token);
+    } else if (o.rol === "spectator") {
+      r = this.#entrarEspectador(conn);
+    } else {
+      r = this.#sentarNuevo(conn, o.nombre);
     }
-    if (o.rol === "spectator") return this.#entrarEspectador(conn);
-    return this.#sentarNuevo(conn, o.nombre);
+    this.#vigilarLobbyVacio();
+    return r;
   }
 
   #reconectar(conn: ConexionId, player: PlayerId, token: string): ResultadoUnirse {
@@ -281,8 +310,13 @@ export class NucleoSala {
    * `reconnecting`.
    */
   salir(conn: ConexionId, consentido: boolean): void {
-    const c = this.#conexiones.get(conn);
-    if (!c) return;
+    if (!this.#conexiones.has(conn)) return;
+    this.#salir(conn, consentido);
+    this.#vigilarLobbyVacio();
+  }
+
+  #salir(conn: ConexionId, consentido: boolean): void {
+    const c = this.#conexiones.get(conn) as Conexion;
     this.#conexiones.delete(conn);
 
     if (c.rol === "spectator") {
@@ -369,6 +403,33 @@ export class NucleoSala {
       return;
     }
     this.#publicar(r.state, r.events, r.privateEvents);
+    this.#vigilarLobbyVacio();
+  }
+
+  /**
+   * D14: si el lobby se queda sin jugadores conectados (todos salieron, solo quedan bots o
+   * todos están reconectando), programa su eliminación a los 30 min; si alguien entra o la
+   * partida empieza, la cancela. Al vencer se vuelve a comprobar.
+   */
+  #vigilarLobbyVacio(): void {
+    const debeEsperar = this.#estado.status === "LOBBY" && !this.#hayJugadoresConectados();
+    if (!debeEsperar) {
+      this.#cancelarEliminacion?.();
+      this.#cancelarEliminacion = null;
+      return;
+    }
+    if (this.#cancelarEliminacion) return;
+    this.#cancelarEliminacion = this.#reloj.programar(ESPERA_LOBBY_VACIO_MS, () => {
+      this.#cancelarEliminacion = null;
+      if (this.#estado.status === "LOBBY" && !this.#hayJugadoresConectados()) {
+        this.#alEliminar?.();
+      }
+    });
+  }
+
+  #hayJugadoresConectados(): boolean {
+    for (const c of this.#conexiones.values()) if (c.rol === "player") return true;
+    return false;
   }
 
   /** Aplica el límite de tamaño y devuelve el valor decodificado. No lanza. */
@@ -470,7 +531,12 @@ export class NucleoSala {
     const asientos: Asiento[] = [...this.#plazas].map(([player, p]) => ({
       player,
       tokenHash: p.tokenHash,
+      bot: false,
     }));
+    // Los bots no tienen token: los controla el servidor y viven en memoria (Tarea 6 los persiste).
+    for (const [player, j] of Object.entries(this.#estado.players)) {
+      if (j.isBot) asientos.push({ player, tokenHash: null, bot: true });
+    }
     try {
       this.#repo.guardar({
         codigo: this.codigo,

@@ -157,7 +157,7 @@ describe("NucleoSala: entrada de jugadores", () => {
     if (!r.ok) throw new Error("no entró");
     expect(JSON.stringify(m.repo.ultimo)).not.toContain(r.token);
     expect(m.repo.ultimo?.asientos).toEqual([
-      { player: "j1", tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/) },
+      { player: "j1", tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/), bot: false },
     ]);
   });
 });
@@ -712,13 +712,16 @@ describe("NucleoSala: asientos y tokens", () => {
     expect(v.ok && v.token).not.toBe(b.token);
   });
 
-  it("ADD_BOT añade un bot sin asiento ni token", () => {
+  it("ADD_BOT añade un bot con asiento sin token", () => {
     const m = montar();
     entrar(m, "c1", "Ana");
     m.nucleo.recibir("c1", accion(1, { type: "ADD_BOT" }));
     const { players } = m.nucleo.instantanea().estado;
     expect(players["j2"]).toMatchObject({ isBot: true, name: "Bot 1" });
-    expect(m.repo.ultimo?.asientos.map((s) => s.player)).toEqual(["j1"]);
+    expect(m.repo.ultimo?.asientos).toEqual([
+      { player: "j1", tokenHash: expect.any(String), bot: false },
+      { player: "j2", tokenHash: null, bot: true },
+    ]);
   });
 });
 
