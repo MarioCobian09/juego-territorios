@@ -28,6 +28,7 @@ import {
   type PlayerId,
   type PrivateEvent,
   type PublicGameState,
+  type RngState,
   type Rol,
   type Yo,
 } from "@territorios/shared";
@@ -109,7 +110,44 @@ export interface OpcionesNucleo {
   alEliminar?: () => void;
   /** Segundos que un jugador desconectado conserva su asiento antes de pasar a `away` (120). */
   reconnectSeconds?: number;
+  /** Partida leída de la base al arrancar el servidor (Tarea 6); hay que llamar a `reanudar()`. */
+  recuperada?: PartidaRecuperada;
 }
+
+/** Lo que el núcleo necesita para reconstruir una sala guardada. */
+export interface PartidaRecuperada {
+  estado: GameState;
+  seq: number;
+  /** Asientos guardados: los humanos con su hash; los bots (`bot: true`) sin token. */
+  asientos: Asiento[];
+  rngBots: RngState;
+}
+
+/** De dónde viene un cambio: se guarda en el registro de acciones y decide si se revierte. */
+interface Origen {
+  jugador: string;
+  accion: unknown;
+  /**
+   * Una decisión del juego (acción de un jugador, jugada de un bot o resolución por plazo): si no
+   * se puede guardar se revierte en memoria. Un cambio de conexión, de espectadores o del lobby
+   * no se puede deshacer porque ya ocurrió: se transmite igual y el siguiente guardado lo recoge.
+   */
+  critico: boolean;
+  /** Quien recibe el error genérico si hay que revertir. */
+  conn?: ConexionId;
+  ref?: number;
+  /** Estado del RNG de los bots antes de esta jugada (se restaura si se revierte). */
+  botsAntes?: RngState;
+}
+
+const sistema = (motivo: string, critico = false): Origen => ({
+  jugador: "sistema",
+  accion: { type: "SISTEMA", motivo },
+  critico,
+});
+
+/** Tras un fallo consecutivo, espera `PAUSA_BOT_MS × 2^fallos` (con este tope) antes de reintentar. */
+const REINTENTO_MAX_MS = 5 * 60 * 1000;
 
 interface Conexion {
   rol: Rol;
@@ -161,7 +199,7 @@ export class NucleoSala {
   readonly #reloj: Reloj;
   readonly #salida: Salida;
   readonly #repo: RepositorioSala | undefined;
-  readonly #motor: Motor;
+  readonly #motor: Required<Motor>;
   readonly #registro: (mensaje: string, error: unknown) => void;
   readonly #alEliminar: (() => void) | undefined;
   readonly #opcionesLimite: OpcionesLimite;
@@ -194,6 +232,17 @@ export class NucleoSala {
   #plazoPrep: number | null = null;
   #progresoPrep = 0;
 
+  // --- Persistencia (Tarea 6) ---
+  /** Hay un guardado en curso: lo que llegue se encola hasta que termine (orden por una cola). */
+  #ocupado = false;
+  readonly #cola: (() => void)[] = [];
+  #esperando: (() => void)[] = [];
+  #cerrada = false;
+  /** Fallos consecutivos al resolver por el servidor (bot rechazado + `applyTimeout`, o guardado). */
+  #fallos = 0;
+  /** Ningún reintento antes de esta hora (reloj del servidor): retroceso exponencial tras fallos. */
+  #noAntesDe = 0;
+
   constructor(o: OpcionesNucleo) {
     const invalida = validateConfig(o.config);
     if (invalida) throw new RangeError(`NucleoSala: configuración inválida (${invalida})`);
@@ -201,7 +250,7 @@ export class NucleoSala {
     this.#reloj = o.reloj;
     this.#salida = o.salida;
     this.#repo = o.repo;
-    this.#motor = o.motor ?? { applyAction };
+    this.#motor = { applyAction, applyTimeout, ...o.motor };
     this.#registro = o.registro ?? ((m, e) => console.error(`[sala ${o.codigo}] ${m}`, e));
     this.#alEliminar = o.alEliminar;
     this.#opcionesLimite = o.limite ?? LIMITE_MENSAJES;
@@ -212,8 +261,130 @@ export class NucleoSala {
     this.#reconexionMs = segundos * 1000;
     this.#bots = new Bots(o.semilla);
     this.#estado = createGame(o.config, [], o.semilla);
+    if (o.recuperada) this.#restaurar(o.recuperada);
     // Una sala que nadie ocupa tampoco debe vivir para siempre (cuenta contra MAX_SALAS).
     this.#vigilarLobbyVacio();
+  }
+
+  /** Reconstruye estado, asientos, RNG de los bots y plazo de preparación desde lo guardado. */
+  #restaurar(r: PartidaRecuperada): void {
+    this.#estado = r.estado;
+    this.#seq = r.seq;
+    this.#bots.restaurar(r.rngBots);
+    for (const a of r.asientos) {
+      if (a.bot || a.tokenHash === null) continue;
+      this.#plazas.set(a.player, {
+        tokenHash: a.tokenHash,
+        conn: null,
+        limite: limiteTasa(this.#reloj, this.#opcionesLimite),
+        descartes: contadorDescartes(this.#reloj, MAX_DESCARTES, VENTANA_DESCARTES_MS),
+        cancelarReconexion: null,
+      });
+      this.#porHash.set(a.tokenHash, a.player);
+    }
+    // El plazo de preparación (D8) vive en `turnDeadline`: se retoma tal cual.
+    this.#clavePrep = clavePreparacion(r.estado);
+    this.#plazoPrep = this.#clavePrep === null ? null : r.estado.turnDeadline;
+    this.#progresoPrep = progresoRonda(r.estado);
+  }
+
+  /**
+   * D10: tras recuperar la sala de la base, todos los humanos quedan `reconnecting` (con su
+   * temporizador de `RECONNECT_SECONDS`), no hay espectadores y el plazo vigente del turno, de la
+   * defensa o de la preparación se alarga hasta al menos `RECONNECT_SECONDS` desde ahora: así el
+   * servidor no juega los turnos de todos mientras vuelven. Reprograma los plazos, los bots y los
+   * ausentes con el `Reloj`. Devuelve cuando el cambio está guardado.
+   */
+  reanudar(): Promise<void> {
+    if (this.#cerrada || this.#eliminada) return Promise.resolve();
+    this.#cuandoLibre(() => {
+      const ahora = this.#reloj.ahora();
+      const minimo = ahora + this.#reconexionMs;
+      let estado = setSpectators(this.#estado, 0);
+      for (const [player, plaza] of this.#plazas) {
+        plaza.conn = null;
+        estado = setConnection(estado, player, "reconnecting");
+      }
+      if (estado.status !== "LOBBY" && estado.status !== "GAME_OVER") {
+        const alargar = (t: number | null): number | null =>
+          t !== null && t < minimo ? minimo : t;
+        const turnDeadline = alargar(estado.turnDeadline);
+        const defensa = estado.pendingDefense;
+        estado = {
+          ...estado,
+          turnDeadline,
+          ...(defensa
+            ? { pendingDefense: { ...defensa, deadline: alargar(defensa.deadline) ?? minimo } }
+            : {}),
+        };
+        if (this.#clavePrep !== null) this.#plazoPrep = turnDeadline;
+      }
+      this.#publicar(estado, [], [], sistema("REANUDAR"), undefined, true);
+      for (const [player, plaza] of this.#plazas) this.#armarReconexion(player, plaza);
+      this.#vigilarLobbyVacio();
+    });
+    return this.libre();
+  }
+
+  /** Datos de una sala recién creada, para insertar su fila en la base (solo el repositorio). */
+  datosIniciales(): { estado: GameState; rngBots: RngState } {
+    return { estado: structuredClone(this.#estado), rngBots: this.#bots.estado() };
+  }
+
+  /** ¿Hay un guardado en curso? Mientras sea así, `unirse` rechaza (la `GameRoom` espera antes). */
+  get ocupado(): boolean {
+    return this.#ocupado;
+  }
+
+  /** Se cumple cuando no queda ningún guardado en curso ni nada en la cola. */
+  libre(): Promise<void> {
+    if (!this.#ocupado && this.#cola.length === 0) return Promise.resolve();
+    return new Promise((resolver) => this.#esperando.push(resolver));
+  }
+
+  /**
+   * Cierra la sala (la `GameRoom` se elimina): cancela el plan, las reconexiones y la eliminación,
+   * descarta lo encolado y no admite nada más. Espera al guardado en curso, si lo hay.
+   */
+  cerrar(): Promise<void> {
+    this.#cerrada = true;
+    this.#cancelarPlan?.();
+    this.#cancelarPlan = null;
+    this.#cancelarEliminacion?.();
+    this.#cancelarEliminacion = null;
+    for (const plaza of this.#plazas.values()) {
+      plaza.cancelarReconexion?.();
+      plaza.cancelarReconexion = null;
+    }
+    this.#cola.length = 0;
+    return this.libre();
+  }
+
+  /** Ejecuta `fn` ya, o cuando termine el guardado en curso (una sola cola por sala). */
+  #cuandoLibre(fn: () => void): void {
+    if (this.#cerrada) return;
+    if (this.#ocupado) {
+      this.#cola.push(fn);
+      return;
+    }
+    fn();
+  }
+
+  #vaciarCola(): void {
+    while (!this.#ocupado && !this.#cerrada) {
+      const fn = this.#cola.shift();
+      if (!fn) break;
+      try {
+        fn();
+      } catch (e) {
+        this.#registro("fallo al procesar un cambio encolado", e);
+      }
+    }
+    if (!this.#ocupado && (this.#cola.length === 0 || this.#cerrada)) {
+      const esperando = this.#esperando;
+      this.#esperando = [];
+      for (const resolver of esperando) resolver();
+    }
   }
 
   // --- Consultas ---
@@ -250,7 +421,7 @@ export class NucleoSala {
    * `onAuth` para rechazar antes de que el cliente quede dentro).
    */
   comprobarUnirse(o: OpcionesUnirse): ErrorCode | null {
-    if (this.#eliminada) return "INVALID_ACTION";
+    if (this.#eliminada || this.#cerrada) return "INVALID_ACTION";
     if (typeof o !== "object" || o === null) return "INVALID_ACTION";
     if (typeof o.nombre !== "string") return "INVALID_ACTION";
     if (o.token !== undefined && typeof o.token !== "string") return "INVALID_ACTION";
@@ -277,7 +448,8 @@ export class NucleoSala {
    * nuevo, con token nuevo) o, si la sala lo permite, como espectador.
    */
   unirse(conn: ConexionId, o: OpcionesUnirse): ResultadoUnirse {
-    if (typeof conn !== "string" || this.#conexiones.has(conn)) {
+    // Con un guardado en curso la `GameRoom` espera (`libre()`) antes de llamar aquí.
+    if (typeof conn !== "string" || this.#conexiones.has(conn) || this.#ocupado) {
       return { ok: false, error: "INVALID_ACTION" };
     }
     const error = this.comprobarUnirse(o);
@@ -331,7 +503,7 @@ export class NucleoSala {
     if (estado !== this.#estado) {
       const eventos: GameEvent[] = [{ type: "PLAYER_CONNECTION", player, status: "connected" }];
       // El `private` de los demás no cambia con una conexión: solo se envía `events`.
-      this.#publicar(estado, eventos, [], conn, true);
+      this.#publicar(estado, eventos, [], sistema("CONEXION"), conn, true);
     }
     this.#sincronizar(conn, { role: "player", player });
     return { ok: true, token, rol: "player", player };
@@ -340,7 +512,14 @@ export class NucleoSala {
   #entrarEspectador(conn: ConexionId): ResultadoUnirse {
     this.#conexiones.set(conn, this.#nuevaConexion("spectator", null));
     // Cambiar el número de espectadores no cambia ningún `private`: solo se envía `events`.
-    this.#publicar(setSpectators(this.#estado, this.#contarEspectadores()), [], [], conn, true);
+    this.#publicar(
+      setSpectators(this.#estado, this.#contarEspectadores()),
+      [],
+      [],
+      sistema("ESPECTADORES"),
+      conn,
+      true,
+    );
     this.#sincronizar(conn, { role: "spectator", player: null });
     return { ok: true, token: "", rol: "spectator", player: null };
   }
@@ -362,7 +541,7 @@ export class NucleoSala {
     });
     this.#porHash.set(tokenHash, id);
     // La plaza aún no tiene conexión: `publicar` no le manda `private` (lo hace `sincronizar`).
-    this.#publicar(r.state, [], [], conn);
+    this.#publicar(r.state, [], [], sistema("UNIRSE"), conn);
     (this.#plazas.get(id) as Plaza).conn = conn;
     this.#conexiones.set(conn, this.#nuevaConexion("player", id));
     this.#sincronizar(conn, { role: "player", player: id });
@@ -399,9 +578,11 @@ export class NucleoSala {
    * `reconnecting`.
    */
   salir(conn: ConexionId, consentido: boolean): void {
-    if (!this.#conexiones.has(conn)) return;
-    this.#salir(conn, consentido);
-    this.#vigilarLobbyVacio();
+    this.#cuandoLibre(() => {
+      if (!this.#conexiones.has(conn)) return;
+      this.#salir(conn, consentido);
+      this.#vigilarLobbyVacio();
+    });
   }
 
   #salir(conn: ConexionId, consentido: boolean): void {
@@ -413,6 +594,7 @@ export class NucleoSala {
         setSpectators(this.#estado, this.#contarEspectadores()),
         [],
         [],
+        sistema("ESPECTADORES"),
         undefined,
         true,
       );
@@ -426,23 +608,26 @@ export class NucleoSala {
       const r = leaveLobby(this.#estado, player);
       if (r.ok) {
         this.#olvidar(player);
-        this.#publicar(r.state, [], []);
+        this.#publicar(r.state, [], [], sistema("SALIR"));
       }
       return;
     }
     const estado = setConnection(this.#estado, player, "reconnecting");
     if (estado !== this.#estado) {
       const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "reconnecting" };
-      this.#publicar(estado, [evento], [], undefined, true);
+      this.#publicar(estado, [evento], [], sistema("CONEXION"), undefined, true);
     }
     // Tras `RECONNECT_SECONDS` sin volver: `away` (o, en el lobby, se libera el asiento).
-    if (plaza && this.#estado.status !== "GAME_OVER") {
-      plaza.cancelarReconexion?.();
-      plaza.cancelarReconexion = this.#reloj.programar(this.#reconexionMs, () => {
-        plaza.cancelarReconexion = null;
-        this.#vencerReconexion(player, plaza);
-      });
-    }
+    if (plaza && this.#estado.status !== "GAME_OVER") this.#armarReconexion(player, plaza);
+  }
+
+  /** Programa el paso de `reconnecting` a `away` (o la liberación del asiento en el lobby). */
+  #armarReconexion(player: PlayerId, plaza: Plaza): void {
+    plaza.cancelarReconexion?.();
+    plaza.cancelarReconexion = this.#reloj.programar(this.#reconexionMs, () => {
+      plaza.cancelarReconexion = null;
+      this.#cuandoLibre(() => this.#vencerReconexion(player, plaza));
+    });
   }
 
   /**
@@ -458,7 +643,7 @@ export class NucleoSala {
       const r = leaveLobby(s, player);
       if (r.ok) {
         this.#olvidar(player);
-        this.#publicar(r.state, [], []);
+        this.#publicar(r.state, [], [], sistema("SALIR"));
       }
       this.#vigilarLobbyVacio();
       return;
@@ -466,7 +651,7 @@ export class NucleoSala {
     const estado = setConnection(s, player, "away");
     if (estado !== s) {
       const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "away" };
-      this.#publicar(estado, [evento], [], undefined, true);
+      this.#publicar(estado, [evento], [], sistema("CONEXION"), undefined, true);
     }
   }
 
@@ -485,6 +670,10 @@ export class NucleoSala {
 
   /** Procesa un mensaje crudo (texto JSON, bytes u objeto ya decodificado) de una conexión. */
   recibir(conn: ConexionId, crudo: unknown): void {
+    this.#cuandoLibre(() => this.#procesar(conn, crudo));
+  }
+
+  #procesar(conn: ConexionId, crudo: unknown): void {
     const c = this.#conexiones.get(conn);
     if (!c) return;
 
@@ -540,18 +729,26 @@ export class NucleoSala {
       this.#error(conn, r.error, m.ref);
       return;
     }
-    this.#publicar(r.state, r.events, r.privateEvents);
+    this.#publicar(r.state, r.events, r.privateEvents, {
+      jugador: c.player,
+      accion: m.action,
+      critico: true,
+      conn,
+      ref: m.ref,
+    });
     this.#vigilarLobbyVacio();
   }
 
   /**
    * D14: si el lobby se queda sin jugadores conectados (todos salieron, solo quedan bots o
    * todos están reconectando), programa su eliminación a los 30 min; si alguien entra o la
-   * partida empieza, la cancela. Al vencer se vuelve a comprobar.
+   * partida empieza, la cancela. Una partida terminada sin ninguna conexión (ni espectadores)
+   * se elimina igual, para no ocupar un cupo de `MAX_SALAS` para siempre. Al vencer se vuelve
+   * a comprobar; eliminar borra también la fila de la base.
    */
   #vigilarLobbyVacio(): void {
-    const debeEsperar = this.#estado.status === "LOBBY" && !this.#hayJugadoresConectados();
-    if (!debeEsperar) {
+    const debeEsperar = this.#sinNadie();
+    if (!debeEsperar || this.#cerrada) {
       this.#cancelarEliminacion?.();
       this.#cancelarEliminacion = null;
       return;
@@ -559,11 +756,37 @@ export class NucleoSala {
     if (this.#cancelarEliminacion) return;
     this.#cancelarEliminacion = this.#reloj.programar(ESPERA_LOBBY_VACIO_MS, () => {
       this.#cancelarEliminacion = null;
-      if (this.#estado.status === "LOBBY" && !this.#hayJugadoresConectados()) {
+      this.#cuandoLibre(() => {
+        if (!this.#sinNadie()) return;
         this.#eliminada = true;
-        this.#alEliminar?.();
-      }
+        this.#cancelarPlan?.();
+        this.#cancelarPlan = null;
+        this.#borrarYEliminar();
+      });
     });
+  }
+
+  /** Lobby sin jugadores conectados, o partida terminada sin ninguna conexión. */
+  #sinNadie(): boolean {
+    const s = this.#estado.status;
+    if (s === "LOBBY") return !this.#hayJugadoresConectados();
+    return s === "GAME_OVER" && this.#conexiones.size === 0;
+  }
+
+  /** Borra la fila de la base (si hay) y avisa a quien eliminó la sala; síncrono sin base. */
+  #borrarYEliminar(): void {
+    const fin = (): void => this.#alEliminar?.();
+    const falla = (e: unknown): void => {
+      this.#registro("no se pudo borrar la partida de la base", e);
+      fin();
+    };
+    try {
+      const r = this.#repo?.borrar?.();
+      if (r) r.then(fin, falla);
+      else fin();
+    } catch (e) {
+      falla(e);
+    }
   }
 
   #hayJugadoresConectados(): boolean {
@@ -613,11 +836,11 @@ export class NucleoSala {
     }
   }
 
-  #error(conn: ConexionId, code: ErrorCode, actionRef?: number): void {
+  #error(conn: ConexionId, code: ErrorCode, actionRef?: number, mensaje?: string): void {
     this.#salida.enviar(conn, {
       type: "error",
       code,
-      message: MENSAJES_ERROR[code],
+      message: mensaje ?? MENSAJES_ERROR[code],
       ...(actionRef !== undefined ? { actionRef } : {}),
     });
   }
@@ -643,44 +866,129 @@ export class NucleoSala {
   /**
    * Cambia el estado, sube `seq`, lo guarda y solo después lo transmite: primero `private` a
    * cada jugador conectado (su snapshot completo y sus eventos privados, cambie o no su mano) y
-   * después `events` a todos (salvo `excepto`). Así, cuando llega el `events` de una `seq`, el
-   * cliente ya tiene su `private` de esa misma `seq` y nunca arma su vista con datos de otra.
-   * `excepto` (la conexión que acaba de entrar) tampoco recibe `private`: ya lo recibe en su `sync`.
-   * Con `soloPublico` (cambios que no tocan nada privado: nº de espectadores y conexión de un
-   * jugador) no se reenvía `private` a nadie, así entrar y salir no amplifica el tráfico.
+   * después `events` a todos (salvo `excepto`). Cada `private` lleva la `seq` del cambio: el
+   * cliente NO debe exigir `private.seq === events.seq` (los cambios solo públicos no lo
+   * reenvían) y conserva el último `private` que recibió. `excepto` (la conexión que acaba de
+   * entrar) tampoco recibe `private`: ya lo recibe en su `sync`. Con `soloPublico` (cambios que
+   * no tocan nada privado: nº de espectadores y conexión de un jugador) no se reenvía `private`
+   * a nadie, así entrar y salir no amplifica el tráfico.
+   *
+   * Orden (SPEC-ARQ-001): guardar antes de transmitir. Con un repositorio asíncrono el núcleo
+   * queda `ocupado` hasta que se cumple el guardado y encola todo lo que llegue (una sola cola
+   * por sala). Si guardar falla y el cambio es una decisión del juego (`origen.critico`) se
+   * revierte en memoria (estado, `seq`, plazo de preparación y RNG de los bots), el emisor
+   * recibe un `error` genérico y se reprograman los plazos con retroceso exponencial; los demás
+   * cambios (conexiones, espectadores, lobby) ya ocurrieron: se registra el fallo y se transmiten.
    * Al final se reprograman los plazos (un único temporizador, invalidado por la `seq`).
    */
   #publicar(
     estado: GameState,
     eventos: GameEvent[],
     privados: { player: PlayerId; event: PrivateEvent }[],
+    origen: Origen,
     excepto?: ConexionId,
     soloPublico = false,
   ): void {
-    this.#estado = this.#conPlazoPreparacion(estado);
-    estado = this.#estado;
-    this.#seq++;
-    this.#reconciliarPlazas();
-    this.#guardar();
-    for (const [player, plaza] of this.#plazas) {
-      if (soloPublico || plaza.conn === null || plaza.conn === excepto) continue;
-      const mios = privados.filter((p) => p.player === player).map((p) => p.event);
-      this.#salida.enviar(plaza.conn, {
-        type: "private",
-        seq: this.#seq,
-        snapshot: snapshotPrivado(estado, player),
-        events: structuredClone(mios),
-      });
-    }
-    const msg: MensajeServidor = {
-      type: "events",
+    const previo = {
+      estado: this.#estado,
       seq: this.#seq,
-      t: this.#reloj.ahora(),
-      events: eventos,
-      state: toPublicState(estado),
+      clavePrep: this.#clavePrep,
+      plazoPrep: this.#plazoPrep,
+      progresoPrep: this.#progresoPrep,
     };
-    this.#salida.difundir(msg, excepto);
-    this.#planificar();
+    this.#estado = this.#conPlazoPreparacion(estado);
+    this.#seq++;
+    const transmitir = (): void => {
+      if (this.#cerrada) return;
+      this.#reconciliarPlazas();
+      for (const [player, plaza] of this.#plazas) {
+        if (soloPublico || plaza.conn === null || plaza.conn === excepto) continue;
+        const mios = privados.filter((p) => p.player === player).map((p) => p.event);
+        this.#salida.enviar(plaza.conn, {
+          type: "private",
+          seq: this.#seq,
+          snapshot: snapshotPrivado(this.#estado, player),
+          events: structuredClone(mios),
+        });
+      }
+      const msg: MensajeServidor = {
+        type: "events",
+        seq: this.#seq,
+        t: this.#reloj.ahora(),
+        events: eventos,
+        state: toPublicState(this.#estado),
+      };
+      this.#salida.difundir(msg, excepto);
+      if (origen.critico) {
+        this.#fallos = 0;
+        this.#noAntesDe = 0;
+      }
+      this.#planificar();
+      this.#vigilarLobbyVacio();
+    };
+    const fallo = (e: unknown): void => {
+      this.#registro("no se pudo guardar el estado de la sala", e);
+      if (!origen.critico) {
+        transmitir();
+        return;
+      }
+      this.#estado = previo.estado;
+      this.#seq = previo.seq;
+      this.#clavePrep = previo.clavePrep;
+      this.#plazoPrep = previo.plazoPrep;
+      this.#progresoPrep = previo.progresoPrep;
+      if (origen.botsAntes) this.#bots.restaurar(origen.botsAntes);
+      this.#falloConsecutivo();
+      if (origen.conn !== undefined && this.#conexiones.has(origen.conn)) {
+        this.#error(
+          origen.conn,
+          "INVALID_ACTION",
+          origen.ref,
+          "No se pudo guardar la partida. Inténtalo de nuevo.",
+        );
+      }
+      this.#planificar();
+    };
+
+    let espera: void | Promise<void>;
+    try {
+      espera = this.#guardar(eventos, origen);
+    } catch (e) {
+      fallo(e);
+      return;
+    }
+    if (espera === undefined) {
+      transmitir();
+      return;
+    }
+    this.#ocupado = true;
+    void espera.then(
+      () => {
+        transmitir();
+        this.#ocupado = false;
+        this.#vaciarCola();
+      },
+      (e: unknown) => {
+        fallo(e);
+        this.#ocupado = false;
+        this.#vaciarCola();
+      },
+    );
+  }
+
+  /** Un fallo más al resolver por el servidor: el siguiente intento espera el doble (hasta 5 min). */
+  #falloConsecutivo(): void {
+    this.#fallos++;
+    const espera = Math.min(PAUSA_BOT_MS * 2 ** this.#fallos, REINTENTO_MAX_MS);
+    this.#noAntesDe = this.#reloj.ahora() + espera;
+  }
+
+  /** Registra un fallo repetido solo en el 1.º y cuando el contador llega a una potencia de 2. */
+  #registrarLimitado(mensaje: string, error: unknown): void {
+    const n = this.#fallos;
+    if (n === 0 || (n & (n - 1)) === 0) {
+      this.#registro(n === 0 ? mensaje : `${mensaje} (fallo consecutivo n.º ${n + 1})`, error);
+    }
   }
 
   // --- Plazos, bots y ausentes ---
@@ -713,11 +1021,13 @@ export class NucleoSala {
   /**
    * Programa el único temporizador de plazos: el más cercano entre el vencimiento del turno o de
    * la defensa (`turnDeadline`/`pendingDefense.deadline`), la jugada del bot (D7, 700 ms) y la
-   * resolución de un ausente (D9, 5 s). Se llama tras cada cambio de estado.
+   * resolución de un ausente (D9, 5 s). Se llama tras cada cambio de estado. Tras fallos
+   * consecutivos ningún candidato se dispara antes de `#noAntesDe` (retroceso exponencial).
    */
   #planificar(): void {
     this.#cancelarPlan?.();
     this.#cancelarPlan = null;
+    if (this.#cerrada || this.#eliminada) return;
     const s = this.#estado;
     if (s.status === "GAME_OVER") {
       for (const plaza of this.#plazas.values()) {
@@ -773,18 +1083,23 @@ export class NucleoSala {
     let primero = candidatos[0];
     for (const c of candidatos) if (primero && c.en < primero.en) primero = c;
     if (!primero) return;
-    const { en, tipo } = primero;
+    const { tipo } = primero;
+    // Tras un fallo no se reintenta antes de `#noAntesDe`; el candidato conserva su identidad.
+    const en = Math.max(primero.en, this.#noAntesDe);
     const seq = this.#seq;
     this.#cancelarPlan = this.#reloj.programar(Math.max(0, en - ahora), () => {
       this.#cancelarPlan = null;
       // Una acción llegó antes: este vencimiento es de una `seq` vieja y no hace nada.
-      if (seq !== this.#seq || this.#eliminada) return;
+      if (seq !== this.#seq || this.#eliminada || this.#cerrada) return;
       // Un reloj real puede disparar unos ms antes: se vuelve a programar.
       if (this.#reloj.ahora() < en) {
         this.#planificar();
         return;
       }
-      this.#disparar(tipo, en);
+      this.#cuandoLibre(() => {
+        if (seq !== this.#seq) return;
+        this.#disparar(tipo, primero.en);
+      });
     });
   }
 
@@ -801,28 +1116,33 @@ export class NucleoSala {
   }
 
   /**
-   * Resuelve lo pendiente con `applyTimeout` y lo difunde (con `TURN_TIMED_OUT`). Si falla,
-   * lo registra; con `plazo` evita reprogramar el mismo vencimiento en bucle.
+   * Resuelve lo pendiente con `applyTimeout` y lo difunde (con `TURN_TIMED_OUT`). Si el motor
+   * falla, lo registra y reintenta con retroceso exponencial; con `plazo` evita reprogramar el
+   * mismo vencimiento en bucle.
    */
-  #aplicarTimeout(plazo: number | null): boolean {
+  #aplicarTimeout(plazo: number | null): void {
     let r;
     try {
-      r = applyTimeout(
+      r = this.#motor.applyTimeout(
         structuredClone(this.#estado),
         restoreRng(this.#estado.rngState),
         this.#reloj.ahora(),
       );
     } catch (e) {
-      this.#registro("applyTimeout lanzó", e);
+      this.#registrarLimitado("applyTimeout lanzó", e);
     }
     if (r?.ok !== true) {
-      if (r) this.#registro(`applyTimeout rechazó (${r.error})`, null);
+      if (r) this.#registrarLimitado(`applyTimeout rechazó (${r.error})`, null);
       if (plazo !== null) this.#plazoFallido = plazo;
+      this.#falloConsecutivo();
       this.#planificar();
-      return false;
+      return;
     }
-    this.#publicar(r.state, r.events, r.privateEvents);
-    return true;
+    this.#publicar(r.state, r.events, r.privateEvents, {
+      jugador: "sistema",
+      accion: { type: "TIMEOUT" },
+      critico: true,
+    });
   }
 
   /** D7: un bot juega con `botAction`; si su jugada falla (bug), `applyTimeout` evita el atasco. */
@@ -833,6 +1153,7 @@ export class NucleoSala {
       this.#planificar();
       return;
     }
+    const botsAntes = this.#bots.estado();
     try {
       const accion = this.#bots.elegir(s, p);
       const r = this.#motor.applyAction(
@@ -843,37 +1164,49 @@ export class NucleoSala {
         this.#reloj.ahora(),
       );
       if (r.ok) {
-        this.#publicar(r.state, r.events, r.privateEvents);
+        this.#publicar(r.state, r.events, r.privateEvents, {
+          jugador: p,
+          accion,
+          critico: true,
+          botsAntes,
+        });
         return;
       }
-      this.#registro(`la jugada del bot ${p} fue rechazada (${r.error})`, accion);
+      this.#registrarLimitado(`la jugada del bot ${p} fue rechazada (${r.error})`, accion);
     } catch (e) {
-      this.#registro(`el bot ${p} falló al jugar`, e);
+      this.#registrarLimitado(`el bot ${p} falló al jugar`, e);
     }
     this.#aplicarTimeout(null);
   }
 
-  #guardar(): void {
-    if (!this.#repo) return;
-    const asientos: Asiento[] = [...this.#plazas].map(([player, p]) => ({
-      player,
-      tokenHash: p.tokenHash,
-      bot: false,
-    }));
-    // Los bots no tienen token: los controla el servidor y viven en memoria (Tarea 6 los persiste).
+  /**
+   * Guarda el cambio (antes de transmitirlo). Devuelve una promesa si el repositorio es
+   * asíncrono; lanza (o rechaza) si no se pudo guardar. Tras eliminar la sala no guarda.
+   */
+  #guardar(eventos: GameEvent[], origen: Origen): void | Promise<void> {
+    if (!this.#repo || this.#eliminada) return undefined;
+    // Un jugador quitado (REMOVE_PLAYER) ya no está en el estado: su asiento no se guarda.
+    const asientos: Asiento[] = [...this.#plazas]
+      .filter(([player]) => Object.hasOwn(this.#estado.players, player))
+      .map(([player, p]) => ({ player, tokenHash: p.tokenHash, bot: false }));
+    // Los bots no tienen token: los controla el servidor; `Asiento.bot` se persiste con ellos.
     for (const [player, j] of Object.entries(this.#estado.players)) {
       if (j.isBot) asientos.push({ player, tokenHash: null, bot: true });
     }
-    try {
-      this.#repo.guardar({
-        codigo: this.codigo,
-        seq: this.#seq,
-        estado: this.#estado,
-        asientos,
-      });
-    } catch (e) {
-      this.#registro("no se pudo guardar el estado de la sala", e);
-    }
+    return this.#repo.guardar({
+      codigo: this.codigo,
+      seq: this.#seq,
+      estado: this.#estado,
+      asientos,
+      rngBots: this.#bots.estado(),
+      ts: this.#reloj.ahora(),
+      registro: {
+        jugador: origen.jugador,
+        accion: origen.accion,
+        eventos,
+        ts: this.#reloj.ahora(),
+      },
+    });
   }
 
   /** Expulsa y olvida los asientos cuyo jugador ya no está en la partida (p. ej. `REMOVE_PLAYER`). */

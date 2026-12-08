@@ -13,7 +13,7 @@ corepack pnpm --filter @territorios/server start  # tsx sin recarga
 corepack pnpm --filter @territorios/server test
 ```
 
-Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `PUBLIC_URL` (opcional).
+Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `DATABASE_URL` (`file:./data/dev.sqlite`; también `:memory:`), `PUBLIC_URL` (opcional).
 
 ## Versiones fijadas (verificación previa de la Tarea 2)
 
@@ -33,6 +33,13 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 - `src/http/`: `POST /api/salas` y `GET /api/salas/:codigo`; `salas.ts` crea las salas de Colyseus.
 - Las salas solo se crean por `POST /api/salas`: `GameRoom.onCreate` exige un secreto del proceso, así que el endpoint de emparejamiento de Colyseus no sirve para saltarse el límite de salas.
 
+## Persistencia (Tarea 6)
+
+- `src/persistence/`: `esquema.ts` (Drizzle: `partidas`, `asientos`, `acciones`), `db.ts` (libsql + migraciones de `drizzle/`), `repositorio.ts` (interfaz `Repositorio` independiente del dialecto y su implementación SQLite) y `recuperar.ts`.
+- Cada cambio se guarda **antes** de transmitirse (`NucleoSala`); si guardar falla, la jugada se revierte y el emisor recibe un `error` genérico. Las salas recuperadas dejan a los humanos `reconnecting` (D10).
+- Migraciones: `corepack pnpm --filter @territorios/server db:generar` tras cambiar `esquema.ts`; se aplican solas al abrir la base.
+- Si `iniciarServidor` no recibe `base`, las salas viven solo en memoria (las pruebas de red lo usan así).
+
 ## API HTTP
 
 | Ruta | Respuesta |
@@ -44,7 +51,7 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 
 - Unirse: `client.joinById(roomId, { nombre, token?, rol? })`. Con `token` (de un asiento de esa sala) se recupera el asiento; sin él, solo se entra como jugador en el lobby o como `rol: "spectator"` si la sala lo permite. Si no se puede, `joinById` falla con un error cuyo mensaje es el `ErrorCode` (`GAME_FULL`, `WRONG_PHASE`, `INVALID_ACTION`).
 - Cliente → servidor: cualquier tipo de mensaje de Colyseus; el cuerpo es un `MensajeCliente` (`{ type: "action", ref, action }` o `{ type: "resync" }`). Se recomienda `room.send("action", cuerpo)`.
-- Servidor → cliente: el tipo de Colyseus es el `type` del `MensajeServidor` (`sync`, `events`, `private`, `error`) y el cuerpo es el mensaje completo. Además `token` `{ type: "token", token, role, player }`, solo al cliente que acaba de crear un asiento (el token no se vuelve a enviar).
+- Servidor → cliente: el tipo de Colyseus es el `type` del `MensajeServidor` (`sync`, `events`, `private`, `error`) y el cuerpo es el mensaje completo. Además `token` `{ type: "token", token, role, player }`, solo al cliente que acaba de crear un asiento (el token no se vuelve a enviar) o, si mandó un token desconocido y queda de espectador, con `token: ""` (debe borrar el suyo).
 - `seq`: sube en 1 con cada cambio del estado público (acción aceptada, entrada, salida o cambio de conexión de alguien); un rechazo no lo toca. Cada cambio se difunde como `events` (`events: []` si no hay eventos del juego). El que entra recibe `sync` (y, si es jugador, `private`) en lugar de `events`. `private` llega antes del `events` de su `seq`, salvo en los cambios que no tocan nada privado (nº de espectadores, conexión de un jugador): ahí solo hay `events` y el cliente conserva su último `private`.
 - Plazos (núcleo, `Reloj` inyectable): `turnDeadline` (también en la preparación, D8) y `pendingDefense.deadline` se resuelven con `applyTimeout` y `TURN_TIMED_OUT`; un jugador `away` (tras `RECONNECT_SECONDS` sin volver; en el lobby se libera el asiento) resuelve a los 5 s (D9); los bots juegan con 700 ms de pausa (D7).
 - Cierres con código propio: 4001 (asiento abierto en otro dispositivo), 4002 (quitado por el anfitrión), 4003 (rechazado al entrar).

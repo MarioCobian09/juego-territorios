@@ -3,7 +3,7 @@
 // de salas (ADR-0027): no hay `@colyseus/schema`; cada mensaje viaja con su `type` de
 // Colyseus igual al `type` del mensaje (`sync`, `events`, `private`, `error`), salvo `token`,
 // que solo recibe el cliente que acaba de crear un asiento.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, type Client } from "@colyseus/core";
 import {
   MAX_PAYLOAD_BYTES,
@@ -11,6 +11,11 @@ import {
   type MensajeServidor,
   type Rol,
 } from "@territorios/shared";
+import {
+  repositorioDeSala,
+  type PartidaGuardada,
+  type Repositorio,
+} from "../persistence/repositorio";
 import { NucleoSala } from "./NucleoSala";
 import { relojReal, type Reloj } from "./reloj";
 import { CIERRE, type ConexionId, type OpcionesUnirse, type Salida } from "./tipos";
@@ -37,6 +42,10 @@ export interface OpcionesCreacion {
   reconnectSeconds?: number;
   /** Solo pruebas: reloj propio. */
   reloj?: Reloj;
+  /** Base de datos de partidas; sin ella la sala vive solo en memoria. */
+  repo?: Repositorio;
+  /** Partida leída de la base al arrancar: la sala se reconstruye con su estado y asientos. */
+  recuperada?: PartidaGuardada;
 }
 
 /** Salas vivas de este proceso, por código. */
@@ -66,18 +75,52 @@ export class GameRoom extends Room {
       throw new ServerError(CIERRE.RECHAZADA, "Las salas solo se crean con POST /api/salas");
     }
     this.codigo = options.codigo;
+    const reloj = options.reloj ?? relojReal;
+    const recuperada = options.recuperada;
+    const id = recuperada?.id ?? randomUUID();
     this.nucleo = new NucleoSala({
       codigo: options.codigo,
       config: options.config,
       semilla: options.semilla,
-      reloj: options.reloj ?? relojReal,
+      reloj,
       salida: this.#salida(),
-      // D14: lobby sin jugadores conectados durante 30 min.
+      ...(options.repo ? { repo: repositorioDeSala(options.repo, id) } : {}),
+      ...(recuperada
+        ? {
+            recuperada: {
+              estado: recuperada.juego,
+              seq: recuperada.seq,
+              asientos: recuperada.asientos.map((a) => ({
+                player: a.player,
+                tokenHash: a.tokenHash,
+                bot: a.bot,
+              })),
+              rngBots: recuperada.rngBots,
+            },
+          }
+        : {}),
+      // D14: lobby vacío (o partida terminada sin nadie) durante 30 min; el núcleo ya borró la fila.
       alEliminar: () => void this.disconnect(),
       ...(options.reconnectSeconds !== undefined
         ? { reconnectSeconds: options.reconnectSeconds }
         : {}),
     });
+    if (options.repo && !recuperada) {
+      // La fila debe existir antes del primer guardado: si falla, la sala no se crea.
+      const inicial = this.nucleo.datosIniciales();
+      try {
+        await options.repo.crearPartida({
+          id,
+          codigo: options.codigo,
+          juego: inicial.estado,
+          rngBots: inicial.rngBots,
+          ts: reloj.ahora(),
+        });
+      } catch (e) {
+        await this.nucleo.cerrar();
+        throw e;
+      }
+    }
     salasVivas.set(this.codigo, this);
     // Privada: el emparejamiento público (join/joinOrCreate sin roomId) no la ve ni la une.
     await this.setPrivate(true);
@@ -90,6 +133,8 @@ export class GameRoom extends Room {
         console.error(`[sala ${this.codigo}] fallo al procesar un mensaje`, e);
       }
     });
+    // Partida recuperada de la base: humanos `reconnecting`, plazos alargados y temporizadores.
+    if (recuperada) await this.nucleo.reanudar();
   }
 
   /** Rechaza antes de que el cliente quede dentro (sala llena, partida empezada, nombre inválido…). */
@@ -99,16 +144,21 @@ export class GameRoom extends Room {
     return true;
   }
 
-  onJoin(client: Client, options: unknown): void {
+  async onJoin(client: Client, options: unknown): Promise<void> {
     const opciones = leerOpciones(options);
+    // Un guardado en curso encola los cambios: se entra cuando la sala está libre.
+    while (this.nucleo.ocupado) await this.nucleo.libre();
     const r = this.nucleo.unirse(client.sessionId, opciones);
     if (!r.ok) {
       // Carrera entre onAuth y onJoin (p. ej. se llenó la sala en medio).
       client.leave(CIERRE.RECHAZADA, r.error);
       return;
     }
-    // El token solo se entrega la primera vez (cuando se crea el asiento).
-    if (r.rol === "player" && r.token !== opciones.token) {
+    // El token solo se entrega la primera vez (cuando se crea el asiento), ya guardado. Si el
+    // cliente mandó un token que no reconocemos y no recibe asiento (queda como espectador), se
+    // le envía `token: ""`: debe borrar el suyo.
+    if ((r.rol === "player" || opciones.token !== undefined) && r.token !== opciones.token) {
+      await this.nucleo.libre();
       const m: MensajeServidor = { type: "token", token: r.token, role: r.rol, player: r.player };
       client.send(m.type, m);
     }
@@ -118,8 +168,10 @@ export class GameRoom extends Room {
     this.nucleo.salir(client.sessionId, code === CloseCode.CONSENTED);
   }
 
-  onDispose(): void {
+  async onDispose(): Promise<void> {
     if (salasVivas.get(this.codigo) === this) salasVivas.delete(this.codigo);
+    // Cancela plazos y reconexiones y espera al guardado en curso (la base se cierra después).
+    await this.nucleo?.cerrar();
   }
 
   #salida(): Salida {

@@ -6,12 +6,20 @@ import { MAX_PAYLOAD_BYTES } from "@territorios/shared";
 import { crearApp } from "./http/app";
 import { GestorSalasColyseus } from "./http/salas";
 import { GameRoom, NOMBRE_SALA } from "./rooms/GameRoom";
+import { crearRepositorioSqlite, type Repositorio } from "./persistence/repositorio";
+import { recuperarPartidas } from "./persistence/recuperar";
 
 export interface OpcionesServidor {
   puerto: number;
   maxSalas: number;
   /** Segundos de reconexión (`RECONNECT_SECONDS`); 120 si no se da. */
   reconnectSeconds?: number;
+  /**
+   * URL de la base (`file:./data/dev.sqlite` o `:memory:`) o un repositorio ya abierto. Sin ella
+   * las salas viven solo en memoria. Al arrancar se aplican las migraciones, se purga lo antiguo
+   * y se recuperan las partidas en `lobby` y `curso`.
+   */
+  base?: string | Repositorio;
   /** Instala los manejadores de SIGINT/SIGTERM de Colyseus (apagado ordenado). */
   senales?: boolean;
 }
@@ -23,7 +31,10 @@ export interface ServidorEnMarcha {
 }
 
 export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMarcha> {
-  const gestor = new GestorSalasColyseus(o.maxSalas, o.reconnectSeconds);
+  // Arranque ordenado: abrir la base (migra), recuperar las partidas, y solo entonces escuchar.
+  const repo = typeof o.base === "string" ? await crearRepositorioSqlite(o.base) : o.base;
+  const propia = typeof o.base === "string";
+  const gestor = new GestorSalasColyseus(o.maxSalas, o.reconnectSeconds, repo);
   const transport = new WebSocketTransport({ maxPayload: MAX_PAYLOAD_BYTES });
   const server = new Server({
     transport,
@@ -34,11 +45,32 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
     },
   });
   server.define(NOMBRE_SALA, GameRoom);
-  await server.listen(o.puerto);
+  // Colyseus cierra las salas (`onDispose` espera a su guardado en curso) y después se cierra la base.
+  const cerrarBase = (): void => {
+    if (propia) repo?.cerrar();
+  };
+  server.onShutdown(cerrarBase);
+  try {
+    // El `matchMaker` de Colyseus solo admite crear salas tras `listen`: se recupera enseguida,
+    // antes de devolver el control a quien arranca el servidor.
+    await server.listen(o.puerto);
+    if (repo) {
+      const r = await recuperarPartidas(repo, Date.now(), (p) => gestor.recuperar(p));
+      if (r.recuperadas + r.purgadas + r.fallidas.length > 0) {
+        console.log(
+          `Partidas recuperadas: ${r.recuperadas}; purgadas: ${r.purgadas}; con error: ${r.fallidas.length}`,
+        );
+      }
+    }
+  } catch (e) {
+    cerrarBase();
+    throw e;
+  }
   const direccion = transport.server?.address() as AddressInfo | null | undefined;
   const puerto = direccion?.port ?? o.puerto;
   return {
     puerto,
+    // `gracefullyShutdown` elimina las salas y después llama a `onShutdown` (cierra la base).
     cerrar: () => server.gracefullyShutdown(false),
   };
 }

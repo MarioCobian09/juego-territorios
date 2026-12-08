@@ -6,5 +6,8 @@ export default defineConfig({
     environment: "node",
     include: ["test/**/*.test.ts"],
     testTimeout: 20000,
+    // Las pruebas de persistencia fuerzan la recogida de basura para que libsql suelte el
+    // archivo temporal antes de borrarlo (Windows).
+    execArgv: ["--expose-gc"],
   },
 });

@@ -37,7 +37,8 @@ describe("bots", () => {
     const e = estadoCompleto(m);
     expect(e.status).toBe("GAME_OVER");
     expect(e.lastWinner).not.toBeNull();
-    expect(m.reloj.pendientes).toBe(0);
+    // Sin plazos ni bots: solo queda el temporizador que elimina la sala terminada y vacía (D14).
+    expect(m.reloj.pendientes).toBe(1);
     // Todo el que decidió fue un bot o el ausente (con TURN_TIMED_OUT).
     const salida = m.repo.guardados.length;
     expect(salida).toBeGreaterThan(50);

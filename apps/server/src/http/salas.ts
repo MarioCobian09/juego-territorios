@@ -5,6 +5,7 @@ import { matchMaker } from "@colyseus/core";
 import { applyPreset, type GameConfig } from "@territorios/shared";
 import { CLAVE_CREACION, NOMBRE_SALA, salasVivas, type OpcionesCreacion } from "../rooms/GameRoom";
 import { generarCodigo } from "../rooms/codigo";
+import type { PartidaGuardada, Repositorio } from "../persistence/repositorio";
 import type { GestorSalas } from "./app";
 
 /**
@@ -34,11 +35,13 @@ export function configuracionPorDefecto(): GameConfig {
 export class GestorSalasColyseus implements GestorSalas {
   readonly maximo: number;
   readonly #reconnectSeconds: number | undefined;
+  readonly #repo: Repositorio | undefined;
   /** Códigos reservados mientras la sala se crea, para que dos peticiones no repitan código. */
   readonly #reservados = new Set<string>();
 
-  constructor(maximo: number, reconnectSeconds?: number) {
+  constructor(maximo: number, reconnectSeconds?: number, repo?: Repositorio) {
     this.#reconnectSeconds = reconnectSeconds;
+    this.#repo = repo;
     this.maximo = maximo;
   }
 
@@ -50,7 +53,15 @@ export class GestorSalasColyseus implements GestorSalas {
   }
 
   async crear(): Promise<{ codigo: string }> {
-    const codigo = generarCodigo((c) => salasVivas.has(c) || this.#reservados.has(c));
+    // Con base de datos, el código tampoco puede repetir el de una partida guardada.
+    const descartados = new Set<string>();
+    let codigo = generarCodigo((c) => salasVivas.has(c) || this.#reservados.has(c));
+    while (this.#repo && (await this.#repo.existeCodigo(codigo))) {
+      descartados.add(codigo);
+      codigo = generarCodigo(
+        (c) => salasVivas.has(c) || this.#reservados.has(c) || descartados.has(c),
+      );
+    }
     this.#reservados.add(codigo);
     try {
       const opciones: OpcionesCreacion = {
@@ -58,6 +69,7 @@ export class GestorSalasColyseus implements GestorSalas {
         codigo,
         semilla: randomBytes(4).readUInt32BE(0),
         config: configuracionPorDefecto(),
+        ...(this.#repo ? { repo: this.#repo } : {}),
         ...(this.#reconnectSeconds !== undefined
           ? { reconnectSeconds: this.#reconnectSeconds }
           : {}),
@@ -67,6 +79,20 @@ export class GestorSalasColyseus implements GestorSalas {
       this.#reservados.delete(codigo);
     }
     return { codigo };
+  }
+
+  /** Recrea la sala de una partida guardada (arranque del servidor). */
+  async recuperar(p: PartidaGuardada): Promise<void> {
+    const opciones: OpcionesCreacion = {
+      clave: CLAVE_CREACION,
+      codigo: p.codigo,
+      semilla: p.juego.seed,
+      config: p.juego.config,
+      recuperada: p,
+      ...(this.#repo ? { repo: this.#repo } : {}),
+      ...(this.#reconnectSeconds !== undefined ? { reconnectSeconds: this.#reconnectSeconds } : {}),
+    };
+    await matchMaker.createRoom(NOMBRE_SALA, opciones);
   }
 
   consultar(codigo: string) {

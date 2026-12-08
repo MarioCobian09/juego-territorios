@@ -1,0 +1,297 @@
+// Repositorio de partidas (ADR-0008, ADR-0027): la única puerta del servidor a la base. La
+// interfaz `Repositorio` no menciona SQLite, así que el paso a PostgreSQL consiste en otra
+// implementación (con `drizzle-orm/pg-core`) sin tocar el núcleo de la sala ni `recuperar.ts`.
+import { eq, inArray, lt } from "drizzle-orm";
+import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
+import { abrirBase, type Base, type BaseAbierta } from "./db";
+import { acciones, asientos, partidas, type EstadoPartida } from "./esquema";
+import type { Instantanea, RepositorioSala } from "../rooms/tipos";
+
+/** Un asiento tal como se guarda. Los bots no tienen token (`tokenHash: null`). */
+export interface AsientoGuardado {
+  player: PlayerId;
+  nombre: string;
+  tokenHash: string | null;
+  bot: boolean;
+}
+
+/** Lo que se guarda junto con el estado del juego. */
+export interface ExtrasGuardado {
+  /** Estado del RNG de los bots. */
+  rngBots: RngState;
+  asientos: AsientoGuardado[];
+  /** Hora (ms, reloj del servidor) del cambio: pasa a ser `actualizada`. */
+  ts: number;
+}
+
+/** Entrada del registro de acciones (para repeticiones, Fase 4). */
+export interface RegistroAccion {
+  jugador: string;
+  /** Una `Action` del motor o un cambio del servidor (`{ type: "SISTEMA", motivo }`). */
+  accion: unknown;
+  eventos: GameEvent[];
+  ts: number;
+}
+
+export interface PartidaGuardada {
+  id: string;
+  codigo: string;
+  estado: EstadoPartida;
+  seq: number;
+  /** Estado completo del juego, incluido `rngState`. */
+  juego: GameState;
+  rngBots: RngState;
+  asientos: AsientoGuardado[];
+  creada: number;
+  actualizada: number;
+}
+
+export interface NuevaPartida {
+  id: string;
+  codigo: string;
+  juego: GameState;
+  rngBots: RngState;
+  ts: number;
+}
+
+export interface Repositorio {
+  /** Inserta la fila de una partida nueva (seq 0, sin asientos). Falla si el código ya existe. */
+  crearPartida(p: NuevaPartida): Promise<void>;
+  /**
+   * Guarda el último estado, los asientos y, si se da, la entrada del registro, todo en una
+   * transacción: o se guarda todo o nada.
+   */
+  guardarEstado(
+    id: string,
+    seq: number,
+    estado: GameState,
+    extras: ExtrasGuardado,
+    registro?: RegistroAccion,
+  ): Promise<void>;
+  registrarAccion(
+    id: string,
+    seq: number,
+    jugador: string,
+    accion: unknown,
+    eventos: GameEvent[],
+    ts: number,
+  ): Promise<void>;
+  /** Partidas en `lobby` o `curso`, de la más antigua a la más nueva. */
+  cargarActivas(): Promise<PartidaGuardada[]>;
+  marcarTerminada(id: string): Promise<void>;
+  /** Borra la partida (sus asientos y su registro incluidos). */
+  borrar(id: string): Promise<void>;
+  /** ¿Algún registro (en cualquier estado) usa ya este código de sala? */
+  existeCodigo(codigo: string): Promise<boolean>;
+  /** Borra las partidas sin cambios desde antes de `antesDe` (ms). Devuelve cuántas. */
+  purgar(antesDe: number): Promise<number>;
+  cerrar(): void;
+}
+
+function estadoDe(juego: GameState): EstadoPartida {
+  return juego.status === "LOBBY" ? "lobby" : juego.status === "GAME_OVER" ? "terminada" : "curso";
+}
+
+function rngDe(texto: string): RngState {
+  const v: unknown = JSON.parse(texto);
+  if (!Array.isArray(v) || v.length !== 4 || !v.every((x) => Number.isInteger(x))) {
+    throw new Error("rng_bots corrupto");
+  }
+  return v as RngState;
+}
+
+class RepositorioSqlite implements Repositorio {
+  readonly #db: Base;
+  readonly #base: BaseAbierta;
+
+  constructor(base: BaseAbierta) {
+    this.#base = base;
+    this.#db = base.db;
+  }
+
+  async crearPartida(p: NuevaPartida): Promise<void> {
+    await this.#db.insert(partidas).values({
+      id: p.id,
+      codigo: p.codigo,
+      estado: estadoDe(p.juego),
+      seq: 0,
+      estadoJson: JSON.stringify(p.juego),
+      rngBots: JSON.stringify(p.rngBots),
+      creada: p.ts,
+      actualizada: p.ts,
+    });
+  }
+
+  async guardarEstado(
+    id: string,
+    seq: number,
+    estado: GameState,
+    extras: ExtrasGuardado,
+    registro?: RegistroAccion,
+  ): Promise<void> {
+    const db = this.#db;
+    const lote = [
+      db
+        .update(partidas)
+        .set({
+          estado: estadoDe(estado),
+          seq,
+          estadoJson: JSON.stringify(estado),
+          rngBots: JSON.stringify(extras.rngBots),
+          actualizada: extras.ts,
+        })
+        .where(eq(partidas.id, id)),
+      db.delete(asientos).where(eq(asientos.partidaId, id)),
+      ...(extras.asientos.length > 0
+        ? [
+            db.insert(asientos).values(
+              extras.asientos.map((a) => ({
+                partidaId: id,
+                playerId: a.player,
+                nombre: a.nombre,
+                tokenHash: a.tokenHash,
+                esBot: a.bot,
+              })),
+            ),
+          ]
+        : []),
+      ...(registro
+        ? [
+            db.insert(acciones).values({
+              partidaId: id,
+              seq,
+              jugador: registro.jugador,
+              accion: JSON.stringify(registro.accion),
+              eventos: JSON.stringify(registro.eventos),
+              ts: registro.ts,
+            }),
+          ]
+        : []),
+    ] as const;
+    // `batch` es atómico (una transacción) y no cambia de conexión, a diferencia de
+    // `transaction()`, que con `:memory:` abriría una base vacía.
+    await db.batch(lote as unknown as Parameters<typeof db.batch>[0]);
+  }
+
+  async registrarAccion(
+    id: string,
+    seq: number,
+    jugador: string,
+    accion: unknown,
+    eventos: GameEvent[],
+    ts: number,
+  ): Promise<void> {
+    await this.#db.insert(acciones).values({
+      partidaId: id,
+      seq,
+      jugador,
+      accion: JSON.stringify(accion),
+      eventos: JSON.stringify(eventos),
+      ts,
+    });
+  }
+
+  async cargarActivas(): Promise<PartidaGuardada[]> {
+    const filas = await this.#db
+      .select()
+      .from(partidas)
+      .where(inArray(partidas.estado, ["lobby", "curso"]))
+      .orderBy(partidas.creada);
+    const resultado: PartidaGuardada[] = [];
+    for (const f of filas) {
+      // Una fila ilegible no debe impedir arrancar el servidor: se registra y se salta.
+      try {
+        const as = await this.#db.select().from(asientos).where(eq(asientos.partidaId, f.id));
+        resultado.push({
+          id: f.id,
+          codigo: f.codigo,
+          estado: f.estado,
+          seq: f.seq,
+          juego: JSON.parse(f.estadoJson) as GameState,
+          rngBots: rngDe(f.rngBots),
+          asientos: as.map((a) => ({
+            player: a.playerId,
+            nombre: a.nombre,
+            tokenHash: a.tokenHash,
+            bot: a.esBot,
+          })),
+          creada: f.creada,
+          actualizada: f.actualizada,
+        });
+      } catch (e) {
+        console.error(`[base] la partida ${f.codigo} no se pudo leer; se omite`, e);
+      }
+    }
+    return resultado;
+  }
+
+  async marcarTerminada(id: string): Promise<void> {
+    await this.#db.update(partidas).set({ estado: "terminada" }).where(eq(partidas.id, id));
+  }
+
+  async borrar(id: string): Promise<void> {
+    await this.#db.batch([
+      this.#db.delete(acciones).where(eq(acciones.partidaId, id)),
+      this.#db.delete(asientos).where(eq(asientos.partidaId, id)),
+      this.#db.delete(partidas).where(eq(partidas.id, id)),
+    ]);
+  }
+
+  async existeCodigo(codigo: string): Promise<boolean> {
+    const f = await this.#db
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(eq(partidas.codigo, codigo))
+      .limit(1);
+    return f.length > 0;
+  }
+
+  async purgar(antesDe: number): Promise<number> {
+    const viejas = await this.#db
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(lt(partidas.actualizada, antesDe));
+    const ids = viejas.map((v) => v.id);
+    if (ids.length === 0) return 0;
+    await this.#db.batch([
+      this.#db.delete(acciones).where(inArray(acciones.partidaId, ids)),
+      this.#db.delete(asientos).where(inArray(asientos.partidaId, ids)),
+      this.#db.delete(partidas).where(inArray(partidas.id, ids)),
+    ]);
+    return ids.length;
+  }
+
+  cerrar(): void {
+    this.#base.cerrar();
+  }
+}
+
+/** Abre (y migra) la base SQLite en `url` (`file:./data/dev.sqlite` o `:memory:`). */
+export async function crearRepositorioSqlite(url: string): Promise<Repositorio> {
+  return new RepositorioSqlite(await abrirBase(url));
+}
+
+/** Adaptador: el repositorio visto desde una sala (`RepositorioSala`) con el `id` de su partida. */
+export function repositorioDeSala(repo: Repositorio, id: string): RepositorioSala {
+  return {
+    guardar(i: Instantanea): Promise<void> {
+      return repo.guardarEstado(
+        id,
+        i.seq,
+        i.estado,
+        {
+          rngBots: i.rngBots,
+          ts: i.ts,
+          asientos: i.asientos.map((a) => ({
+            player: a.player,
+            nombre: i.estado.players[a.player]?.name ?? a.player,
+            tokenHash: a.tokenHash,
+            bot: a.bot,
+          })),
+        },
+        i.registro ?? undefined,
+      );
+    },
+    borrar: () => repo.borrar(id),
+  };
+}

@@ -4,17 +4,29 @@ import {
   botAction,
   createRng,
   nextActors,
+  restoreRng,
   type Action,
   type GameState,
   type PlayerId,
   type Rng,
+  type RngState,
 } from "@territorios/shared";
 
 export class Bots {
-  readonly #rng: Rng;
+  #rng: Rng;
 
   constructor(semilla: number) {
     this.#rng = createRng((semilla ^ 0x9e3779b9) >>> 0);
+  }
+
+  /** Estado del RNG, para guardarlo (la partida recuperada sigue con la misma secuencia). */
+  estado(): RngState {
+    return this.#rng.getState();
+  }
+
+  /** Restaura el RNG desde un estado guardado con `estado()`. */
+  restaurar(estado: RngState): void {
+    this.#rng = restoreRng(estado);
   }
 
   /** Primer bot al que le toca decidir ahora, o `null`. */

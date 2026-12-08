@@ -8,6 +8,7 @@ describe("leerConfig", () => {
       maxSalas: 50,
       reconnectSeconds: 120,
       dataDir: "./data",
+      databaseUrl: "file:./data/dev.sqlite",
       publicUrl: undefined,
     });
   });
@@ -18,6 +19,7 @@ describe("leerConfig", () => {
       MAX_SALAS: "5",
       RECONNECT_SECONDS: "30",
       DATA_DIR: "/datos",
+      DATABASE_URL: "file:/otra/base.sqlite",
       PUBLIC_URL: "https://juego.ejemplo.com",
     });
     expect(c).toEqual({
@@ -25,8 +27,13 @@ describe("leerConfig", () => {
       maxSalas: 5,
       reconnectSeconds: 30,
       dataDir: "/datos",
+      databaseUrl: "file:/otra/base.sqlite",
       publicUrl: "https://juego.ejemplo.com",
     });
+  });
+
+  it("sin DATABASE_URL la base va dentro de DATA_DIR", () => {
+    expect(leerConfig({ DATA_DIR: "/datos" }).databaseUrl).toBe("file:/datos/dev.sqlite");
   });
 
   it("rechaza valores inválidos con un mensaje claro", () => {

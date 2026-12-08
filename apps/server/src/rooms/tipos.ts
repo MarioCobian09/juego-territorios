@@ -3,10 +3,12 @@ import type {
   Action,
   ApplyResult,
   ErrorCode,
+  GameEvent,
   GameState,
   MensajeServidor,
   PlayerId,
   Rng,
+  RngState,
   Rol,
 } from "@territorios/shared";
 
@@ -32,6 +34,8 @@ export interface Motor {
     rng: Rng,
     now: number,
   ): ApplyResult;
+  /** Resuelve por plazo lo pendiente (`applyTimeout` del motor). */
+  applyTimeout?(state: GameState, rng: Rng, now: number): ApplyResult;
 }
 
 /**
@@ -44,17 +48,37 @@ export interface Asiento {
   bot: boolean;
 }
 
-/** Lo que se guarda tras cada cambio (la Tarea 3 lo conecta a la base de datos). */
+/** Qué cambió en este guardado: una acción de un jugador o de un bot, o un cambio del servidor. */
+export interface RegistroCambio {
+  jugador: string;
+  /** Una `Action` del motor o `{ type: "SISTEMA", motivo }`. */
+  accion: unknown;
+  eventos: GameEvent[];
+  ts: number;
+}
+
+/** Lo que se guarda tras cada cambio (antes de transmitirlo). */
 export interface Instantanea {
   codigo: string;
   seq: number;
   estado: GameState;
   asientos: Asiento[];
+  /** Estado del RNG de los bots (para recuperar la partida con la misma secuencia). */
+  rngBots: RngState;
+  /** Hora (ms, reloj del servidor) del cambio. */
+  ts: number;
+  registro: RegistroCambio | null;
 }
 
-/** Persistencia de la sala. Se llama antes de transmitir cada cambio. */
+/**
+ * Persistencia de la sala. Se llama antes de transmitir cada cambio. Si devuelve una promesa, el
+ * núcleo espera a que se cumpla antes de transmitir y encola lo que llegue mientras tanto; si
+ * lanza o la rechaza, los cambios que son decisiones del juego se revierten en memoria.
+ */
 export interface RepositorioSala {
-  guardar(i: Instantanea): void;
+  guardar(i: Instantanea): void | Promise<void>;
+  /** Borra la partida de la base (sala eliminada: lobby vacío o partida terminada). */
+  borrar?(): void | Promise<void>;
 }
 
 export interface OpcionesUnirse {
