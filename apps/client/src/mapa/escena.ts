@@ -51,6 +51,9 @@ function crearCapa(raiz: SVGSVGElement, id: string, antesDe: Element | null): SV
  * Inserta el SVG dentro de `lienzo`. `vista` es el elemento visible (recorta y se mide); `lienzo`
  * es el que se mueve y escala con la cámara.
  */
+/** Margen (px) que las píldoras de continente dejan al borde de la vista. */
+const MARGEN_BONO = 4;
+
 export function crearEscena(
   vista: HTMLElement,
   lienzo: HTMLElement,
@@ -80,10 +83,13 @@ export function crearEscena(
   }
   // Píldoras de bono de continente (`#bonos`): cada una se posiciona con `translate(x,y)`; se les
   // añade una contra-escala para que no crezcan con el mapa (el CSS las oculta desde 1,5×).
-  const posicionBonos = new Map<SVGGElement, string>();
+  const posicionBonos = new Map<SVGGElement, { x: number; y: number; medio: number }>();
   for (const g of raiz.querySelectorAll<SVGGElement>("#bonos > g[data-continente]")) {
     const m = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(g.getAttribute("transform") ?? "");
-    if (m) posicionBonos.set(g, `translate(${m[1]} ${m[2]})`);
+    if (m) {
+      const medio = Number(g.querySelector("rect")?.getAttribute("width") ?? 0) / 2;
+      posicionBonos.set(g, { x: Number(m[1]), y: Number(m[2]), medio });
+    }
   }
   let claveRotulos = "";
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
@@ -132,8 +138,17 @@ export function crearEscena(
     lienzo.dataset.detalle = detalleDe(camara.zoom);
     insignias.escalar(escalaContraria(camara, geometria));
     const kb = escalaBono(camara, geometria);
-    for (const [g, posicion] of posicionBonos)
-      g.setAttribute("transform", `${posicion} scale(${kb})`);
+    // Cada píldora se desplaza lo justo para verse entera dentro de la vista (no se recorta en el borde).
+    for (const [g, p] of posicionBonos) {
+      let x = p.x;
+      if (geometria.vistaAncho > 0) {
+        const mitad = p.medio * kb;
+        const min = (MARGEN_BONO - camara.x) / s + mitad;
+        const max = (geometria.vistaAncho - MARGEN_BONO - camara.x) / s - mitad;
+        if (min <= max) x = Math.min(max, Math.max(min, x));
+      }
+      g.setAttribute("transform", `translate(${x} ${p.y}) scale(${kb})`);
+    }
     colocarNombres();
   };
 

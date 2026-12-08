@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "corepack pnpm -r typecheck",
     "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps",
-    "calibrate": "corepack pnpm --filter @territorios/shared calibrate"
+    "calibrate": "corepack pnpm --filter @territorios/shared calibrate",
+    "e2e": "corepack pnpm --filter @territorios/client e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -121,6 +121,18 @@ export class SesionLocal implements Sesion {
   }
 
   /**
+   * Ayuda de desarrollo (`?auto=1`): pasa a un jugador humano a bot. Guarda y avisa a los oyentes
+   * para que los bots sigan jugando por él. No se usa en la partida normal.
+   */
+  volverBot(p: PlayerId): void {
+    const j = this.jugadores.find((x) => x.id === p);
+    if (!j || j.bot) return;
+    j.bot = true;
+    this.guardar();
+    for (const cb of [...this.oyentes]) cb();
+  }
+
+  /**
    * Juega a los bots hasta que le toque a un humano, termine la partida o se agoten `pasos`.
    * Devuelve cuántas jugadas hizo. Una sola ejecución a la vez; `detener()` la corta.
    */

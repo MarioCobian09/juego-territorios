@@ -25,11 +25,31 @@ export interface EstadoApp {
   /** Recupera la partida guardada; false si no hay o no se puede cargar. */
   continuar(): boolean;
   irAResultados(): void;
+  /** Ayuda de desarrollo (`?auto=1`): pasa a un humano a bot para que la partida siga sola. */
+  pasarABot(id: string): void;
   /** Misma configuración y jugadores, partida nueva. */
   revancha(semilla?: number): void;
 }
 
-export const semillaAleatoria = (): number => Math.floor(Math.random() * 0x100000000);
+/**
+ * Semilla de una partida nueva: aleatoria. Ayuda de desarrollo documentada: con `?auto=1&semilla=N`
+ * en la dirección la semilla es N (partidas reproducibles para la prueba de punta a punta).
+ */
+export const semillaAleatoria = (): number => {
+  if (typeof location !== "undefined") {
+    const p = new URLSearchParams(location.search);
+    const fija = Number(p.get("semilla"));
+    if (
+      p.get("auto") === "1" &&
+      p.has("semilla") &&
+      Number.isInteger(fija) &&
+      fija >= 0 &&
+      fija < 0x100000000
+    )
+      return fija;
+  }
+  return Math.floor(Math.random() * 0x100000000);
+};
 
 function pararBots(s: Sesion | null): void {
   (s as { detener?: () => void } | null)?.detener?.();
@@ -64,6 +84,18 @@ export const useApp = create<EstadoApp>((set, get) => ({
   irAResultados() {
     pararBots(get().sesion);
     set({ pantalla: "resultados" });
+  },
+  pasarABot(id) {
+    const { sesion, partida } = get();
+    const s = sesion as { volverBot?: (p: string) => void } | null;
+    if (!s?.volverBot || !partida) return;
+    set({
+      partida: {
+        ...partida,
+        jugadores: partida.jugadores.map((j) => (j.id === id ? { ...j, bot: true } : j)),
+      },
+    });
+    s.volverBot(id);
   },
   revancha(semilla = semillaAleatoria()) {
     const { partida } = get();

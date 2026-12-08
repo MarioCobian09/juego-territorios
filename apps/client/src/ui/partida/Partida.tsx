@@ -50,6 +50,14 @@ export interface PartidaProps {
   antiReboteMs?: number;
 }
 
+/**
+ * Ayuda de desarrollo documentada (no afecta a la partida normal): con `?auto=1` en la dirección,
+ * los bots juegan sin pausa y aparece el botón «Auto (desarrollo)» que pasa al humano a bot.
+ */
+const OPCIONES_AUTO: OpcionesJugarBots = { sinPausa: true };
+const modoAuto = (): boolean =>
+  typeof location !== "undefined" && new URLSearchParams(location.search).get("auto") === "1";
+
 /** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
 export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
@@ -90,7 +98,7 @@ function crearNombres(mapaId: string): Nombres & { continenteDe(id: string): str
 function PartidaActiva({
   sesion,
   partida,
-  opcionesBots,
+  opcionesBots: opcionesProp,
   antiReboteMs,
 }: {
   sesion: Sesion;
@@ -100,6 +108,9 @@ function PartidaActiva({
 }) {
   const irAResultados = useApp((s) => s.irAResultados);
   const irAInicio = useApp((s) => s.irAInicio);
+  const pasarABot = useApp((s) => s.pasarABot);
+  const auto = useMemo(() => modoAuto(), []);
+  const opcionesBots = auto ? (opcionesProp ?? OPCIONES_AUTO) : opcionesProp;
   const nombres = useMemo(() => crearNombres(partida.mapa), [partida.mapa]);
   const jugadores = useMemo(
     () => partida.jugadores.map((j) => ({ id: j.id, bot: j.bot })),
@@ -382,6 +393,11 @@ function PartidaActiva({
             {texto}
           </button>
         ))}
+        {auto && humano !== null && (
+          <button type="button" className="boton" onClick={() => pasarABot(humano)}>
+            Auto (desarrollo)
+          </button>
+        )}
         <button type="button" className="boton nav-salir" onClick={irAInicio}>
           Salir
         </button>

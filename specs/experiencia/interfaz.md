@@ -130,13 +130,13 @@ No hay más atajos en la Fase 1 y ninguna acción del juego depende de ellos.
 Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de jugadores, configuración editable solo por el anfitrión y chat; espectadores que ven lo mismo que un jugador sin turno, sin cartas de nadie; el jugador sin turno ve todo, sin controles activos; resultados con «Revancha» en la misma sala.
 
 ## 9. Criterios de aceptación
-- [ ] CA-1: En la fase de ataque, al seleccionar un origen se resaltan solo los destinos válidos.
-- [ ] CA-2: Un jugador sin turno no puede activar ningún control de acción (en juego local: nadie actúa mientras está la pantalla de relevo).
-- [ ] CA-3: Todo el turno de un jugador (refuerzo, ataque con conquista, mover tropas, fin) se completa solo con clics o toques, sin teclado; los atajos de §5.1 existen y repiten botones visibles.
-- [ ] CA-4: Las pantallas de 360 px y de 1280 px de ancho muestran el mapa, la barra de fase y el panel de acciones sin desbordes ni controles tapados.
-- [ ] CA-5: La barra de fase siempre indica el paso actual y el siguiente, en todos los pasos del §4.
-- [ ] CA-6: Un jugador no puede ver las cartas ni la misión de otro sin pasar por la pantalla de relevo.
-- [ ] CA-7: Recargar la página en mitad de una partida y pulsar «Continuar partida» devuelve exactamente el mismo estado.
+- [x] CA-1: En la fase de ataque, al seleccionar un origen se resaltan solo los destinos válidos. _Verificado: `test/ui/PartidaAtaque.test.tsx` y `test/ui/Partida.test.tsx` (destinos resaltados = acciones válidas del motor)._
+- [x] CA-2: Un jugador sin turno no puede activar ningún control de acción (en juego local: nadie actúa mientras está la pantalla de relevo). _Verificado: `test/ui/Partida.test.tsx` y `test/ui/Relevo.test.tsx` (ni botones ni teclado durante el relevo ni en turno de un bot)._
+- [x] CA-3: Todo el turno de un jugador (refuerzo, ataque con conquista, mover tropas, fin) se completa solo con clics o toques, sin teclado; los atajos de §5.1 existen y repiten botones visibles. _Verificado: `test/ui/PartidaAtaque.test.tsx` (turno completo solo con clics; ningún `contextmenu`/`shiftKey`/`keydown` fuera de `ui/atajos.ts`) y e2e (`apps/client/e2e`, turno completo solo con toques en 390×844 y 1280×800)._
+- [x] CA-4: Las pantallas de 360 px y de 1280 px de ancho muestran el mapa, la barra de fase y el panel de acciones sin desbordes ni controles tapados. _Verificado: e2e: 360×740, 390×844 y 1280×800 sin desbordes (`scrollWidth ≤ clientWidth`) en cada paso del primer turno; el panel de acciones es una hoja inferior fuera del mapa (no lo tapa) y en celular `Hasta quedarme con n` y `Cancelar` se ven sin desplazar._
+- [x] CA-5: La barra de fase siempre indica el paso actual y el siguiente, en todos los pasos del §4. _Verificado: `test/ui/Partida.test.tsx` (tabla de los 14 pasos y pantalla real)._
+- [x] CA-6: Un jugador no puede ver las cartas ni la misión de otro sin pasar por la pantalla de relevo. _Verificado: `test/ui/Partida.test.tsx` y `test/ui/Relevo.test.tsx` (el DOM no contiene cartas ni misión mientras está el relevo)._
+- [x] CA-7: Recargar la página en mitad de una partida y pulsar «Continuar partida» devuelve exactamente el mismo estado. _Verificado: `test/sesion` + e2e: recarga en el 2.º refuerzo, «Continuar partida», el guardado queda idéntico campo a campo y el jugador/turno es el mismo (lo no confirmado se descarta con aviso)._
 - [ ] CA-8: *(Fase 2)* El enlace de invitación del lobby lleva directamente a la sala.
 
 ## Historial
@@ -146,3 +146,4 @@ Inicio con apodo, crear sala y unirse con código; lobby con enlace, lista de ju
 | 2026-12-05 | §2.1: elementos clave del HUD (banner de fase, barra origen → destino, ayudas, botones laterales). |
 | 2026-12-05 | **Aceptada** para la Fase 1 (ADR-0025): interfaz táctil, guiada y con números; acomodo ancho y angosto; flujo del turno paso a paso; pantalla de relevo y guardado en juego local. Se aplazan a la Fase 2 el lobby en línea, el chat y los espectadores (§8). |
 | 2026-12-05 | §5.1: atajos de teclado complementarios (Intro, Esc, + / −, Espacio, Z); la interfaz sigue siendo táctil primero. |
+| 2026-12-07 | Fase 1 terminada: CA-1 a CA-7 verificados (pruebas de componentes y prueba de punta a punta en 390×844, 360×740 y 1280×800); CA-8 sigue para la Fase 2. Adaptación a pantallas estrechas: barra de fase compacta y panel de ataque compacto (~25 % del alto en celular). |

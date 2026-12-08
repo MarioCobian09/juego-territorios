@@ -111,13 +111,13 @@ resaltados(paso: Paso, vista: Vista): Record<TerritoryId, "elegible" | "destino"
 Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá de transiciones CSS simples), cámara cinemática, audio, PixiJS/GSAP, bots como contrincantes "inteligentes" (se usan los bots simples del motor).
 
 ## 9. Criterios de aceptación
-- [ ] CA-1: Solo `sesion/local` importa `@territorios/shared/engine`; ESLint falla si otra carpeta del cliente lo importa.
-- [ ] CA-2: `pasoActual` y `reducirUI` están cubiertos por pruebas que recorren partidas completas de bots y comprueban que toda acción enviada es aceptada.
-- [ ] CA-3: Con 2 jugadores humanos y 1 bot en `mundo` se completa una partida en el navegador hasta `GAME_OVER` (prueba de punta a punta con bots que se saltan la espera).
-- [ ] CA-4: Se juega una partida completa en `clasico` con el mismo cliente, sin cambios de código.
-- [ ] CA-5: La prueba de punta a punta pasa con ventana de 390×844 y de 1280×800, sin errores de consola.
-- [ ] CA-6: Recargar la página y «Continuar partida» devuelve el mismo `GameState` (comparado campo a campo).
-- [ ] CA-7: Con `SesionLocal` reemplazada por una sesión de mentira que implementa la interfaz, la interfaz sigue funcionando (prueba de componentes con una `Sesion` falsa).
+- [x] CA-1: Solo `sesion/local` importa `@territorios/shared/engine`; ESLint falla si otra carpeta del cliente lo importa. _Verificado: `test/importaciones.test.ts` (regla `no-restricted-imports` de ESLint) y `corepack pnpm lint`._
+- [x] CA-2: `pasoActual` y `reducirUI` están cubiertos por pruebas que recorren partidas completas de bots y comprueban que toda acción enviada es aceptada. _Verificado: `test/flujo` («jugador de interfaz» aleatorio: toda acción enviada es aceptada y todos los pasos se recorren)._
+- [x] CA-3: Con 2 jugadores humanos y 1 bot en `mundo` se completa una partida en el navegador hasta `GAME_OVER` (prueba de punta a punta con bots que se saltan la espera). _Verificado: e2e `mundo` 1280×800 con 2 humanos + 1 bot (relevo incluido): primer turno de cada humano con toques y luego los humanos pasan a «auto» (`?auto=1`, bots sin pausa) hasta `GAME_OVER`. Además 1 humano + 2 bots en 390×844 y 1280×800._
+- [x] CA-4: Se juega una partida completa en `clasico` con el mismo cliente, sin cambios de código. _Verificado: e2e `clasico` en 390×844 y 1280×800 (1 humano + 2 bots) hasta `GAME_OVER`, sin cambios de código._
+- [x] CA-5: La prueba de punta a punta pasa con ventana de 390×844 y de 1280×800, sin errores de consola. _Verificado: e2e en 390×844 y 1280×800 en ambos mapas: sin `console.error` ni `pageerror`._
+- [x] CA-6: Recargar la página y «Continuar partida» devuelve el mismo `GameState` (comparado campo a campo). _Verificado: e2e: recarga en mitad de la partida y «Continuar partida»; el JSON guardado antes y después es idéntico (`deepStrictEqual`, campo a campo) y `test/sesion` (guardar → restaurar → mismo estado)._
+- [ ] CA-7: Con `SesionLocal` reemplazada por una sesión de mentira que implementa la interfaz, la interfaz sigue funcionando (prueba de componentes con una `Sesion` falsa). _No verificado: solo `Resultados` se prueba con una `Sesion` de mentira; falta la de la pantalla de partida (ver `specs/planes/2026-12-05-fase-1-pendientes.md`)._
 
 ## Historial
 | Fecha | Cambio |
@@ -125,3 +125,4 @@ Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá d
 | 2026-12-05 | Creación y aceptación para la Fase 1 (ADR-0025, ADR-0026). |
 | 2026-12-05 | `Vista.progreso`, `Ayudas.desgloseRefuerzos` y `Sesion.eventos` (necesarios para misión, inicio de turno y registro). |
 | 2026-12-05 | `Vista.colocacion`, `minimoConquista().sugerido` y pasos/eventos añadidos al flujo (`espera`, `neutrales`, `puedeAtacar`, `puedeMover`, `abrirCanje`). |
+| 2026-12-07 | CA-1 a CA-6 verificados con las pruebas de componentes y la prueba de punta a punta (`corepack pnpm e2e`, playwright-core + Chrome local); CA-7 pendiente. Ayuda de desarrollo `?auto=1` (bots sin pausa, botón «Auto (desarrollo)», `&semilla=N`). |

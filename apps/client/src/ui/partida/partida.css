@@ -362,3 +362,89 @@
   padding: var(--espacio-5);
   text-align: center;
 }
+
+/* Pantallas estrechas (< 900 px): barra de fase compacta y panel de ataque que cabe sin desplazar,
+   para no tapar el territorio tocado (SPEC-UX-001 §3, Tarea 8). El panel es una hoja inferior
+   fuera del mapa; el mapa se redimensiona y conserva su territorio a la vista. */
+@media (max-width: 899px) {
+  .barra-fase {
+    gap: 2px var(--espacio-3);
+    padding: var(--espacio-1) var(--espacio-2);
+  }
+  .barra-jugador {
+    font-size: 0.95rem;
+  }
+  .barra-pasos {
+    font-size: 0.75rem;
+  }
+  .barra-estado {
+    font-size: 0.9rem;
+  }
+  .partida-nav {
+    gap: var(--espacio-1);
+    padding: 2px var(--espacio-2);
+  }
+  .partida-nav .boton {
+    padding: 0 var(--espacio-2);
+  }
+  .partida-inferior {
+    max-height: 40dvh;
+    gap: var(--espacio-1);
+    padding: var(--espacio-1) var(--espacio-2) var(--espacio-2);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] {
+    --hueco: var(--espacio-1);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .panel-titulo {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .panel-acciones[data-paso="ataque-opciones"] p {
+    margin: 0 0 var(--hueco);
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .dados-elegir {
+    margin-bottom: var(--hueco);
+    gap: var(--hueco);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .acciones-fila {
+    gap: var(--hueco);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .hasta-quedarme {
+    flex-wrap: nowrap;
+    margin-top: var(--hueco);
+    gap: var(--hueco);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .hasta-quedarme .stepper {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .panel-acciones .resultado-tirada {
+    margin-bottom: var(--espacio-1);
+    padding: var(--espacio-1) var(--espacio-2);
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+  .panel-acciones .resultado-tirada p {
+    margin: 0;
+  }
+  .registro-lista {
+    max-height: 4.5rem;
+  }
+}
+@media (max-width: 899px) {
+  .panel-acciones[data-paso="ataque-opciones"] .resultado-titulo {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  /* «Tirar una vez», «Hasta ganar» y «Cancelar» en una sola fila. */
+  .panel-acciones[data-paso="ataque-opciones"] .acciones-fila .boton {
+    padding-inline: var(--espacio-2);
+  }
+  .panel-acciones[data-paso="ataque-opciones"] .hasta-quedarme .boton {
+    padding-inline: var(--espacio-2);
+  }
+}
