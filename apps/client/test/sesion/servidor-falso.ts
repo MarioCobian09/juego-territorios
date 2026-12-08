@@ -60,6 +60,9 @@ export class ServidorFalso {
   readonly clientes: ClienteFalso[] = [];
   readonly errores: Extract<MensajeServidor, { type: "error" }>[] = [];
   resyncs = 0;
+  /** Con `true`, las jugadas que llegan esperan a `procesar()` (para intercalar cambios ajenos). */
+  retenerEntrada = false;
+  private readonly entrantes: [ClienteFalso, MensajeCliente][] = [];
   /** Error que se devolverá a la próxima acción aceptada por el motor (rechazo forzado). */
   rechazarProxima: ErrorCode | null = null;
 
@@ -107,7 +110,9 @@ export class ServidorFalso {
       const enlace: Enlace = {
         enviar: (m) => {
           c.enviados.push(m);
-          if (c.conectado) this.recibir(c, m);
+          if (!c.conectado) return;
+          if (this.retenerEntrada) this.entrantes.push([c, m]);
+          else this.recibir(c, m);
         },
         cerrar: () => {
           c.oyentes = null;
@@ -119,6 +124,11 @@ export class ServidorFalso {
   }
 
   // --- Entrada ---
+
+  /** Procesa las jugadas retenidas. */
+  procesar(): void {
+    for (const [c, m] of this.entrantes.splice(0)) this.recibir(c, m);
+  }
 
   private recibir(c: ClienteFalso, crudo: unknown): void {
     const v = validarMensaje(crudo);

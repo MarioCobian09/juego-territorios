@@ -129,7 +129,7 @@ describe("servidor real", () => {
     expect(a2.token).toBeNull();
     // La primera conexión se cierra con el código de «reemplazada».
     await esperar(() => a.cierres.length > 0);
-    expect(a.cierres[0]?.code).toBe(4001);
+    expect(a.cierres[0]?.code).toBe(4009);
   });
 
   it("la sala llena rechaza antes de entrar, con el código del error", async () => {

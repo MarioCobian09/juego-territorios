@@ -139,6 +139,24 @@ describe("SesionRemota: cerrojo contra el doble envío (D12)", () => {
     expect(sesion.vista("j1").acciones).toEqual([]);
   });
 
+  it("un cambio ajeno (entra un espectador) no suelta el cerrojo; la respuesta propia sí", async () => {
+    const { servidor, sesion, cliente } = montar({ manual: true });
+    servidor.retenerEntrada = true;
+    sesion.enviar("j1", colocar(sesion));
+    await tick();
+    // Un espectador entra antes de que el servidor atienda la jugada: seq sube sin eventos de juego.
+    servidor.mutarPublico((s) => ({ ...s, spectators: 1 }));
+    servidor.vaciar();
+    expect(sesion.seq()).toBe(servidor.seq);
+    sesion.enviar("j1", colocar(sesion));
+    expect(acciones(cliente)).toHaveLength(1); // sigue cerrado
+    // Llega la respuesta propia (seq siguiente, con ARMIES_PLACED): ahora sí se suelta.
+    servidor.procesar();
+    servidor.vaciar();
+    sesion.enviar("j1", colocar(sesion));
+    expect(acciones(cliente)).toHaveLength(2);
+  });
+
   it("si el servidor no responde, el cerrojo se suelta solo y avisa", async () => {
     const { sesion, cliente } = montar({ manual: true, esperaCerrojoMs: 15 });
     sesion.enviar("j1", colocar(sesion));
@@ -211,6 +229,22 @@ describe("SesionRemota: caídas y saltos de seq", () => {
     expect(sesion.seq()).toBe(servidor.seq);
     expect(sesion.vista("j1").publico.spectators).toBe(2);
     expect(sesion.vista("j1").acciones).toEqual(validActions(servidor.state, "j1"));
+  });
+
+  it("un private de una seq aún no aplicada no notifica hasta que llega su events", () => {
+    const { servidor, sesion, cliente } = montar({ manual: true });
+    servidor.mutarPublico((s) => ({ ...s, spectators: 1 }));
+    servidor.vaciar();
+    let avisos = 0;
+    sesion.suscribir(() => avisos++);
+    // Un cambio con private: llegan private (seq n+1) y luego events (seq n+1).
+    servidor.rechazarProxima = null;
+    const antes = cliente.recibidos.length;
+    sesion.enviar("j1", colocar(sesion));
+    servidor.vaciar();
+    const tipos = cliente.recibidos.slice(antes).map((m) => m.type);
+    expect(tipos).toEqual(["private", "events"]);
+    expect(avisos).toBe(1); // solo el events notifica
   });
 
   it("un cambio solo público (sin private) conserva el private anterior y las acciones", () => {

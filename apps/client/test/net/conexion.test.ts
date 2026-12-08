@@ -182,7 +182,7 @@ describe("conectarColyseus", () => {
   });
 
   it.each([
-    [4001, "reemplazada", /otro dispositivo/],
+    [4009, "reemplazada", /otro dispositivo/],
     [4002, "quitado", /anfitrión te quitó/],
     [4003, "rechazada", /no pudo guardar tu entrada/],
     [4008, "limite", /demasiados mensajes/],
@@ -197,6 +197,69 @@ describe("conectarColyseus", () => {
     expect(caidas[0]?.codigo).toBe(codigo);
     expect(caidas[0]?.mensaje).toMatch(texto);
     expect(falso.estado.uniones).toHaveLength(1); // ningún reintento
+  });
+
+  it("4001 (apagado ordenado de Colyseus) sí reconecta", async () => {
+    const { estados } = abrir();
+    await esperar(() => estados.includes("conectada"));
+    ultimaSala().cerrarCon(4001);
+    await esperar(() => falso.estado.uniones.length === 2);
+    expect(estados).not.toContain("caida");
+  });
+
+  it("4002 borra el asiento guardado", async () => {
+    guardarAsiento("ABC234", { token: "tok-1", nombre: "Ana" });
+    const { estados } = abrir();
+    await esperar(() => estados.includes("conectada"));
+    ultimaSala().cerrarCon(4002);
+    expect(leerAsiento("ABC234")).toBeNull();
+  });
+
+  it("un servidor que acepta y cierra al instante no repone los reintentos (el retardo crece)", async () => {
+    const esperas: number[] = [];
+    const { estados } = abrir({
+      retardo: (n) => {
+        esperas.push(n);
+        return 1;
+      },
+      estableMs: 10_000,
+    });
+    await esperar(() => estados.includes("conectada"));
+    for (let i = 0; i < 3; i++) {
+      const n = falso.estado.salas.length;
+      ultimaSala().cerrarCon(1006);
+      await esperar(() => falso.estado.salas.length === n + 1);
+    }
+    expect(esperas).toEqual([0, 1, 2]);
+  });
+
+  it("tras una conexión estable los reintentos se reponen", async () => {
+    const esperas: number[] = [];
+    const { estados } = abrir({
+      retardo: (n) => {
+        esperas.push(n);
+        return 1;
+      },
+      estableMs: 5,
+    });
+    await esperar(() => estados.includes("conectada"));
+    for (let i = 0; i < 2; i++) {
+      const n = falso.estado.salas.length;
+      await new Promise((r) => setTimeout(r, 25));
+      ultimaSala().cerrarCon(1006);
+      await esperar(() => falso.estado.salas.length === n + 1);
+    }
+    expect(esperas).toEqual([0, 0]);
+  });
+
+  it("tras 12 reintentos con la sala no disponible se rinde con un aviso claro", async () => {
+    const { estados, caidas } = abrir({ intentosSalaNoDisponible: 12 });
+    await esperar(() => estados.includes("conectada"));
+    respuestaSala = () => new Response("{}", { status: 404 });
+    ultimaSala().cerrarCon(1006);
+    await esperar(() => estados.includes("caida"));
+    expect(fetchFalso.mock.calls.length).toBe(1 + 12);
+    expect(caidas[0]?.mensaje).toBe("La sala ya no existe o el servidor no responde.");
   });
 
   it("una sala inexistente en la primera conexión es una caída definitiva", async () => {

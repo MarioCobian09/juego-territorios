@@ -100,7 +100,7 @@ export interface ResumenSala {
 
 /** Códigos de cierre propios (rango 4000+ de WebSocket para aplicaciones). */
 export const CIERRE = {
-  REEMPLAZADA: 4001,
+  REEMPLAZADA: 4009,
   QUITADO: 4002,
   RECHAZADA: 4003,
   /** Demasiados mensajes descartados por el límite de tasa (D13). */

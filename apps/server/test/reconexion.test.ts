@@ -1,5 +1,5 @@
 // Reconexión (Fase 2, Tarea 5, ADR-0027): `reconnecting` → `away` tras RECONNECT_SECONDS, vuelta
-// con token, reemplazo de la conexión anterior (4001), enfriamiento del límite de tasa por
+// con token, reemplazo de la conexión anterior (4009), enfriamiento del límite de tasa por
 // asiento, privacidad de la reconexión y entradas/salidas de espectadores sin amplificación.
 import { describe, expect, it } from "vitest";
 import type { GameState, MensajeServidor } from "@territorios/shared";
@@ -191,14 +191,14 @@ describe("reemplazo y vuelta con token", () => {
     expect(sync.state.players["j2"]?.connection).toBe("connected");
   });
 
-  it("una segunda conexión con el mismo token expulsa a la primera con 4001", () => {
+  it("una segunda conexión con el mismo token expulsa a la primera con 4009", () => {
     const { m, tokens } = partida();
     const v = entrar(m, "c2b", "Jugador2", tokens["c2"]);
     expect(v.ok && v.player).toBe("j2");
     expect(m.salida.expulsados).toEqual([
       expect.objectContaining({ conn: "c2", codigo: CIERRE.REEMPLAZADA }),
     ]);
-    expect(CIERRE.REEMPLAZADA).toBe(4001);
+    expect(CIERRE.REEMPLAZADA).toBe(4009);
     expect(m.salida.expulsados[0]?.motivo).toMatch(/otro/);
     // La conexión vieja ya no existe: nada de lo que mande hace efecto ni recibe respuesta.
     const n = m.salida.de("c2").length;
@@ -376,7 +376,7 @@ describe("enfriamiento del límite de tasa por asiento (4008)", () => {
     const a = entrar(m, "c1", "Ana");
     if (!a.ok) throw new Error();
     for (let i = 0; i < 20; i++) m.nucleo.recibir("c1", ruido); // vacía el cubo
-    entrar(m, "c2", "Ana", a.token); // reemplazo (4001), sin tiempo transcurrido
+    entrar(m, "c2", "Ana", a.token); // reemplazo (4009), sin tiempo transcurrido
     m.salida.limpiar();
     m.nucleo.recibir("c2", ruido);
     expect(m.salida.ultimo("c2", "error")?.code).toBe("RATE_LIMITED");

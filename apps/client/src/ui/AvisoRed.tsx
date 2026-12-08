@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { useApp } from "../estado/app";
 import type { Sesion } from "../sesion/tipos";
 import type { SesionRemota } from "../sesion/remota/SesionRemota";
 
@@ -28,6 +29,7 @@ function claveDe(red: ConRed): string {
  */
 export function AvisoRed({ sesion }: { sesion: Sesion | null }) {
   const red = conRed(sesion);
+  const irAInicio = useApp((s) => s.irAInicio);
   useSyncExternalStore(
     (cb) => (red ? red.suscribir(cb) : () => {}),
     () => (red ? claveDe(red) : ""),
@@ -50,7 +52,10 @@ export function AvisoRed({ sesion }: { sesion: Sesion | null }) {
       )}
       {conexion === "caida" && (
         <p className="aviso error banda" role="alert">
-          {caida?.mensaje ?? "Se cerró la conexión con el servidor."}
+          {caida?.mensaje ?? "Se cerró la conexión con el servidor."}{" "}
+          <button type="button" className="boton" onClick={irAInicio}>
+            Volver al inicio
+          </button>
         </p>
       )}
       {error && conexion !== "caida" && (

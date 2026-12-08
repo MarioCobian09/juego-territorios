@@ -32,13 +32,13 @@ export interface Caida {
 /** Códigos de cierre propios del servidor (`apps/server/src/rooms/tipos.ts`, `CIERRE`). */
 const CIERRES_FATALES: Record<number, Caida> = {
   4000: { causa: "sala-cerrada", codigo: 4000, mensaje: "La sala se cerró." },
-  // Ojo: Colyseus usa también 4001 para el apagado ordenado del servidor; en los dos casos no se
-  // reintenta (dos pestañas con el mismo asiento se expulsarían en bucle).
-  4001: {
+  // 4009: asiento abierto en otro dispositivo (no se reintenta: dos pestañas se expulsarían en
+  // bucle). El 4001 es de Colyseus (apagado del servidor) y sí se reintenta.
+  4009: {
     causa: "reemplazada",
-    codigo: 4001,
+    codigo: 4009,
     mensaje:
-      "Tu asiento se abrió en otro dispositivo o pestaña, o el servidor se reinició. Recarga la página para volver.",
+      "Tu asiento se abrió en otro dispositivo o pestaña. Recarga la página para volver aquí.",
   },
   4002: { causa: "quitado", codigo: 4002, mensaje: "El anfitrión te quitó de la sala." },
   4003: {
@@ -85,6 +85,10 @@ export interface OpcionesConexion {
   fetch?: typeof fetch;
   /** Espera antes del reintento nº `n` (0, 1, 2…) en ms. */
   retardo?: (n: number) => number;
+  /** Tiempo de conexión estable (ms) tras el que se reponen los reintentos. */
+  estableMs?: number;
+  /** Reintentos seguidos con la sala «no disponible» tras una conexión previa antes de rendirse. */
+  intentosSalaNoDisponible?: number;
   /** Intentos fallidos de la primera conexión antes de rendirse. */
   intentosIniciales?: number;
 }
@@ -100,11 +104,15 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
     const base = op.base ?? urlServidorActual();
     const retardo = op.retardo ?? retardoPorDefecto;
     const maxIniciales = op.intentosIniciales ?? 4;
+    const estableMs = op.estableMs ?? 5000;
+    const maxNoDisponible = op.intentosSalaNoDisponible ?? 12;
     const cliente = new Client(base);
     let room: Room | null = null;
     let cerrada = false;
     let huboConexion = false;
     let fallos = 0;
+    let noDisponible = 0;
+    let estable: ReturnType<typeof setTimeout> | null = null;
     let temporizador: ReturnType<typeof setTimeout> | null = null;
 
     const caer = (c: Caida): void => {
@@ -131,7 +139,13 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       r.reconnection.enabled = false; // la reconexión es nuestra: unirse otra vez con el token
       room = r;
       huboConexion = true;
-      fallos = 0;
+      noDisponible = 0;
+      // Los reintentos solo se reponen tras una conexión estable: un servidor que acepta y cierra
+      // al instante no debe provocar un ciclo infinito de 0,5 s.
+      estable = setTimeout(() => {
+        estable = null;
+        fallos = 0;
+      }, estableMs);
       for (const tipo of ["sync", "events", "private", "error"] as const) {
         r.onMessage(tipo, (m: unknown) => {
           if (esObjeto(m)) oyentes.mensaje({ ...m, type: tipo } as unknown as MensajeServidor);
@@ -149,9 +163,12 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       r.onLeave((codigo: number) => {
         if (room !== r) return;
         room = null;
+        if (estable !== null) clearTimeout(estable);
+        estable = null;
         if (cerrada) return;
         const fatal = CIERRES_FATALES[codigo];
         if (fatal) {
+          if (codigo === 4002) borrarAsiento(op.codigo); // te quitaron: el token ya no sirve
           caer(fatal);
           return;
         }
@@ -171,6 +188,13 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
         if (resumen === null) {
           if (!huboConexion) {
             caer({ causa: "sala-inexistente", mensaje: "No existe una sala con ese código." });
+            return;
+          }
+          if (++noDisponible >= maxNoDisponible) {
+            caer({
+              causa: "sala-inexistente",
+              mensaje: "La sala ya no existe o el servidor no responde.",
+            });
             return;
           }
           throw new Error("sala aún no disponible"); // tras un reinicio puede tardar en volver
@@ -214,6 +238,8 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
         cerrada = true;
         if (temporizador !== null) clearTimeout(temporizador);
         temporizador = null;
+        if (estable !== null) clearTimeout(estable);
+        estable = null;
         const r = room;
         room = null;
         if (r) void r.leave().catch(() => {});

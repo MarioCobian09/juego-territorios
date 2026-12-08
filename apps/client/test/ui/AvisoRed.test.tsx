@@ -74,14 +74,15 @@ describe("AvisoRed", () => {
       "Se cerró tu conexión por enviar demasiados mensajes seguidos. Vuelve a entrar.",
     ],
     [
-      4001,
+      4009,
       "reemplazada",
-      "Tu asiento se abrió en otro dispositivo o pestaña, o el servidor se reinició. Recarga la página para volver.",
+      "Tu asiento se abrió en otro dispositivo o pestaña. Recarga la página para volver aquí.",
     ],
   ] as const)("el cierre %i se muestra como aviso claro", (codigo, causa, mensaje) => {
     const { sesion, cliente } = montar();
     render(<AvisoRed sesion={sesion} />);
     act(() => cliente.oyentes?.estado("caida", { causa, codigo, mensaje }));
-    expect(screen.getByRole("alert").textContent).toBe(mensaje);
+    expect(screen.getByRole("alert").textContent).toContain(mensaje);
+    expect(screen.getByRole("button", { name: "Volver al inicio" })).toBeInTheDocument();
   });
 });

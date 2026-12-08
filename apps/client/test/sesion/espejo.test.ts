@@ -73,9 +73,27 @@ describe("Espejo", () => {
     expect(espejo.eventos).toEqual([]);
   });
 
-  it("un private con la misma seq que el sync que llega antes se conserva", () => {
-    const { espejo } = aplicar(Espejo.vacio(), priv(9, 3), sync(9));
-    expect(espejo.privado?.round).toBe(3);
+  it("tras un reinicio (seq baja) un sync descarta el private anterior y el private 12 reemplaza la mano", () => {
+    const mano = (id: string): MensajeServidor => ({
+      type: "private",
+      seq: 12,
+      snapshot: { ...snap(12), hand: [{ id, symbol: "infantry", territory: null }] },
+      events: [],
+    });
+    const { espejo: e20 } = aplicar(Espejo.vacio(), sync(20), {
+      type: "private",
+      seq: 20,
+      snapshot: { ...snap(20), hand: [{ id: "vieja", symbol: "cavalry", territory: null }] },
+      events: [],
+    });
+    expect(e20.seqPrivado).toBe(20);
+    const { espejo: e12 } = aplicar(e20, sync(12));
+    expect(e12.seq).toBe(12);
+    expect(e12.privado).toBeNull();
+    expect(e12.seqPrivado).toBe(0);
+    const { espejo } = aplicar(e12, mano("nueva"));
+    expect(espejo.privado?.hand).toEqual([{ id: "nueva", symbol: "infantry", territory: null }]);
+    expect(espejo.seqPrivado).toBe(12);
   });
 
   it("events seq 5 sin private de seq 5 SÍ se aplica y conserva el último private (seq 4)", () => {

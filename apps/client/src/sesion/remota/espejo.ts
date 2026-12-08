@@ -40,7 +40,8 @@ export class Espejo {
 
   /**
    * Aplica un mensaje del servidor.
-   * - `sync`: reemplaza todo (estado, `you`, eventos); solo sobrevive un `private` de `seq` ≥ la del `sync`.
+   * - `sync`: reemplaza todo (estado, `you`, eventos) y descarta siempre el `private` y su `seq` (tras un
+   *   reinicio del servidor la `seq` puede bajar); el `private` completo llega justo después.
    * - `events`: solo si es la `seq` siguiente; una `seq` vieja se ignora; un salto (o sin `sync`) pide `resync` sin cambiar nada.
    * - `private`: conserva el más reciente; nunca exige que su `seq` coincida con la de `events`.
    * - `error`: no toca el espejo.
@@ -48,15 +49,14 @@ export class Espejo {
   aplicar(msg: MensajeServidor): ResultadoEspejo {
     switch (msg.type) {
       case "sync": {
-        const conservar = this.privado !== null && this.seqPrivado >= msg.seq;
         return {
           espejo: new Espejo(
             msg.seq,
             msg.t,
             structuredClone(msg.state),
             { ...msg.you },
-            conservar ? this.privado : null,
-            conservar ? this.seqPrivado : 0,
+            null,
+            0,
             [],
             0,
           ),

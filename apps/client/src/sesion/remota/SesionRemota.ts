@@ -129,6 +129,8 @@ export interface OpcionesSesionRemota {
 interface Cerrojo {
   /** `seq` del espejo al enviar. */
   seqEnvio: number;
+  /** `acciones` de la Vista al enviar (JSON), para saber si la respuesta las cambió. */
+  accionesAlEnviar: string;
   /** Cuántas jugadas de este lote siguen sin respuesta. */
   esperadas: number;
   refs: Set<number>;
@@ -299,6 +301,7 @@ export class SesionRemota implements Sesion {
       });
       this.cerrojo = {
         seqEnvio: e.seq,
+        accionesAlEnviar: JSON.stringify(this.vista(jugador).acciones),
         esperadas: 0,
         refs: new Set(),
         temporizador: setTimeout(() => this.cerrojoVencido(), this.esperaCerrojoMs),
@@ -334,12 +337,29 @@ export class SesionRemota implements Sesion {
       if (m.type === "sync" || m.type === "events") this.desfase = m.t - this.reloj();
     }
     if (m.type === "sync") this.resyncPedidoEn = null;
-    const c = this.cerrojo;
-    if (c !== null && (m.type === "sync" || this.espejo.seq >= c.seqEnvio + c.esperadas)) {
+    if (this.cerrojo !== null && (m.type === "sync" || this.respondeAlCerrojo(m))) {
       this.liberarCerrojo();
     }
     if (resync) this.pedirResync();
+    // Un `private` de una `seq` aún no aplicada va seguido de su `events`: se espera a este para
+    // no mostrar una vista mixta (mano nueva con estado público viejo).
+    if (m.type === "private" && m.seq > this.espejo.seq) return;
     this.notificar();
+  }
+
+  /**
+   * ¿Este `events` cubre la respuesta a lo enviado? Solo si su `seq` llega a `seqEnvio + enviadas` Y
+   * trae eventos de juego (no solo `PLAYER_CONNECTION`) o cambió la lista de `acciones`: un cambio
+   * ajeno (entra un espectador, otro se desconecta) no suelta el cerrojo. Riesgo residual: otro
+   * jugador que actúa a la vez puede soltarlo antes de tiempo (lo peor: un doble envío posible);
+   * y una jugada aceptada sin eventos ni cambio de acciones solo se suelta por el plazo de 6 s.
+   */
+  private respondeAlCerrojo(m: MensajeServidor): boolean {
+    const c = this.cerrojo;
+    if (c === null || m.type !== "events" || this.espejo.seq < c.seqEnvio + c.esperadas)
+      return false;
+    if (m.events.some((e) => e.type !== "PLAYER_CONNECTION")) return true;
+    return JSON.stringify(this.vista(this.yo()).acciones) !== c.accionesAlEnviar;
   }
 
   private recibirError(m: Extract<MensajeServidor, { type: "error" }>): void {
