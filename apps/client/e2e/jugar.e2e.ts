@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright-core";
-import { preview } from "vite";
+import { build, preview } from "vite";
 import {
   desbordes,
   guardado,
@@ -29,8 +29,18 @@ const MAPAS = ["mundo", "clasico"] as const;
 /** Tiempo máximo (ms) para que una partida llegue a GAME_OVER una vez en «auto». */
 const MAX_FIN_MS = 5 * 60_000;
 
+// La ayuda `?auto=1` solo existe en esta compilación (VITE_PERMITIR_AUTO=1), que va a `dist-e2e/`:
+// la compilación normal (`dist/`) la ignora.
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+await build({
+  root: RAIZ,
+  logLevel: "warn",
+  define: { "import.meta.env.VITE_PERMITIR_AUTO": JSON.stringify("1") },
+  build: { outDir: "dist-e2e", emptyOutDir: true },
+});
 const servidor = await preview({
-  root: fileURLToPath(new URL("..", import.meta.url)),
+  root: RAIZ,
+  build: { outDir: "dist-e2e" },
   preview: { port: 4173, strictPort: true, host: "127.0.0.1" },
 });
 const URL_BASE = "http://127.0.0.1:4173/";
@@ -97,7 +107,10 @@ async function partida(
     }
 
     // Con dos humanos, antes del mapa está la pantalla de relevo.
-    if (await page.getByRole("button", { name: /^Soy / }).count()) await pulsar(page, /^Soy /);
+    if (await page.getByRole("button", { name: /^Soy / }).count()) {
+      await page.waitForTimeout(350); // el relevo ignora toques durante 300 ms
+      await pulsar(page, /^Soy /);
+    }
     await page.locator(".mapa-vista svg").first().waitFor();
 
     // Zoom 1: las píldoras de continente se ven enteras (inquietud de la Tarea 7).
@@ -163,7 +176,7 @@ async function partida(
     await page.reload();
     await pulsar(page, "Continuar partida");
     await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor();
-    if (await page.getByRole("button", { name: /^Soy / }).count()) await jugarUnPaso(page, est, 1); // relevo
+    if (await page.getByRole("button", { name: /^Soy / }).count()) await jugarUnPaso(page, est, 1); // relevo (espera 350 ms antes)
     await page.locator(".panel-acciones").waitFor();
     assert.deepEqual(await guardado(page), antes, `${etiqueta}: el guardado cambió al recargar`);
     assert.equal(await turnoDe(), turnoAntes, `${etiqueta}: cambió el jugador o el turno`);

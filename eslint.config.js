@@ -27,7 +27,7 @@ function reglaImportacionesCliente(nombresPermitidos) {
 export default tseslint.config(
   {
     // tools/mapas tiene su propio package.json y no forma parte del workspace.
-    ignores: ["tools/**", "**/dist/**", "**/node_modules/**"],
+    ignores: ["tools/**", "**/dist/**", "**/dist-e2e/**", "**/node_modules/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

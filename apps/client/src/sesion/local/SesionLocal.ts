@@ -13,6 +13,7 @@ import type {
 import {
   cargarPartida,
   guardarPartida,
+  ESQUEMA_MOTOR,
   VERSION_GUARDADO,
   type Guardado,
   type JugadorGuardado,
@@ -55,6 +56,8 @@ export class SesionLocal implements Sesion {
   private canjeTurno: number;
   private readonly oyentes = new Set<() => void>();
   private botsActivos = false;
+  /** Humanos pasados a bot por la ayuda de desarrollo (no se guardan). */
+  private readonly automaticos = new Set<PlayerId>();
   private detenida = false;
   private guardadoCorrecto = true;
 
@@ -117,19 +120,23 @@ export class SesionLocal implements Sesion {
 
   /** ¿Es `p` un bot? */
   esBot(p: PlayerId): boolean {
-    return this.jugadores.find((j) => j.id === p)?.bot === true;
+    return this.automaticos.has(p) || this.jugadores.find((j) => j.id === p)?.bot === true;
   }
 
   /**
-   * Ayuda de desarrollo (`?auto=1`): pasa a un jugador humano a bot. Guarda y avisa a los oyentes
+   * Ayuda de desarrollo (`?auto=1`): pasa a un jugador humano a bot (sin guardarlo) y avisa a los oyentes
    * para que los bots sigan jugando por él. No se usa en la partida normal.
    */
   volverBot(p: PlayerId): void {
-    const j = this.jugadores.find((x) => x.id === p);
-    if (!j || j.bot) return;
-    j.bot = true;
-    this.guardar();
-    for (const cb of [...this.oyentes]) cb();
+    if (this.esBot(p)) return;
+    this.automaticos.add(p); // solo en memoria: no se guarda, al recargar vuelve a ser humano
+    for (const cb of [...this.oyentes]) {
+      try {
+        cb();
+      } catch (error) {
+        console.error("SesionLocal: un oyente lanzó un error", error);
+      }
+    }
   }
 
   /**
@@ -179,6 +186,7 @@ export class SesionLocal implements Sesion {
   guardar(): void {
     const datos: Guardado = {
       version: VERSION_GUARDADO,
+      esquema: ESQUEMA_MOTOR,
       config: this.state.config,
       estado: this.state,
       jugadores: this.jugadores,
@@ -211,6 +219,11 @@ export class SesionLocal implements Sesion {
  */
 export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
   const { jugadores, semilla } = opciones;
+  const ids = new Set(jugadores.map((j) => j.id));
+  if (ids.size !== jugadores.length) throw new RangeError("crearSesionLocal: ids repetidos");
+  if (jugadores.some((j) => j.nombre.trim() === "")) {
+    throw new RangeError("crearSesionLocal: nombre vacío");
+  }
   const colores = new Set(jugadores.map((j) => j.color));
   if (colores.size !== jugadores.length)
     throw new RangeError("crearSesionLocal: colores repetidos");

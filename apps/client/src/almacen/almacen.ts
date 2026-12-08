@@ -6,6 +6,11 @@ import type { GameConfig, GameEvent, GameState, PlayerColor, PlayerId } from "@t
 export const CLAVE_PARTIDA = "territorios:partida";
 /** Versión del formato guardado: si no coincide, el guardado no se carga (se ofrece descartarlo). */
 export const VERSION_GUARDADO = 1;
+/**
+ * Versión del esquema del motor (la forma de `GameState`). Si cambia el estado del motor, hay que
+ * subirla: un guardado con otro esquema no se carga (se ofrece descartarlo). SPEC-ARQ-005 §5.
+ */
+export const ESQUEMA_MOTOR = 1;
 
 export interface JugadorGuardado {
   id: PlayerId;
@@ -16,6 +21,8 @@ export interface JugadorGuardado {
 
 export interface Guardado {
   version: number;
+  /** Esquema del motor con el que se guardó (`ESQUEMA_MOTOR`). */
+  esquema: number;
   config: GameConfig;
   estado: GameState;
   jugadores: JugadorGuardado[];
@@ -61,6 +68,14 @@ function formaValida(g: Partial<Guardado>): g is Guardado {
   const e: unknown = g.estado;
   if (!esObjeto(e) || typeof e.status !== "string") return false;
   if (!esObjeto(e.territories) || !esObjeto(e.players) || !esObjeto(e.hands)) return false;
+  // Cada territorio y cada jugador tienen su contenido (no basta con que el contenedor exista).
+  const territoriosOk = Object.values(e.territories).every(
+    (t) => esObjeto(t) && typeof t.owner === "string" && typeof t.armies === "number",
+  );
+  const jugadoresOk = Object.values(e.players).every(
+    (p) => esObjeto(p) && typeof p.name === "string" && typeof p.color === "string",
+  );
+  if (!territoriosOk || !jugadoresOk) return false;
   if (!Array.isArray(e.turnOrder)) return false;
   if (!esObjeto(g.config)) return false;
   if (!Array.isArray(g.rngBots) || g.rngBots.length !== 4) return false;
@@ -88,7 +103,7 @@ export function cargarPartida(): Guardado | null {
     const d: unknown = JSON.parse(texto);
     if (typeof d !== "object" || d === null) return null;
     const g = d as Partial<Guardado>;
-    if (g.version !== VERSION_GUARDADO) return null;
+    if (g.version !== VERSION_GUARDADO || g.esquema !== ESQUEMA_MOTOR) return null;
     if (!formaValida(g)) return null;
     return {
       ...g,

@@ -95,6 +95,8 @@ resaltados(paso: Paso, vista: Vista): Record<TerritoryId, "elegible" | "destino"
 ## 5. Guardado local
 - Clave `territorios:partida` en `localStorage`: `{ version, config, estado (GameState serializado), jugadores (nombre, color, bot?) }`. Se guarda tras cada acción aceptada; «Continuar partida» lo recupera. Si `version` no coincide, se ofrece descartarla (nunca se carga a medias).
 - El estado es JSON puro (lo garantiza el motor), así que no hay transformación.
+- **Versiones:** `version` (formato del guardado) y `esquema` (`ESQUEMA_MOTOR` en `almacen.ts`: la forma de `GameState`). Hay que subir `ESQUEMA_MOTOR` cada vez que cambie `GameState`; un guardado con otra `version` o `esquema` no se carga y se ofrece descartarlo. Además se comprueba la forma del contenido (territorios, jugadores) y `continuar()` devuelve `false` (sin lanzar) si la sesión restaurada falla al mirarla; un `ErrorBoundary` en `App` ofrece «Volver al inicio» ante cualquier otro error de pantalla.
+- **Privacidad:** el guardado contiene las manos y las misiones de **todos** los jugadores (inevitable en juego local compartido): quien abra las herramientas del navegador puede verlas. La interfaz nunca las muestra sin pasar por el relevo.
 
 ## 6. Mapa (`mapa/MapView`)
 - Recibe el texto del SVG del mapa (`assets/mapas/<id>.svg`, importado como recurso), el estado por territorio (`color`, `ejércitos`, `resaltado`, `cambioPendiente`) y emite `onToque(territorio | null)`.
@@ -126,3 +128,4 @@ Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá d
 | 2026-12-05 | `Vista.progreso`, `Ayudas.desgloseRefuerzos` y `Sesion.eventos` (necesarios para misión, inicio de turno y registro). |
 | 2026-12-05 | `Vista.colocacion`, `minimoConquista().sugerido` y pasos/eventos añadidos al flujo (`espera`, `neutrales`, `puedeAtacar`, `puedeMover`, `abrirCanje`). |
 | 2026-12-07 | CA-1 a CA-6 verificados con las pruebas de componentes y la prueba de punta a punta (`corepack pnpm e2e`, playwright-core + Chrome local); CA-7 pendiente. Ayuda de desarrollo `?auto=1` (bots sin pausa, botón «Auto (desarrollo)», `&semilla=N`). |
+| 2026-12-07 | §5: `ESQUEMA_MOTOR`, comprobación de forma, `continuar()` seguro, `ErrorBoundary` y nota de privacidad del guardado. La ayuda `?auto=1` solo existe en desarrollo o con `VITE_PERMITIR_AUTO=1`. |

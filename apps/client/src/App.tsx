@@ -1,5 +1,6 @@
 import { useApp } from "./estado/app";
 import { AvisoGuardado } from "./ui/AvisoGuardado";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Inicio } from "./ui/Inicio";
 import { Partida } from "./ui/partida/Partida";
 import { Preparar } from "./ui/Preparar";
@@ -10,13 +11,16 @@ import "./ui/ui.css";
 export function App() {
   const pantalla = useApp((s) => s.pantalla);
   const sesion = useApp((s) => s.sesion);
+  const irAInicio = useApp((s) => s.irAInicio);
   return (
     <div className={`app${pantalla === "partida" ? " app-partida" : ""}`}>
-      {pantalla !== "inicio" && pantalla !== "preparar" && <AvisoGuardado sesion={sesion} />}
-      {pantalla === "inicio" && <Inicio />}
-      {pantalla === "preparar" && <Preparar />}
-      {pantalla === "partida" && <Partida />}
-      {pantalla === "resultados" && <Resultados />}
+      <ErrorBoundary alVolver={irAInicio}>
+        {pantalla !== "inicio" && pantalla !== "preparar" && <AvisoGuardado sesion={sesion} />}
+        {pantalla === "inicio" && <Inicio />}
+        {pantalla === "preparar" && <Preparar />}
+        {pantalla === "partida" && <Partida />}
+        {pantalla === "resultados" && <Resultados />}
+      </ErrorBoundary>
     </div>
   );
 }

@@ -18,6 +18,7 @@ export function Resultados() {
   const irAInicio = useApp((s) => s.irAInicio);
   const revancha = useApp((s) => s.revancha);
 
+  // Solo se lee estado público: vale cualquier jugador como punto de vista (se usa el primero).
   const yo: PlayerId | undefined = partida?.jugadores[0]?.id;
   if (!sesion || yo === undefined) {
     return (

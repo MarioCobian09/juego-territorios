@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "vite build && tsx e2e/jugar.e2e.ts"
+    "e2e": "tsx e2e/jugar.e2e.ts"
   },
   "dependencies": {
     "@territorios/shared": "workspace:*",

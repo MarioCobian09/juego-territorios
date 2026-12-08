@@ -154,7 +154,10 @@ export async function jugarUnPaso(
   ataquesPorTurno: number,
 ): Promise<void> {
   const soy = page.getByRole("button", { name: /^Soy / });
-  if (await soy.count()) return void (await soy.first().click());
+  if (await soy.count()) {
+    await page.waitForTimeout(350); // el relevo ignora toques durante 300 ms
+    return void (await soy.first().click());
+  }
   if (await hayBoton(page, "Entendido")) return void (await pulsar(page, "Entendido"));
   const paso = await pasoEnPantalla(page);
   const [primero] = await resaltados(page, "elegible");

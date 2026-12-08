@@ -1,5 +1,9 @@
+import { useEffect, useRef } from "react";
 import type { PlayerColor } from "@territorios/shared";
 import { infoColor } from "./colores";
+
+/** Tras mostrarse, el relevo ignora los toques este tiempo (ms): un toque rezagado del jugador anterior no debe confirmarlo. */
+export const relevo = { retardoMs: 300 };
 
 export interface PropsRelevo {
   jugador: { nombre: string; color: PlayerColor };
@@ -14,6 +18,10 @@ export interface PropsRelevo {
  */
 export function Relevo({ jugador, onListo }: PropsRelevo) {
   const c = infoColor(jugador.color);
+  const montado = useRef(0);
+  useEffect(() => {
+    montado.current = Date.now();
+  }, []);
   return (
     <div className="relevo" role="dialog" aria-modal="true" aria-labelledby="titulo-relevo">
       <h2 id="titulo-relevo">
@@ -23,7 +31,14 @@ export function Relevo({ jugador, onListo }: PropsRelevo) {
         </span>
       </h2>
       <p>Nadie más debe mirar la pantalla hasta que {jugador.nombre} confirme.</p>
-      <button type="button" className="boton primario grande" onClick={onListo} autoFocus>
+      <button
+        type="button"
+        className="boton primario grande"
+        onClick={() => {
+          if (Date.now() - montado.current >= relevo.retardoMs) onListo();
+        }}
+        autoFocus
+      >
         Soy {jugador.nombre}
       </button>
     </div>

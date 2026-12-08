@@ -45,7 +45,7 @@ En el celular, en la misma red Wi-Fi: `corepack pnpm --filter @territorios/clien
 
 ### Ayuda de desarrollo `?auto=1`
 
-Solo para probar; sin ese parámetro la partida es la normal. Con `http://localhost:5173/?auto=1` los bots juegan sin pausa y aparece el botón «Auto (desarrollo)», que pasa al humano que tiene el turno a bot para que la partida siga sola hasta el final. Con `&semilla=N` las partidas nuevas usan esa semilla (reproducibles).
+Solo para probar: funciona con `corepack pnpm dev` o en una compilación hecha con `VITE_PERMITIR_AUTO=1` (la que usa `corepack pnpm e2e`, en `apps/client/dist-e2e/`); en `corepack pnpm build` el parámetro se ignora. Sin él la partida es la normal. El humano pasado a bot no se guarda (al recargar vuelve a ser humano). Con `http://localhost:5173/?auto=1` los bots juegan sin pausa y aparece el botón «Auto (desarrollo)», que pasa al humano que tiene el turno a bot para que la partida siga sola hasta el final. Con `&semilla=N` las partidas nuevas usan esa semilla (reproducibles).
 
 ## Comandos (pnpm vía corepack)
 

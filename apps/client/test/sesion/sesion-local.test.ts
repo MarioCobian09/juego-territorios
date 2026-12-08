@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { botAction, createRng, playGame } from "@territorios/shared";
 import type { GameConfig, PlayerColor } from "@territorios/shared";
 import { crearSesionLocal, restaurarSesionLocal } from "../../src/sesion/local/SesionLocal";
-import { CLAVE_PARTIDA, VERSION_GUARDADO } from "../../src/almacen/almacen";
+import { CLAVE_PARTIDA, ESQUEMA_MOTOR, VERSION_GUARDADO } from "../../src/almacen/almacen";
 
 const COLORES: PlayerColor[] = ["red", "blue", "green", "yellow", "purple", "orange"];
 
@@ -187,6 +187,38 @@ describe("SesionLocal", () => {
 });
 
 describe("SesionLocal: endurecimiento", () => {
+  it("un guardado con otro esquema del motor no se carga", () => {
+    crear(3, true);
+    const g = JSON.parse(localStorage.getItem(CLAVE_PARTIDA) as string);
+    expect(g.esquema).toBe(ESQUEMA_MOTOR);
+    localStorage.setItem(CLAVE_PARTIDA, JSON.stringify({ ...g, esquema: ESQUEMA_MOTOR + 1 }));
+    expect(restaurarSesionLocal()).toBeNull();
+    const sinEsquema = { ...g, esquema: undefined };
+    localStorage.setItem(CLAVE_PARTIDA, JSON.stringify(sinEsquema));
+    expect(restaurarSesionLocal()).toBeNull();
+  });
+
+  it("crearSesionLocal rechaza ids repetidos y nombres vacíos", () => {
+    const base = jugadores(3, false);
+    const hacer = (js: typeof base) =>
+      crearSesionLocal({ mapa: "prueba", jugadores: js, config: config(), semilla: 1 });
+    expect(() => hacer([base[0]!, { ...base[1]!, id: "p1" }, base[2]!])).toThrow(/ids repetidos/);
+    expect(() => hacer([base[0]!, { ...base[1]!, nombre: "   " }, base[2]!])).toThrow(
+      /nombre vacío/,
+    );
+    expect(() => hacer(base)).not.toThrow();
+  });
+
+  it("volverBot (ayuda de desarrollo) hace jugar al humano pero no se guarda", async () => {
+    const sesion = crear(3, false);
+    sesion.volverBot("p1");
+    expect(sesion.esBot("p1")).toBe(true);
+    sesion.guardar();
+    const g = JSON.parse(localStorage.getItem(CLAVE_PARTIDA) as string);
+    expect(g.jugadores.every((j: { bot: boolean }) => j.bot === false)).toBe(true);
+    expect(restaurarSesionLocal()?.esBot("p1")).toBe(false);
+  });
+
   it("un guardado con la forma equivocada devuelve null sin lanzar", () => {
     const sesion = crear(3, true);
     expect(sesion).toBeDefined();

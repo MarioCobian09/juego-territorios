@@ -36,6 +36,7 @@ import {
   type ResumenTirada,
 } from "./resumen";
 import { lineaEstado, type Nombres } from "./textos";
+import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
 type PanelLateral = "jugadores" | "cartas" | "mision";
@@ -55,9 +56,6 @@ export interface PartidaProps {
  * los bots juegan sin pausa y aparece el botón «Auto (desarrollo)» que pasa al humano a bot.
  */
 const OPCIONES_AUTO: OpcionesJugarBots = { sinPausa: true };
-const modoAuto = (): boolean =>
-  typeof location !== "undefined" && new URLSearchParams(location.search).get("auto") === "1";
-
 /** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
 export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
@@ -109,7 +107,7 @@ function PartidaActiva({
   const irAResultados = useApp((s) => s.irAResultados);
   const irAInicio = useApp((s) => s.irAInicio);
   const pasarABot = useApp((s) => s.pasarABot);
-  const auto = useMemo(() => modoAuto(), []);
+  const auto = useMemo(() => autoActivo(), []);
   const opcionesBots = auto ? (opcionesProp ?? OPCIONES_AUTO) : opcionesProp;
   const nombres = useMemo(() => crearNombres(partida.mapa), [partida.mapa]);
   const jugadores = useMemo(

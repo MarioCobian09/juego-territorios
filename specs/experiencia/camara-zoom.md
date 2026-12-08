@@ -75,7 +75,7 @@ Al confirmar un ataque:
 - [ ] CA-1: Al confirmar un ataque, origen y destino quedan completamente visibles y centrados.
 - [ ] CA-2: Durante un auto-ataque de 8 tiradas, la cámara entra una vez y sale una vez.
 - [ ] CA-3: Si el jugador está arrastrando el mapa, un evento remoto no mueve la cámara.
-- [ ] CA-4: A zoom 4×, las insignias de ejércitos miden el doble en pantalla que a 1× (factor √zoom), el número nunca baja de 14 px y los nombres de territorio no pasan de ~16 px.
+- [x] CA-4: A zoom 4×, las insignias de ejércitos miden el doble en pantalla que a 1× (factor √zoom), el número nunca baja de 14 px y los nombres de territorio no pasan de ~16 px. _Verificado: `apps/client/test/mapa/camara.test.ts` (insignia √zoom, número ≥ 14 px, nombre de 16 px a cualquier zoom) y revisión manual a 1×, 2× y 4×._
 - [ ] CA-5: Con la preferencia "nunca", ninguna batalla mueve la cámara.
 
 ## Historial
@@ -83,3 +83,4 @@ Al confirmar un ataque:
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-05 | §4 y CA-4: las insignias crecen con √zoom y los nombres se mantienen legibles (el tamaño constante dejaba el número diminuto con zoom 4×; observación del usuario). |
+| 2026-12-07 | CA-4 verificado con pruebas; CA-1, CA-2, CA-3 y CA-5 (cámara de batalla, Fase 3) siguen sin implementar. |

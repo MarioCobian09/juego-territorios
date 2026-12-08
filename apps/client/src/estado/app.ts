@@ -1,5 +1,6 @@
 // Estado de la aplicación: qué pantalla se ve y cuál es la sesión en curso.
 import { create } from "zustand";
+import { semillaFijada } from "../ayudaAuto";
 import {
   crearSesionLocal,
   restaurarSesionLocal,
@@ -35,21 +36,8 @@ export interface EstadoApp {
  * Semilla de una partida nueva: aleatoria. Ayuda de desarrollo documentada: con `?auto=1&semilla=N`
  * en la dirección la semilla es N (partidas reproducibles para la prueba de punta a punta).
  */
-export const semillaAleatoria = (): number => {
-  if (typeof location !== "undefined") {
-    const p = new URLSearchParams(location.search);
-    const fija = Number(p.get("semilla"));
-    if (
-      p.get("auto") === "1" &&
-      p.has("semilla") &&
-      Number.isInteger(fija) &&
-      fija >= 0 &&
-      fija < 0x100000000
-    )
-      return fija;
-  }
-  return Math.floor(Math.random() * 0x100000000);
-};
+export const semillaAleatoria = (): number =>
+  semillaFijada() ?? Math.floor(Math.random() * 0x100000000);
 
 function pararBots(s: Sesion | null): void {
   (s as { detener?: () => void } | null)?.detener?.();
@@ -73,13 +61,20 @@ export const useApp = create<EstadoApp>((set, get) => ({
     set({ pantalla: "partida", sesion, partida: datos, restaurada: false });
   },
   continuar() {
-    const sesion = restaurarSesionLocal();
-    if (!sesion) return false;
-    const partida = sesion.opcionesRevancha();
-    const id = partida.jugadores[0]?.id;
-    const terminada = id !== undefined && sesion.vista(id).publico.status === "GAME_OVER";
-    set({ pantalla: terminada ? "resultados" : "partida", sesion, partida, restaurada: true });
-    return true;
+    try {
+      const sesion = restaurarSesionLocal();
+      if (!sesion) return false;
+      const partida = sesion.opcionesRevancha();
+      const id = partida.jugadores[0]?.id;
+      // Una vista de prueba: si el estado guardado es incoherente, falla aquí y no en pantalla.
+      const terminada = id !== undefined && sesion.vista(id).publico.status === "GAME_OVER";
+      for (const j of partida.jugadores) sesion.vista(j.id);
+      set({ pantalla: terminada ? "resultados" : "partida", sesion, partida, restaurada: true });
+      return true;
+    } catch (error) {
+      console.error("continuar: el guardado no se pudo cargar", error);
+      return false;
+    }
   },
   irAResultados() {
     pararBots(get().sesion);

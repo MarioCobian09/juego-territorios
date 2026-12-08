@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Relevo } from "../../src/ui/Relevo";
+import { Relevo, relevo } from "../../src/ui/Relevo";
 
 /** Imita lo que hará la pantalla de partida: nada de la partida se renderiza hasta el relevo. */
 function Contenedor({ onListo }: { onListo?: () => void }) {
@@ -55,5 +55,20 @@ describe("Relevo", () => {
     expect(onListo).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Soy Luis" }));
     expect(onListo).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignora los toques durante ~300 ms tras mostrarse (un toque rezagado no lo confirma)", async () => {
+    relevo.retardoMs = 300;
+    try {
+      const onListo = vi.fn();
+      render(<Relevo jugador={{ nombre: "Luis", color: "blue" }} onListo={onListo} />);
+      await userEvent.click(screen.getByRole("button", { name: "Soy Luis" }));
+      expect(onListo).not.toHaveBeenCalled();
+      await new Promise((r) => setTimeout(r, 350));
+      await userEvent.click(screen.getByRole("button", { name: "Soy Luis" }));
+      expect(onListo).toHaveBeenCalledTimes(1);
+    } finally {
+      relevo.retardoMs = 0;
+    }
   });
 });

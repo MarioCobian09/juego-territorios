@@ -61,7 +61,7 @@ export function Inicio() {
             <button type="button" className="boton peligro" onClick={descartarYEmpezar}>
               Descartar y empezar una nueva
             </button>
-            <button type="button" className="boton" onClick={() => setConfirmando(false)}>
+            <button type="button" className="boton" autoFocus onClick={() => setConfirmando(false)}>
               Cancelar
             </button>
           </div>
