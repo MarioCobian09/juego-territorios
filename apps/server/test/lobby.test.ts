@@ -200,14 +200,18 @@ describe("Lobby: arranque", () => {
     expect(jugadores(m)["j3"]?.connection).toBe("reconnecting");
   });
 
-  it("`plazoPreparacion` (D8) todavía no devuelve plazo, ni la función ni la sala", () => {
+  it("`plazoPreparacion` (D8): sin plazo en el lobby; al empezar, 3× el plazo en la colocación simultánea", () => {
     const m = sala(3);
     expect(m.nucleo.plazoPreparacion).toBeNull();
     marcarListos(m, "c2", "c3");
+    const t0 = m.reloj.ahora();
     enviar(m, "c1", { type: "START_GAME" });
-    expect(plazoPreparacion(estadoDe(m))).toBeNull();
-    expect(m.nucleo.plazoPreparacion).toBeNull();
-    expect(m.reloj.pendientes).toBe(0);
+    const e = estadoDe(m);
+    const factor =
+      e.status === "SETUP_PLACE" && e.config.initialPlacement === "simultaneous" ? 3 : 1;
+    expect(plazoPreparacion(e)).toBe(e.config.turnTimerSeconds! * 1000 * factor);
+    expect(m.nucleo.plazoPreparacion).toBe(t0 + (plazoPreparacion(e) as number));
+    expect(e.turnDeadline).toBe(m.nucleo.plazoPreparacion);
   });
 });
 
@@ -628,7 +632,7 @@ describe("Lobby: eliminación del lobby vacío (D14)", () => {
     const a = entrar(m, "c1", "Ana");
     if (!a.ok) throw new Error();
     m.nucleo.salir("c1", false);
-    expect(m.reloj.pendientes).toBe(1);
+    expect(m.reloj.pendientes).toBe(2); // eliminación del lobby + vencimiento de la reconexión
     entrar(m, "c2", "Ana", a.token);
     expect(m.reloj.pendientes).toBe(0);
     m.nucleo.salir("c2", false);
@@ -653,7 +657,6 @@ describe("Lobby: eliminación del lobby vacío (D14)", () => {
     marcarListos(m, "c2", "c3");
     enviar(m, "c1", { type: "START_GAME" });
     for (const c of ["c1", "c2", "c3"]) m.nucleo.salir(c, false);
-    expect(m.reloj.pendientes).toBe(0);
     m.reloj.avanzar(MIN30 * 10);
     expect(alEliminar).not.toHaveBeenCalled();
   });

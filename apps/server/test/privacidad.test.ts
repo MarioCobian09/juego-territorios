@@ -217,7 +217,11 @@ describe.each([7, 1234])("privacidad en una partida de 4 + espectador (semilla %
           seqPrivado = msg.seq;
         } else if (msg.type === "events") {
           eventos++;
-          expect(seqPrivado, `${c}: events ${msg.seq} sin su private`).toBe(msg.seq);
+          // Los cambios que no tocan nada privado (nº de espectadores, conexión) no reenvían
+          // `private`: su `events` solo exige haber recibido el último `private`.
+          const soloPublico = msg.events.every((e) => e.type === "PLAYER_CONNECTION");
+          if (soloPublico) expect(seqPrivado).toBeLessThanOrEqual(msg.seq);
+          else expect(seqPrivado, `${c}: events ${msg.seq} sin su private`).toBe(msg.seq);
         }
       }
       expect(eventos).toBeGreaterThan(20);

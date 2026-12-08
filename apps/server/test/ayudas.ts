@@ -2,15 +2,19 @@
 import {
   applyPreset,
   botAction,
+  nextActors,
   createRng,
   estadoDeMirada,
+  snapshotPrivado,
   type Action,
   type GameConfig,
+  type GameEvent,
   type GameState,
   type MensajeServidor,
 } from "@territorios/shared";
 import { NucleoSala } from "../src/rooms/NucleoSala";
 import type { Reloj } from "../src/rooms/reloj";
+import type { OpcionesLimite } from "../src/rooms/limite";
 import type { PlayerId } from "@territorios/shared";
 import type { ConexionId, Instantanea, Motor, RepositorioSala, Salida } from "../src/rooms/tipos";
 
@@ -34,6 +38,11 @@ export class RelojFalso implements Reloj {
     return () => {
       this.#pendientes = this.#pendientes.filter((p) => p.id !== id);
     };
+  }
+
+  /** Fija la hora sin ejecutar temporizadores (luego `avanzar(0)` los dispara, en orden de cola). */
+  situar(t: number): void {
+    this.#t = t;
   }
 
   /** Avanza `ms` y ejecuta, en orden, los temporizadores que vencen. */
@@ -164,7 +173,16 @@ export interface Montaje {
 }
 
 export function montar(
-  opciones: { config?: Partial<GameConfig>; semilla?: number; motor?: Motor; codigo?: string } = {},
+  opciones: {
+    config?: Partial<GameConfig>;
+    semilla?: number;
+    motor?: Motor;
+    codigo?: string;
+    limite?: OpcionesLimite;
+    reconnectSeconds?: number;
+    registro?: (mensaje: string, error: unknown) => void;
+    alEliminar?: () => void;
+  } = {},
 ): Montaje {
   const reloj = new RelojFalso();
   const salida = new SalidaEspia();
@@ -177,6 +195,12 @@ export function montar(
     salida,
     repo,
     ...(opciones.motor ? { motor: opciones.motor } : {}),
+    ...(opciones.limite ? { limite: opciones.limite } : {}),
+    ...(opciones.reconnectSeconds !== undefined
+      ? { reconnectSeconds: opciones.reconnectSeconds }
+      : {}),
+    ...(opciones.registro ? { registro: opciones.registro } : {}),
+    ...(opciones.alEliminar ? { alEliminar: opciones.alEliminar } : {}),
   });
   return { reloj, salida, repo, nucleo };
 }
@@ -247,4 +271,73 @@ export function jugarConBots(
     if (!movio) break;
   }
   return enviadas;
+}
+
+/** Estado completo (el último guardado en el repositorio espía). */
+export function estadoCompleto(m: Montaje): GameState {
+  return (m.repo.ultimo as Instantanea).estado;
+}
+
+/** Sin límite de mensajes práctico, para pruebas que envían muchas acciones seguidas. */
+export const SIN_LIMITE: OpcionesLimite = { capacidad: 100_000, porSegundo: 100_000 };
+
+/**
+ * Entra `humanos` jugadores (`c1`…; `c1` es el anfitrión), añade `bots`, los marca listos y
+ * empieza la partida. Devuelve los tokens por conexión.
+ */
+export function arrancar(m: Montaje, humanos: number, bots = 0): Record<ConexionId, string> {
+  const tokens: Record<ConexionId, string> = {};
+  let ref = 1;
+  for (let i = 1; i <= humanos; i++) {
+    const r = entrar(m, `c${i}`, `Jugador${i}`);
+    if (!r.ok) throw new Error(`no entró c${i}: ${r.error}`);
+    tokens[`c${i}`] = r.token;
+  }
+  for (let i = 0; i < bots; i++) m.nucleo.recibir("c1", accion(ref++, { type: "ADD_BOT" }));
+  for (let i = 2; i <= humanos; i++) {
+    m.nucleo.recibir(`c${i}`, accion(ref++, { type: "SET_READY", ready: true }));
+  }
+  m.nucleo.recibir("c1", accion(ref, { type: "START_GAME" }));
+  if (m.nucleo.instantanea().estado.status === "LOBBY") throw new Error("la partida no empezó");
+  return tokens;
+}
+
+/** Jugada válida (la del bot) para `player` desde la vista de la conexión `conn`. */
+export function jugadaDe(
+  m: Montaje,
+  conn: ConexionId,
+  player: PlayerId,
+  rng = createRng(3),
+): Action {
+  const estado = m.nucleo.instantanea().estado;
+  void conn;
+  const snapshot = snapshotPrivado(estadoCompleto(m), player);
+  return botAction(estadoDeMirada(estado, snapshot, player), player, rng);
+}
+
+/** Conexión del jugador `jN` en las pruebas (`cN`). */
+export const connDe = (p: PlayerId): ConexionId => `c${p.slice(1)}`;
+
+/**
+ * Juega por los humanos (las jugadas del bot, sin avanzar el reloj) hasta que `fin` se cumpla.
+ * Lanza si nadie puede avanzar o se pasa de `max` acciones.
+ */
+export function jugarHasta(m: Montaje, fin: (e: GameState) => boolean, max = 3000): void {
+  const rng = createRng(11);
+  for (let i = 0; i < max; i++) {
+    const e = estadoCompleto(m);
+    if (fin(e)) return;
+    const actor = nextActors(e).find((p) => e.players[p]?.isBot === false);
+    if (actor === undefined)
+      throw new Error(`jugarHasta: nadie humano puede actuar en ${e.status}`);
+    const antes = m.nucleo.instantanea().seq;
+    m.nucleo.recibir(connDe(actor), accion(10_000 + i, jugadaDe(m, connDe(actor), actor, rng)));
+    if (m.nucleo.instantanea().seq === antes) throw new Error(`jugarHasta: ${actor} no avanzó`);
+  }
+  throw new Error("jugarHasta: demasiadas acciones");
+}
+
+/** Todos los eventos de juego que recibió `conn` (de los mensajes `events`). */
+export function eventosDe(m: Montaje, conn: ConexionId): GameEvent[] {
+  return m.salida.de(conn).flatMap((x) => (x.type === "events" ? x.events : []));
 }

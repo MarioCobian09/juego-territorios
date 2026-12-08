@@ -7,9 +7,11 @@ import {
   MAX_NOMBRE,
   MAX_PAYLOAD_BYTES,
   applyAction,
+  applyTimeout,
   createGame,
   joinLobby,
   leaveLobby,
+  nextActors,
   normalizarNombre,
   restoreRng,
   setConnection,
@@ -37,6 +39,17 @@ import {
   type OpcionesLimite,
 } from "./limite";
 import type { Reloj } from "./reloj";
+import type { Plaza } from "./asientos";
+import { Bots } from "./bots";
+import {
+  ESPERA_AUSENTE_MS,
+  PAUSA_BOT_MS,
+  clavePreparacion,
+  enPreparacion,
+  plazoPreparacion,
+  progresoRonda,
+  vencimiento,
+} from "./plazos";
 import {
   CIERRE,
   type Asiento,
@@ -74,14 +87,10 @@ export const MENSAJES_ERROR: Readonly<Record<ErrorCode, string>> = {
 /** D14: un lobby sin jugadores conectados se elimina a los 30 minutos. */
 export const ESPERA_LOBBY_VACIO_MS = 30 * 60 * 1000;
 
-/**
- * Gancho del plazo de preparación (D8): ms (reloj del servidor) en que vence la preparación,
- * o `null` si no hay plazo. La Tarea 5 lo implementa; hasta entonces nunca hay plazo.
- */
-export function plazoPreparacion(estado: Pick<GameState, "status">): number | null {
-  void estado; // la Tarea 5 lo usa para calcular el plazo
-  return null;
-}
+export { plazoPreparacion };
+
+/** D9: segundos de reconexión por defecto (`RECONNECT_SECONDS`). */
+export const RECONNECT_SECONDS_POR_DEFECTO = 120;
 
 export interface OpcionesNucleo {
   codigo: string;
@@ -98,14 +107,15 @@ export interface OpcionesNucleo {
   limite?: OpcionesLimite;
   /** Se llama cuando el lobby lleva `ESPERA_LOBBY_VACIO_MS` sin jugadores conectados (D14). */
   alEliminar?: () => void;
+  /** Segundos que un jugador desconectado conserva su asiento antes de pasar a `away` (120). */
+  reconnectSeconds?: number;
 }
 
 interface Conexion {
   rol: Rol;
   player: PlayerId | null;
-  /** Fichas de mensajes de esta conexión (D13). */
+  /** Fichas y descartes de un espectador (los de un jugador viven en su asiento). */
   limite: LimiteTasa;
-  /** Cuenta los mensajes descartados; al pasar el máximo en la ventana, se expulsa. */
   descartes: { registrar(): boolean };
   /** Ms (reloj del servidor) del último `RATE_LIMITED` enviado, para avisar una vez por segundo. */
   ultimoAviso: number | null;
@@ -116,11 +126,6 @@ const MAX_DESCARTES = 201;
 const VENTANA_DESCARTES_MS = 10_000;
 /** Un solo aviso `RATE_LIMITED` por segundo. */
 const INTERVALO_AVISO_MS = 1000;
-
-interface Plaza {
-  tokenHash: string;
-  conn: ConexionId | null;
-}
 
 const MAX_REF = 2 ** 31;
 
@@ -172,6 +177,23 @@ export class NucleoSala {
   readonly #plazas = new Map<PlayerId, Plaza>();
   readonly #porHash = new Map<string, PlayerId>();
 
+  // --- Plazos (Tarea 5) ---
+  readonly #reconexionMs: number;
+  readonly #bots: Bots;
+  /** Único temporizador de plazos activo (turno, defensa, bot o ausente). */
+  #cancelarPlan: (() => void) | null = null;
+  /** Ms en que mueve el bot pendiente (se fija al aparecer y se limpia al mover). */
+  #botEn: number | null = null;
+  /** Ms en que se resuelve la decisión de un ausente (D9) y la decisión a la que corresponde. */
+  #ausenteEn: number | null = null;
+  #claveAusente: string | null = null;
+  /** Plazo cuyo `applyTimeout` falló: no se vuelve a programar (evita un bucle). */
+  #plazoFallido: number | null = null;
+  /** Decisión de preparación en curso, su plazo (D8) y el progreso de su ronda. */
+  #clavePrep: string | null = null;
+  #plazoPrep: number | null = null;
+  #progresoPrep = 0;
+
   constructor(o: OpcionesNucleo) {
     const invalida = validateConfig(o.config);
     if (invalida) throw new RangeError(`NucleoSala: configuración inválida (${invalida})`);
@@ -183,6 +205,12 @@ export class NucleoSala {
     this.#registro = o.registro ?? ((m, e) => console.error(`[sala ${o.codigo}] ${m}`, e));
     this.#alEliminar = o.alEliminar;
     this.#opcionesLimite = o.limite ?? LIMITE_MENSAJES;
+    const segundos = o.reconnectSeconds ?? RECONNECT_SECONDS_POR_DEFECTO;
+    if (!(Number.isFinite(segundos) && segundos > 0)) {
+      throw new RangeError("NucleoSala: reconnectSeconds inválido");
+    }
+    this.#reconexionMs = segundos * 1000;
+    this.#bots = new Bots(o.semilla);
     this.#estado = createGame(o.config, [], o.semilla);
     // Una sala que nadie ocupa tampoco debe vivir para siempre (cuenta contra MAX_SALAS).
     this.#vigilarLobbyVacio();
@@ -205,10 +233,9 @@ export class NucleoSala {
     };
   }
 
-  /** Plazo de preparación vigente (D8); `null` hasta que la Tarea 5 lo implemente. */
+  /** Vencimiento (ms, reloj del servidor) del plazo de preparación vigente (D8), o `null`. */
   get plazoPreparacion(): number | null {
-    const s = this.#estado;
-    return s.status === "SETUP_CLAIM" || s.status === "SETUP_PLACE" ? plazoPreparacion(s) : null;
+    return enPreparacion(this.#estado) ? this.#estado.turnDeadline : null;
   }
 
   /** Conexiones abiertas (jugadores y espectadores). */
@@ -269,18 +296,26 @@ export class NucleoSala {
     return r;
   }
 
+  /**
+   * Un jugador comparte el límite de mensajes de su asiento (así reconectarse no repone las
+   * fichas ni reinicia los descartes tras una expulsión por tasa); un espectador tiene el suyo.
+   */
   #nuevaConexion(rol: Rol, player: PlayerId | null): Conexion {
+    const plaza = player !== null ? this.#plazas.get(player) : undefined;
     return {
       rol,
       player,
-      limite: limiteTasa(this.#reloj, this.#opcionesLimite),
-      descartes: contadorDescartes(this.#reloj, MAX_DESCARTES, VENTANA_DESCARTES_MS),
+      limite: plaza?.limite ?? limiteTasa(this.#reloj, this.#opcionesLimite),
+      descartes:
+        plaza?.descartes ?? contadorDescartes(this.#reloj, MAX_DESCARTES, VENTANA_DESCARTES_MS),
       ultimoAviso: null,
     };
   }
 
   #reconectar(conn: ConexionId, player: PlayerId, token: string): ResultadoUnirse {
     const plaza = this.#plazas.get(player) as Plaza;
+    plaza.cancelarReconexion?.();
+    plaza.cancelarReconexion = null;
     const anterior = plaza.conn;
     if (anterior !== null && anterior !== conn) {
       this.#conexiones.delete(anterior);
@@ -295,7 +330,8 @@ export class NucleoSala {
     const estado = setConnection(this.#estado, player, "connected");
     if (estado !== this.#estado) {
       const eventos: GameEvent[] = [{ type: "PLAYER_CONNECTION", player, status: "connected" }];
-      this.#publicar(estado, eventos, [], conn);
+      // El `private` de los demás no cambia con una conexión: solo se envía `events`.
+      this.#publicar(estado, eventos, [], conn, true);
     }
     this.#sincronizar(conn, { role: "player", player });
     return { ok: true, token, rol: "player", player };
@@ -303,7 +339,8 @@ export class NucleoSala {
 
   #entrarEspectador(conn: ConexionId): ResultadoUnirse {
     this.#conexiones.set(conn, this.#nuevaConexion("spectator", null));
-    this.#publicar(setSpectators(this.#estado, this.#contarEspectadores()), [], [], conn);
+    // Cambiar el número de espectadores no cambia ningún `private`: solo se envía `events`.
+    this.#publicar(setSpectators(this.#estado, this.#contarEspectadores()), [], [], conn, true);
     this.#sincronizar(conn, { role: "spectator", player: null });
     return { ok: true, token: "", rol: "spectator", player: null };
   }
@@ -316,7 +353,13 @@ export class NucleoSala {
 
     const token = randomBytes(16).toString("hex");
     const tokenHash = sha256(token);
-    this.#plazas.set(id, { tokenHash, conn: null });
+    this.#plazas.set(id, {
+      tokenHash,
+      conn: null,
+      limite: limiteTasa(this.#reloj, this.#opcionesLimite),
+      descartes: contadorDescartes(this.#reloj, MAX_DESCARTES, VENTANA_DESCARTES_MS),
+      cancelarReconexion: null,
+    });
     this.#porHash.set(tokenHash, id);
     // La plaza aún no tiene conexión: `publicar` no le manda `private` (lo hace `sincronizar`).
     this.#publicar(r.state, [], [], conn);
@@ -366,7 +409,13 @@ export class NucleoSala {
     this.#conexiones.delete(conn);
 
     if (c.rol === "spectator") {
-      this.#publicar(setSpectators(this.#estado, this.#contarEspectadores()), [], []);
+      this.#publicar(
+        setSpectators(this.#estado, this.#contarEspectadores()),
+        [],
+        [],
+        undefined,
+        true,
+      );
       return;
     }
     const player = c.player as PlayerId;
@@ -383,14 +432,52 @@ export class NucleoSala {
     }
     const estado = setConnection(this.#estado, player, "reconnecting");
     if (estado !== this.#estado) {
-      this.#publicar(estado, [{ type: "PLAYER_CONNECTION", player, status: "reconnecting" }], []);
+      const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "reconnecting" };
+      this.#publicar(estado, [evento], [], undefined, true);
+    }
+    // Tras `RECONNECT_SECONDS` sin volver: `away` (o, en el lobby, se libera el asiento).
+    if (plaza && this.#estado.status !== "GAME_OVER") {
+      plaza.cancelarReconexion?.();
+      plaza.cancelarReconexion = this.#reloj.programar(this.#reconexionMs, () => {
+        plaza.cancelarReconexion = null;
+        this.#vencerReconexion(player, plaza);
+      });
+    }
+  }
+
+  /**
+   * Venció el plazo de reconexión. En una partida el jugador pasa a `away` (conserva el asiento
+   * y puede volver con su token). En el lobby se libera el asiento, como si hubiera salido a
+   * propósito: un asiento fantasma bloquearía una plaza y, si era el anfitrión, el inicio.
+   */
+  #vencerReconexion(player: PlayerId, plaza: Plaza): void {
+    if (this.#plazas.get(player) !== plaza || plaza.conn !== null) return;
+    const s = this.#estado;
+    if (s.status === "GAME_OVER") return;
+    if (s.status === "LOBBY") {
+      const r = leaveLobby(s, player);
+      if (r.ok) {
+        this.#olvidar(player);
+        this.#publicar(r.state, [], []);
+      }
+      this.#vigilarLobbyVacio();
+      return;
+    }
+    const estado = setConnection(s, player, "away");
+    if (estado !== s) {
+      const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "away" };
+      this.#publicar(estado, [evento], [], undefined, true);
     }
   }
 
   /** Borra el asiento de `player` (token incluido). */
   #olvidar(player: PlayerId): void {
     const plaza = this.#plazas.get(player);
-    if (plaza) this.#porHash.delete(plaza.tokenHash);
+    if (plaza) {
+      plaza.cancelarReconexion?.();
+      plaza.cancelarReconexion = null;
+      this.#porHash.delete(plaza.tokenHash);
+    }
     this.#plazas.delete(player);
   }
 
@@ -559,19 +646,24 @@ export class NucleoSala {
    * después `events` a todos (salvo `excepto`). Así, cuando llega el `events` de una `seq`, el
    * cliente ya tiene su `private` de esa misma `seq` y nunca arma su vista con datos de otra.
    * `excepto` (la conexión que acaba de entrar) tampoco recibe `private`: ya lo recibe en su `sync`.
+   * Con `soloPublico` (cambios que no tocan nada privado: nº de espectadores y conexión de un
+   * jugador) no se reenvía `private` a nadie, así entrar y salir no amplifica el tráfico.
+   * Al final se reprograman los plazos (un único temporizador, invalidado por la `seq`).
    */
   #publicar(
     estado: GameState,
     eventos: GameEvent[],
     privados: { player: PlayerId; event: PrivateEvent }[],
     excepto?: ConexionId,
+    soloPublico = false,
   ): void {
-    this.#estado = estado;
+    this.#estado = this.#conPlazoPreparacion(estado);
+    estado = this.#estado;
     this.#seq++;
     this.#reconciliarPlazas();
     this.#guardar();
     for (const [player, plaza] of this.#plazas) {
-      if (plaza.conn === null || plaza.conn === excepto) continue;
+      if (soloPublico || plaza.conn === null || plaza.conn === excepto) continue;
       const mios = privados.filter((p) => p.player === player).map((p) => p.event);
       this.#salida.enviar(plaza.conn, {
         type: "private",
@@ -588,6 +680,177 @@ export class NucleoSala {
       state: toPublicState(estado),
     };
     this.#salida.difundir(msg, excepto);
+    this.#planificar();
+  }
+
+  // --- Plazos, bots y ausentes ---
+
+  /**
+   * D8: el motor no fija plazos en la preparación; el núcleo estampa en `turnDeadline` el
+   * vencimiento de la decisión en curso (`plazoPreparacion`) y lo mantiene mientras sea la misma
+   * decisión (mismo reclamo, misma ronda o misma fase). Fuera de la preparación no toca nada.
+   */
+  #conPlazoPreparacion(estado: GameState): GameState {
+    const clave = clavePreparacion(estado);
+    if (clave === null) {
+      this.#clavePrep = null;
+      this.#plazoPrep = null;
+      this.#progresoPrep = 0;
+      return estado;
+    }
+    const progreso = progresoRonda(estado);
+    if (clave !== this.#clavePrep || progreso < this.#progresoPrep) {
+      const duracion = plazoPreparacion(estado);
+      this.#plazoPrep = duracion === null ? null : this.#reloj.ahora() + duracion;
+      this.#clavePrep = clave;
+    }
+    this.#progresoPrep = progreso;
+    return estado.turnDeadline === this.#plazoPrep
+      ? estado
+      : { ...estado, turnDeadline: this.#plazoPrep };
+  }
+
+  /**
+   * Programa el único temporizador de plazos: el más cercano entre el vencimiento del turno o de
+   * la defensa (`turnDeadline`/`pendingDefense.deadline`), la jugada del bot (D7, 700 ms) y la
+   * resolución de un ausente (D9, 5 s). Se llama tras cada cambio de estado.
+   */
+  #planificar(): void {
+    this.#cancelarPlan?.();
+    this.#cancelarPlan = null;
+    const s = this.#estado;
+    if (s.status === "GAME_OVER") {
+      for (const plaza of this.#plazas.values()) {
+        plaza.cancelarReconexion?.();
+        plaza.cancelarReconexion = null;
+      }
+    }
+    if (s.status === "LOBBY" || s.status === "GAME_OVER") {
+      this.#botEn = this.#ausenteEn = this.#claveAusente = null;
+      return;
+    }
+    const ahora = this.#reloj.ahora();
+    const actores = nextActors(s);
+    const hayBot = this.#bots.quienJuega(s) !== null;
+    const candidatos: { en: number; tipo: "plazo" | "ausente" | "bot" }[] = [];
+
+    const vence = vencimiento(s);
+    if (vence !== null && vence !== this.#plazoFallido)
+      candidatos.push({ en: vence, tipo: "plazo" });
+
+    if (hayBot) {
+      this.#botEn ??= ahora + PAUSA_BOT_MS;
+      candidatos.push({ en: this.#botEn, tipo: "bot" });
+    } else {
+      this.#botEn = null;
+    }
+
+    // D9: decide un ausente (y ningún bot por delante): se resuelve a los 5 s de que le toque.
+    const humanos = actores.filter((p) => s.players[p]?.isBot !== true);
+    if (
+      !hayBot &&
+      humanos.length > 0 &&
+      humanos.every((p) => s.players[p]?.connection === "away")
+    ) {
+      const clave = [
+        s.status,
+        s.turn,
+        s.phase,
+        s.currentPlayer,
+        s.setup?.placeIndex,
+        s.pendingDefense?.deadline,
+        actores.join(","),
+      ].join("|");
+      if (clave !== this.#claveAusente || this.#ausenteEn === null) {
+        this.#claveAusente = clave;
+        this.#ausenteEn = ahora + ESPERA_AUSENTE_MS;
+      }
+      candidatos.push({ en: this.#ausenteEn, tipo: "ausente" });
+    } else {
+      this.#claveAusente = this.#ausenteEn = null;
+    }
+
+    let primero = candidatos[0];
+    for (const c of candidatos) if (primero && c.en < primero.en) primero = c;
+    if (!primero) return;
+    const { en, tipo } = primero;
+    const seq = this.#seq;
+    this.#cancelarPlan = this.#reloj.programar(Math.max(0, en - ahora), () => {
+      this.#cancelarPlan = null;
+      // Una acción llegó antes: este vencimiento es de una `seq` vieja y no hace nada.
+      if (seq !== this.#seq || this.#eliminada) return;
+      // Un reloj real puede disparar unos ms antes: se vuelve a programar.
+      if (this.#reloj.ahora() < en) {
+        this.#planificar();
+        return;
+      }
+      this.#disparar(tipo, en);
+    });
+  }
+
+  #disparar(tipo: "plazo" | "ausente" | "bot", en: number): void {
+    if (tipo === "bot") {
+      this.#botEn = null;
+      this.#moverBot();
+      return;
+    }
+    if (tipo === "ausente") {
+      this.#ausenteEn = this.#claveAusente = null;
+    }
+    this.#aplicarTimeout(tipo === "plazo" ? en : null);
+  }
+
+  /**
+   * Resuelve lo pendiente con `applyTimeout` y lo difunde (con `TURN_TIMED_OUT`). Si falla,
+   * lo registra; con `plazo` evita reprogramar el mismo vencimiento en bucle.
+   */
+  #aplicarTimeout(plazo: number | null): boolean {
+    let r;
+    try {
+      r = applyTimeout(
+        structuredClone(this.#estado),
+        restoreRng(this.#estado.rngState),
+        this.#reloj.ahora(),
+      );
+    } catch (e) {
+      this.#registro("applyTimeout lanzó", e);
+    }
+    if (r?.ok !== true) {
+      if (r) this.#registro(`applyTimeout rechazó (${r.error})`, null);
+      if (plazo !== null) this.#plazoFallido = plazo;
+      this.#planificar();
+      return false;
+    }
+    this.#publicar(r.state, r.events, r.privateEvents);
+    return true;
+  }
+
+  /** D7: un bot juega con `botAction`; si su jugada falla (bug), `applyTimeout` evita el atasco. */
+  #moverBot(): void {
+    const s = this.#estado;
+    const p = this.#bots.quienJuega(s);
+    if (p === null) {
+      this.#planificar();
+      return;
+    }
+    try {
+      const accion = this.#bots.elegir(s, p);
+      const r = this.#motor.applyAction(
+        structuredClone(s),
+        p,
+        accion,
+        restoreRng(s.rngState),
+        this.#reloj.ahora(),
+      );
+      if (r.ok) {
+        this.#publicar(r.state, r.events, r.privateEvents);
+        return;
+      }
+      this.#registro(`la jugada del bot ${p} fue rechazada (${r.error})`, accion);
+    } catch (e) {
+      this.#registro(`el bot ${p} falló al jugar`, e);
+    }
+    this.#aplicarTimeout(null);
   }
 
   #guardar(): void {

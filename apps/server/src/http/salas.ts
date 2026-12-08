@@ -33,10 +33,12 @@ export function configuracionPorDefecto(): GameConfig {
 
 export class GestorSalasColyseus implements GestorSalas {
   readonly maximo: number;
+  readonly #reconnectSeconds: number | undefined;
   /** Códigos reservados mientras la sala se crea, para que dos peticiones no repitan código. */
   readonly #reservados = new Set<string>();
 
-  constructor(maximo: number) {
+  constructor(maximo: number, reconnectSeconds?: number) {
+    this.#reconnectSeconds = reconnectSeconds;
     this.maximo = maximo;
   }
 
@@ -56,6 +58,9 @@ export class GestorSalasColyseus implements GestorSalas {
         codigo,
         semilla: randomBytes(4).readUInt32BE(0),
         config: configuracionPorDefecto(),
+        ...(this.#reconnectSeconds !== undefined
+          ? { reconnectSeconds: this.#reconnectSeconds }
+          : {}),
       };
       await matchMaker.createRoom(NOMBRE_SALA, opciones);
     } finally {

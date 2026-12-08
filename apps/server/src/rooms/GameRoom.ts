@@ -33,6 +33,8 @@ export interface OpcionesCreacion {
   codigo: string;
   semilla: number;
   config: GameConfig;
+  /** Segundos de reconexión (`RECONNECT_SECONDS`); 120 si no se da. */
+  reconnectSeconds?: number;
   /** Solo pruebas: reloj propio. */
   reloj?: Reloj;
 }
@@ -72,6 +74,9 @@ export class GameRoom extends Room {
       salida: this.#salida(),
       // D14: lobby sin jugadores conectados durante 30 min.
       alEliminar: () => void this.disconnect(),
+      ...(options.reconnectSeconds !== undefined
+        ? { reconnectSeconds: options.reconnectSeconds }
+        : {}),
     });
     salasVivas.set(this.codigo, this);
     // Privada: el emparejamiento público (join/joinOrCreate sin roomId) no la ve ni la une.

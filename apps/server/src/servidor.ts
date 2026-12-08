@@ -10,6 +10,8 @@ import { GameRoom, NOMBRE_SALA } from "./rooms/GameRoom";
 export interface OpcionesServidor {
   puerto: number;
   maxSalas: number;
+  /** Segundos de reconexión (`RECONNECT_SECONDS`); 120 si no se da. */
+  reconnectSeconds?: number;
   /** Instala los manejadores de SIGINT/SIGTERM de Colyseus (apagado ordenado). */
   senales?: boolean;
 }
@@ -21,7 +23,7 @@ export interface ServidorEnMarcha {
 }
 
 export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMarcha> {
-  const gestor = new GestorSalasColyseus(o.maxSalas);
+  const gestor = new GestorSalasColyseus(o.maxSalas, o.reconnectSeconds);
   const transport = new WebSocketTransport({ maxPayload: MAX_PAYLOAD_BYTES });
   const server = new Server({
     transport,
