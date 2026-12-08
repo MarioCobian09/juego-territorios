@@ -47,7 +47,7 @@ function escaparAtributo(s: string): string {
 export function inyectarUrlPublica(html: string, publicUrl: string | undefined): string {
   if (!publicUrl) return html;
   const meta = `<meta name="public-url" content="${escaparAtributo(publicUrl)}" />`;
-  return html.includes("</head>") ? html.replace("</head>", `  ${meta}\n  </head>`) : html;
+  return html.includes("</head>") ? html.replace("</head>", () => `  ${meta}\n  </head>`) : html;
 }
 
 /** Prefijos que no son del cliente: la API y las rutas HTTP de Colyseus. */

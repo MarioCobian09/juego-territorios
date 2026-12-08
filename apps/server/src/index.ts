@@ -1,19 +1,18 @@
 // Punto de entrada. Desde la raíz: `corepack pnpm start` (sirve el cliente compilado y el WebSocket
 // en un solo puerto), `corepack pnpm start:tunel` (igual, detrás de `cloudflared`) o
 // `corepack pnpm dev` (servidor con recarga + Vite).
-//   --tunel        confía en 1 salto de proxy (`TRUST_PROXY=1`) salvo que `TRUST_PROXY` diga otra cosa.
+//   --tunel        confía en 1 salto de proxy (`TRUST_PROXY=1`) y escucha solo en 127.0.0.1 (`HOST`),
+//                  salvo que esas variables digan otra cosa: cloudflared conecta desde la propia PC.
 //   --sin-cliente  solo API y WebSocket (lo usa `dev`: el cliente lo sirve Vite en 5173).
 import { fileURLToPath } from "node:url";
-import { leerConfig } from "./config";
+import { entornoDeArranque, leerConfig } from "./config";
 import { iniciarServidor } from "./servidor";
 
 const args = new Set(process.argv.slice(2));
 const tunel = args.has("--tunel");
 const sinCliente = args.has("--sin-cliente");
 
-const config = leerConfig(
-  tunel && !process.env["TRUST_PROXY"]?.trim() ? { ...process.env, TRUST_PROXY: "1" } : process.env,
-);
+const config = leerConfig(entornoDeArranque(process.env, tunel));
 const carpetaCliente = fileURLToPath(new URL("../../client/dist", import.meta.url));
 
 try {
@@ -23,6 +22,7 @@ try {
     reconnectSeconds: config.reconnectSeconds,
     base: config.databaseUrl,
     trustProxy: config.trustProxy,
+    ...(config.host ? { host: config.host } : {}),
     ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}),
     ...(sinCliente ? {} : { carpetaCliente }),
     senales: true,

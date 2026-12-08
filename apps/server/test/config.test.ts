@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerConfig } from "../src/config";
+import { entornoDeArranque, leerConfig } from "../src/config";
 
 describe("leerConfig", () => {
   it("valores por defecto", () => {
@@ -33,6 +33,24 @@ describe("leerConfig", () => {
       publicUrl: "https://juego.ejemplo.com",
       trustProxy: 1,
     });
+  });
+
+  it("HOST se lee y PUBLIC_URL debe ser http(s)", () => {
+    expect(leerConfig({ HOST: "127.0.0.1" }).host).toBe("127.0.0.1");
+    expect(leerConfig({}).host).toBeUndefined();
+    expect(() => leerConfig({ PUBLIC_URL: "javascript:alert(1)" })).toThrow(/PUBLIC_URL/);
+    expect(() => leerConfig({ PUBLIC_URL: "juego.ejemplo.com" })).toThrow(/PUBLIC_URL/);
+  });
+
+  it("--tunel: proxy de confianza 1 y solo loopback, salvo que el entorno diga otra cosa", () => {
+    const t = leerConfig(entornoDeArranque({}, true));
+    expect(t.host).toBe("127.0.0.1");
+    expect(t.trustProxy).toBe(1);
+    const n = leerConfig(entornoDeArranque({}, false));
+    expect(n.host).toBeUndefined();
+    expect(n.trustProxy).toBe(0);
+    const o = leerConfig(entornoDeArranque({ HOST: "0.0.0.0", TRUST_PROXY: "2" }, true));
+    expect([o.host, o.trustProxy]).toEqual(["0.0.0.0", 2]);
   });
 
   it("sin DATABASE_URL la base va dentro de DATA_DIR", () => {

@@ -31,6 +31,8 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 
 **`TRUST_PROXY`.** Delante del servidor hay un proxy (`cloudflared`, que conecta desde la propia PC; Cloudflare pone a la derecha de `X-Forwarded-For` la IP real). Con 1 salto de confianza el límite de altas de sala por IP cuenta por la IP real; con 0 (valor por defecto del servidor) el encabezado se ignora, para que en una PC sin túnel nadie pueda falsearlo. Por eso `start:tunel` lo fija en 1 y `start` no. No subas el valor por encima de los proxies propios que de verdad haya.
 
+**`HOST`.** `start:tunel` escucha solo en `127.0.0.1` (`HOST`; por defecto, todas las interfaces): `cloudflared` conecta desde la propia PC y así el servidor no queda expuesto a la red local ni se puede falsear `X-Forwarded-For` entrando directo. Con `start` (sin túnel) sigue en todas las interfaces, útil para probar desde el celular en la misma red.
+
 **Limitaciones del túnel rápido (documentadas, no resueltas en la Fase 2):**
 - Reiniciar el **servidor** conserva el origen, las partidas y los asientos (SQLite; SPEC-ARQ-001 CA-3).
 - Reiniciar **`cloudflared`** cambia la URL, y el token de cada asiento vive en el `localStorage` del origen anterior: en una partida ya empezada los jugadores entrarían solo como espectadores. **No cierres el túnel durante la partida.**

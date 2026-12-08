@@ -15,7 +15,7 @@ corepack pnpm start:tunel   # igual con TRUST_PROXY=1 (detrás de cloudflared)
 corepack pnpm --filter @territorios/server test
 ```
 
-Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `DATABASE_URL` (`file:./data/dev.sqlite`; también `:memory:`), `PUBLIC_URL` (opcional; se inyecta en `index.html` como `<meta name="public-url">` y el cliente la usa para el enlace de invitación, si falta usa `location.origin`), `TRUST_PROXY` (0 a 10 saltos de proxy de confianza; 0 por defecto, 1 con `start:tunel`).
+Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `DATABASE_URL` (`file:./data/dev.sqlite`; también `:memory:`), `PUBLIC_URL` (opcional; se inyecta en `index.html` como `<meta name="public-url">` y el cliente la usa para el enlace de invitación, si falta usa `location.origin`), `HOST` (dirección donde escuchar; por defecto todas; `start:tunel` fija 127.0.0.1), `TRUST_PROXY` (0 a 10 saltos de proxy de confianza; 0 por defecto, 1 con `start:tunel`).
 
 ## Versiones fijadas (verificación previa de la Tarea 2)
 

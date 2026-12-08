@@ -24,6 +24,8 @@ export interface OpcionesServidor {
   carpetaCliente?: string;
   /** `PUBLIC_URL`: se inyecta en `index.html` para el enlace de invitación. */
   publicUrl?: string;
+  /** Dirección donde escuchar; sin ella, todas las interfaces. */
+  host?: string;
   /** Saltos de proxy de confianza (`TRUST_PROXY`); 0 por defecto. */
   trustProxy?: number;
   /** Instala los manejadores de SIGINT/SIGTERM de Colyseus (apagado ordenado). */
@@ -33,6 +35,8 @@ export interface OpcionesServidor {
 export interface ServidorEnMarcha {
   /** Puerto real (útil cuando se pidió el 0). */
   puerto: number;
+  /** Dirección en la que se escucha. */
+  host: string;
   cerrar(): Promise<void>;
 }
 
@@ -47,6 +51,8 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
     greet: false,
     gracefullyShutdown: o.senales ?? false,
     express: (app) => {
+      // El `app` de Colyseus es el que responde: sin `X-Powered-By`.
+      app.disable("x-powered-by");
       app.use(
         crearApp(gestor, {
           trustProxy: o.trustProxy ?? 0,
@@ -65,7 +71,7 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
   try {
     // El `matchMaker` de Colyseus solo admite crear salas tras `listen`: se recupera enseguida,
     // antes de devolver el control a quien arranca el servidor.
-    await server.listen(o.puerto);
+    await server.listen(o.puerto, o.host);
     if (repo) {
       const r = await recuperarPartidas(repo, Date.now(), (p) => gestor.recuperar(p));
       if (r.recuperadas + r.purgadas + r.fallidas.length > 0) {
@@ -82,6 +88,7 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
   const puerto = direccion?.port ?? o.puerto;
   return {
     puerto,
+    host: direccion?.address ?? o.host ?? "",
     // `gracefullyShutdown` elimina las salas y después llama a `onShutdown` (cierra la base).
     cerrar: () => server.gracefullyShutdown(false),
   };

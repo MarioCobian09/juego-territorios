@@ -94,6 +94,18 @@ async function unirse(
 }
 
 describe("un solo puerto", () => {
+  it("con host 127.0.0.1 escucha solo en loopback (modo túnel)", async () => {
+    const s = await iniciarServidor({
+      puerto: 0,
+      maxSalas: 2,
+      carpetaCliente: clienteFalso(),
+      host: "127.0.0.1",
+    });
+    servidores.push(s);
+    expect(s.host).toBe("127.0.0.1");
+    expect((await fetch(`http://127.0.0.1:${s.puerto}/`)).status).toBe(200);
+  });
+
   it("el mismo puerto sirve el cliente, la API y el WebSocket", async () => {
     const dist = clienteFalso();
     const s = await levantar(`file:${join(temporal(), "p.sqlite")}`, dist);

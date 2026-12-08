@@ -3,6 +3,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -105,9 +106,63 @@ describe("estáticos del cliente", () => {
     expect(inyectarUrlPublica(INDICE, undefined)).toBe(INDICE);
   });
 
+  it("PUBLIC_URL con `$&` o `$'` se inserta literal", () => {
+    const html = inyectarUrlPublica(INDICE, "https://a.example/$&$'x");
+    expect(html).toContain("https://a.example/$&amp;$'x");
+    expect(html.match(/<\/head>/g)).toHaveLength(1);
+  });
+
   it("sin cliente compilado el arranque falla con un mensaje claro", () => {
     expect(() => crearApp(gestor, { carpetaCliente: join(carpeta, "no-existe") })).toThrow(
       /corepack pnpm build/,
     );
+  });
+});
+
+/** GET con la ruta tal cual, sin que `fetch` la normalice. */
+function crudo(base: string, ruta: string): Promise<{ status: number; cuerpo: string }> {
+  const u = new URL(base);
+  return new Promise((ok, mal) => {
+    const req = request(
+      { host: u.hostname, port: u.port, path: ruta, method: "GET", agent: false },
+      (res) => {
+        let cuerpo = "";
+        res.setEncoding("utf8");
+        res.on("data", (c: string) => (cuerpo += c));
+        res.on("end", () => ok({ status: res.statusCode ?? 0, cuerpo }));
+      },
+    );
+    req.on("error", mal);
+    req.end();
+  });
+}
+
+describe("rutas hostiles no salen de dist", () => {
+  const rutas = [
+    "/..%2f..%2fpackage.json",
+    "/%2e%2e/",
+    "/%2e%2e/%2e%2e/package.json",
+    "/../../package.json",
+    "/%00",
+    "/assets/..%5c..",
+    "/assets/..%5c..%5cindex.html",
+    "/.env",
+    "/%2e%2e%5c%2e%2e%5cpackage.json",
+  ];
+  it.each(rutas)("%s no devuelve contenido de fuera de dist", async (ruta) => {
+    const base = await arrancar();
+    const r = await crudo(base, ruta);
+    expect([200, 400, 403, 404]).toContain(r.status);
+    if (r.status === 200) expect(r.cuerpo).toBe(INDICE);
+    expect(r.cuerpo).not.toContain('"name"');
+    expect(r.cuerpo).not.toMatch(/"private"|PORT=|DATABASE_URL/);
+  });
+
+  it("/matchmake y /__healthcheck no caen en el fallback de index.html", async () => {
+    const base = await arrancar();
+    for (const ruta of ["/matchmake/joinById/partida", "/__healthcheck", "/api/x"]) {
+      const r = await crudo(base, ruta);
+      expect(r.cuerpo, ruta).not.toBe(INDICE);
+    }
   });
 });
