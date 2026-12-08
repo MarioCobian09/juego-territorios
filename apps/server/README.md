@@ -8,12 +8,14 @@ Servidor autoritativo: Node.js + Colyseus (solo como transporte de salas, ADR-00
 ## Comandos
 
 ```
-corepack pnpm dev:server                          # desde la raíz: tsx watch, puerto 2567
-corepack pnpm --filter @territorios/server start  # tsx sin recarga
+corepack pnpm dev           # desde la raíz: este servidor (tsx watch, 2567, solo API y WebSocket) y Vite (5173)
+corepack pnpm dev:server    # solo el servidor, con recarga
+corepack pnpm build && corepack pnpm start   # un solo puerto: sirve apps/client/dist, la API y el WebSocket
+corepack pnpm start:tunel   # igual con TRUST_PROXY=1 (detrás de cloudflared)
 corepack pnpm --filter @territorios/server test
 ```
 
-Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `DATABASE_URL` (`file:./data/dev.sqlite`; también `:memory:`), `PUBLIC_URL` (opcional).
+Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `RECONNECT_SECONDS` (120), `DATA_DIR` (`./data`), `DATABASE_URL` (`file:./data/dev.sqlite`; también `:memory:`), `PUBLIC_URL` (opcional; se inyecta en `index.html` como `<meta name="public-url">` y el cliente la usa para el enlace de invitación, si falta usa `location.origin`), `TRUST_PROXY` (0 a 10 saltos de proxy de confianza; 0 por defecto, 1 con `start:tunel`).
 
 ## Versiones fijadas (verificación previa de la Tarea 2)
 
@@ -32,6 +34,14 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 - `src/rooms/GameRoom.ts`: capa delgada de Colyseus (sala `partida`) que traduce `onAuth`/`onJoin`/`onLeave`/`onMessage` al núcleo.
 - `src/http/`: `POST /api/salas` y `GET /api/salas/:codigo`; `salas.ts` crea las salas de Colyseus.
 - Las salas solo se crean por `POST /api/salas`: `GameRoom.onCreate` exige un secreto del proceso, así que el endpoint de emparejamiento de Colyseus no sirve para saltarse el límite de salas.
+
+## Un solo puerto (Tarea 9)
+
+- `src/http/estaticos.ts`: sirve `apps/client/dist` (si no existe, el arranque falla pidiendo `corepack pnpm build`; `--sin-cliente` lo omite, lo usa `dev`). Archivos de `assets/` (con hash): `Cache-Control: public, max-age=31536000, immutable`; `index.html`: `no-cache`. Una ruta sin extensión que no sea `/api`, `/matchmake` ni `/__healthcheck` devuelve `index.html` (así funciona `?sala=…`); una con extensión que no existe da 404.
+- Cabeceras en todas las respuestas: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y una `Content-Security-Policy` con `default-src 'self'`, `connect-src 'self'` (API y WebSocket del mismo origen) y `frame-ancestors 'none'`. Se permiten estilos en línea (React y los SVG de los mapas los necesitan).
+- **`trust proxy`**: `TRUST_PROXY` = saltos de proxy de confianza. Con `N`, `req.ip` es la IP de `X-Forwarded-For` que queda tras saltar los `N` últimos saltos; con 0 el encabezado se ignora y cuenta la IP del socket. El límite de `POST /api/salas` (10 cada 10 minutos por IP) usa `req.ip`. Detrás del túnel de Cloudflare hay exactamente un proxy local (`cloudflared`, que conecta desde 127.0.0.1) y Cloudflare añade a la derecha la IP real: por eso `start:tunel` usa 1. Con un valor mayor al real alguien podría falsear su IP; con 0 detrás del túnel todos comparten la IP 127.0.0.1 y el cupo de 10 altas es de todos. Pruebas: `test/proxy.test.ts`.
+- Cierre ordenado: `senales: true` instala los manejadores de SIGINT/SIGTERM de Colyseus: dejan de aceptarse conexiones, se cierran las salas (esperando su guardado) y por último se cierra la base. La prueba llama a `cerrar()`, que es lo que ejecutan esos manejadores (emitir la señal dentro de Vitest mataría el proceso de pruebas, y en Windows `SIGTERM` no ejecuta manejadores).
+- Arranque ordenado: abrir la base y migrar, escuchar, recuperar las partidas (Tarea 6).
 
 ## Persistencia (Tarea 6)
 

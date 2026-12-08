@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   codigoDeUrl,
   enlaceDeSala,
+  urlPublicaConfigurada,
   esCodigoValido,
   fijarSalaEnUrl,
   guardarApodo,
@@ -55,6 +56,23 @@ describe("código de sala", () => {
     expect(enlaceDeSala("ABC234", { origin: "http://192.168.1.5:5173", pathname: "/x/" })).toBe(
       "http://192.168.1.5:5173/x/?sala=ABC234",
     );
+  });
+
+  it("PUBLIC_URL (meta inyectada por el servidor) manda sobre location.origin; sin ella o mal formada, no", () => {
+    const meta = (c: string | null) => ({
+      querySelector: () => (c === null ? null : { getAttribute: () => c }),
+    });
+    expect(urlPublicaConfigurada(meta("https://juego.ejemplo.com/") as never)).toBe(
+      "https://juego.ejemplo.com",
+    );
+    expect(urlPublicaConfigurada(meta(null) as never)).toBeNull();
+    expect(urlPublicaConfigurada(meta("javascript:alert(1)") as never)).toBeNull();
+    expect(urlPublicaConfigurada(meta("  ") as never)).toBeNull();
+    const loc = { origin: "http://localhost:2567", pathname: "/" };
+    expect(enlaceDeSala("ABC234", loc, "https://juego.ejemplo.com")).toBe(
+      "https://juego.ejemplo.com/?sala=ABC234",
+    );
+    expect(enlaceDeSala("ABC234", loc, null)).toBe("http://localhost:2567/?sala=ABC234");
   });
 
   it("fija y quita ?sala= de la dirección sin recargar ni tocar otros parámetros", () => {

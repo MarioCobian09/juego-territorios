@@ -13,6 +13,12 @@ export interface ConfigServidor {
   databaseUrl: string;
   /** URL pública para los enlaces de invitación, si se da. */
   publicUrl: string | undefined;
+  /**
+   * Saltos de proxy de confianza (`TRUST_PROXY`, 0 a 10). 0 (por defecto): se ignora
+   * `X-Forwarded-For`. Con 1 se confía en un proxy delante (el túnel de Cloudflare); más de uno
+   * solo si de verdad hay una cadena de proxies propios.
+   */
+  trustProxy: number;
 }
 
 function entero(
@@ -42,5 +48,6 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     dataDir,
     databaseUrl: env["DATABASE_URL"]?.trim() || `file:${dataDir}/dev.sqlite`,
     publicUrl: publicUrl ? publicUrl : undefined,
+    trustProxy: entero(env, "TRUST_PROXY", 0, 0, 10),
   };
 }

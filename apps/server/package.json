@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/index.ts --sin-cliente",
     "start": "tsx src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:generar": "drizzle-kit generate"
+    "db:generar": "drizzle-kit generate",
+    "start:tunel": "tsx src/index.ts --tunel"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.30",

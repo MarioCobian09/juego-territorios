@@ -10,6 +10,7 @@ describe("leerConfig", () => {
       dataDir: "./data",
       databaseUrl: "file:./data/dev.sqlite",
       publicUrl: undefined,
+      trustProxy: 0,
     });
   });
 
@@ -21,6 +22,7 @@ describe("leerConfig", () => {
       DATA_DIR: "/datos",
       DATABASE_URL: "file:/otra/base.sqlite",
       PUBLIC_URL: "https://juego.ejemplo.com",
+      TRUST_PROXY: "1",
     });
     expect(c).toEqual({
       puerto: 8080,
@@ -29,6 +31,7 @@ describe("leerConfig", () => {
       dataDir: "/datos",
       databaseUrl: "file:/otra/base.sqlite",
       publicUrl: "https://juego.ejemplo.com",
+      trustProxy: 1,
     });
   });
 

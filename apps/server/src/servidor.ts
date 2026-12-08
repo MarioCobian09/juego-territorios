@@ -20,6 +20,12 @@ export interface OpcionesServidor {
    * y se recuperan las partidas en `lobby` y `curso`.
    */
   base?: string | Repositorio;
+  /** Carpeta del cliente compilado; si se da, el mismo puerto sirve los estáticos. */
+  carpetaCliente?: string;
+  /** `PUBLIC_URL`: se inyecta en `index.html` para el enlace de invitación. */
+  publicUrl?: string;
+  /** Saltos de proxy de confianza (`TRUST_PROXY`); 0 por defecto. */
+  trustProxy?: number;
   /** Instala los manejadores de SIGINT/SIGTERM de Colyseus (apagado ordenado). */
   senales?: boolean;
 }
@@ -41,7 +47,13 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
     greet: false,
     gracefullyShutdown: o.senales ?? false,
     express: (app) => {
-      app.use(crearApp(gestor));
+      app.use(
+        crearApp(gestor, {
+          trustProxy: o.trustProxy ?? 0,
+          ...(o.carpetaCliente ? { carpetaCliente: o.carpetaCliente } : {}),
+          ...(o.publicUrl ? { publicUrl: o.publicUrl } : {}),
+        }),
+      );
     },
   });
   server.define(NOMBRE_SALA, GameRoom);

@@ -34,12 +34,25 @@ export function codigoDeUrl(search: string): string | null {
   return esCodigoValido(codigo) ? codigo : null;
 }
 
-/** Enlace de invitación a una sala. */
+/**
+ * `PUBLIC_URL` del servidor (SPEC-ARQ-004 §3): el servidor la inyecta en `index.html` como
+ * `<meta name="public-url">`. Sin ella (o con un valor que no es http/https) es null.
+ */
+export function urlPublicaConfigurada(
+  doc: Pick<Document, "querySelector"> = document,
+): string | null {
+  const valor = doc.querySelector('meta[name="public-url"]')?.getAttribute("content")?.trim();
+  if (!valor || !/^https?:\/\//i.test(valor)) return null;
+  return valor.replace(/\/+$/, "");
+}
+
+/** Enlace de invitación a una sala: sobre `PUBLIC_URL` si existe; si no, sobre `location.origin`. */
 export function enlaceDeSala(
   codigo: string,
   loc: { origin: string; pathname: string } = window.location,
+  publica: string | null = urlPublicaConfigurada(),
 ): string {
-  return `${loc.origin}${loc.pathname}?sala=${codigo}`;
+  return `${publica ?? loc.origin}${loc.pathname}?sala=${codigo}`;
 }
 
 /** Pone (o quita, con null) `?sala=` en la dirección sin recargar: así recargar reentra a la sala. */

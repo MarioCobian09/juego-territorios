@@ -7,18 +7,20 @@ const LOC = { protocol: "http:", hostname: "192.168.1.20", origin: "http://192.1
 
 describe("urlServidor (D17)", () => {
   it("VITE_SERVIDOR manda y pierde la barra final", () => {
-    expect(urlServidor({ VITE_SERVIDOR: "https://juego.example/", DEV: true }, LOC)).toBe(
+    expect(urlServidor({ VITE_SERVIDOR: "https://juego.example/", PUERTO_DEV: 2567 }, LOC)).toBe(
       "https://juego.example",
     );
   });
   it("en desarrollo sin VITE_SERVIDOR: mismo hostname y puerto 2567", () => {
-    expect(urlServidor({ DEV: true }, LOC)).toBe("http://192.168.1.20:2567");
-    expect(urlServidor({ DEV: true, VITE_SERVIDOR: "  " }, LOC)).toBe("http://192.168.1.20:2567");
+    expect(urlServidor({ PUERTO_DEV: 2567 }, LOC)).toBe("http://192.168.1.20:2567");
+    expect(urlServidor({ PUERTO_DEV: 2567, VITE_SERVIDOR: "  " }, LOC)).toBe(
+      "http://192.168.1.20:2567",
+    );
   });
   it("en producción sin VITE_SERVIDOR: el mismo origen", () => {
-    expect(
-      urlServidor({ DEV: false }, { protocol: "https:", hostname: "a.b", origin: "https://a.b" }),
-    ).toBe("https://a.b");
+    expect(urlServidor({}, { protocol: "https:", hostname: "a.b", origin: "https://a.b" })).toBe(
+      "https://a.b",
+    );
   });
 });
 

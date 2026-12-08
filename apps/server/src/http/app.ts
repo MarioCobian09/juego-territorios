@@ -4,6 +4,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { esCodigoValido } from "../rooms/codigo";
 import { relojReal, type Reloj } from "../rooms/reloj";
 import type { ResumenSala } from "../rooms/tipos";
+import { cabecerasDeSeguridad, montarEstaticos } from "./estaticos";
 import { limitePorIp, type OpcionesLimiteHttp } from "./limiteHttp";
 
 /** Lo que la API necesita del gestor de salas. */
@@ -28,11 +29,23 @@ export interface OpcionesApp {
   reloj?: Reloj;
   /** Límite de altas de sala por IP; por defecto D13 (10 cada 10 minutos). */
   limiteCreacion?: OpcionesLimiteHttp;
+  /**
+   * Saltos de proxy de confianza (`trust proxy`): con N, la IP del cliente se lee de
+   * `X-Forwarded-For` saltando los N últimos saltos; con 0 (por defecto) el encabezado se ignora y
+   * cuenta la IP del socket. Tras el túnel de Cloudflare es 1 (ver despliegue.md §2.2).
+   */
+  trustProxy?: number;
+  /** Carpeta del cliente compilado (`apps/client/dist`); si falta, solo se sirve la API. */
+  carpetaCliente?: string;
+  /** `PUBLIC_URL` para el enlace de invitación del lobby. */
+  publicUrl?: string;
 }
 
 export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Express {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", opciones.trustProxy ?? 0);
+  app.use(cabecerasDeSeguridad);
   const limite = limitePorIp(opciones.reloj ?? relojReal, opciones.limiteCreacion);
 
   app.post("/api/salas", (req: Request, res: Response, next: NextFunction) => {
@@ -70,6 +83,11 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
   app.use("/api", (_req: Request, res: Response) => {
     res.status(404).json({ error: "No encontrado" });
   });
+
+  // El cliente compilado va después de la API: lo desconocido sin extensión cae en `index.html`.
+  if (opciones.carpetaCliente) {
+    montarEstaticos(app, opciones.carpetaCliente, { publicUrl: opciones.publicUrl });
+  }
 
   // Errores inesperados: nunca se filtra el detalle al cliente.
   // Express reconoce un manejador de errores por sus 4 parámetros: `_next` debe estar.
