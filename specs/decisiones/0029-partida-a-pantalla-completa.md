@@ -38,3 +38,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Al repartirlo todo (propios y neutrales) aparece abajo el botón grande «Continuar: …▸» (además del de arriba), para que nunca falte un botón.
 - La insignia del mapa muestra solo el total (ejércitos + colocados sin confirmar), sin «(+N)»; si hay colocación pendiente el círculo se pinta en naranja.
 - Con bots en la partida, al repartir los propios los neutrales se reparten solos al azar (evento `autoNeutrales`); «Deshacer» lo quita y hay que confirmar igualmente.
+- Inicio de turno simplificado: ya no hay panel «Tu turno» ni botón «Empezar» a la vista; tras la animación del cálculo (tarjeta «Refuerzos del turno») el turno pasa solo a Refuerzo y el selector del círculo ya funciona. El panel queda oculto (el botón sigue en el DOM como respaldo).
+- Se quita el botón grande de abajo: el avance vive solo en la píldora «Siguiente: …» bajo la fase, que se resalta (borde blanco + brillo naranja) cuando ya se repartió todo.

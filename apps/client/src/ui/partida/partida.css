@@ -1364,35 +1364,13 @@ button.hud-despues:disabled {
   }
 }
 
-/* Botón grande de abajo al terminar de repartir. */
-.continuar-inferior {
-  position: absolute;
-  left: 50%;
-  bottom: 64px;
-  z-index: 11;
-  min-width: 300px;
-  min-height: 56px;
-  padding: 0 var(--espacio-6);
-  transform: translateX(-50%);
-  border: 0;
-  border-bottom: 3px solid rgb(0 0 0 / 0.5);
-  border-radius: 12px;
-  background: linear-gradient(180deg, #ffc247, #f39a12);
-  color: #1b1200;
-  font: inherit;
-  font-size: 1.15rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  cursor: pointer;
-  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
-  animation:
-    entra-tarjeta 0.25s ease-out both,
-    late-continuar 1.6s ease-in-out 0.3s infinite;
-}
-@keyframes late-continuar {
-  50% {
-    transform: translateX(-50%) scale(1.05);
-  }
+/* La píldora «Siguiente» se resalta cuando ya se repartió todo. */
+button.hud-despues.listo {
+  padding-block: 6px;
+  font-size: 1rem;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.85),
+    0 0 14px 4px rgb(243 154 18 / 0.7);
 }
 .tarjeta-inferior-numero {
   animation: pulso-tarjeta 0.35s ease-out;
@@ -1403,14 +1381,7 @@ button.hud-despues:disabled {
     filter: brightness(1.4);
   }
 }
-@media (max-width: 640px) {
-  .continuar-inferior {
-    bottom: 12px;
-    min-width: 220px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .continuar-inferior,
   .tarjeta-inferior-numero {
     animation: none;
   }

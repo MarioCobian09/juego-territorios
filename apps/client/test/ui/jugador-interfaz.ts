@@ -81,7 +81,11 @@ export async function jugarUnPaso(
     case "inicio-turno":
       est.ataques = op.ataquesPorTurno;
       est.movio = false;
-      await user.click(boton("Empezar"));
+      {
+        // Tras el cálculo el turno arranca solo; si no, se pulsa «Empezar».
+        const empezar = hayBoton("Empezar");
+        if (empezar) await user.click(empezar);
+      }
       break;
     case "canje": {
       const ahoraNo = hayBoton("Ahora no");

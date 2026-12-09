@@ -97,7 +97,10 @@ async function partida(
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, "Empezar");
-    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor({ state: "attached" });
+    await page
+      .locator(".panel-acciones, button:has-text('Soy ')")
+      .first()
+      .waitFor({ state: "attached" });
 
     if (pantalla.nombre === "movil") {
       // Sin desbordes a 360 px de ancho (SPEC-UX-001 CA-4).
@@ -178,13 +181,23 @@ async function partida(
     const turnoAntes = await turnoDe();
     await page.reload();
     await pulsar(page, "Continuar partida");
-    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor({ state: "attached" });
+    await page
+      .locator(".panel-acciones, button:has-text('Soy ')")
+      .first()
+      .waitFor({ state: "attached" });
     if (await page.getByRole("button", { name: /^Soy / }).count()) await jugarUnPaso(page, est, 1); // relevo (espera 350 ms antes)
     await page.locator(".panel-acciones").waitFor({ state: "attached" });
     assert.deepEqual(await guardado(page), antes, `${etiqueta}: el guardado cambió al recargar`);
     assert.equal(await turnoDe(), turnoAntes, `${etiqueta}: cambió el jugador o el turno`);
     // Lo pendiente de confirmar no se guarda: tras recargar el turno vuelve a su inicio.
-    if ((await pasoEnPantalla(page)) === "inicio-turno") await pulsar(page, "Empezar");
+    if ((await pasoEnPantalla(page)) === "inicio-turno") {
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".panel-acciones")?.getAttribute("data-paso") !== "inicio-turno",
+        undefined,
+        { timeout: 15000 },
+      ); // arranca solo tras el cálculo
+    }
     assert.equal(
       await pasoEnPantalla(page),
       "refuerzo",

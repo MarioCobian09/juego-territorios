@@ -190,7 +190,12 @@ export async function jugarUnPaso(
     case "inicio-turno":
       est.ataques = ataquesPorTurno;
       est.movio = false;
-      await pulsar(page, "Empezar");
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".panel-acciones")?.getAttribute("data-paso") !== "inicio-turno",
+        undefined,
+        { timeout: 15000 },
+      ); // arranca solo tras el cálculo
       break;
     case "canje":
       await pulsar(page, (await hayBoton(page, "Ahora no")) ? "Ahora no" : "Canjear");

@@ -433,7 +433,10 @@ function PartidaActiva({
   // El menú de acciones va oculto al colocar (basta el selector del país y «Siguiente»).
   const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
   const menuEscondido =
-    (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo") !== (menuOculto === claveMenu);
+    (paso.tipo === "colocar-inicial" ||
+      paso.tipo === "refuerzo" ||
+      paso.tipo === "inicio-turno") !==
+    (menuOculto === claveMenu);
   // «Siguiente» de la barra de fases: termina la fase actual y continúa.
   const enColocacion = paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo";
   const faltan = enColocacion
@@ -568,6 +571,7 @@ function PartidaActiva({
           <BarraFase
             etapa={etapaDePaso(paso)}
             estado={lineaEstado(paso, vista, esperaA)}
+            listo={listoParaContinuar}
             {...(modoAvance !== undefined
               ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
               : {})}
@@ -680,15 +684,6 @@ function PartidaActiva({
                 onCerrar={() => setFicha(null)}
               />
             )}
-            {activo && listoParaContinuar && (
-              <button
-                type="button"
-                className="continuar-inferior"
-                onClick={() => avanzar("principal")}
-              >
-                Continuar: {etapaDePaso(paso).siguiente} <span aria-hidden="true">▸</span>
-              </button>
-            )}
             {activo && tarjetaAbajo && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}
@@ -706,7 +701,11 @@ function PartidaActiva({
                 filas={filasCalculo}
                 total={totalCalculo}
                 color={activo.color}
-                alTerminar={() => setCalculoHecho(claveCalculo)}
+                alTerminar={() => {
+                  setCalculoHecho(claveCalculo);
+                  // Tras explicar de dónde salen los refuerzos se pasa directo a colocarlos.
+                  if (paso.tipo === "inicio-turno") despachar({ tipo: "empezarTurno" });
+                }}
               />
             )}
           </div>
