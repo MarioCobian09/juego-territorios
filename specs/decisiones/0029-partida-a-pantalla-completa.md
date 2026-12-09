@@ -33,3 +33,4 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Mar: margen del 30 % de la vista en los cuatro lados (también sin «llenar»), y el mar del SVG se muestra fuera de su marco (`overflow: visible`).
 - «Siguiente: …▸» siempre se ve como botón; desactivado dice «Aún no puedes avanzar».
 - Con ratón, el selector vive solo mientras el cursor está sobre el círculo (o sobre el propio selector) y se oculta al salir, para abrir el siguiente; en táctil sigue al territorio tocado.
+- Con ratón, al colocar no se marca (contorno blanco) el territorio seleccionado ni se usa para el nombre de la tarjeta de abajo: todo sigue al cursor.

@@ -241,7 +241,15 @@ function PartidaActiva({
     if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
   }, []);
   const resalte = resaltados(paso, vista);
-  const estado = estadoMapa(vista, ui, paso, resalte);
+  // Con ratón, al colocar no se marca el territorio «seleccionado» (el selector sigue al cursor).
+  const sinMarcaSeleccion =
+    usaRaton && (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo");
+  const estado = estadoMapa(
+    vista,
+    sinMarcaSeleccion ? { ...ui, seleccion: null } : ui,
+    paso,
+    resalte,
+  );
 
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
   function despachar(evento: EventoUI): void {
@@ -468,7 +476,7 @@ function PartidaActiva({
   }
 
   // Tarjeta de abajo: solo al colocar (con el territorio bajo el cursor) o en el turno de otro.
-  const idTarjeta = hover?.id ?? ui.seleccion;
+  const idTarjeta = hover?.id ?? (usaRaton ? null : ui.seleccion);
   const colocando =
     (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo" || paso.tipo === "inicio-turno") &&
     ((faltan ?? 0) > 0 || mostrandoCalculo);
