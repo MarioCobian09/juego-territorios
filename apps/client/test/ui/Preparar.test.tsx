@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Preparar } from "../../src/ui/Preparar";
 import { useApp } from "../../src/estado/app";
@@ -19,18 +19,18 @@ describe("Preparar", () => {
     expect(screen.getByText(/45 territorios/)).toBeInTheDocument();
   });
 
-  it("SPEC-UX-001 §2: no permite repetir color (las opciones en uso quedan deshabilitadas)", async () => {
+  it("SPEC-UX-001 §2: no permite repetir color (las flechas saltan los colores en uso)", async () => {
     render(<Preparar />);
-    const color = (jugador: number, nombre: RegExp) =>
-      within(screen.getByRole("radiogroup", { name: `Color de Jugador ${jugador}` })).getByRole(
-        "radio",
-        { name: nombre },
-      );
-    expect(color(1, /Bermellón/)).toBeDisabled(); // el jugador 2 ya lo tiene
-    await userEvent.click(color(1, /Verde/));
-    // el color que dejó libre queda disponible para el otro
-    expect(color(2, /Azul/)).toBeEnabled();
-    expect(color(2, /Verde/)).toBeDisabled();
+    const color = (n: number) =>
+      screen
+        .getByRole("img", { name: new RegExp(`Color de Jugador ${n}:`) })
+        .getAttribute("aria-label");
+    expect(color(1)).toBe("Color de Jugador 1: Azul");
+    expect(color(2)).toBe("Color de Jugador 2: Bermellón");
+    await userEvent.click(screen.getByRole("button", { name: "Color siguiente de Jugador 1" }));
+    expect(color(1)).toBe("Color de Jugador 1: Verde"); // salta Bermellón, que usa el jugador 2
+    await userEvent.click(screen.getByRole("button", { name: "Color anterior de Jugador 2" }));
+    expect(color(2)).toBe("Color de Jugador 2: Azul"); // el color que dejó libre el jugador 1
     expect(empezar()).toBeEnabled();
   });
 
@@ -86,10 +86,11 @@ describe("Preparar", () => {
   it("cambiar de mapa ajusta el número de jugadores y respeta el máximo", async () => {
     render(<Preparar />);
     for (let i = 0; i < 6; i++) {
-      const añadir = screen.getByRole("button", { name: "Añadir jugador" });
-      if (!(añadir as HTMLButtonElement).disabled) await userEvent.click(añadir);
+      const añadir = screen.queryByRole("button", { name: "Añadir jugador" });
+      if (añadir) await userEvent.click(añadir);
     }
-    expect(screen.getByRole("button", { name: "Añadir jugador" })).toBeDisabled();
+    // con el máximo (6) ya no queda ningún hueco libre
+    expect(screen.queryByRole("button", { name: "Añadir jugador" })).toBeNull();
     expect(screen.getAllByRole("textbox")).toHaveLength(6);
     expect(empezar()).toBeEnabled();
   });
@@ -113,19 +114,16 @@ describe("Preparar: al menos un humano", () => {
     render(<Preparar />);
     // Por defecto: el jugador 1 es humano y el resto, bots.
     expect(empezar()).toBeEnabled();
-    const tipo = (jugador: number, texto: "Persona" | "Bot") =>
-      within(screen.getByRole("radiogroup", { name: `Tipo de Jugador ${jugador}` })).getByRole(
-        "radio",
-        { name: texto },
-      );
-    await userEvent.click(tipo(1, "Bot"));
+    const tipo = (jugador: number) =>
+      screen.getByRole("button", { name: new RegExp(`Tipo de Jugador ${jugador}:`) });
+    await userEvent.click(tipo(1));
     expect(empezar()).toBeDisabled();
     expect(screen.getByText("Al menos un jugador debe ser humano.")).toBeInTheDocument();
-    await userEvent.click(tipo(2, "Persona")); // el 2 pasa a humano
+    await userEvent.click(tipo(2)); // el 2 pasa a humano
     expect(empezar()).toBeEnabled();
-    await userEvent.click(tipo(2, "Bot"));
+    await userEvent.click(tipo(2));
     expect(empezar()).toBeDisabled();
-    await userEvent.click(tipo(1, "Persona"));
+    await userEvent.click(tipo(1));
     expect(empezar()).toBeEnabled();
   });
 });

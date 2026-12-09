@@ -551,97 +551,94 @@ td {
   color: var(--texto-suave);
   font-size: 0.92rem;
 }
-.tarjeta-jugador {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3);
-  border: 2px solid var(--borde);
-  border-radius: var(--radio);
-  background: rgb(255 255 255 / 0.05);
-}
-.jugador-cabecera {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--espacio-3);
-}
-.jugador-cabecera .jugador-emblema {
-  align-self: center;
-}
-.boton.quitar {
-  flex: none;
-  min-width: var(--toque);
-  padding: 0;
-}
-.jugador-opciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espacio-3) var(--espacio-4);
-}
-.segmentos {
-  display: inline-flex;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  overflow: hidden;
-}
-.segmentos label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 88px;
-  min-height: var(--toque);
-  padding: 0 var(--espacio-3);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-.segmentos label.elegido {
-  background: var(--acento);
-  color: #0a2447;
-  font-weight: 700;
-}
-.segmentos input,
-.muestra input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.segmentos label:focus-within,
-.muestra:focus-within {
-  outline: 3px solid var(--acento);
-  outline-offset: 2px;
-}
-.muestras {
-  display: flex;
-  flex-wrap: wrap;
+/* Jugadores: una fila por jugador, con el color del jugador de fondo (como un menú de consola). */
+.cascaron .lista-jugadores {
   gap: var(--espacio-2);
 }
-.muestra {
-  position: relative;
+.cascaron .fila-jugador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 56px;
+  padding: var(--espacio-1) var(--espacio-2) var(--espacio-1) var(--espacio-4);
+  border: 0;
+  border-radius: 999px;
+  color: #0a2447;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.cascaron .fila-jugador.libre {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  padding-left: var(--espacio-4);
+}
+.nombre-jugador {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.cascaron .nombre-jugador input {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+}
+.tipo-jugador,
+.quitar-jugador,
+.selector-color button,
+.anadir-jugador {
+  min-height: 40px;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.tipo-jugador {
+  padding: 0 var(--espacio-3);
+  border-radius: 999px;
+  background: rgb(10 36 71 / 0.85);
+  color: #fff;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+.selector-color {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: var(--toque);
-  height: var(--toque);
-  border-radius: 50%;
-  border: 3px solid transparent;
-  color: #0a2447;
-  font-size: 1.15rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.12s ease;
 }
-.muestra.elegida {
-  border-color: #fff;
-  box-shadow: 0 0 0 2px #0a2447;
-  transform: scale(1.1);
+.selector-color button,
+.quitar-jugador {
+  min-width: 36px;
+  background: transparent;
+  color: inherit;
 }
-.muestra.ocupada {
-  opacity: 0.3;
+.quitar-jugador:disabled {
+  opacity: 0.25;
   cursor: not-allowed;
+}
+.insignia-color {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #0a2447;
+  color: #fff;
+  font-size: 1.2rem;
+  border: 2px solid #f2b933;
+}
+.anadir-jugador {
+  width: 100%;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cascaron.app {
+  padding-bottom: 120px;
 }
