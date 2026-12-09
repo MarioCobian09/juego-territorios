@@ -88,11 +88,15 @@ async function partida(
     await sinDesbordes("inicio");
     await pulsar(page, "Partida local");
     await page.locator(`input[name="mapa"][value="${mapa}"]`).check();
-    // Hasta 3 jugadores (el primero humano, el resto bots); con 2 humanos se desmarca el segundo bot.
-    await pulsar(page, "Añadir jugador");
-    if (humanos === 2) await page.getByLabel(/^Bot \(Jugador 2\)/).uncheck();
     await sinDesbordes("preparar");
     await captura("preparar");
+    await pulsar(page, /^Siguiente$/);
+    // Hasta 3 jugadores (el primero humano, el resto bots); con 2 humanos el segundo pasa a persona.
+    await pulsar(page, "Añadir jugador");
+    if (humanos === 2) await page.getByRole("button", { name: /^Tipo de Jugador 2:/ }).click();
+    await sinDesbordes("preparar-jugadores");
+    await pulsar(page, /^Siguiente$/);
+    await pulsar(page, /^Siguiente$/);
     await pulsar(page, "Empezar");
     await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor();
 

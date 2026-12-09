@@ -10,6 +10,11 @@ beforeEach(() => {
 });
 
 const empezar = () => screen.getByRole("button", { name: "Empezar" });
+/** Preparar va por etapas (Mapa, Jugadores, Reglas, Victoria): avanza `n` etapas. */
+async function avanzar(n: number) {
+  for (let i = 0; i < n; i++)
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+}
 
 describe("Preparar", () => {
   it("muestra los mapas con territorios y jugadores permitidos", () => {
@@ -21,6 +26,7 @@ describe("Preparar", () => {
 
   it("SPEC-UX-001 §2: no permite repetir color (las flechas saltan los colores en uso)", async () => {
     render(<Preparar />);
+    await avanzar(1);
     const color = (n: number) =>
       screen
         .getByRole("img", { name: new RegExp(`Color de Jugador ${n}:`) })
@@ -31,11 +37,11 @@ describe("Preparar", () => {
     expect(color(1)).toBe("Color de Jugador 1: Verde"); // salta Bermellón, que usa el jugador 2
     await userEvent.click(screen.getByRole("button", { name: "Color anterior de Jugador 2" }));
     expect(color(2)).toBe("Color de Jugador 2: Azul"); // el color que dejó libre el jugador 1
-    expect(empezar()).toBeEnabled();
   });
 
-  it("SPEC-UX-001 §2: con 2 jugadores bloquea misiones y cuartel general y muestra el motivo", () => {
+  it("SPEC-UX-001 §2: con 2 jugadores bloquea misiones y cuartel general y muestra el motivo", async () => {
     render(<Preparar />);
+    await avanzar(3);
     const misiones = screen.getByRole("radio", { name: /Misiones secretas/ });
     expect(misiones).toBeDisabled();
     expect(screen.getByRole("radio", { name: /Cuartel General/ })).toBeDisabled();
@@ -45,33 +51,39 @@ describe("Preparar", () => {
 
   it("con 3 jugadores se habilitan los modos de 3 o más", async () => {
     render(<Preparar />);
+    await avanzar(1);
     await userEvent.click(screen.getByRole("button", { name: "Añadir jugador" }));
+    await avanzar(2);
     const misiones = screen.getByRole("radio", { name: /Misiones secretas/ });
     expect(misiones).toBeEnabled();
     await userEvent.click(misiones);
     expect(empezar()).toBeEnabled();
     // al quitar un jugador con misiones elegidas, «Empezar» se bloquea con el motivo
+    await userEvent.click(screen.getByRole("button", { name: "Atrás" }));
+    await userEvent.click(screen.getByRole("button", { name: "Atrás" }));
     await userEvent.click(screen.getByRole("button", { name: /Quitar a Jugador 3/ }));
+    await avanzar(2);
     expect(empezar()).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(/al menos 3 jugadores/);
   });
 
   it("deshabilita «Empezar» con nombres vacíos o repetidos y dice por qué", async () => {
     render(<Preparar />);
+    await avanzar(1);
     const nombre2 = screen.getByRole("textbox", { name: /Nombre del jugador 2/ });
     await userEvent.clear(nombre2);
-    expect(empezar()).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(/necesitan un nombre/);
     await userEvent.type(nombre2, "jugador 1");
-    expect(empezar()).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(/mismo nombre/);
     await userEvent.clear(nombre2);
     await userEvent.type(nombre2, "Luis");
+    await avanzar(2);
     expect(empezar()).toBeEnabled();
   });
 
   it("el límite de rondas pide un número válido", async () => {
     render(<Preparar />);
+    await avanzar(3);
     await userEvent.click(screen.getByRole("radio", { name: /Límite de rondas/ }));
     const rondas = screen.getByRole("spinbutton", { name: /Número de rondas/ });
     await userEvent.clear(rondas);
@@ -85,6 +97,7 @@ describe("Preparar", () => {
 
   it("cambiar de mapa ajusta el número de jugadores y respeta el máximo", async () => {
     render(<Preparar />);
+    await avanzar(1);
     for (let i = 0; i < 6; i++) {
       const añadir = screen.queryByRole("button", { name: "Añadir jugador" });
       if (añadir) await userEvent.click(añadir);
@@ -92,11 +105,13 @@ describe("Preparar", () => {
     // con el máximo (6) ya no queda ningún hueco libre
     expect(screen.queryByRole("button", { name: "Añadir jugador" })).toBeNull();
     expect(screen.getAllByRole("textbox")).toHaveLength(6);
+    await avanzar(2);
     expect(empezar()).toBeEnabled();
   });
 
   it("al empezar crea la sesión (sin temporizador) y navega a la partida", async () => {
     render(<Preparar />);
+    await avanzar(3);
     await userEvent.click(empezar());
     const s = useApp.getState();
     expect(s.pantalla).toBe("partida");
@@ -112,18 +127,21 @@ describe("Preparar", () => {
 describe("Preparar: al menos un humano", () => {
   it("SPEC-UX-001 §2: con todos los jugadores como bot, «Empezar» se bloquea y dice por qué", async () => {
     render(<Preparar />);
+    await avanzar(1);
     // Por defecto: el jugador 1 es humano y el resto, bots.
-    expect(empezar()).toBeEnabled();
     const tipo = (jugador: number) =>
       screen.getByRole("button", { name: new RegExp(`Tipo de Jugador ${jugador}:`) });
+    const hayAviso = () => screen.queryByText("Al menos un jugador debe ser humano.") !== null;
+    expect(hayAviso()).toBe(false);
     await userEvent.click(tipo(1));
-    expect(empezar()).toBeDisabled();
-    expect(screen.getByText("Al menos un jugador debe ser humano.")).toBeInTheDocument();
+    expect(hayAviso()).toBe(true);
     await userEvent.click(tipo(2)); // el 2 pasa a humano
-    expect(empezar()).toBeEnabled();
+    expect(hayAviso()).toBe(false);
     await userEvent.click(tipo(2));
-    expect(empezar()).toBeDisabled();
+    expect(hayAviso()).toBe(true);
     await userEvent.click(tipo(1));
+    expect(hayAviso()).toBe(false);
+    await avanzar(2);
     expect(empezar()).toBeEnabled();
   });
 });

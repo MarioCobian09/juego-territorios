@@ -195,7 +195,11 @@ export function Lobby() {
             const c = infoColor(p.color);
             const conexion = p.connection === "connected" ? null : TEXTO_CONEXION[p.connection];
             return (
-              <li key={id} className="fila-jugador asiento" style={{ background: c.css }}>
+              <li
+                key={id}
+                className="fila-jugador asiento"
+                style={{ "--c": c.css } as React.CSSProperties}
+              >
                 <span className="asiento-datos">
                   <strong className="asiento-nombre">{p.name}</strong>
                   <span className="etiquetas">

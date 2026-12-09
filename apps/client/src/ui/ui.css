@@ -450,7 +450,7 @@ td {
   justify-content: center;
 }
 .marca {
-  width: min(62vw, 290px);
+  width: min(50vw, 290px);
   margin: 0 auto var(--espacio-3);
   filter: drop-shadow(0 3px 8px rgb(0 0 0 / 0.5));
   transition:
@@ -471,7 +471,8 @@ td {
   top: var(--espacio-3);
   right: var(--espacio-3);
   z-index: 5;
-  min-width: 96px;
+  min-width: 80px;
+  padding-inline: var(--espacio-3);
   font-weight: 600;
   border-color: var(--acento);
 }
@@ -551,68 +552,97 @@ td {
   color: var(--texto-suave);
   font-size: 0.92rem;
 }
-/* Jugadores: una fila por jugador, con el color del jugador de fondo (como un menú de consola). */
+/* Jugadores: una tarjeta por jugador, igual que las tarjetas de mapa; el color del jugador va en
+   el borde izquierdo y en su insignia. */
+.cascaron fieldset {
+  padding-top: var(--espacio-2);
+}
+.cascaron legend {
+  margin-bottom: var(--espacio-2);
+  padding: 0 var(--espacio-2);
+  font-size: 1.05rem;
+}
+.cascaron .ayuda {
+  margin-top: var(--espacio-2);
+}
 .cascaron .lista-jugadores {
-  gap: var(--espacio-2);
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-3);
 }
 .cascaron .fila-jugador {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--espacio-2);
-  min-height: 56px;
-  padding: var(--espacio-1) var(--espacio-2) var(--espacio-1) var(--espacio-4);
-  border: 0;
-  border-radius: 999px;
-  color: #0a2447;
-  font-weight: 800;
-  text-transform: uppercase;
+  gap: var(--espacio-2) var(--espacio-3);
+  min-height: var(--toque);
+  padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-4);
+  border: 2px solid var(--borde);
+  border-left: 8px solid var(--c, var(--borde));
+  border-radius: var(--radio);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--texto);
 }
 .cascaron .fila-jugador.libre {
-  background: rgb(255 255 255 / 0.08);
+  border-style: dashed;
+  border-left-width: 2px;
+  background: transparent;
   color: var(--texto-suave);
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  padding-left: var(--espacio-4);
+}
+.fila-sup,
+.fila-inf {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  width: 100%;
+}
+.fila-inf {
+  justify-content: space-between;
 }
 .nombre-jugador {
-  flex: 1 1 120px;
+  flex: 1 1 0;
   min-width: 0;
 }
 .cascaron .nombre-jugador input {
   width: 100%;
   min-height: var(--toque);
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: rgb(255 255 255 / 0.1);
   color: inherit;
   font: inherit;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 .tipo-jugador,
 .quitar-jugador,
 .selector-color button,
 .anadir-jugador {
-  min-height: 40px;
+  min-height: var(--toque);
   border: 0;
   font: inherit;
   cursor: pointer;
 }
 .tipo-jugador {
-  padding: 0 var(--espacio-3);
-  border-radius: 999px;
-  background: rgb(10 36 71 / 0.85);
-  color: #fff;
-  font-size: 0.8rem;
-  text-transform: uppercase;
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+  font-weight: 700;
+}
+.tipo-jugador[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #0a2447;
 }
 .selector-color {
   display: flex;
   align-items: center;
+  gap: var(--espacio-1);
 }
 .selector-color button,
 .quitar-jugador {
-  min-width: 36px;
+  min-width: var(--toque);
   background: transparent;
   color: inherit;
 }
@@ -623,32 +653,65 @@ td {
 .insignia-color {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: #0a2447;
-  color: #fff;
-  font-size: 1.2rem;
-  border: 2px solid #f2b933;
+  width: var(--toque);
+  height: var(--toque);
+  border-radius: var(--radio);
+  background: var(--c, #0a2447);
+  color: #0a2447;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 .anadir-jugador {
   width: 100%;
+  padding: 0 var(--espacio-4);
+  border: 2px dashed var(--borde);
+  border-radius: var(--radio);
   background: transparent;
   color: var(--texto);
   text-align: left;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .cascaron.app {
   padding-bottom: 120px;
+}
+.etapas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+.etapa-actual {
+  margin: 0;
+  font-weight: 600;
+}
+.etapa-puntos {
+  display: flex;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.etapa-puntos li {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.2);
+  transition: background 0.3s ease;
+}
+.etapa-puntos li.hecha {
+  background: rgb(242 185 51 / 0.6);
+}
+.etapa-puntos li.actual {
+  background: var(--acento);
+}
+.navegacion-etapas {
+  justify-content: space-between;
+}
+.navegacion-etapas .boton {
+  flex: 1 1 140px;
 }
 
 /* Lobby y Unirse sobre el fondo de mapa. */
 .cascaron .asiento {
   justify-content: space-between;
-  border-bottom: 0;
-  padding-top: var(--espacio-1);
-  padding-bottom: var(--espacio-1);
 }
 .cascaron .asiento-datos {
   flex: 1 1 140px;
@@ -658,11 +721,6 @@ td {
 .cascaron .asiento-nombre {
   font-size: 1.05rem;
   text-transform: uppercase;
-}
-.cascaron .asiento .etiqueta {
-  background: rgb(10 36 71 / 0.85);
-  color: #fff;
-  border-color: transparent;
 }
 .cascaron .formulario {
   padding: var(--espacio-4);

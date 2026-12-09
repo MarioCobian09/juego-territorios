@@ -22,6 +22,8 @@ interface JugadorForm {
 let contadorClaves = 0;
 const siguienteClave = () => ++contadorClaves;
 
+const ETAPAS = ["Mapa", "Jugadores", "Reglas", "Victoria"] as const;
+
 function jugadoresIniciales(n: number): JugadorForm[] {
   return Array.from({ length: n }, (_, i) => ({
     clave: siguienteClave(),
@@ -34,7 +36,6 @@ function jugadoresIniciales(n: number): JugadorForm[] {
 /** Pantalla «Preparar partida»: mapa, jugadores, reglas y modo, con validación en vivo. */
 export function Preparar() {
   const empezar = useApp((s) => s.empezar);
-  const irAInicio = useApp((s) => s.irAInicio);
   const mapas = useMemo(() => opcionesDeMapa(), []);
 
   const [mapaId, setMapaId] = useState(mapas[0]?.id ?? "clasico");
@@ -43,6 +44,7 @@ export function Preparar() {
   const [tipoModo, setTipoModo] = useState<GameMode["type"]>("world-conquest");
   const [rondas, setRondas] = useState("20");
   const [cuartelCorto, setCuartelCorto] = useState(false);
+  const [etapa, setEtapa] = useState(0);
 
   const mapa = mapas.find((m) => m.id === mapaId);
   const minJug = mapa?.jugadoresMin ?? 2;
@@ -110,88 +112,99 @@ export function Preparar() {
     });
   }
 
+  const ultima = etapa === ETAPAS.length - 1;
+  const propsConfig = { ajustes, alCambiar: alCambiarAjustes, jugadores };
+
+  const jugadoresUI = (
+    <fieldset>
+      <legend>
+        Jugadores ({jugadores.length} de {maxJug})
+      </legend>
+      <p className="ayuda">
+        Escribe el nombre, elige con las flechas el color y símbolo, y marca si juega una persona o
+        un bot (la computadora).
+      </p>
+      <ul className="lista-jugadores">
+        {jugadores.map((j, i) => {
+          const c = infoColor(j.color);
+          const nombre = j.nombre || `jugador ${i + 1}`;
+          return (
+            <li
+              key={j.clave}
+              className="fila-jugador"
+              style={{ "--c": c.css } as React.CSSProperties}
+            >
+              <div className="fila-sup">
+                <label className="nombre-jugador">
+                  <span className="solo-lector">Nombre del jugador {i + 1}</span>
+                  <input
+                    type="text"
+                    value={j.nombre}
+                    maxLength={20}
+                    onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="quitar-jugador"
+                  disabled={jugadores.length <= minJug}
+                  aria-label={`Quitar a ${nombre}`}
+                  onClick={() => setJugadores((js) => js.filter((x) => x.clave !== j.clave))}
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="fila-inf">
+                <button
+                  type="button"
+                  className="tipo-jugador"
+                  aria-pressed={j.bot}
+                  aria-label={`Tipo de ${nombre}: ${j.bot ? "bot" : "persona"}. Tocar para cambiar`}
+                  onClick={() => cambiar(j.clave, { bot: !j.bot })}
+                >
+                  {j.bot ? "Bot" : "Persona"}
+                </button>
+                <FlechasColor
+                  nombre={nombre}
+                  color={j.color}
+                  enUso={new Set(jugadores.filter((x) => x.clave !== j.clave).map((x) => x.color))}
+                  alCambiar={(color) => cambiar(j.clave, { color })}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {jugadores.length < maxJug && (
+        <button
+          type="button"
+          className="anadir-jugador"
+          onClick={() => setJugadores((js) => [...js, nuevoJugador(js)])}
+        >
+          <span aria-hidden="true">＋</span> Añadir jugador
+        </button>
+      )}
+    </fieldset>
+  );
+
   return (
     <main className="pantalla preparar">
       <h1>Preparar partida</h1>
+      <nav aria-label="Etapas" className="etapas">
+        <p className="etapa-actual">
+          Paso {etapa + 1} de {ETAPAS.length}: {ETAPAS[etapa]}
+        </p>
+        <ol className="etapa-puntos" aria-hidden="true">
+          {ETAPAS.map((e, i) => (
+            <li key={e} className={i === etapa ? "actual" : i < etapa ? "hecha" : ""} />
+          ))}
+        </ol>
+      </nav>
 
-      <ConfiguracionPartida
-        ajustes={ajustes}
-        alCambiar={alCambiarAjustes}
-        jugadores={jugadores}
-        entreMapaYReglas={
-          <fieldset>
-            <legend>
-              Jugadores ({jugadores.length} de {maxJug})
-            </legend>
-            <p className="ayuda">
-              Escribe el nombre, elige con las flechas el color y símbolo, y marca si juega una
-              persona o un bot (la computadora).
-            </p>
-            <ul className="lista-jugadores">
-              {jugadores.map((j, i) => {
-                const c = infoColor(j.color);
-                const nombre = j.nombre || `jugador ${i + 1}`;
-                return (
-                  <li key={j.clave} className="fila-jugador" style={{ background: c.css }}>
-                    <label className="nombre-jugador">
-                      <span className="solo-lector">Nombre del jugador {i + 1}</span>
-                      <input
-                        type="text"
-                        value={j.nombre}
-                        maxLength={20}
-                        onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="tipo-jugador"
-                      aria-pressed={j.bot}
-                      aria-label={`Tipo de ${nombre}: ${j.bot ? "bot" : "persona"}. Tocar para cambiar`}
-                      onClick={() => cambiar(j.clave, { bot: !j.bot })}
-                    >
-                      {j.bot ? "Bot" : "Persona"}
-                    </button>
-                    <FlechasColor
-                      nombre={nombre}
-                      color={j.color}
-                      enUso={
-                        new Set(jugadores.filter((x) => x.clave !== j.clave).map((x) => x.color))
-                      }
-                      alCambiar={(color) => cambiar(j.clave, { color })}
-                    />
-                    <button
-                      type="button"
-                      className="quitar-jugador"
-                      disabled={jugadores.length <= minJug}
-                      aria-label={`Quitar a ${nombre}`}
-                      onClick={() => setJugadores((js) => js.filter((x) => x.clave !== j.clave))}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                );
-              })}
-              {Array.from({ length: maxJug - jugadores.length }, (_, k) =>
-                k === 0 ? (
-                  <li key="libre-0" className="fila-jugador libre">
-                    <button
-                      type="button"
-                      className="anadir-jugador"
-                      onClick={() => setJugadores((js) => [...js, nuevoJugador(js)])}
-                    >
-                      <span aria-hidden="true">＋</span> Añadir jugador
-                    </button>
-                  </li>
-                ) : (
-                  <li key={`libre-${k}`} className="fila-jugador libre" aria-hidden="true">
-                    Esperando a jugador
-                  </li>
-                ),
-              )}
-            </ul>
-          </fieldset>
-        }
-      />
+      {etapa === 0 && <ConfiguracionPartida {...propsConfig} solo="mapa" />}
+      {etapa === 1 && jugadoresUI}
+      {etapa === 2 && <ConfiguracionPartida {...propsConfig} solo="reglas" />}
+      {etapa === 3 && <ConfiguracionPartida {...propsConfig} solo="modo" />}
 
       <div aria-live="polite" className="validacion">
         {!validacion.ok && (
@@ -201,18 +214,30 @@ export function Preparar() {
         )}
       </div>
 
-      <div className="acciones-fila">
-        <button
-          type="button"
-          className="boton primario grande"
-          disabled={!validacion.ok}
-          onClick={alEmpezar}
-        >
-          Empezar
-        </button>
-        <button type="button" className="boton" onClick={irAInicio}>
-          Volver al inicio
-        </button>
+      <div className="acciones-fila navegacion-etapas">
+        {etapa > 0 && (
+          <button type="button" className="boton" onClick={() => setEtapa(etapa - 1)}>
+            Atrás
+          </button>
+        )}
+        {ultima ? (
+          <button
+            type="button"
+            className="boton primario grande"
+            disabled={!validacion.ok}
+            onClick={alEmpezar}
+          >
+            Empezar
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="boton primario grande"
+            onClick={() => setEtapa(etapa + 1)}
+          >
+            Siguiente
+          </button>
+        )}
       </div>
     </main>
   );

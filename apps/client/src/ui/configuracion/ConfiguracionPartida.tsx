@@ -61,6 +61,8 @@ export interface ConfiguracionPartidaProps {
   alConfirmarRondas?: () => void;
   /** Contenido propio de la pantalla que va entre el mapa y las reglas (la lista de jugadores de Preparar). */
   entreMapaYReglas?: ReactNode;
+  /** Muestra solo esa parte (las etapas de Preparar); sin él, todo junto (el lobby). */
+  solo?: "mapa" | "reglas" | "modo";
 }
 
 export function ConfiguracionPartida({
@@ -71,7 +73,9 @@ export function ConfiguracionPartida({
   sala,
   alConfirmarRondas,
   entreMapaYReglas,
+  solo,
 }: ConfiguracionPartidaProps) {
+  const ver = (parte: "mapa" | "reglas" | "modo") => solo === undefined || solo === parte;
   const mapas = useMemo(() => opcionesDeMapa(), []);
   const listaPresets = useMemo(() => presets(), []);
   const mapa = mapas.find((m) => m.id === ajustes.mapa);
@@ -142,119 +146,125 @@ export function ConfiguracionPartida({
 
   return (
     <>
-      <fieldset>
-        <legend>Mapa</legend>
-        <div className="tarjetas">
-          {mapas.map((m) => {
-            const excede = sala !== undefined && m.jugadoresMax < jugadores.length;
-            return (
-              <label
-                key={m.id}
-                className={`tarjeta${m.id === ajustes.mapa ? " elegida" : ""}`}
-                aria-disabled={excede || undefined}
-              >
-                <input
-                  type="radio"
-                  name="mapa"
-                  value={m.id}
-                  checked={m.id === ajustes.mapa}
-                  disabled={excede}
-                  onChange={() => alCambiar({ mapa: m.id })}
-                />
-                <span className="tarjeta-titulo">{m.nombre}</span>
-                <span className="tarjeta-detalle">
-                  {m.territorios} territorios · {m.jugadoresMin} a {m.jugadoresMax} jugadores
-                </span>
-                {excede && (
-                  <span className="tarjeta-detalle motivo-tarjeta">
-                    Hay más jugadores en la sala de los que admite este mapa.
+      {ver("mapa") && (
+        <fieldset>
+          <legend>Mapa</legend>
+          <div className="tarjetas">
+            {mapas.map((m) => {
+              const excede = sala !== undefined && m.jugadoresMax < jugadores.length;
+              return (
+                <label
+                  key={m.id}
+                  className={`tarjeta${m.id === ajustes.mapa ? " elegida" : ""}`}
+                  aria-disabled={excede || undefined}
+                >
+                  <input
+                    type="radio"
+                    name="mapa"
+                    value={m.id}
+                    checked={m.id === ajustes.mapa}
+                    disabled={excede}
+                    onChange={() => alCambiar({ mapa: m.id })}
+                  />
+                  <span className="tarjeta-titulo">{m.nombre}</span>
+                  <span className="tarjeta-detalle">
+                    {m.territorios} territorios · {m.jugadoresMin} a {m.jugadoresMax} jugadores
                   </span>
-                )}
-              </label>
+                  {excede && (
+                    <span className="tarjeta-detalle motivo-tarjeta">
+                      Hay más jugadores en la sala de los que admite este mapa.
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      {solo === undefined && entreMapaYReglas}
+
+      {ver("reglas") && (
+        <fieldset>
+          <legend>Reglas</legend>
+          {listaPresets.map((p) => (
+            <label key={p.id} className="opcion">
+              <input
+                type="radio"
+                name="preset"
+                value={p.id}
+                checked={ajustes.preset === p.id}
+                onChange={() => alCambiar({ preset: p.id })}
+              />
+              <span>
+                <strong>{p.nombre}</strong>
+                <small className="detalle">{p.descripcion}</small>
+              </span>
+            </label>
+          ))}
+          {ajustes.preset === "custom" && (
+            <p className="detalle">Reglas personalizadas: elige un preset para volver a uno.</p>
+          )}
+        </fieldset>
+      )}
+
+      {ver("modo") && (
+        <fieldset>
+          <legend>Modo de victoria</legend>
+          {TIPOS_MODO.map((t) => {
+            const motivo = motivoDeModo(t);
+            const idMotivo = `motivo-${t}`;
+            return (
+              <div key={t}>
+                <label className="opcion">
+                  <input
+                    type="radio"
+                    name="modo"
+                    value={t}
+                    checked={ajustes.modo === t}
+                    disabled={motivo !== null && t !== ajustes.modo}
+                    aria-describedby={idMotivo}
+                    onChange={() => alCambiar({ modo: t })}
+                  />
+                  <span>
+                    <strong>{nombreDeModo(t)}</strong>
+                    <small className="detalle">{DESCRIPCION_MODO[t]}</small>
+                  </span>
+                </label>
+                <small id={idMotivo} className="motivo">
+                  {motivo ?? ""}
+                </small>
+              </div>
             );
           })}
-        </div>
-      </fieldset>
+          {ajustes.modo === "turn-limit" && (
+            <label className="campo">
+              <span>Número de rondas</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_RONDAS}
+                value={ajustes.rondas}
+                onChange={(e) => alCambiar({ rondas: e.target.value })}
+                onBlur={alConfirmarRondas}
+              />
+            </label>
+          )}
+          {ajustes.modo === "headquarters" && (
+            <label className="casilla">
+              <input
+                type="checkbox"
+                checked={ajustes.cuartelCorto}
+                onChange={(e) => alCambiar({ cuartelCorto: e.target.checked })}
+              />
+              <span>Objetivo reducido (partida más corta)</span>
+            </label>
+          )}
+        </fieldset>
+      )}
 
-      {entreMapaYReglas}
-
-      <fieldset>
-        <legend>Reglas</legend>
-        {listaPresets.map((p) => (
-          <label key={p.id} className="opcion">
-            <input
-              type="radio"
-              name="preset"
-              value={p.id}
-              checked={ajustes.preset === p.id}
-              onChange={() => alCambiar({ preset: p.id })}
-            />
-            <span>
-              <strong>{p.nombre}</strong>
-              <small className="detalle">{p.descripcion}</small>
-            </span>
-          </label>
-        ))}
-        {ajustes.preset === "custom" && (
-          <p className="detalle">Reglas personalizadas: elige un preset para volver a uno.</p>
-        )}
-      </fieldset>
-
-      <fieldset>
-        <legend>Modo de victoria</legend>
-        {TIPOS_MODO.map((t) => {
-          const motivo = motivoDeModo(t);
-          const idMotivo = `motivo-${t}`;
-          return (
-            <div key={t}>
-              <label className="opcion">
-                <input
-                  type="radio"
-                  name="modo"
-                  value={t}
-                  checked={ajustes.modo === t}
-                  disabled={motivo !== null && t !== ajustes.modo}
-                  aria-describedby={idMotivo}
-                  onChange={() => alCambiar({ modo: t })}
-                />
-                <span>
-                  <strong>{nombreDeModo(t)}</strong>
-                  <small className="detalle">{DESCRIPCION_MODO[t]}</small>
-                </span>
-              </label>
-              <small id={idMotivo} className="motivo">
-                {motivo ?? ""}
-              </small>
-            </div>
-          );
-        })}
-        {ajustes.modo === "turn-limit" && (
-          <label className="campo">
-            <span>Número de rondas</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_RONDAS}
-              value={ajustes.rondas}
-              onChange={(e) => alCambiar({ rondas: e.target.value })}
-              onBlur={alConfirmarRondas}
-            />
-          </label>
-        )}
-        {ajustes.modo === "headquarters" && (
-          <label className="casilla">
-            <input
-              type="checkbox"
-              checked={ajustes.cuartelCorto}
-              onChange={(e) => alCambiar({ cuartelCorto: e.target.checked })}
-            />
-            <span>Objetivo reducido (partida más corta)</span>
-          </label>
-        )}
-      </fieldset>
-
-      {sala && (
+      {sala && solo === undefined && (
         <fieldset>
           <legend>Sala</legend>
           <label className="campo">
