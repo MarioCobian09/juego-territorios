@@ -166,6 +166,8 @@ function PartidaActiva({
   const [ficha, setFicha] = useState<string | null>(null);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
+  /** Menú de acciones oculto por el jugador (solo vale para el paso en el que lo ocultó). */
+  const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -501,6 +503,16 @@ function PartidaActiva({
         <button
           type="button"
           className="hud-boton"
+          aria-label="Menú de acciones"
+          title="Menú de acciones"
+          aria-pressed={menuOculto !== paso.tipo}
+          onClick={() => setMenuOculto(menuOculto === paso.tipo ? null : paso.tipo)}
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
+        <button
+          type="button"
+          className="hud-boton"
           aria-label="Nombres de territorios"
           title="Nombres de territorios"
           aria-pressed={verNombres}
@@ -583,7 +595,7 @@ function PartidaActiva({
             )}
           </div>
           <div className="partida-pie">
-            <div className="partida-inferior">
+            <div className="partida-inferior" hidden={menuOculto === paso.tipo}>
               {falloBots && (
                 <div className="aviso error" role="alert">
                   <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>

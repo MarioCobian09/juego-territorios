@@ -1015,4 +1015,9 @@ button.hud-jugador {
 .pantalla.partida .partida-inferior .colocar-sel {
   justify-content: center;
 }
-.pantalla.partida .partida-inferior{scrollbar-width:none}
+.pantalla.partida .partida-inferior {
+  scrollbar-width: none;
+}
+.pantalla.partida .partida-inferior[hidden] {
+  display: none;
+}
