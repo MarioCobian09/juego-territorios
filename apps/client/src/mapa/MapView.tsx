@@ -38,9 +38,11 @@ export interface MapViewProps {
   /** El cursor pasa por un territorio (o sale de todos: `null`). Solo con ratón. */
   /** Llena la pantalla con el mapa (recortado) y deja «estirar» el borde con rebote. */
   llenar?: boolean;
+  /** Mar extra alrededor del mapa (fracción de la vista) para moverlo con comodidad. */
+  margenMar?: number;
   /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
-  onHover?: (territorio: TerritoryId | null) => void;
+  onHover?: (territorio: TerritoryId | null, sobreCirculo: boolean) => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
 }
@@ -64,6 +66,7 @@ export function MapView({
   mostrarNombres = false,
   onHover,
   llenar = false,
+  margenMar = 0,
   superposicion = null,
   recursos,
 }: MapViewProps) {
@@ -118,7 +121,8 @@ export function MapView({
 
   useEffect(() => {
     escena?.cubrir(llenar);
-  }, [escena, llenar]);
+    escena?.margenMar(margenMar);
+  }, [escena, llenar, margenMar]);
 
   // La superposición sigue al territorio mientras la cámara se mueve (sin pasar por React).
   const idSuper = superposicion?.territorio ?? null;
@@ -295,9 +299,9 @@ export function MapView({
       const pos = t ? escena.posicionPantalla(t.id) : null;
       const p = local(e);
       const sobre = pos !== null && Math.hypot(p.x - pos.x, p.y - pos.y) <= RADIO_CIRCULO;
-      alHover.current(sobre && t ? t.id : null);
+      alHover.current(t ? t.id : null, sobre);
     };
-    const alSalir = () => alHover.current?.(null);
+    const alSalir = () => alHover.current?.(null, false);
     vista.addEventListener("pointermove", alPasar);
     vista.addEventListener("pointerleave", alSalir);
     vista.addEventListener("pointerdown", alBajar);

@@ -866,7 +866,7 @@ button.hud-jugador {
 }
 @keyframes vuela {
   to {
-    transform: translate(calc(-50vw + 90px), calc(-50dvh + 70px)) scale(0.3);
+    transform: translate(0, calc(50dvh - 120px)) scale(0.4);
     opacity: 0;
   }
 }
@@ -1240,5 +1240,75 @@ button.hud-despues:disabled {
     left: 50%;
     flex-direction: row;
     transform: translateX(-50%);
+  }
+}
+
+/* Tarjeta de abajo: color del jugador (o gris si juega otro), con círculo de ejércitos. */
+.tarjeta-inferior {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-width: 260px;
+  max-width: 86vw;
+  min-height: 46px;
+  padding: 0 var(--espacio-6) 0 var(--espacio-5);
+  transform: translateX(-50%);
+  border: 3px solid #000;
+  border-radius: 16px;
+  background: var(--c);
+  color: #1a0c0c;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+  animation: entra-tarjeta 0.25s ease-out both;
+}
+.tarjeta-inferior.gris {
+  background: linear-gradient(180deg, #e3e7ec, #a9b2bc);
+  color: #14202e;
+}
+.tarjeta-inferior-numero {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-left: -26px;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 85%, #fff);
+  color: #1a0c0c;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+.tarjeta-inferior-texto {
+  flex: 1;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@keyframes entra-tarjeta {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+@media (max-width: 640px) {
+  .tarjeta-inferior {
+    bottom: 12px;
+    min-width: 200px;
+    margin-left: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-inferior {
+    animation: none;
   }
 }

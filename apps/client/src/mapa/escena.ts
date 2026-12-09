@@ -31,6 +31,8 @@ export interface Escena {
   fijarCamara(c: Camara, holgura?: number): void;
   /** Llena la vista con el mapa (recortándolo) en vez de encajarlo entero. */
   cubrir(si: boolean): void;
+  /** Mar extra (fracción de la vista) que se puede recorrer más allá del mapa, en los cuatro lados. */
+  margenMar(fraccion: number): void;
   /** Devuelve la cámara a sus límites con una animación corta (rebote tras estirar el borde). */
   rebotar(): void;
   /** Posición en pantalla (px de la vista) del ancla de un territorio. */
@@ -207,8 +209,14 @@ export function crearEscena(
     },
     cubrir(si) {
       if (geometria.cubrir === si) return;
-      geometria = { ...geometria, cubrir: si, margenMar: si ? 0.4 : 0 };
+      geometria = { ...geometria, cubrir: si };
       camara = si ? vistaGeneral(geometria) : limitar(camara, geometria);
+      aplicarCamara();
+    },
+    margenMar(fraccion) {
+      if ((geometria.margenMar ?? 0) === fraccion) return;
+      geometria = { ...geometria, margenMar: fraccion };
+      camara = limitar(camara, geometria);
       aplicarCamara();
     },
     rebotar() {

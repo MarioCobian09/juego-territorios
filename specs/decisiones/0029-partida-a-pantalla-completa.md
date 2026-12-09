@@ -28,3 +28,7 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - La píldora «Siguiente» es botón también en Ataque (si se puede mover: pasa a «Mover tropas») y en la pregunta de mover (termina el turno). Sin ejércitos por colocar, el selector no se abre.
 - Controles de zoom abajo del todo (fila centrada en pantallas anchas). Margen de mar extra: 40 % de la vista.
 - Las colocaciones pendientes viven solo en el estado de pantalla (`EstadoUI`): salir o recargar a media colocación las descarta, sin guardar nada ni duplicar ejércitos.
+- Tarjeta de abajo (centrada): al colocar, color del jugador + territorio bajo el cursor + círculo con ejércitos por colocar (el cálculo animado vuela hacia ella); en el turno de otro, píldora gris «Turno de …»; desaparece al atacar o sin nada por colocar. Arriba, la tarjeta del jugador ya no lleva el número.
+- El selector de refuerzo vuelve a mostrarse aunque no queden ejércitos.
+- Mar: margen del 30 % de la vista en los cuatro lados (también sin «llenar»), y el mar del SVG se muestra fuera de su marco (`overflow: visible`).
+- «Siguiente: …▸» siempre se ve como botón; desactivado dice «Aún no puedes avanzar».

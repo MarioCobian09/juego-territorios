@@ -9,13 +9,15 @@ export interface BarraFaseProps {
   estado: string;
   /** Si se da, la píldora «Siguiente» es un botón que avanza (confirma lo colocado). */
   alAvanzar?: (() => void) | null;
+  /** Texto del botón de avanzar (si no, «Siguiente: <fase>»). */
+  textoBoton?: string;
 }
 
 /**
  * Fases del turno (SPEC-UX-001 §3, CA-5): la fase actual en grande al centro, qué viene después en
  * una píldora y tres pestañas (la actual en naranja). La línea de estado va solo para lectores.
  */
-export function BarraFase({ etapa, estado, alAvanzar }: BarraFaseProps) {
+export function BarraFase({ etapa, estado, alAvanzar, textoBoton }: BarraFaseProps) {
   const indice = PASOS.findIndex((p) => p === etapa.actual);
   return (
     <header className="hud-fases">
@@ -27,9 +29,10 @@ export function BarraFase({ etapa, estado, alAvanzar }: BarraFaseProps) {
           type="button"
           className="hud-despues"
           disabled={alAvanzar === null}
+          title={alAvanzar === null ? "Aún no puedes avanzar" : undefined}
           onClick={() => alAvanzar?.()}
         >
-          Siguiente: {etapa.siguiente}
+          {textoBoton ?? `Siguiente: ${etapa.siguiente}`} <span aria-hidden="true">▸</span>
         </button>
       ) : (
         <p className="hud-despues" aria-hidden="true">

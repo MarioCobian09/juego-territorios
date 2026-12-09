@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { GameEvent, PlayerId } from "@territorios/shared";
+import type { GameEvent, PlayerColor, PlayerId } from "@territorios/shared";
 import {
   alinear,
   cantidadActual,
@@ -22,6 +22,7 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BarraFase } from "./BarraFase";
 import { TarjetaJugador } from "./TarjetaJugador";
+import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
 import { RuedaPais } from "./RuedaPais";
 import { infoColor } from "../colores";
@@ -169,7 +170,7 @@ function PartidaActiva({
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
   const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ id: string; circulo: boolean } | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -464,12 +465,36 @@ function PartidaActiva({
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
   }
 
+  // Tarjeta de abajo: solo al colocar (con el territorio bajo el cursor) o en el turno de otro.
+  const idTarjeta = hover?.id ?? ui.seleccion;
+  const colocando =
+    (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo" || paso.tipo === "inicio-turno") &&
+    ((faltan ?? 0) > 0 || mostrandoCalculo);
+  const tarjetaAbajo: {
+    color: PlayerColor | null;
+    texto: string;
+    disponibles: number | null;
+  } | null = colocando
+    ? {
+        color: activo?.color ?? null,
+        texto: idTarjeta !== null ? nombres.territorio(idTarjeta) : "Coloca tus ejércitos",
+        disponibles: faltan,
+      }
+    : paso.tipo === "espera"
+      ? {
+          color: null,
+          texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+          disponibles: null,
+        }
+      : null;
+
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosRueda = enColocacion ? objetivosColocar(vista) : [];
-  const idRueda = hover !== null && objetivosRueda.includes(hover) ? hover : selRueda;
+  const idRueda =
+    hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : selRueda;
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const superposicion =
-    ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion && paso.faltan > 0
+    ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
       ? {
           territorio: idRueda,
           contenido: (
@@ -495,8 +520,6 @@ function PartidaActiva({
             jugador={{ nombre: activo.name, color: activo.color }}
             turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
             cartas={activo.cardCount}
-            disponibles={faltan}
-            retener={mostrandoCalculo}
             alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
           />
         )}
@@ -600,7 +623,8 @@ function PartidaActiva({
               misTerritorios={misTerritorios}
               mostrarNombres={verNombres}
               llenar={ancha}
-              onHover={setHover}
+              margenMar={0.3}
+              onHover={(id, circulo) => setHover(id === null ? null : { id, circulo })}
               superposicion={superposicion}
             />
             {ficha !== null && seleccionFicha && (
@@ -610,6 +634,14 @@ function PartidaActiva({
                 nombres={nombres}
                 continente={nombres.continenteDe(ficha)}
                 onCerrar={() => setFicha(null)}
+              />
+            )}
+            {activo && tarjetaAbajo && (
+              <TarjetaInferior
+                color={tarjetaAbajo.color}
+                texto={tarjetaAbajo.texto}
+                disponibles={tarjetaAbajo.disponibles}
+                retener={mostrandoCalculo}
               />
             )}
             {mostrandoCalculo && activo && (

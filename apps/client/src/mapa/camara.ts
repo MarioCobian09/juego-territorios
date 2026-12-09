@@ -59,7 +59,10 @@ function acotar(valor: number, min: number, max: number): number {
 
 /** Posición válida en un eje: centrado si el mapa cabe, o sin salirse del mapa si no cabe. */
 function limitarEje(pos: number, contenido: number, vista: number, holgura = 0): number {
-  if (contenido <= vista) return (vista - contenido) / 2;
+  if (contenido <= vista) {
+    const centro = (vista - contenido) / 2;
+    return acotar(pos, centro - holgura, centro + holgura);
+  }
   return acotar(pos, vista - contenido - holgura, holgura);
 }
 
