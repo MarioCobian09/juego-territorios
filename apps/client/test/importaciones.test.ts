@@ -15,7 +15,7 @@ async function mensajes(ruta: string, codigo: string) {
 }
 
 describe("regla de importaciones del motor", () => {
-  it("SPEC-ARQ-005 CA-1: un valor del motor fuera de sesion/local falla", async () => {
+  it("SPEC-ARQ-005 CA-1: un valor del motor fuera de sesion/** falla", async () => {
     const m = await mensajes(
       "src/ui/Falso.ts",
       'import { applyAction } from "@territorios/shared";\nexport const x = applyAction;\n',
@@ -23,7 +23,7 @@ describe("regla de importaciones del motor", () => {
     expect(m).toHaveLength(1);
   });
 
-  it("SPEC-ARQ-005 CA-1: import type y tipos en línea fuera de sesion/local se permiten", async () => {
+  it("SPEC-ARQ-005 CA-1: import type y tipos en línea fuera de sesion/** se permiten", async () => {
     const a = await mensajes(
       "src/ui/Falso.ts",
       'import type { GameState } from "@territorios/shared";\nexport type T = GameState;\n',
@@ -36,12 +36,31 @@ describe("regla de importaciones del motor", () => {
     expect(b).toHaveLength(0);
   });
 
-  it("SPEC-ARQ-005 CA-1: sesion/local sí puede importar valores del motor", async () => {
-    const m = await mensajes(
-      "src/sesion/local/Falso.ts",
-      'import { applyAction } from "@territorios/shared";\nexport const x = applyAction;\n',
-    );
-    expect(m).toHaveLength(0);
+  it("SPEC-ARQ-005 CA-1: sesion/local, sesion/remota y sesion/comun sí pueden importar valores del motor", async () => {
+    for (const ruta of ["local", "remota", "comun"]) {
+      const m = await mensajes(
+        `src/sesion/${ruta}/Falso.ts`,
+        'import { applyAction } from "@territorios/shared";\nexport const x = applyAction;\n',
+      );
+      expect(m, ruta).toHaveLength(0);
+    }
+  });
+
+  it("SPEC-ARQ-005 CA-1: net, estado, ui y flujo siguen sin poder importar valores del motor", async () => {
+    for (const ruta of ["net", "estado", "ui", "flujo"]) {
+      const m = await mensajes(
+        `src/${ruta}/Falso.ts`,
+        'import { estadoDeMirada } from "@territorios/shared";\nexport const x = estadoDeMirada;\n',
+      );
+      expect(m, ruta).toHaveLength(1);
+    }
+  });
+
+  it("SPEC-ARQ-003 §4: el cliente no importa del servidor (tampoco desde sesion/remota ni net)", async () => {
+    for (const ruta of ["src/sesion/remota/Falso.ts", "src/net/Falso.ts"]) {
+      const m = await mensajes(ruta, 'import { x } from "@territorios/server";\nexport { x };\n');
+      expect(m, ruta).toHaveLength(1);
+    }
   });
 
   it("SPEC-ARQ-005 CA-1: src/mapa solo importa getMap y neighbors como valores", async () => {

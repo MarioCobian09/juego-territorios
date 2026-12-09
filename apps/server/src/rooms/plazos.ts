@@ -1,0 +1,82 @@
+// Plazos del núcleo de la sala (D8, D9, D7): funciones puras que calculan cuándo vence cada
+// cosa. El planificador del núcleo (`NucleoSala`) las usa para programar un único temporizador.
+import type { GameState } from "@territorios/shared";
+
+/** D7: pausa entre las jugadas de un bot. */
+export const PAUSA_BOT_MS = 700;
+
+/** D9: espera antes de resolver lo pendiente de un jugador `away`. */
+export const ESPERA_AUSENTE_MS = 5000;
+
+/** D8: la colocación simultánea y la elección de cuartel duran 3× `turnTimerSeconds`. */
+const FACTOR_SIMULTANEO = 3;
+
+/**
+ * D8: duración (ms) del plazo de la decisión de preparación en curso, o `null` si no hay
+ * límite de tiempo (`turnTimerSeconds: null`) o no se está en la preparación. 1× por reclamo
+ * (draft) y por ronda (uno por uno); 3× en la colocación simultánea y en la elección de cuartel.
+ * El motor no fija estos plazos: el núcleo los estampa en `turnDeadline`.
+ */
+export function plazoPreparacion(estado: Pick<GameState, "status" | "config">): number | null {
+  const segundos = estado.config.turnTimerSeconds;
+  if (segundos === null || segundos === undefined) return null;
+  const base = segundos * 1000;
+  switch (estado.status) {
+    case "SETUP_CLAIM":
+      return base;
+    case "SETUP_PLACE":
+      return estado.config.initialPlacement === "one-by-one" ? base : base * FACTOR_SIMULTANEO;
+    case "SETUP_HQ":
+      return base * FACTOR_SIMULTANEO;
+    default:
+      return null;
+  }
+}
+
+/** ¿Está el estado en una fase de preparación? */
+export function enPreparacion(estado: Pick<GameState, "status">): boolean {
+  return (
+    estado.status === "SETUP_CLAIM" ||
+    estado.status === "SETUP_PLACE" ||
+    estado.status === "SETUP_HQ"
+  );
+}
+
+/**
+ * Identifica la decisión de preparación en curso: mientras la clave no cambie, el plazo sigue
+ * siendo el mismo. Cambia con cada reclamo (draft), cada turno de colocación (uno por uno) y
+ * cada fase; la colocación simultánea y el cuartel tienen un único plazo por fase.
+ */
+export function clavePreparacion(estado: GameState): string | null {
+  switch (estado.status) {
+    case "SETUP_CLAIM": {
+      let libres = 0;
+      for (const t of Object.values(estado.territories)) if (t.owner === null) libres++;
+      return `claim:${estado.currentPlayer}:${libres}`;
+    }
+    case "SETUP_PLACE":
+      return estado.config.initialPlacement === "one-by-one"
+        ? `place:${estado.setup?.placeIndex}:${estado.currentPlayer}`
+        : "place:simultaneous";
+    case "SETUP_HQ":
+      return "hq";
+    default:
+      return null;
+  }
+}
+
+/** Progreso de la ronda de colocación (uno por uno): baja cuando empieza una ronda nueva. */
+export function progresoRonda(estado: GameState): number {
+  const s = estado.setup;
+  return s ? s.roundOwnPlaced + s.roundNeutralPlaced : 0;
+}
+
+/** Vencimiento más cercano entre el plazo del turno/preparación y el de la defensa, o `null`. */
+export function vencimiento(
+  estado: Pick<GameState, "turnDeadline" | "pendingDefense">,
+): number | null {
+  const candidatos = [estado.turnDeadline, estado.pendingDefense?.deadline ?? null].filter(
+    (x): x is number => typeof x === "number" && Number.isFinite(x),
+  );
+  return candidatos.length === 0 ? null : Math.min(...candidatos);
+}

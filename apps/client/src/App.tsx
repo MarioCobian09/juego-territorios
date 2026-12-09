@@ -1,23 +1,39 @@
+import { useLayoutEffect } from "react";
 import { useApp } from "./estado/app";
 import { AvisoGuardado } from "./ui/AvisoGuardado";
+import { AvisoRed } from "./ui/AvisoRed";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Inicio } from "./ui/Inicio";
+import { Lobby } from "./ui/Lobby";
 import { Partida } from "./ui/partida/Partida";
 import { Preparar } from "./ui/Preparar";
 import { Resultados } from "./ui/Resultados";
+import { Unirse } from "./ui/Unirse";
 import "./ui/ui.css";
 
-/** Enrutado de pantallas (SPEC-UX-001 §2): Inicio → Preparar → Partida → Resultados. */
+/**
+ * Enrutado de pantallas (SPEC-UX-001 §2): Inicio → Preparar → Partida → Resultados, y en línea
+ * Inicio → Unirse → Sala (lobby) → Partida → Resultados. Un enlace `?sala=CODIGO` lleva a Unirse
+ * (o reentra a la sala si este dispositivo ya tiene asiento).
+ */
 export function App() {
   const pantalla = useApp((s) => s.pantalla);
   const sesion = useApp((s) => s.sesion);
   const irAInicio = useApp((s) => s.irAInicio);
+  const iniciarDesdeUrl = useApp((s) => s.iniciarDesdeUrl);
+  useLayoutEffect(() => {
+    iniciarDesdeUrl();
+  }, [iniciarDesdeUrl]);
+  const conAvisos = pantalla !== "inicio" && pantalla !== "preparar" && pantalla !== "unirse";
   return (
     <div className={`app${pantalla === "partida" ? " app-partida" : ""}`}>
       <ErrorBoundary alVolver={irAInicio}>
-        {pantalla !== "inicio" && pantalla !== "preparar" && <AvisoGuardado sesion={sesion} />}
+        {conAvisos && <AvisoGuardado sesion={sesion} />}
+        {conAvisos && <AvisoRed sesion={sesion} />}
         {pantalla === "inicio" && <Inicio />}
         {pantalla === "preparar" && <Preparar />}
+        {pantalla === "unirse" && <Unirse />}
+        {pantalla === "sala" && <Lobby />}
         {pantalla === "partida" && <Partida />}
         {pantalla === "resultados" && <Resultados />}
       </ErrorBoundary>

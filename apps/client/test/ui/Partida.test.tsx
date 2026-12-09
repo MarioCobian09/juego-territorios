@@ -307,7 +307,7 @@ describe("Partida: barra de fase (CA-5)", () => {
     render(<Partida opcionesBots={{ sinPausa: true, pasos: 0 }} />);
     await colocarInicial(user);
     expect(screen.getByText(/Ahora:/).textContent).toBe("Ahora: Turno de otro jugador");
-    expect(screen.getByRole("heading", { name: "Espera tu turno" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Confirmar|Empezar/ })).toBeNull();
   });
 });
@@ -760,7 +760,7 @@ describe("Partida: avisos y turno de un bot", () => {
     expect(sesion).not.toBeNull();
     const enviar = vi.spyOn(sesion as SesionLocal, "enviar");
     render(<Partida opcionesBots={{ sinPausa: true, pasos: 0 }} />);
-    expect(screen.getByRole("heading", { name: "Espera tu turno" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
     // Solo la navegación (Jugadores, Mis cartas, Salir): ningún botón de acción.
     expect(screen.getAllByRole("button").map((b) => b.textContent)).not.toEqual(
       expect.arrayContaining(["Empezar"]),

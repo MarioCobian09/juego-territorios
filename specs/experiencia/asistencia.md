@@ -68,7 +68,7 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 ## 7. Mensajes de ayuda
 - Una frase corta y contextual en cada momento ("Coloca 5 ejércitos", "Elige desde dónde atacar", "Haz clic en Terminar para acabar tu turno").
 - Pistas para la primera partida (se pueden desactivar) que explican cada fase la primera vez que aparece.
-- El registro de eventos usa lenguaje natural: "Rojo atacó Bahía Norte desde Cabo Este: perdió 1, Azul perdió 2".
+- El registro de eventos usa lenguaje natural: "Ana atacó a Beto: 6, 4 – 5, 1 (bajas: 1 y 1)" (dados de cada lado de mayor a menor y bajas del atacante y del defensor).
 
 ## 8. Nivel de asistencia (preferencia del jugador)
 | Nivel | Qué cambia |

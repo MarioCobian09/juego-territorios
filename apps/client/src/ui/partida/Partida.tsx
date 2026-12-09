@@ -27,6 +27,7 @@ import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelMision } from "./PanelMision";
+import { Plazo } from "./Plazo";
 import { Registro } from "./Registro";
 import {
   ataqueRecibido,
@@ -158,14 +159,31 @@ function PartidaActiva({
   const manejadores = useRef<ManejadoresAtajos>({});
 
   const decide = sesion.quienDecide();
-  const humano = humanoQueDecide(decide, jugadores, confirmado);
-  const relevo = necesitaRelevo(confirmado, humano, jugadores);
-  const visor: PlayerId = humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
+  // Modo remoto (`local`): este dispositivo es un solo asiento (o espectador, `""`): sin relevo.
+  const remoto = partida.local !== undefined;
+  /** Solo mira: sin asiento (`local` vacío). No ve cartas ni misiones de nadie ni tiene acciones. */
+  const espectador = remoto && partida.local === "";
+  const humano = remoto ? partida.local || null : humanoQueDecide(decide, jugadores, confirmado);
+  const relevo = !remoto && necesitaRelevo(confirmado, humano, jugadores);
+  const visor: PlayerId =
+    partida.local ?? humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const registro = useMemo(() => sesion.eventos(), [sesion, version]);
   const fin = vista.publico.status === "GAME_OVER";
+
+  // Partida en línea: el servidor no devuelve los eventos al enviar, llegan después. Una carta
+  // robada por mi asiento (solo el hecho, nunca cuál) activa «Robaste una carta»; el contador de
+  // eventos de la sesión evita repetirlo tras reconectar (un `sync` no cuenta como eventos nuevos).
+  const contadorEventos = sesion.contadorEventos?.();
+  const vistos = useRef(contadorEventos);
+  useEffect(() => {
+    if (contadorEventos === undefined) return;
+    const nuevos = contadorEventos - (vistos.current ?? contadorEventos);
+    vistos.current = contadorEventos;
+    if (nuevos > 0 && robaCarta(registro.slice(-nuevos), visor)) setRobo(visor);
+  }, [contadorEventos, registro, visor]);
 
   useEffect(() => {
     if (fin) irAResultados();
@@ -275,7 +293,7 @@ function PartidaActiva({
   // Atajos de teclado (SPEC-UX-001 §5.1): los mismos manejadores que los botones; nada durante el relevo.
   const selColocar = ui.seleccion;
   // Con varios humanos, quien terminó su turno ve el aviso de la carta antes de la pantalla de relevo.
-  const avisoRobo = robo !== null && humanos.length > 1;
+  const avisoRobo = !remoto && robo !== null && humanos.length > 1;
   function manejadoresActuales(): ManejadoresAtajos {
     if (avisoRobo) return { principal: () => principal.current?.() };
     return relevo || fin
@@ -338,7 +356,9 @@ function PartidaActiva({
 
   const publico = vista.publico;
   const enPreparacion = publico.status.startsWith("SETUP");
-  const idActivo = enPreparacion ? visor : (publico.currentPlayer ?? visor);
+  const idActivo = enPreparacion
+    ? visor || decide[0] || publico.turnOrder[0] || ""
+    : (publico.currentPlayer ?? visor);
   const activo = publico.players[idActivo] ?? publico.players[visor];
   const esperaA =
     decide
@@ -347,7 +367,7 @@ function PartidaActiva({
       .filter((n): n is string => n !== undefined)
       .join(" y ") || (enPreparacion ? null : (activo?.name ?? null));
   // Las cartas y la misión son privadas: solo con un humano al mando (o si es el único humano).
-  const verPrivado = humano !== null || humanos.length === 1;
+  const verPrivado = remoto ? !espectador : humano !== null || humanos.length === 1;
   const hayMisiones = publico.config.mode.type === "secret-missions";
   const tipoPanel: PanelLateral = panel ?? "jugadores";
   const misTerritorios = Object.entries(publico.territories)
@@ -377,8 +397,8 @@ function PartidaActiva({
         {(
           [
             ["jugadores", "Jugadores"],
-            ["cartas", "Mis cartas"],
-            ...(hayMisiones ? ([["mision", "Misión"]] as const) : []),
+            ...(espectador ? [] : ([["cartas", "Mis cartas"]] as const)),
+            ...(hayMisiones && !espectador ? ([["mision", "Misión"]] as const) : []),
           ] as const
         ).map(([id, texto]) => (
           <button
@@ -391,7 +411,8 @@ function PartidaActiva({
             {texto}
           </button>
         ))}
-        {auto && humano !== null && (
+        {remoto && <Plazo sesion={sesion} />}
+        {auto && !remoto && humano !== null && (
           <button type="button" className="boton" onClick={() => pasarABot(humano)}>
             Auto (desarrollo)
           </button>
@@ -465,19 +486,31 @@ function PartidaActiva({
                 {aviso}
               </p>
             )}
-            <PanelAcciones
-              paso={paso}
+            {espectador ? (
+              <section aria-label="Estado de la partida">
+                <h2 className="panel-titulo">Mirando como espectador</h2>
+                <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los jugadores."}</p>
+              </section>
+            ) : (
+              <PanelAcciones
+                paso={paso}
+                vista={vista}
+                ui={ui}
+                nombres={nombres}
+                despachar={despachar}
+                registrarPrincipal={(f) => {
+                  principal.current = f;
+                }}
+                esperaA={esperaA}
+                extras={extras}
+              />
+            )}
+            <Registro
+              eventos={registro}
               vista={vista}
-              ui={ui}
               nombres={nombres}
-              despachar={despachar}
-              registrarPrincipal={(f) => {
-                principal.current = f;
-              }}
-              esperaA={esperaA}
-              extras={extras}
+              {...(remoto ? { yo: visor } : {})}
             />
-            <Registro eventos={registro} vista={vista} nombres={nombres} />
           </div>
         </div>
       </div>

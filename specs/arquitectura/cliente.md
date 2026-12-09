@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Aceptada (Fase 1) |
 | Creada | 2026-12-05 |
-| Última revisión | 2026-12-05 |
+| Última revisión | 2026-12-07 |
 | Relacionadas | SPEC-ARQ-002, SPEC-UX-001, SPEC-UX-003, ADR-0004, ADR-0005, ADR-0025, ADR-0026 |
 
 ## 1. Propósito
@@ -19,7 +19,9 @@ Definir cómo se organiza `apps/client` para que la **misma interfaz** sirva en 
  │  flujo/     «qué toca hacer»: transforma Vista + selección en un Paso y    │
  │             en acciones del protocolo (funciones puras, sin React)         │
  │  mapa/      MapView: dibuja el SVG, la cámara y los resaltados             │
- │  sesion/    Sesion (interfaz) · SesionLocal (Fase 1) · SesionRemota (Fase 2)│
+ │  sesion/    Sesion (interfaz) · local/ SesionLocal (Fase 1) · remota/      │
+ │             SesionRemota (Fase 2) · comun/ (Vista y ayudas de las dos)    │
+ │  net/       url, api (HTTP), identidad (token) y conexion (Colyseus SDK)   │
  │  almacen/   guardado de la partida local en el navegador                   │
  └──────────────────────────────────┬─────────────────────────────────────────┘
                                     │ importa (solo SesionLocal)
@@ -27,7 +29,7 @@ Definir cómo se organiza `apps/client` para que la **misma interfaz** sirva en 
                      attackOdds, botAction, mapas, tipos del protocolo
 ```
 
-Reglas de dependencia: `ui` → `flujo` y `mapa` → tipos de `sesion`. **Solo `sesion/local` importa el motor.** Ninguna otra carpeta del cliente importa `applyAction`, `GameState` ni los manejadores del motor (lo hace cumplir ESLint). Así, pasar a la Fase 2 solo agrega `SesionRemota`.
+Reglas de dependencia: `ui` → `flujo` y `mapa` → tipos de `sesion`. **Solo `sesion/**` (`local`, `remota` y `comun`) importa valores del motor.** Ninguna otra carpeta del cliente importa `applyAction`, `GameState` ni los manejadores del motor (lo hace cumplir ESLint). `net/` solo conoce el protocolo (tipos) y el SDK de Colyseus (`@colyseus/sdk`); el cliente no importa nada de `apps/server`. Así, pasar a la Fase 2 solo agrega `SesionRemota` y `net/`.
 
 ## 3. La Sesión y la Vista
 
@@ -62,7 +64,8 @@ interface Sesion {
 ```
 
 - **`SesionLocal`** guarda el `GameState` completo, genera el RNG con `restoreRng(state.rngState)` en cada envío, llama a `applyAction`, guarda en el almacén tras cada acción aceptada y, si le toca a un bot, juega con `botAction` (con una pausa para que se vea). Es la única que ve las manos y misiones de todos.
-- **`SesionRemota`** (Fase 2) enviará las acciones al servidor y armará la `Vista` con el estado público y los eventos privados. La interfaz no cambia.
+- **`SesionRemota`** (Fase 2, `sesion/remota/`) implementa la misma `Sesion` con el estado del servidor: un `Espejo` puro (último estado público, último `private` y eventos recientes; un salto de `seq` pide `resync`; `private` no se empareja con `events`, SPEC-ARQ-002 §6) y la conexión de `net/conexion.ts`. `vista(yo)` = `construirVista(estadoDeMirada(público, snapshot, yo), …)` con el `publico` del servidor; un espectador (`yo` = `""`) recibe una vista sin mano ni misión, `acciones: []` y ayudas vacías. `enviar` comprueba la jugada contra `Vista.acciones` (cualquier cantidad entre los representantes), manda `{ ref, action }` y devuelve `{ ok: true, eventos: [] }` (D12); un cerrojo descarta otro envío hasta la siguiente `seq`, un `error` o 6 s (las jugadas de un mismo lote síncrono, como «colocar y terminar fase», entran todas; solo la primera se comprueba). Los `error` del servidor (también `RATE_LIMITED` y los que no traen `actionRef`, que sueltan el cerrojo) llegan a `ultimoError()` y a `AvisoRed`, nunca a `Partida`. Extras fuera de `Sesion`: `conexion()`, `caida()`, `yo()`, `rol()`, `seq()`, `lista()`, `plazo()` (corrige el reloj con `t`), `ultimoError()`, `cerrar()`. `Partida` solo cambia el `visor`, el `humano` y el relevo con `DatosPartida.local`.
+- **Conexión (`net/`):** `urlServidor(env, loc)` (D17), `crearSala()`/`consultarSala()`, asiento (`token` y nombre) en `localStorage` con la clave `territorios:asiento:<codigo>`, y `conectarColyseus`, que resuelve el código a `roomId`, se une con el token y reconecta con retroceso (la reconexión del SDK está apagada: volver a la sala es unirse de nuevo con el token). Un `token: ""` del servidor borra el token guardado. Los cierres 4009 (asiento abierto en otro dispositivo), 4002 (además borra el token guardado), 4003 y 4008 no reconectan y se muestran en `AvisoRed` con «Volver al inicio»; 4001 (apagado de Colyseus) sí reconecta. Los reintentos solo se reponen tras 5 s de conexión estable, y con la sala «no disponible» 12 veces seguidas se muestra «La sala ya no existe o el servidor no responde.».
 - La interfaz **nunca** recibe el `GameState` completo: ver la mano de otro jugador es imposible por construcción.
 
 ## 4. El flujo (módulo `flujo/`)
@@ -113,13 +116,13 @@ resaltados(paso: Paso, vista: Vista): Record<TerritoryId, "elegible" | "destino"
 Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá de transiciones CSS simples), cámara cinemática, audio, PixiJS/GSAP, bots como contrincantes "inteligentes" (se usan los bots simples del motor).
 
 ## 9. Criterios de aceptación
-- [x] CA-1: Solo `sesion/local` importa `@territorios/shared/engine`; ESLint falla si otra carpeta del cliente lo importa. _Verificado: `test/importaciones.test.ts` (regla `no-restricted-imports` de ESLint) y `corepack pnpm lint`._
+- [x] CA-1: Solo `sesion/**` (`local`, `remota` y `comun`) importa valores del motor; ESLint falla si otra carpeta del cliente lo importa. _Verificado: `test/importaciones.test.ts` (regla `no-restricted-imports` de ESLint) y `corepack pnpm lint`._
 - [x] CA-2: `pasoActual` y `reducirUI` están cubiertos por pruebas que recorren partidas completas de bots y comprueban que toda acción enviada es aceptada. _Verificado: `test/flujo` («jugador de interfaz» aleatorio: toda acción enviada es aceptada y todos los pasos se recorren)._
 - [x] CA-3: Con 2 jugadores humanos y 1 bot en `mundo` se completa una partida en el navegador hasta `GAME_OVER` (prueba de punta a punta con bots que se saltan la espera). _Verificado: e2e `mundo` 1280×800 con 2 humanos + 1 bot (relevo incluido): primer turno de cada humano con toques y luego los humanos pasan a «auto» (`?auto=1`, bots sin pausa) hasta `GAME_OVER`. Además 1 humano + 2 bots en 390×844 y 1280×800._
 - [x] CA-4: Se juega una partida completa en `clasico` con el mismo cliente, sin cambios de código. _Verificado: e2e `clasico` en 390×844 y 1280×800 (1 humano + 2 bots) hasta `GAME_OVER`, sin cambios de código._
 - [x] CA-5: La prueba de punta a punta pasa con ventana de 390×844 y de 1280×800, sin errores de consola. _Verificado: e2e en 390×844 y 1280×800 en ambos mapas: sin `console.error` ni `pageerror`._
 - [x] CA-6: Recargar la página y «Continuar partida» devuelve el mismo `GameState` (comparado campo a campo). _Verificado: e2e: recarga en mitad de la partida y «Continuar partida»; el JSON guardado antes y después es idéntico (`deepStrictEqual`, campo a campo) y `test/sesion` (guardar → restaurar → mismo estado)._
-- [ ] CA-7: Con `SesionLocal` reemplazada por una sesión de mentira que implementa la interfaz, la interfaz sigue funcionando (prueba de componentes con una `Sesion` falsa). _No verificado: solo `Resultados` se prueba con una `Sesion` de mentira; falta la de la pantalla de partida (ver `specs/planes/2026-12-05-fase-1-pendientes.md`)._
+- [x] CA-7: Con `SesionLocal` reemplazada por una sesión de mentira que implementa la interfaz, la interfaz sigue funcionando (prueba de componentes con una `Sesion` falsa). _Verificado: `test/ui/PartidaSesionFalsa.test.tsx` monta `Partida` con una `Sesion` escrita a mano y con `SesionLocal` (barra de fase, colocar, `Confirmar` envía los `PLACE` y `END_PHASE`, sin bots), y en modo remoto (`DatosPartida.local`) sin relevo ni acciones para un espectador; `test/sesion` prueba `SesionRemota` contra un servidor falso en memoria._
 
 ## Historial
 | Fecha | Cambio |
@@ -129,3 +132,6 @@ Lobby y salas en línea, servidor, chat, espectadores, animaciones (más allá d
 | 2026-12-05 | `Vista.colocacion`, `minimoConquista().sugerido` y pasos/eventos añadidos al flujo (`espera`, `neutrales`, `puedeAtacar`, `puedeMover`, `abrirCanje`). |
 | 2026-12-07 | CA-1 a CA-6 verificados con las pruebas de componentes y la prueba de punta a punta (`corepack pnpm e2e`, playwright-core + Chrome local); CA-7 pendiente. Ayuda de desarrollo `?auto=1` (bots sin pausa, botón «Auto (desarrollo)», `&semilla=N`). |
 | 2026-12-07 | §5: `ESQUEMA_MOTOR`, comprobación de forma, `continuar()` seguro, `ErrorBoundary` y nota de privacidad del guardado. La ayuda `?auto=1` solo existe en desarrollo o con `VITE_PERMITIR_AUTO=1`. |
+| 2026-12-08 | Fase 2, Tarea 10: la prueba `corepack pnpm e2e:multi` maneja la `SesionRemota` real solo por la interfaz (toques sobre el DOM) con el ayudante de la Fase 1; la regla de importaciones (solo `sesion/**` importa valores del motor) sigue vigente y comprobada por `test/importaciones.test.ts` y `lint`. |
+| 2026-12-07 | Fase 2 (Tarea 7): `SesionRemota`, `Espejo` y `net/` (`@colyseus/sdk` 0.18.10); `construirVista` y `crearAyudas` pasan a `sesion/comun`; CA-1 se reformula (`sesion/**`); CA-7 verificado; `DatosPartida.local`; `AvisoRed`. `SesionLocal` pasa `isBot` a `createGame` (no cambia la forma guardada: `ESQUEMA_MOTOR` sigue en 2, igual que `ESQUEMA_ESTADO` del servidor; deben subir juntos). |
+| 2026-12-08 | Fase 2 (Tarea 8): pantallas `unirse` y `sala` en el enrutado; `useApp` gana `sala`, `usarSalaEnLinea`, `entrarAPartidaEnLinea` (espera `lista()` y pasa `DatosPartida.local`, `""` para el espectador), `iniciarDesdeUrl` (`?sala=`) y `revanchaEnLinea`; `Sesion.contadorEventos?()` (la interfaz distingue eventos nuevos sin repetirlos tras un `sync`); `SesionRemota` suelta el cerrojo en el lobby al avanzar `seq` (sus jugadas no traen eventos). `ConfiguracionPartida` se comparte entre Preparar y el lobby. |

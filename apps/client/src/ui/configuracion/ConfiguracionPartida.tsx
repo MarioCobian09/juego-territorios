@@ -1,0 +1,302 @@
+// Configuración de la partida (mapa, reglas, modo y, en línea, ajustes de la sala), con la
+// validación en vivo. La usan `Preparar` (partida local) y el lobby (solo el anfitrión la edita;
+// los demás la ven en lectura, sin controles).
+import { useMemo, type ReactNode } from "react";
+import type { GameMode, PlayerColor } from "@territorios/shared";
+import {
+  construirConfig,
+  MAX_RONDAS,
+  nombreDeModo,
+  opcionesDeMapa,
+  presets,
+  validarPreparacion,
+} from "../../sesion/local/preparacion";
+import { modoDeAjustes, type AjustesPartida, type AjustesSala } from "../../sesion/comun/lobby";
+
+const TIPOS_MODO: GameMode["type"][] = [
+  "world-conquest",
+  "secret-missions",
+  "headquarters",
+  "turn-limit",
+];
+
+const DESCRIPCION_MODO: Record<GameMode["type"], string> = {
+  "world-conquest": "Gana quien elimina a todos los demás.",
+  "secret-missions": "Cada jugador recibe una misión secreta; gana quien la cumple primero.",
+  headquarters: "Cada jugador oculta un cuartel; gana quien captura los de los rivales.",
+  "turn-limit": "Termina tras un número de rondas; gana quien tiene más territorios.",
+};
+
+/** Opciones del tiempo por turno (segundos; `null` = sin límite). */
+const TEMPORIZADORES: { valor: number | null; texto: string }[] = [
+  { valor: null, texto: "Sin límite" },
+  { valor: 30, texto: "30 segundos" },
+  { valor: 60, texto: "1 minuto" },
+  { valor: 120, texto: "2 minutos" },
+  { valor: 300, texto: "5 minutos" },
+];
+
+/** Texto del tiempo por turno, también para valores que no están en la lista. */
+function textoTemporizador(valor: number | null): string {
+  if (valor === null) return "Sin límite";
+  return TEMPORIZADORES.find((t) => t.valor === valor)?.texto ?? `${valor} segundos`;
+}
+
+export interface JugadorValidable {
+  nombre: string;
+  color: PlayerColor;
+  bot: boolean;
+}
+
+export interface ConfiguracionPartidaProps {
+  ajustes: AjustesPartida;
+  alCambiar(cambio: Partial<AjustesPartida>): void;
+  /** Los jugadores de ahora: de ellos depende qué modos se pueden elegir. */
+  jugadores: readonly JugadorValidable[];
+  /** Sin controles: solo el resumen (los que no son anfitrión). */
+  soloLectura?: boolean;
+  /** Ajustes propios de la sala en línea (cupo, tiempo por turno, espectadores). */
+  sala?: { ajustes: AjustesSala; alCambiar(cambio: Partial<AjustesSala>): void };
+  /** Se llamó al terminar de escribir las rondas (al salir del campo; sin atajos de teclado, ADR-0025). */
+  alConfirmarRondas?: () => void;
+  /** Contenido propio de la pantalla que va entre el mapa y las reglas (la lista de jugadores de Preparar). */
+  entreMapaYReglas?: ReactNode;
+}
+
+export function ConfiguracionPartida({
+  ajustes,
+  alCambiar,
+  jugadores,
+  soloLectura = false,
+  sala,
+  alConfirmarRondas,
+  entreMapaYReglas,
+}: ConfiguracionPartidaProps) {
+  const mapas = useMemo(() => opcionesDeMapa(), []);
+  const listaPresets = useMemo(() => presets(), []);
+  const mapa = mapas.find((m) => m.id === ajustes.mapa);
+
+  if (soloLectura) {
+    const preset = listaPresets.find((p) => p.id === ajustes.preset);
+    return (
+      <section className="config-lectura" aria-label="Configuración de la partida">
+        <h2>Configuración</h2>
+        <dl className="datos">
+          <dt>Mapa</dt>
+          <dd>{mapa?.nombre ?? ajustes.mapa}</dd>
+          <dt>Reglas</dt>
+          <dd>{preset?.nombre ?? "Personalizadas"}</dd>
+          <dt>Modo de victoria</dt>
+          <dd>
+            {nombreDeModo(ajustes.modo)}
+            {ajustes.modo === "turn-limit" ? ` (${ajustes.rondas} rondas)` : ""}
+            {ajustes.modo === "headquarters" && ajustes.cuartelCorto ? " (objetivo reducido)" : ""}
+          </dd>
+          {sala && (
+            <>
+              <dt>Máximo de jugadores</dt>
+              <dd>{sala.ajustes.cupo}</dd>
+              <dt>Tiempo por turno</dt>
+              <dd>{textoTemporizador(sala.ajustes.temporizador)}</dd>
+              <dt>Espectadores</dt>
+              <dd>{sala.ajustes.espectadores ? "Permitidos" : "No permitidos"}</dd>
+            </>
+          )}
+        </dl>
+      </section>
+    );
+  }
+
+  const configDe = (modo: GameMode) =>
+    construirConfig({
+      mapa: ajustes.mapa,
+      preset: ajustes.preset === "custom" ? "recommended" : ajustes.preset,
+      modo,
+      jugadores: jugadores.length,
+    });
+  // ¿Qué modos no se pueden elegir con estos jugadores? Solo cuenta lo propio del modo: si el
+  // fallo es de otra parte (nombres, colores…), también falla el modo base y no se culpa al modo.
+  const baseOk = validarPreparacion(configDe({ type: "world-conquest" }), jugadores).ok;
+  const motivoDeModo = (t: GameMode["type"]): string | null => {
+    if (!baseOk) return null;
+    const modo =
+      t === "turn-limit"
+        ? ({ type: t, rounds: 20 } as const)
+        : modoDeAjustes({ ...ajustes, modo: t });
+    const v = validarPreparacion(configDe(modo), jugadores);
+    return v.ok ? null : v.motivo;
+  };
+
+  const cupoMin = Math.max(2, mapa?.jugadoresMin ?? 2, jugadores.length);
+  const cupoMax = Math.min(6, mapa?.jugadoresMax ?? 6);
+  const cupos = Array.from({ length: Math.max(0, cupoMax - cupoMin + 1) }, (_, i) => cupoMin + i);
+  const temporizadores = TEMPORIZADORES.some((t) => t.valor === sala?.ajustes.temporizador)
+    ? TEMPORIZADORES
+    : [
+        ...TEMPORIZADORES,
+        {
+          valor: sala?.ajustes.temporizador ?? null,
+          texto: textoTemporizador(sala?.ajustes.temporizador ?? null),
+        },
+      ];
+
+  return (
+    <>
+      <fieldset>
+        <legend>Mapa</legend>
+        <div className="tarjetas">
+          {mapas.map((m) => {
+            const excede = sala !== undefined && m.jugadoresMax < jugadores.length;
+            return (
+              <label
+                key={m.id}
+                className={`tarjeta${m.id === ajustes.mapa ? " elegida" : ""}`}
+                aria-disabled={excede || undefined}
+              >
+                <input
+                  type="radio"
+                  name="mapa"
+                  value={m.id}
+                  checked={m.id === ajustes.mapa}
+                  disabled={excede}
+                  onChange={() => alCambiar({ mapa: m.id })}
+                />
+                <span className="tarjeta-titulo">{m.nombre}</span>
+                <span className="tarjeta-detalle">
+                  {m.territorios} territorios · {m.jugadoresMin} a {m.jugadoresMax} jugadores
+                </span>
+                {excede && (
+                  <span className="tarjeta-detalle motivo-tarjeta">
+                    Hay más jugadores en la sala de los que admite este mapa.
+                  </span>
+                )}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {entreMapaYReglas}
+
+      <fieldset>
+        <legend>Reglas</legend>
+        {listaPresets.map((p) => (
+          <label key={p.id} className="opcion">
+            <input
+              type="radio"
+              name="preset"
+              value={p.id}
+              checked={ajustes.preset === p.id}
+              onChange={() => alCambiar({ preset: p.id })}
+            />
+            <span>
+              <strong>{p.nombre}</strong>
+              <small className="detalle">{p.descripcion}</small>
+            </span>
+          </label>
+        ))}
+        {ajustes.preset === "custom" && (
+          <p className="detalle">Reglas personalizadas: elige un preset para volver a uno.</p>
+        )}
+      </fieldset>
+
+      <fieldset>
+        <legend>Modo de victoria</legend>
+        {TIPOS_MODO.map((t) => {
+          const motivo = motivoDeModo(t);
+          const idMotivo = `motivo-${t}`;
+          return (
+            <div key={t}>
+              <label className="opcion">
+                <input
+                  type="radio"
+                  name="modo"
+                  value={t}
+                  checked={ajustes.modo === t}
+                  disabled={motivo !== null && t !== ajustes.modo}
+                  aria-describedby={idMotivo}
+                  onChange={() => alCambiar({ modo: t })}
+                />
+                <span>
+                  <strong>{nombreDeModo(t)}</strong>
+                  <small className="detalle">{DESCRIPCION_MODO[t]}</small>
+                </span>
+              </label>
+              <small id={idMotivo} className="motivo">
+                {motivo ?? ""}
+              </small>
+            </div>
+          );
+        })}
+        {ajustes.modo === "turn-limit" && (
+          <label className="campo">
+            <span>Número de rondas</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_RONDAS}
+              value={ajustes.rondas}
+              onChange={(e) => alCambiar({ rondas: e.target.value })}
+              onBlur={alConfirmarRondas}
+            />
+          </label>
+        )}
+        {ajustes.modo === "headquarters" && (
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={ajustes.cuartelCorto}
+              onChange={(e) => alCambiar({ cuartelCorto: e.target.checked })}
+            />
+            <span>Objetivo reducido (partida más corta)</span>
+          </label>
+        )}
+      </fieldset>
+
+      {sala && (
+        <fieldset>
+          <legend>Sala</legend>
+          <label className="campo">
+            <span>Máximo de jugadores</span>
+            <select
+              value={sala.ajustes.cupo}
+              onChange={(e) => sala.alCambiar({ cupo: Number(e.target.value) })}
+            >
+              {cupos.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>Tiempo por turno</span>
+            <select
+              value={String(sala.ajustes.temporizador)}
+              onChange={(e) =>
+                sala.alCambiar({
+                  temporizador: e.target.value === "null" ? null : Number(e.target.value),
+                })
+              }
+            >
+              {temporizadores.map((t) => (
+                <option key={String(t.valor)} value={String(t.valor)}>
+                  {t.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={sala.ajustes.espectadores}
+              onChange={(e) => sala.alCambiar({ espectadores: e.target.checked })}
+            />
+            <span>Permitir espectadores</span>
+          </label>
+        </fieldset>
+      )}
+    </>
+  );
+}

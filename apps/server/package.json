@@ -1,0 +1,27 @@
+{
+  "name": "@territorios/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts --sin-cliente",
+    "start": "tsx src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:generar": "drizzle-kit generate",
+    "start:tunel": "tsx src/index.ts --tunel"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.30",
+    "@colyseus/ws-transport": "^0.18.5",
+    "@libsql/client": "^0.18.0",
+    "@territorios/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.10",
+    "@types/express": "^5.0.6",
+    "drizzle-kit": "^0.31.11"
+  }
+}

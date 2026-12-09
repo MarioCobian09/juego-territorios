@@ -46,6 +46,25 @@ function crear(
 beforeEach(() => localStorage.clear());
 
 describe("SesionLocal", () => {
+  it("Tarea 1 (arrastre): los bots se marcan isBot en el estado público", () => {
+    const sesion = crearSesionLocal({
+      mapa: "prueba",
+      jugadores: [
+        { id: "p1", nombre: "Ana", color: "red", bot: false },
+        { id: "p2", nombre: "Luis", color: "blue", bot: true },
+        { id: "p3", nombre: "Marta", color: "green", bot: true },
+      ],
+      config: config(),
+      semilla: 4,
+    });
+    const jugadores = sesion.vista("p1").publico.players;
+    expect(Object.entries(jugadores).map(([id, p]) => [id, p.isBot])).toEqual([
+      ["p1", false],
+      ["p2", true],
+      ["p3", true],
+    ]);
+  });
+
   it("determinismo: 3 bots por la Sesión llegan a GAME_OVER con el mismo ganador que playGame", async () => {
     for (const semilla of [1, 2, 3]) {
       localStorage.clear();

@@ -125,6 +125,8 @@ function aplicarTirada(
   const events: GameEvent[] = [
     {
       type: "BATTLE_RESOLVED",
+      attacker: state.currentPlayer as PlayerId,
+      defender: destino.owner ?? "neutral",
       from,
       to,
       attackerDice: ordenados(dadosAtacante),

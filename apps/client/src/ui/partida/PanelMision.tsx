@@ -7,7 +7,11 @@ export function PanelMision({ vista, nombres }: { vista: Vista; nombres: Nombres
     <section className="panel-lateral" aria-label="Misión">
       <h2>Misión</h2>
       {vista.mision === null ? (
-        <p className="detalle">Este modo de juego no usa misiones secretas.</p>
+        <p className="detalle">
+          {vista.publico.config.mode.type === "secret-missions"
+            ? "Tu misión se te dará al empezar el primer turno."
+            : "Este modo de juego no usa misiones secretas."}
+        </p>
       ) : (
         <>
           <p>{describirMision(vista.mision, vista, nombres)}</p>

@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador |
+| Estado | Aceptada (Fase 2) |
 | Creada | 2026-12-05 |
-| Última revisión | 2026-12-05 |
+| Última revisión | 2026-12-07 |
 | Relacionadas | ADR-0009, ADR-0008 |
 
 ## 1. Requisito clave
@@ -16,17 +16,31 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 ## 2. Entornos
 
 ### 2.1 Desarrollo (tu PC)
-- `pnpm dev` → cliente en `http://localhost:5173` y servidor en `ws://localhost:2567`.
+- `corepack pnpm dev` → cliente (Vite) en `http://localhost:5173` y servidor con recarga en `http://localhost:2567` (solo API y WebSocket); en desarrollo el cliente apunta al mismo host con el puerto 2567.
 - Base de datos SQLite en un archivo local.
 - Para probar varios jugadores, abre varias pestañas o ventanas de incógnito.
 
 ### 2.2 Jugar con amigos desde tu PC (recomendado para empezar)
-- `pnpm build && pnpm start` → todo queda servido en `http://localhost:2567`.
+- `corepack pnpm build && corepack pnpm start` → todo queda servido en `http://localhost:2567` (cliente de `apps/client/dist`, API y WebSocket en un solo puerto).
 - Se expone con un túnel, así tus amigos entran por una URL HTTPS pública **sin abrir puertos del router**.
+
+**Procedimiento comprobado (túnel rápido de Cloudflare):**
+1. `corepack pnpm build && corepack pnpm start:tunel` (`start:tunel` = `start` con `TRUST_PROXY=1`).
+2. En otra terminal: `cloudflared tunnel --url http://127.0.0.1:2567` (con `127.0.0.1`, no `localhost`: `start:tunel` escucha solo en IPv4 y en Windows `localhost` puede resolverse a `::1`); imprime la URL `https://….trycloudflare.com` (U3: la instala el usuario; el servidor y el cliente se comprobaron en `localhost:2567`, el túnel real queda para la prueba con amigos de la Tarea 10).
+3. Comparte esa URL o el enlace de invitación de la sala (`?sala=CÓDIGO`). Si se define `PUBLIC_URL`, el enlace de invitación del lobby se construye sobre ella; si no, sobre `location.origin`.
+
+**`TRUST_PROXY`.** Delante del servidor hay un proxy (`cloudflared`, que conecta desde la propia PC; Cloudflare pone a la derecha de `X-Forwarded-For` la IP real). Con 1 salto de confianza el límite de altas de sala por IP cuenta por la IP real; con 0 (valor por defecto del servidor) el encabezado se ignora, para que en una PC sin túnel nadie pueda falsearlo. Por eso `start:tunel` lo fija en 1 y `start` no. No subas el valor por encima de los proxies propios que de verdad haya.
+
+**`HOST`.** `start:tunel` escucha solo en `127.0.0.1` (`HOST`; por defecto, todas las interfaces): `cloudflared` conecta desde la propia PC y así el servidor no queda expuesto a la red local ni se puede falsear `X-Forwarded-For` entrando directo. Con `start` (sin túnel) sigue en todas las interfaces, útil para probar desde el celular en la misma red.
+
+**Limitaciones del túnel rápido (documentadas, no resueltas en la Fase 2):**
+- Reiniciar el **servidor** conserva el origen, las partidas y los asientos (SQLite; SPEC-ARQ-001 CA-3).
+- Reiniciar **`cloudflared`** cambia la URL, y el token de cada asiento vive en el `localStorage` del origen anterior: en una partida ya empezada los jugadores entrarían solo como espectadores. **No cierres el túnel durante la partida.**
+- La solución completa es una URL fija (U2) y un «reclamar asiento» aprobado por el anfitrión; está anotada en [`fase-2-pendientes.md`](../planes/2026-12-07-fase-2-pendientes.md).
 
 | Opción | Cómo | Ventajas | Inconvenientes |
 |---|---|---|---|
-| **Cloudflare Tunnel (rápido)** ⭐ | `cloudflared tunnel --url http://localhost:2567` | Gratis y sin cuenta. HTTPS/WSS automático. Funciona aunque tu proveedor de internet use CGNAT. | La URL `*.trycloudflare.com` cambia cada vez que lo arrancas. Sin garantía de disponibilidad. |
+| **Cloudflare Tunnel (rápido)** ⭐ | `cloudflared tunnel --url http://127.0.0.1:2567` | Gratis y sin cuenta. HTTPS/WSS automático. Funciona aunque tu proveedor de internet use CGNAT. | La URL `*.trycloudflare.com` cambia cada vez que lo arrancas. Sin garantía de disponibilidad. |
 | Cloudflare Tunnel (con nombre) | Cuenta gratuita + un dominio propio en Cloudflare | URL fija (por ejemplo, `juego.tudominio.com`). | Requiere un dominio (~10 USD/año). |
 | ngrok | `ngrok http 2567` | Muy fácil; el plan gratuito incluye un dominio fijo. | El plan gratuito muestra una página de aviso a los visitantes y tiene límites de uso. |
 | Tailscale | Red privada entre tú y tus amigos | Privado y seguro. | Cada amigo debe instalar Tailscale. |
@@ -56,15 +70,20 @@ La producción usará PostgreSQL (incluido en la plataforma elegida o en un serv
 | `DATABASE_URL` | `file:./data/dev.sqlite` / `postgres://…` | Conexión a la base de datos |
 | `PUBLIC_URL` | `https://juego.ejemplo.com` | Enlaces de invitación |
 | `RECONNECT_SECONDS` | `120` | Tiempo de reconexión |
+| `TRUST_PROXY` | `1` | Saltos de proxy de confianza (0 a 10; 0 por defecto, 1 detrás del túnel) |
+| `MAX_SALAS`, `DATA_DIR` | `50`, `./data` | Salas activas como máximo; carpeta de la base por defecto |
 
 Se versiona un `.env.example`; el `.env` real nunca se sube al repositorio.
 
 ## 4. Criterios de aceptación
-- [ ] CA-1: `pnpm build && pnpm start` deja el juego completo accesible en un solo puerto.
-- [ ] CA-2: Con `cloudflared tunnel --url http://localhost:2567`, un amigo en otra red se une a una sala y juega.
-- [ ] CA-3: El cliente se conecta al WebSocket del mismo origen desde el que se cargó (sin URLs fijas en el código).
+- [x] CA-1 (`apps/server/test/arranque.test.ts`, a mano en `localhost:2567` y `corepack pnpm e2e:multi`): `pnpm build && pnpm start` deja el juego completo accesible en un solo puerto. La prueba multijugador arranca el servidor real como proceso (`apps/server/src/index.ts`, el mismo punto de entrada que `start`) con un SQLite temporal y cuatro navegadores independientes juegan una partida completa por ese único puerto.
+- [ ] CA-2: Con `cloudflared tunnel --url http://127.0.0.1:2567`, un amigo en otra red se une a una sala y juega. _Pendiente: lo comprueba el usuario con `cloudflared` y amigos reales (la prueba automática no usa el túnel); pasos en `specs/planes/2026-12-07-fase-2-pendientes.md`._
+- [x] CA-3 (`apps/client/test/bundle.test.ts`): El cliente se conecta al WebSocket del mismo origen desde el que se cargó (sin URLs fijas en el código).
 
 ## Historial
 | Fecha | Cambio |
 |---|---|
+| 2026-12-08 | Fase 2, Tarea 10: CA-1 se comprueba además con la prueba de punta a punta multijugador (proceso real, reinicio sobre el mismo archivo y puerto). CA-2 sigue pendiente del usuario. |
+| 2026-12-08 | Fase 2, Tarea 9: procedimiento comprobado del túnel (§2.2), `TRUST_PROXY` y limitaciones del túnel rápido. |
 | 2026-12-05 | Creación |
+| 2026-12-07 | **Aceptada** para la Fase 2 (plan `2026-12-07-fase-2-multijugador.md`): un puerto, variables de entorno de §3 más `MAX_SALAS` y `DATA_DIR`, SQLite con libsql (ADR-0027), túnel rápido de Cloudflare como opción por defecto (ADR-0009). Hosting definitivo y dominio siguen abiertos (decisión del usuario). |

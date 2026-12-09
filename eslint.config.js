@@ -7,6 +7,16 @@ import reactHooks from "eslint-plugin-react-hooks";
 const MENSAJE_RUTA_INTERNA =
   "Importa solo desde '@territorios/shared' (su punto de entrada), no desde rutas internas.";
 
+// SPEC-ARQ-003 §4: cliente y servidor no se importan entre sí; solo comparten @territorios/shared.
+const PATRON_SERVIDOR = {
+  group: ["**/apps/server/**", "@territorios/server", "@territorios/server/*"],
+  message: "El cliente no importa del servidor: solo comparten '@territorios/shared'.",
+};
+const PATRON_CLIENTE = {
+  group: ["**/apps/client/**", "@territorios/client", "@territorios/client/*"],
+  message: "El servidor no importa del cliente: solo comparten '@territorios/shared'.",
+};
+
 /** Regla del cliente: de '@territorios/shared' solo tipos y, como mucho, los nombres permitidos. */
 function reglaImportacionesCliente(nombresPermitidos) {
   return {
@@ -16,11 +26,14 @@ function reglaImportacionesCliente(nombresPermitidos) {
         allowTypeImports: true,
         allowImportNames: nombresPermitidos,
         message:
-          "Fuera de src/sesion/local solo se importan tipos del motor (import type). " +
+          "Fuera de src/sesion solo se importan tipos del motor (import type). " +
           "Los valores del motor viven detrás de la sesión (SPEC-ARQ-005 §2).",
       },
     ],
-    patterns: [{ group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA }],
+    patterns: [
+      { group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA },
+      PATRON_SERVIDOR,
+    ],
   };
 }
 
@@ -83,10 +96,10 @@ export default tseslint.config(
     ...reactHooks.configs.flat.recommended,
   },
   {
-    // Capas del cliente: solo sesion/local puede importar VALORES del motor; el resto
+    // Capas del cliente: solo sesion/** (local, remota y común) importa VALORES del motor; el resto
     // importa únicamente tipos (`import type`). Tampoco se importan rutas internas.
     files: ["apps/client/src/**/*.{ts,tsx}"],
-    ignores: ["apps/client/src/sesion/local/**", "apps/client/src/mapa/**"],
+    ignores: ["apps/client/src/sesion/**", "apps/client/src/mapa/**"],
     rules: {
       "no-restricted-imports": ["error", reglaImportacionesCliente([])],
     },
@@ -99,13 +112,33 @@ export default tseslint.config(
     },
   },
   {
-    // sesion/local es la única capa que habla con el motor: sin restricción de valores,
-    // pero tampoco rutas internas del paquete.
-    files: ["apps/client/src/sesion/local/**/*.{ts,tsx}"],
+    // sesion/** (local, remota y común) es la única capa que habla con el motor: sin restricción
+    // de valores, pero tampoco rutas internas del paquete.
+    files: ["apps/client/src/sesion/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [{ group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA }] },
+        {
+          patterns: [
+            { group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA },
+            PATRON_SERVIDOR,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Servidor (Fase 2): no importa nada del cliente ni rutas internas de shared.
+    files: ["apps/server/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@territorios/shared/*"], message: MENSAJE_RUTA_INTERNA },
+            PATRON_CLIENTE,
+          ],
+        },
       ],
     },
   },

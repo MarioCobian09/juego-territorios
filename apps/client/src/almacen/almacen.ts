@@ -10,7 +10,7 @@ export const VERSION_GUARDADO = 1;
  * Versión del esquema del motor (la forma de `GameState`). Si cambia el estado del motor, hay que
  * subirla: un guardado con otro esquema no se carga (se ofrece descartarlo). SPEC-ARQ-005 §5.
  */
-export const ESQUEMA_MOTOR = 1;
+export const ESQUEMA_MOTOR = 2;
 
 export interface JugadorGuardado {
   id: PlayerId;

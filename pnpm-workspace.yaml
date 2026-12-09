@@ -6,3 +6,7 @@ packages:
 # no hace falta ejecutar su script de instalación.
 allowBuilds:
   esbuild: false
+
+# msgpackr-extract (dependencia de Colyseus) es una aceleración opcional: sin su script
+# de instalación se usa la versión en JavaScript.
+  msgpackr-extract: false

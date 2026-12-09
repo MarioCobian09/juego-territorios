@@ -54,6 +54,7 @@ export function crearVista(o: OpcionesVista): Vista {
     name,
     color: "red",
     isHost: false,
+    isBot: false,
     ready: true,
     connection: "connected",
     eliminated: false,
