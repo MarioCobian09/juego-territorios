@@ -1,4 +1,4 @@
-# Juego de Territorios (nombre provisional)
+# Bastión (juego de conquista por turnos)
 
 Juego de estrategia por turnos para el navegador, inspirado en los juegos clásicos de conquista de territorios. Es multijugador en tiempo real, con espectadores, animaciones y varios mapas.
 

@@ -141,8 +141,8 @@ export function Lobby() {
   async function compartir() {
     try {
       await navigator.share({
-        title: "Territorios",
-        text: `Únete a mi sala de Territorios (código ${sala?.codigo}):`,
+        title: "Bastión",
+        text: `Únete a mi sala de Bastión (código ${sala?.codigo}):`,
         url: enlace,
       });
     } catch {

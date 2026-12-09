@@ -387,3 +387,59 @@ td {
 .formulario > .campo {
   flex: none;
 }
+
+/* Inicio (Bastión): texto claro sobre el mapa azul, botones grandes apilados al centro. */
+.inicio {
+  --texto: #f2f7fd;
+  --texto-suave: #c4d9ee;
+  --borde: rgb(190 225 255 / 0.4);
+  --superficie: rgb(10 36 71 / 0.72);
+  --acento: #f2b933;
+  color: var(--texto);
+  min-height: calc(100dvh - 2 * var(--espacio-4));
+  justify-content: center;
+  gap: var(--espacio-5);
+}
+.logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  text-align: center;
+}
+.logo-emblema {
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--acento);
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
+}
+.inicio .logo h1 {
+  font-size: clamp(2.4rem, 12vw, 3.8rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.55);
+}
+.inicio .menu-principal .boton {
+  min-height: 56px;
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+.inicio .boton {
+  color: var(--texto);
+  background: var(--superficie);
+}
+.inicio .boton.primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #0a2447;
+}
+.inicio .en-linea input {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+}
+.inicio .en-linea {
+  backdrop-filter: blur(4px);
+}

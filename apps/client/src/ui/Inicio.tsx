@@ -4,6 +4,7 @@ import { useApp } from "../estado/app";
 import { crearSala, ErrorApi } from "../net/api";
 import { guardarApodo, leerApodo } from "../net/enlace";
 import { MAX_APODO } from "../sesion/comun/lobby";
+import { FondoMundo } from "./FondoMundo";
 
 /**
  * Pantalla de inicio: nueva partida local (y continuar la guardada) y jugar en línea: apodo,
@@ -82,11 +83,17 @@ export function Inicio() {
 
   return (
     <main className="pantalla inicio">
-      <h1>Territorios</h1>
-      <p className="subtitulo">
-        Juego de conquista por turnos: en este dispositivo o en línea con tus amigos.
-      </p>
-      <div className="acciones-columna">
+      <FondoMundo />
+      <header className="logo">
+        <span className="logo-emblema" aria-hidden="true">
+          ♜
+        </span>
+        <h1>Bastión</h1>
+        <p className="subtitulo">
+          Conquista el mundo por turnos: en este dispositivo o en línea con tus amigos.
+        </p>
+      </header>
+      <div className="acciones-columna menu-principal">
         <button type="button" className="boton primario" onClick={nueva}>
           Nueva partida
         </button>

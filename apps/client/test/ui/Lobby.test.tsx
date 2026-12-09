@@ -273,8 +273,8 @@ describe("Lobby: invitación", () => {
     montar(2, "j1");
     await userEvent.click(boton("Compartir"));
     expect(compartir).toHaveBeenCalledWith({
-      title: "Territorios",
-      text: "Únete a mi sala de Territorios (código ABC234):",
+      title: "Bastión",
+      text: "Únete a mi sala de Bastión (código ABC234):",
       url: `${window.location.origin}${window.location.pathname}?sala=ABC234`,
     });
   });

@@ -43,6 +43,10 @@ Cada fase termina cuando se cumplen sus criterios de salida. Una fase no empieza
 
 **Estado (2026-12-08):** Fase 2 implementada; pendiente de la noche de prueba con amigos. La prueba de punta a punta multijugador (`corepack pnpm e2e:multi`) arranca el servidor real y juega con tres humanos en navegadores independientes (390×844, 1280×800 y 360×740) más un bot y un espectador: entran por el enlace de invitación, juegan solo con toques su primer turno, uno recarga y vuelve a su asiento, el servidor se detiene y se vuelve a levantar sobre el mismo archivo y puerto y los clientes reconectan solos, el temporizador juega la segunda ronda hasta `GAME_OVER` y un cliente de Node con acciones basura no cambia el estado; además se comprueba por los fotogramas WebSocket que nadie recibe lo privado de otro. CA-1 a CA-4 de SPEC-PRD-001 con amigos reales y CA-2 de SPEC-ARQ-004 (túnel de Cloudflare) quedan sin marcar hasta que el usuario haga la noche de prueba: lista de comprobación en [`2026-12-07-fase-2-pendientes.md`](../planes/2026-12-07-fase-2-pendientes.md). Lo que queda fuera de la fase: esa misma lista de pendientes.
 
+## Diseño visual (mini-fase, en curso)
+
+Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión» y Inicio con mapa azul animado (ADR-0028). Siguen Preparar, Lobby/Unirse, Partida y Resultados.
+
 ## Fase 3: Pulido ("se siente vivo")
 **Specs:** SPEC-UX-002, SPEC-UX-003 completa, SPEC-UX-004 completa
 - Vista cinemática de batalla, cola de animaciones y todo el catálogo de animaciones.
