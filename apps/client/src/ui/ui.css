@@ -774,3 +774,46 @@ td {
 .lista-jugadores .fila-jugador:not(.asiento) .tipo-jugador:not([aria-pressed="true"]) {
   background: #dcebfa;
 }
+
+/* Bots: nombre fijo (no se edita); botones de añadir lado a lado. */
+.nombre-fijo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--toque);
+  padding: 0 var(--espacio-2);
+  font-weight: 700;
+}
+.anadir-fila {
+  display: flex;
+  gap: var(--espacio-2);
+}
+.anadir-fila .anadir-jugador {
+  flex: 1 1 0;
+  padding: 0 var(--espacio-2);
+}
+/* Lobby: asiento en un solo renglón (el color y el quitar se compactan como en Preparar). */
+.cascaron .asiento {
+  flex-wrap: nowrap;
+  gap: var(--espacio-1);
+  padding: var(--espacio-2) var(--espacio-1) var(--espacio-2) var(--espacio-3);
+}
+.cascaron .asiento .selector-color {
+  gap: 0;
+}
+.cascaron .asiento .selector-color button {
+  min-width: 30px;
+}
+.cascaron .asiento .insignia-color {
+  width: 38px;
+  height: 38px;
+}
+.cascaron .asiento .quitar-jugador {
+  min-width: 36px;
+}
+/* En pantallas muy angostas (~320 px) el asiento pasa a dos renglones. */
+@media (max-width: 340px) {
+  .cascaron .asiento {
+    flex-wrap: wrap;
+  }
+}

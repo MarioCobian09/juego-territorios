@@ -91,9 +91,8 @@ async function partida(
     await sinDesbordes("preparar");
     await captura("preparar");
     await pulsar(page, /^Siguiente$/);
-    // Hasta 3 jugadores (el primero humano, el resto bots); con 2 humanos el segundo pasa a persona.
-    await pulsar(page, "Añadir jugador");
-    if (humanos === 2) await page.getByRole("button", { name: /^Tipo de Jugador 2:/ }).click();
+    // Hasta 3 jugadores: con 2 humanos se añade una persona; con 1, un bot.
+    await pulsar(page, humanos === 2 ? "Añadir jugador" : "Añadir bot");
     await sinDesbordes("preparar-jugadores");
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, /^Siguiente$/);

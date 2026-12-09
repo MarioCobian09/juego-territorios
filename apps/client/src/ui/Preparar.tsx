@@ -24,13 +24,35 @@ const siguienteClave = () => ++contadorClaves;
 
 const ETAPAS = ["Mapa", "Jugadores", "Reglas", "Victoria"] as const;
 
-function jugadoresIniciales(n: number): JugadorForm[] {
-  return Array.from({ length: n }, (_, i) => ({
+/** Un jugador y un bot: lo mínimo para empezar. */
+function jugadoresIniciales(): JugadorForm[] {
+  return [
+    { clave: siguienteClave(), nombre: "Jugador 1", color: COLORES[0]!.id, bot: false },
+    { clave: siguienteClave(), nombre: "Bot 1", color: COLORES[1]!.id, bot: true },
+  ];
+}
+
+/** Menor número libre para nombrar «Jugador N» o «Bot N». */
+function nombreLibre(actuales: JugadorForm[], prefijo: "Jugador" | "Bot"): string {
+  let n = 1;
+  while (actuales.some((j) => j.nombre === `${prefijo} ${n}`)) n++;
+  return `${prefijo} ${n}`;
+}
+
+/** Agrega un jugador (o un bot): las personas van antes que los bots. */
+function conNuevo(actuales: JugadorForm[], bot: boolean): JugadorForm[] {
+  const usados = new Set(actuales.map((j) => j.color));
+  const color = (COLORES.find((c) => !usados.has(c.id)) ?? COLORES[0])!.id;
+  const nuevo: JugadorForm = {
     clave: siguienteClave(),
-    nombre: `Jugador ${i + 1}`,
-    color: (COLORES[i] ?? COLORES[0])!.id,
-    bot: i > 0,
-  }));
+    nombre: nombreLibre(actuales, bot ? "Bot" : "Jugador"),
+    color,
+    bot,
+  };
+  if (bot) return [...actuales, nuevo];
+  const primerBot = actuales.findIndex((j) => j.bot);
+  if (primerBot === -1) return [...actuales, nuevo];
+  return [...actuales.slice(0, primerBot), nuevo, ...actuales.slice(primerBot)];
 }
 
 /** Pantalla «Preparar partida»: mapa, jugadores, reglas y modo, con validación en vivo. */
@@ -39,7 +61,7 @@ export function Preparar() {
   const mapas = useMemo(() => opcionesDeMapa(), []);
 
   const [mapaId, setMapaId] = useState(mapas[0]?.id ?? "clasico");
-  const [jugadores, setJugadores] = useState<JugadorForm[]>(() => jugadoresIniciales(2));
+  const [jugadores, setJugadores] = useState<JugadorForm[]>(jugadoresIniciales);
   const [preset, setPreset] = useState<PresetId>("recommended");
   const [tipoModo, setTipoModo] = useState<GameMode["type"]>("world-conquest");
   const [rondas, setRondas] = useState("20");
@@ -81,17 +103,9 @@ export function Preparar() {
     setJugadores((js) => {
       const tope = Math.min(6, m.jugadoresMax);
       let nuevos = js.slice(0, tope);
-      while (nuevos.length < m.jugadoresMin) nuevos = [...nuevos, nuevoJugador(nuevos)];
+      while (nuevos.length < m.jugadoresMin) nuevos = conNuevo(nuevos, true);
       return nuevos;
     });
-  }
-
-  function nuevoJugador(actuales: JugadorForm[]): JugadorForm {
-    const usados = new Set(actuales.map((j) => j.color));
-    const color = (COLORES.find((c) => !usados.has(c.id)) ?? COLORES[0])!.id;
-    let n = actuales.length + 1;
-    while (actuales.some((j) => j.nombre === `Jugador ${n}`)) n++;
-    return { clave: siguienteClave(), nombre: `Jugador ${n}`, color, bot: true };
   }
 
   function cambiar(clave: number, cambio: Partial<JugadorForm>) {
@@ -121,8 +135,8 @@ export function Preparar() {
         Jugadores ({jugadores.length} de {maxJug})
       </legend>
       <p className="ayuda">
-        Escribe el nombre, elige con las flechas el color y símbolo, y marca si juega una persona o
-        un bot (la computadora).
+        Cada persona escribe su nombre. Los bots (🤖) los juega la computadora. Con las flechas
+        eliges el color y su símbolo.
       </p>
       <ul className="lista-jugadores">
         {jugadores.map((j, i) => {
@@ -135,15 +149,21 @@ export function Preparar() {
               style={{ "--c": c.css } as React.CSSProperties}
             >
               <div className="fila-sup">
-                <label className="nombre-jugador">
-                  <span className="solo-lector">Nombre del jugador {i + 1}</span>
-                  <input
-                    type="text"
-                    value={j.nombre}
-                    maxLength={20}
-                    onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
-                  />
-                </label>
+                {j.bot ? (
+                  <span className="nombre-jugador nombre-fijo">
+                    <span aria-hidden="true">🤖</span> {j.nombre}
+                  </span>
+                ) : (
+                  <label className="nombre-jugador">
+                    <span className="solo-lector">Nombre del jugador {i + 1}</span>
+                    <input
+                      type="text"
+                      value={j.nombre}
+                      maxLength={20}
+                      onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
+                    />
+                  </label>
+                )}
                 <button
                   type="button"
                   className="quitar-jugador"
@@ -155,20 +175,6 @@ export function Preparar() {
                 </button>
               </div>
               <div className="fila-inf">
-                <button
-                  type="button"
-                  className="tipo-jugador"
-                  aria-pressed={j.bot}
-                  title={
-                    j.bot
-                      ? "Bot (computadora): toca para cambiar a persona"
-                      : "Persona: toca para cambiar a bot"
-                  }
-                  aria-label={`Tipo de ${nombre}: ${j.bot ? "bot" : "persona"}. Tocar para cambiar`}
-                  onClick={() => cambiar(j.clave, { bot: !j.bot })}
-                >
-                  <span aria-hidden="true">{j.bot ? "🤖" : "👤"}</span>
-                </button>
                 <FlechasColor
                   nombre={nombre}
                   color={j.color}
@@ -181,13 +187,22 @@ export function Preparar() {
         })}
       </ul>
       {jugadores.length < maxJug && (
-        <button
-          type="button"
-          className="anadir-jugador"
-          onClick={() => setJugadores((js) => [...js, nuevoJugador(js)])}
-        >
-          <span aria-hidden="true">＋</span> Añadir jugador
-        </button>
+        <div className="anadir-fila">
+          <button
+            type="button"
+            className="anadir-jugador"
+            onClick={() => setJugadores((js) => conNuevo(js, false))}
+          >
+            <span aria-hidden="true">＋</span> Añadir jugador
+          </button>
+          <button
+            type="button"
+            className="anadir-jugador"
+            onClick={() => setJugadores((js) => conNuevo(js, true))}
+          >
+            <span aria-hidden="true">＋</span> Añadir bot
+          </button>
+        </div>
       )}
     </fieldset>
   );
