@@ -166,7 +166,7 @@ function PartidaActiva({
   const [ficha, setFicha] = useState<string | null>(null);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
-  /** Menú de acciones oculto por el jugador (solo vale para el paso en el que lo ocultó). */
+  /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
   const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
@@ -180,6 +180,8 @@ function PartidaActiva({
   /** Instante del último envío de tirada (para el doble toque). */
   const ultimaTirada = useRef(0);
   const principal = useRef<(() => void) | null>(null);
+  /** ¿Hay acción principal disponible? (habilita «Siguiente» de la barra de fases). */
+  const [hayPrincipal, setHayPrincipal] = useState(false);
   const camara = useRef<CamaraControl>(null);
   const manejadores = useRef<ManejadoresAtajos>({});
 
@@ -406,6 +408,10 @@ function PartidaActiva({
     cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
   const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
+  // El menú de acciones va oculto al colocar (basta el selector del país y «Siguiente»).
+  const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
+  const menuEscondido =
+    (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo") !== (menuOculto === claveMenu);
   const enColocacion = paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo";
   const faltan = enColocacion
     ? paso.faltan
@@ -477,7 +483,13 @@ function PartidaActiva({
           />
         )}
         {activo && (
-          <BarraFase etapa={etapaDePaso(paso)} estado={lineaEstado(paso, vista, esperaA)} />
+          <BarraFase
+            etapa={etapaDePaso(paso)}
+            estado={lineaEstado(paso, vista, esperaA)}
+            alAvanzar={
+              enColocacion ? (hayPrincipal ? () => principal.current?.() : null) : undefined
+            }
+          />
         )}
       </div>
       <nav className="hud-botones" aria-label="Información de la partida">
@@ -505,8 +517,8 @@ function PartidaActiva({
           className="hud-boton"
           aria-label="Menú de acciones"
           title="Menú de acciones"
-          aria-pressed={menuOculto !== paso.tipo}
-          onClick={() => setMenuOculto(menuOculto === paso.tipo ? null : paso.tipo)}
+          aria-pressed={!menuEscondido}
+          onClick={() => setMenuOculto(menuOculto === claveMenu ? null : claveMenu)}
         >
           <span aria-hidden="true">☰</span>
         </button>
@@ -595,7 +607,7 @@ function PartidaActiva({
             )}
           </div>
           <div className="partida-pie">
-            <div className="partida-inferior" hidden={menuOculto === paso.tipo}>
+            <div className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}`}>
               {falloBots && (
                 <div className="aviso error" role="alert">
                   <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>
@@ -631,6 +643,7 @@ function PartidaActiva({
                   despachar={despachar}
                   registrarPrincipal={(f) => {
                     principal.current = f;
+                    setHayPrincipal(f !== null);
                   }}
                   esperaA={esperaA}
                   extras={extras}

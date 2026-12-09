@@ -183,8 +183,9 @@ export async function jugarUnPaso(
       break;
     case "colocar-inicial":
       await tocarTerritorio(page, primero as string);
+      await pulsar(page, "Menú de acciones"); // el menú va oculto al colocar: se abre para usar «Todos aquí»
       await pulsar(page, "Todos aquí");
-      await pulsar(page, "Confirmar");
+      await pulsar(page, /^Siguiente:/); // «Siguiente» de la barra de fases confirma lo colocado
       break;
     case "inicio-turno":
       est.ataques = ataquesPorTurno;
@@ -196,8 +197,9 @@ export async function jugarUnPaso(
       break;
     case "refuerzo":
       await tocarTerritorio(page, primero as string);
+      await pulsar(page, "Menú de acciones");
       await pulsar(page, "Todos aquí");
-      await pulsar(page, /^Confirmar/);
+      await pulsar(page, /^Siguiente:/);
       break;
     case "ataque-menu":
       if ((await hayBoton(page, "Atacar")) && est.ataques > 0) {

@@ -97,7 +97,7 @@ async function partida(
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, "Empezar");
-    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor();
+    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor({ state: "attached" });
 
     if (pantalla.nombre === "movil") {
       // Sin desbordes a 360 px de ancho (SPEC-UX-001 CA-4).
@@ -114,7 +114,7 @@ async function partida(
       await page.waitForTimeout(350); // el relevo ignora toques durante 300 ms
       await pulsar(page, /^Soy /);
     }
-    await page.locator(".mapa-vista svg").first().waitFor();
+    await page.locator(".mapa-vista svg").first().waitFor({ state: "attached" });
 
     // Zoom 1: las píldoras de continente se ven enteras (inquietud de la Tarea 7).
     assert.deepEqual(await pildorasRecortadas(page), [], `${etiqueta}: píldoras recortadas`);
@@ -178,9 +178,9 @@ async function partida(
     const turnoAntes = await turnoDe();
     await page.reload();
     await pulsar(page, "Continuar partida");
-    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor();
+    await page.locator(".panel-acciones, button:has-text('Soy ')").first().waitFor({ state: "attached" });
     if (await page.getByRole("button", { name: /^Soy / }).count()) await jugarUnPaso(page, est, 1); // relevo (espera 350 ms antes)
-    await page.locator(".panel-acciones").waitFor();
+    await page.locator(".panel-acciones").waitFor({ state: "attached" });
     assert.deepEqual(await guardado(page), antes, `${etiqueta}: el guardado cambió al recargar`);
     assert.equal(await turnoDe(), turnoAntes, `${etiqueta}: cambió el jugador o el turno`);
     // Lo pendiente de confirmar no se guarda: tras recargar el turno vuelve a su inicio.

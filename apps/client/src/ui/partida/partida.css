@@ -1021,3 +1021,44 @@ button.hud-jugador {
 .pantalla.partida .partida-inferior[hidden] {
   display: none;
 }
+
+.pantalla.partida .partida-inferior.menu-oculto {
+  display: none;
+}
+button.hud-despues {
+  border: 0;
+  background: #f39a12;
+  color: #1b1200;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+}
+button.hud-despues:disabled {
+  background: #fff;
+  color: #14202e;
+  cursor: default;
+  opacity: 0.85;
+}
+
+/* Esquinas: redondeadas un poco en todas, sin cortes en diagonal. */
+.hud-banda,
+.hud-barra,
+.hud-fase-actual,
+.hud-despues {
+  clip-path: none;
+  border-radius: 12px;
+}
+.hud-banda {
+  padding-right: var(--espacio-5);
+}
+.hud-barra {
+  width: auto;
+  align-self: flex-start;
+  padding-right: var(--espacio-4);
+}
+.hud-pestana {
+  clip-path: none;
+  border-radius: 6px;
+}

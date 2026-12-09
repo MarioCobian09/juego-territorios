@@ -17,3 +17,7 @@
 
 ## Consecuencias
 Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
+
+## Ajuste posterior
+- Al colocar (inicial y refuerzo) el menú de acciones va oculto por defecto; el botón ☰ lo abre. La píldora «Siguiente: …» de la barra de fases pasa a ser botón (naranja) cuando ya se repartieron todos los ejércitos y confirma lo colocado (misma acción que «Confirmar»).
+- Esquinas redondeadas poco (12 px) en todas las tarjetas, sin cortes en diagonal.
