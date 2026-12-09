@@ -22,6 +22,9 @@ import "./mapa.css";
 
 export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
 
+/** Radio (px de pantalla) alrededor del círculo de ejércitos que cuenta como «sobre el círculo». */
+const RADIO_CIRCULO = 20;
+
 export interface MapViewProps {
   mapaId: string;
   estado: EstadoMapa;
@@ -283,15 +286,19 @@ export function MapView({
       escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), factor, local(e)));
     };
 
+    // El cursor solo cuenta si está SOBRE el círculo (la insignia) de un territorio.
     const alPasar = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !alHover.current) return;
       // Sobre la superposición (el selector) se conserva el territorio de debajo.
       if (e.target instanceof Element && e.target.closest(".mapa-superposicion")) return;
       const t = e.target instanceof Element ? e.target.closest("path.territorio") : null;
-      alHover.current(t ? t.id : null);
+      const pos = t ? escena.posicionPantalla(t.id) : null;
+      const p = local(e);
+      const sobre = pos !== null && Math.hypot(p.x - pos.x, p.y - pos.y) <= RADIO_CIRCULO;
+      alHover.current(sobre && t ? t.id : null);
     };
     const alSalir = () => alHover.current?.(null);
-    vista.addEventListener("pointerover", alPasar);
+    vista.addEventListener("pointermove", alPasar);
     vista.addEventListener("pointerleave", alSalir);
     vista.addEventListener("pointerdown", alBajar);
     vista.addEventListener("pointermove", alMover);
@@ -299,7 +306,7 @@ export function MapView({
     vista.addEventListener("pointercancel", alSubir);
     vista.addEventListener("wheel", alRueda, { passive: false });
     return () => {
-      vista.removeEventListener("pointerover", alPasar);
+      vista.removeEventListener("pointermove", alPasar);
       vista.removeEventListener("pointerleave", alSalir);
       vista.removeEventListener("pointerdown", alBajar);
       vista.removeEventListener("pointermove", alMover);

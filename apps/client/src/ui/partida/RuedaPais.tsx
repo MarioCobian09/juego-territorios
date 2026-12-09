@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const ANCHO = 40; // px por número
+const ANCHO = 30; // px por número
 const VISIBLES = 3; // números a cada lado del central
 
 /**

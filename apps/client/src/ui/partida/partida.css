@@ -1142,3 +1142,88 @@ button.hud-despues:disabled {
   box-sizing: border-box;
   padding-block: 0;
 }
+
+/* Selector más pequeño, con animación de entrada. */
+.selector-lateral {
+  left: -105px;
+  top: -22px;
+  width: 210px;
+  height: 44px;
+  animation: entra-selector 0.18s ease-out both;
+}
+.selector-num {
+  width: 30px;
+  font-size: 1rem;
+}
+.selector-num.centro {
+  font-size: 1.45rem;
+}
+.selector-marca {
+  top: 4px;
+  bottom: 4px;
+  width: 38px;
+}
+.rueda-todos {
+  bottom: -28px;
+  font-size: 0.72rem;
+}
+@keyframes entra-selector {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selector-lateral {
+    animation: none;
+  }
+}
+
+/* Cortes más marcados; la fase es un trapecio (dos mitades inclinadas en sentido contrario). */
+.hud-banda::before {
+  transform: skewX(-20deg);
+  left: -12px;
+}
+.hud-barra::before {
+  transform: skewX(-20deg);
+  left: -8px;
+}
+.hud-pestana {
+  transform: skewX(-20deg);
+}
+.hud-fase-actual::before,
+.hud-fase-actual::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 60%;
+  background: linear-gradient(180deg, #e9ecef, #aeb6bf);
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  border-radius: 12px;
+}
+.hud-fase-actual::before {
+  left: 0;
+  transform: skewX(-20deg);
+}
+.hud-fase-actual::after {
+  right: 0;
+  transform: skewX(20deg);
+}
+.hud-fase-actual {
+  padding-inline: var(--espacio-8, 40px);
+}
+
+/* Un poco más abajo. */
+.hud-fases {
+  top: 14px;
+}
+.hud-jugador {
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .hud-jugador {
+    margin-top: 58px;
+  }
+}
