@@ -788,60 +788,10 @@ button.hud-jugador {
   width: 0;
   height: 0;
 }
-.rueda-pais {
-  position: absolute;
-  left: -78px;
-  top: -78px;
-  width: 156px;
-  height: 156px;
-  border: 4px solid var(--c);
-  border-radius: 50%;
-  background: radial-gradient(circle, #14202e 0 38%, #243247 39%);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.65);
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-.rueda-aro {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-}
-.rueda-digito {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20px;
-  margin: -10px 0 0 -10px;
-  color: #c4d9ee;
-  font-size: 0.85rem;
-  font-weight: 800;
-  text-align: center;
-}
-.rueda-valor {
-  position: absolute;
-  inset: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #0b1420;
-  color: #fff;
-  font-size: 2.2rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  pointer-events: none;
-}
-.rueda-valor small {
-  position: absolute;
-  bottom: 8px;
-  color: var(--acento);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-}
 .rueda-todos {
   position: absolute;
   left: 50%;
-  bottom: -18px;
+  bottom: -34px;
   transform: translateX(-50%);
   padding: 2px var(--espacio-3);
   border: 2px solid #000;
@@ -944,3 +894,125 @@ button.hud-jugador {
   max-height: 30dvh;
   background: rgb(8 28 56 / 0.72);
 }
+
+/* Selector lateral (como los de edad): números a los lados, el elegido al centro. */
+.selector-lateral {
+  position: absolute;
+  left: -140px;
+  top: -30px;
+  width: 280px;
+  height: 60px;
+  overflow: visible;
+  border: 3px solid var(--c);
+  border-radius: 999px;
+  background: rgb(10 20 34 / 0.92);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.selector-tira {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.selector-num {
+  flex: none;
+  width: 40px;
+  color: #c4d9ee;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: center;
+}
+.selector-num.centro {
+  color: #fff;
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+.selector-marca {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  bottom: 5px;
+  width: 52px;
+  transform: translateX(-50%);
+  border: 2px solid var(--c);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* Tarjeta del jugador y fases alineadas arriba, mismo alto y más redondeadas. */
+.hud-jugador {
+  margin-top: 8px;
+}
+.hud-fases {
+  top: 8px;
+}
+.hud-banda,
+.hud-fase-actual {
+  min-height: 52px;
+  box-sizing: border-box;
+  border-radius: 22px 0 0 0;
+}
+.hud-fase-actual {
+  display: grid;
+  place-items: center;
+  border-radius: 22px 22px 0 0;
+  padding-block: 0;
+}
+.hud-barra,
+.hud-despues,
+.hud-pestana {
+  border-radius: 0 0 16px 16px;
+}
+.hud-despues {
+  border-radius: 999px;
+}
+.hud-banda {
+  border-radius: 22px 0 0 22px;
+}
+.hud-barra {
+  border-radius: 0 0 0 16px;
+}
+
+/* Sin rectángulos: las acciones flotan sobre el mapa, solo con texto con sombra y botones. */
+.pantalla.partida .partida-pie .partida-inferior,
+.pantalla.partida .partida-inferior {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.pantalla.partida .partida-inferior button,
+.pantalla.partida .partida-inferior .stepper {
+  pointer-events: auto;
+}
+.pantalla.partida .partida-inferior p,
+.pantalla.partida .partida-inferior h2,
+.pantalla.partida .partida-inferior .aviso {
+  text-shadow:
+    0 0 4px #000,
+    0 1px 3px #000,
+    1px 1px 0 #000;
+}
+.pantalla.partida .partida-inferior .aviso {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.pantalla.partida .partida-inferior .panel-acciones {
+  align-items: center;
+  text-align: center;
+}
+.pantalla.partida .partida-inferior .acciones-fila,
+.pantalla.partida .partida-inferior .colocar-sel {
+  justify-content: center;
+}
+.pantalla.partida .partida-inferior{scrollbar-width:none}

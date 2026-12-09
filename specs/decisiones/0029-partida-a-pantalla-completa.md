@@ -11,7 +11,7 @@
 5. Los nombres de territorio solo se ven con el botón «Nombres» (ya no dependen del zoom). Bordes de territorios y continentes en negro.
 6. No hay tarjeta inferior: siempre se ve el mapa. Los ejércitos por colocar van en la barra de la tarjeta del jugador (el número corre al cambiar; `useContadorAnimado`, respeta «reducir movimiento»).
 7. Cálculo animado (`CalculoEjercitos`): al empezar el turno (territorios, continentes, canje) y en la colocación inicial (iniciales − ya puestos) aparecen las filas una a una y el total vuela a la tarjeta. No bloquea el mapa.
-8. Refuerzo: `RuedaPais`, una rueda con dígitos pegada al círculo del territorio elegido (superposición del mapa que sigue al ancla); girar suma o resta, más rápido si se gira rápido; «Todos». Es atajo táctil: el contador del panel (Menos/Más) sigue siendo el control accesible (ADR-0025).
+8. Refuerzo: `RuedaPais`, un selector horizontal (como los de edad) pegado al círculo del territorio elegido; arrastrar a los lados suma o resta, más rápido si se arrastra rápido; «Todos». Es atajo táctil: el contador del panel (Menos/Más) sigue siendo el control accesible (ADR-0025).
 9. Resaltes: sin contorno amarillo; lo que no es del jugador solo se oscurece (color mezclado con negro). En pantallas anchas (≥900 px) el mapa llena la pantalla (recortado) y el arrastre puede pasarse un poco del borde y rebota al soltar.
 10. Fases: fase actual grande, «Siguiente: …» en píldora y tres pestañas (la actual en naranja), según la referencia del usuario.
 

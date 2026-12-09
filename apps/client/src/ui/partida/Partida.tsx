@@ -450,8 +450,7 @@ function PartidaActiva({
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
               valor={ui.pendientes[selRueda] ?? 0}
-              puedeSubir={enColocacion && paso.faltan > 0}
-              puedeBajar={(ui.pendientes[selRueda] ?? 0) > 0}
+              max={(ui.pendientes[selRueda] ?? 0) + (enColocacion ? paso.faltan : 0)}
               puedeTodos={enColocacion && paso.faltan > 0}
               onSubir={() => despachar({ tipo: "sumar", id: selRueda })}
               onBajar={() => despachar({ tipo: "restar", id: selRueda })}
