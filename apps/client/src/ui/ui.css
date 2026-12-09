@@ -388,58 +388,147 @@ td {
   flex: none;
 }
 
-/* Inicio (Bastión): texto claro sobre el mapa azul, botones grandes apilados al centro. */
-.inicio {
+/* Pantallas con fondo de mapa (todas menos la partida): texto claro sobre azul, paneles de
+   vidrio oscuro (sin desenfoques: son caros en móviles) y entradas con movimiento suave. */
+.cascaron {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   --texto: #f2f7fd;
   --texto-suave: #c4d9ee;
   --borde: rgb(190 225 255 / 0.4);
-  --superficie: rgb(10 36 71 / 0.72);
+  --superficie: rgb(10 36 71 / 0.82);
   --acento: #f2b933;
   color: var(--texto);
-  min-height: calc(100dvh - 2 * var(--espacio-4));
+}
+.cascaron .boton {
+  color: var(--texto);
+  background: var(--superficie);
+  transition:
+    transform 0.12s ease,
+    filter 0.15s ease;
+}
+.cascaron .boton:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.cascaron .boton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.cascaron .boton.primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #0a2447;
+}
+.cascaron input,
+.cascaron select {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+}
+.cascaron option {
+  color: #0a2447;
+}
+.cascaron .pantalla {
+  animation: entrada 0.45s ease-out both;
+}
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cabecera {
+  display: flex;
+  justify-content: center;
+}
+.marca {
+  width: min(62vw, 290px);
+  margin: 0 auto var(--espacio-3);
+  filter: drop-shadow(0 3px 8px rgb(0 0 0 / 0.5));
+  transition:
+    width 0.7s cubic-bezier(0.45, 0, 0.2, 1),
+    margin 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.marca.grande {
+  width: min(88vw, 440px);
+  margin-top: 9vh;
+}
+.marca svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cascaron .barra-salir {
+  position: fixed;
+  top: var(--espacio-3);
+  right: var(--espacio-3);
+  z-index: 5;
+  min-width: 96px;
+  font-weight: 600;
+  border-color: var(--acento);
+}
+
+/* Dos columnas (menú a la izquierda, explicación a la derecha) cuando cabe, como en un menú
+   de consola; en el móvil se apilan. */
+.dos-columnas {
+  display: grid;
+  gap: var(--espacio-4);
+}
+@media (min-width: 720px) {
+  .dos-columnas {
+    grid-template-columns: minmax(240px, 1fr) 1.4fr;
+    align-items: start;
+  }
+}
+.panel-lateral p {
+  margin: 0;
+}
+.en-linea-pantalla .menu-principal .boton {
+  min-height: 56px;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Inicio: botones grandes apilados al centro. */
+.inicio {
+  min-height: 0;
+  flex: 1;
   justify-content: center;
   gap: var(--espacio-5);
-}
-.logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--espacio-2);
-  text-align: center;
-}
-.logo-emblema {
-  font-size: 3rem;
-  line-height: 1;
-  color: var(--acento);
-  text-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
-}
-.inicio .logo h1 {
-  font-size: clamp(2.4rem, 12vw, 3.8rem);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 16px rgb(0 0 0 / 0.55);
 }
 .inicio .menu-principal .boton {
   min-height: 56px;
   font-size: 1.15rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  backdrop-filter: blur(4px);
+  animation: entrada 0.5s ease-out 0.15s both;
 }
-.inicio .boton {
-  color: var(--texto);
-  background: var(--superficie);
-}
-.inicio .boton.primario {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: #0a2447;
-}
-.inicio .en-linea input {
-  background: rgb(255 255 255 / 0.1);
-  color: var(--texto);
-  border: 1px solid var(--borde);
+.inicio .menu-principal .boton + .boton {
+  animation-delay: 0.25s;
 }
 .inicio .en-linea {
-  backdrop-filter: blur(4px);
+  animation: entrada 0.5s ease-out 0.35s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cascaron .pantalla,
+  .inicio .menu-principal .boton,
+  .inicio .en-linea {
+    animation: none;
+  }
+  .cascaron .boton,
+  .marca {
+    transition: none;
+  }
+}
+.cascaron > .pantalla {
+  width: 100%;
 }

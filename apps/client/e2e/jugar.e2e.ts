@@ -86,7 +86,7 @@ async function partida(
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await sinDesbordes("inicio");
-    await pulsar(page, "Nueva partida");
+    await pulsar(page, "Partida local");
     await page.locator(`input[name="mapa"][value="${mapa}"]`).check();
     // Hasta 3 jugadores (el primero humano, el resto bots); con 2 humanos se desmarca el segundo bot.
     await pulsar(page, "Añadir jugador");

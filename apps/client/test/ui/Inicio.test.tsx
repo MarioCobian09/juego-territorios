@@ -33,13 +33,13 @@ beforeEach(() => {
 describe("Inicio", () => {
   it("SPEC-UX-001 §2: sin partida guardada no ofrece «Continuar»", () => {
     render(<App />);
-    expect(screen.getByRole("button", { name: "Nueva partida" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Partida local" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Continuar/ })).toBeNull();
   });
 
-  it("sin partida guardada, «Nueva partida» lleva a Preparar", async () => {
+  it("sin partida guardada, «Partida local» lleva a Preparar", async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Nueva partida" }));
+    await userEvent.click(screen.getByRole("button", { name: "Partida local" }));
     expect(useApp.getState().pantalla).toBe("preparar");
     expect(screen.getByRole("heading", { name: "Preparar partida" })).toBeInTheDocument();
   });
@@ -58,7 +58,7 @@ describe("Inicio", () => {
   it("avisa antes de descartar la partida guardada y solo la descarta al confirmar", async () => {
     guardarUnaPartida();
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Nueva partida" }));
+    await userEvent.click(screen.getByRole("button", { name: "Partida local" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent(/se perderá/);
     expect(hayPartidaGuardada()).toBe(true);
     expect(useApp.getState().pantalla).toBe("inicio");
@@ -67,7 +67,7 @@ describe("Inicio", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(hayPartidaGuardada()).toBe(true);
 
-    await userEvent.click(screen.getByRole("button", { name: "Nueva partida" }));
+    await userEvent.click(screen.getByRole("button", { name: "Partida local" }));
     await userEvent.click(screen.getByRole("button", { name: /Descartar y empezar/ }));
     expect(hayPartidaGuardada()).toBe(false);
     expect(useApp.getState().pantalla).toBe("preparar");
@@ -76,7 +76,7 @@ describe("Inicio", () => {
   it("al avisar de que se descartará la partida, el foco pasa al aviso (botón Cancelar)", async () => {
     localStorage.setItem(CLAVE_PARTIDA, "{}");
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Nueva partida" }));
+    await userEvent.click(screen.getByRole("button", { name: "Partida local" }));
     expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
   });
 

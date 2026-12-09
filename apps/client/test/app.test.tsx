@@ -12,6 +12,6 @@ describe("esqueleto del cliente", () => {
   it("SPEC-ARQ-005 CA-1: App se renderiza con el título y la pantalla de inicio", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Bastión" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Nueva partida" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Partida local" })).toBeInTheDocument();
   });
 });

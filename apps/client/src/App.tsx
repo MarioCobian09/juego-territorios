@@ -2,7 +2,10 @@ import { useLayoutEffect } from "react";
 import { useApp } from "./estado/app";
 import { AvisoGuardado } from "./ui/AvisoGuardado";
 import { AvisoRed } from "./ui/AvisoRed";
+import { BarraSuperior } from "./ui/BarraSuperior";
+import { EnLinea } from "./ui/EnLinea";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { FondoMundo } from "./ui/FondoMundo";
 import { Inicio } from "./ui/Inicio";
 import { Lobby } from "./ui/Lobby";
 import { Partida } from "./ui/partida/Partida";
@@ -24,13 +27,20 @@ export function App() {
   useLayoutEffect(() => {
     iniciarDesdeUrl();
   }, [iniciarDesdeUrl]);
-  const conAvisos = pantalla !== "inicio" && pantalla !== "preparar" && pantalla !== "unirse";
+  const conAvisos =
+    pantalla !== "inicio" &&
+    pantalla !== "enlinea" &&
+    pantalla !== "preparar" &&
+    pantalla !== "unirse";
   return (
-    <div className={`app${pantalla === "partida" ? " app-partida" : ""}`}>
+    <div className={`app${pantalla === "partida" ? " app-partida" : " cascaron"}`}>
+      {pantalla !== "partida" && <FondoMundo pantalla={pantalla} />}
+      {pantalla !== "partida" && <BarraSuperior pantalla={pantalla} />}
       <ErrorBoundary alVolver={irAInicio}>
         {conAvisos && <AvisoGuardado sesion={sesion} />}
         {conAvisos && <AvisoRed sesion={sesion} />}
         {pantalla === "inicio" && <Inicio />}
+        {pantalla === "enlinea" && <EnLinea />}
         {pantalla === "preparar" && <Preparar />}
         {pantalla === "unirse" && <Unirse />}
         {pantalla === "sala" && <Lobby />}

@@ -13,7 +13,8 @@ import { borrarAsiento, leerAsiento } from "../net/identidad";
 import { crearSesionRemota, type SesionRemota } from "../sesion/remota/SesionRemota";
 import type { Sesion } from "../sesion/tipos";
 
-export type Pantalla = "inicio" | "preparar" | "unirse" | "sala" | "partida" | "resultados";
+export type Pantalla =
+  "inicio" | "enlinea" | "preparar" | "unirse" | "sala" | "partida" | "resultados";
 
 /** Lo que se sabe de la sala en línea a la que está unido este dispositivo. */
 export interface DatosSala {
@@ -73,6 +74,7 @@ export interface EstadoApp {
   avisoUnirse: string;
   irAInicio(): void;
   irAPreparar(): void;
+  irAEnLinea(): void;
   /** Pantalla «Unirse a una sala», con el código ya escrito si se conoce. */
   irAUnirse(codigo?: string): void;
   /**
@@ -140,6 +142,9 @@ export const useApp = create<EstadoApp>((set, get) => ({
       codigoInicial: "",
       avisoUnirse: "",
     });
+  },
+  irAEnLinea() {
+    set({ pantalla: "enlinea" });
   },
   irAPreparar() {
     set({ pantalla: "preparar" });

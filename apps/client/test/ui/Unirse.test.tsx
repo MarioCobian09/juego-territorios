@@ -31,7 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   useApp.setState({
-    pantalla: "inicio",
+    pantalla: "enlinea",
     sesion: null,
     partida: null,
     sala: null,
@@ -56,11 +56,10 @@ async function abrirUnirse(user: ReturnType<typeof userEvent.setup>) {
 describe("Inicio en línea", () => {
   it("ofrece apodo, «Crear sala» y «Unirse con código»", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Jugar en línea" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Partida en línea" })).toBeInTheDocument();
     expect(apodo()).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Crear sala" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unirse con código" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Nueva partida" })).toBeInTheDocument();
   });
 
   it("Unirse avisa de abrir el enlace en Safari o Chrome y no cambiar de navegador", async () => {
@@ -119,13 +118,14 @@ describe("Inicio en línea", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Has creado demasiadas salas. Inténtalo de nuevo en 30 s.",
     );
-    expect(useApp.getState().pantalla).toBe("inicio");
+    expect(useApp.getState().pantalla).toBe("enlinea");
     expect(screen.getByRole("button", { name: "Crear sala" })).toBeEnabled();
   });
 });
 
 describe("Unirse", () => {
   it("SPEC-UX-001 CA-8: abrir ?sala=ABC234 lleva directo a Unirse con el código escrito", () => {
+    useApp.setState({ pantalla: "inicio" });
     window.history.replaceState(null, "", "/?sala=ABC234");
     render(<App />);
     expect(screen.getByRole("heading", { name: "Unirse a una sala" })).toBeInTheDocument();
@@ -134,6 +134,7 @@ describe("Unirse", () => {
   });
 
   it("SPEC-UX-001 CA-8: con asiento guardado de esa sala, ?sala= reentra sola (PRD CA-3)", () => {
+    useApp.setState({ pantalla: "inicio" });
     guardarAsiento("ABC234", { token: "secreto", nombre: "Beto" });
     const crear = vi.spyOn(dependencias, "crearSesionRemota").mockReturnValue(sesionMuda());
     window.history.replaceState(null, "", "/?sala=ABC234");

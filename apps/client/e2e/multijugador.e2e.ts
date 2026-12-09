@@ -127,6 +127,7 @@ const leerCodigo = (page: Page): Promise<string> =>
 async function crearSalaYConfigurar(anf: Jugador): Promise<{ codigo: string; enlace: string }> {
   const { page } = anf;
   await page.goto(`${servidor!.url}/`);
+  await page.getByRole("button", { name: "Partida en línea" }).click();
   await page.getByLabel("Tu apodo").fill(anf.nombre);
   await page.getByRole("button", { name: "Crear sala" }).click();
   await page.locator(".codigo-grande").waitFor();

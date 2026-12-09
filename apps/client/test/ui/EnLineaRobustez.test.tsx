@@ -58,6 +58,7 @@ describe("dobles toques: un solo envío", () => {
     vi.stubGlobal("fetch", f);
     const sesion = new SesionRemota({ conectar: () => ({ enviar() {}, cerrar() {} }) });
     vi.spyOn(dependencias, "crearSesionRemota").mockReturnValue(sesion);
+    useApp.getState().irAEnLinea();
     render(<App />);
     await userEvent.type(screen.getByRole("textbox", { name: "Tu apodo" }), "Ana");
     await userEvent.dblClick(screen.getByRole("button", { name: "Crear sala" }));
