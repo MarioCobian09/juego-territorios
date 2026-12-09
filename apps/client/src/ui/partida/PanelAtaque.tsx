@@ -35,7 +35,7 @@ export function PanelAtaque({
   tirada,
 }: PanelAtaqueProps) {
   const resultado = tirada ? (
-    <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} />
+    <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />
   ) : null;
   const cancelar = (
     <button type="button" className="boton" onClick={() => despachar({ tipo: "cancelar" })}>
@@ -111,7 +111,7 @@ export function PanelAtaque({
         <>
           {resultado}
           <h2 className="panel-titulo">¿Desde dónde atacas?</h2>
-          <p>Toca uno de tus territorios resaltados en el mapa.</p>
+          <p>Toca uno de tus territorios.</p>
           <div className="acciones-fila">{cancelar}</div>
         </>
       );
@@ -120,10 +120,7 @@ export function PanelAtaque({
         <>
           {resultado}
           <h2 className="panel-titulo">¿A quién atacas?</h2>
-          <p>
-            Atacas desde {nombres.territorio(paso.origen)} ({ejercitosDe(vista, paso.origen)}). Toca
-            el territorio enemigo resaltado.
-          </p>
+          <p>Toca el territorio enemigo.</p>
           <div className="acciones-fila">{cancelar}</div>
         </>
       );
@@ -137,7 +134,6 @@ export function PanelAtaque({
       const auto = accionesDe(vista, "AUTO_ATTACK").some(
         (a) => a.from === origen && a.to === destino,
       );
-      const prob = Math.round(vista.ayudas.probabilidad(origen, destino) * 100);
       return (
         <>
           {resultado}
@@ -147,8 +143,9 @@ export function PanelAtaque({
             <span className="solo-lector"> ataca a </span> {nombres.territorio(destino)} (
             {ejercitosDe(vista, destino)})
           </h2>
-          <p>
-            Probabilidad de conquista: <strong>{prob} %</strong>
+          <p className="solo-lector">
+            Probabilidad de conquista:{" "}
+            <strong>{Math.round(vista.ayudas.probabilidad(origen, destino) * 100)} %</strong>
           </p>
           <div className="dados-elegir" role="group" aria-label="Dados con los que atacas">
             <span>Dados:</span>

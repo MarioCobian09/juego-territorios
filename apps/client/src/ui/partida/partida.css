@@ -1425,3 +1425,46 @@ button.hud-despues.listo {
     inset: 136px 0 auto 0;
   }
 }
+
+/* Batalla con dados 3D sobre el mapa. */
+.batalla-dados {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.55));
+  animation: entra-batalla 0.3s ease-out both;
+}
+.batalla-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.batalla-saltar {
+  position: absolute;
+  right: 16px;
+  bottom: 70px;
+  z-index: 1;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  color: #14202e;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+@keyframes entra-batalla {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .batalla-dados {
+    animation: none;
+  }
+}
+
+/* Mientras ruedan los dados no se ve el panel: no destripa el resultado. */
+.partida-inferior.batalla-activa {
+  opacity: 0;
+}

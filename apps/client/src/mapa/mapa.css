@@ -157,3 +157,10 @@
 .mapa-lienzo svg {
   overflow: visible;
 }
+
+/* Capa de la batalla: cubre la vista y atrapa los toques mientras dura. */
+.mapa-batalla {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}

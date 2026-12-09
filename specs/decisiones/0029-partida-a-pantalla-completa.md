@@ -42,3 +42,10 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Se quita el botón grande de abajo: el avance vive solo en la píldora «Siguiente: …» bajo la fase, que se resalta (borde blanco + brillo naranja) cuando ya se repartió todo.
 - Ataque y movimiento: las preguntas y botones (Atacar, Cancelar, Tirar…) van arriba, bajo la tarjeta de fase (`.acciones-arriba`, solo CSS; el DOM no cambia), con pastillas oscuras compactas y sin pistas de teclado. El «Registro» arranca plegado para no tapar el mapa.
 - Pendiente (Fase 3): batalla cinematográfica con zoom a los dos territorios, dados 3D de los colores de cada jugador, resultado dado a dado y botón «Saltar».
+
+## Batalla con dados 3D (decidido con el usuario: three.js real, no CSS)
+- Al tirar (propio ataque), la cámara del mapa se acerca a los dos territorios (`MapView` prop `batalla`, usa `encuadrar` y restaura la cámara al terminar) y una capa con `three.js` suelta dados 3D del color de cada bando sobre su territorio; al asentarse se comparan de dos en dos (el ganador crece y brilla, el perdedor se apaga; el defensor gana los empates). El resultado lo decide siempre el motor: la animación solo llega a las caras ya obtenidas.
+- `Saltar ▸▸` termina al instante. Con `prefers-reduced-motion` los dados aparecen ya asentados. Sin WebGL (pruebas, equipos viejos) no hay batalla y se ve el resultado normal.
+- `three` se carga bajo demanda (chunk `dados3d`, ~134 KB gzip): no pesa hasta el primer ataque.
+- Menos información en el ataque: la tarjeta de resultado solo dice «Tú −1 · Rival −1» y la conquista; los dados, la probabilidad y los textos largos quedan solo para lectores de pantalla. El panel se oculta mientras ruedan los dados.
+- Pendiente: batallas de bots/otros jugadores, sonido, «hasta ganar» con varias tiradas seguidas (hoy se anima la última).

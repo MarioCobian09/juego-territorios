@@ -25,6 +25,14 @@ export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from 
 /** Radio (px de pantalla) alrededor del círculo de ejércitos que cuenta como «sobre el círculo». */
 const RADIO_CIRCULO = 20;
 
+/** Dónde quedan los dos territorios de una batalla (px de la vista) y el tamaño de la vista. */
+export interface GeometriaBatalla {
+  origen: Punto;
+  destino: Punto;
+  ancho: number;
+  alto: number;
+}
+
 export interface MapViewProps {
   mapaId: string;
   estado: EstadoMapa;
@@ -42,6 +50,14 @@ export interface MapViewProps {
   margenMar?: number;
   /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
+  /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
+  batalla?: {
+    clave: number;
+    origen: TerritoryId;
+    destino: TerritoryId;
+    /** Recibe `medir`, que da dónde quedan los territorios con la cámara ya acercada. */
+    contenido: (medir: () => GeometriaBatalla | null) => ReactNode;
+  } | null;
   onHover?: (territorio: TerritoryId | null, sobreCirculo: boolean) => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
@@ -68,6 +84,7 @@ export function MapView({
   llenar = false,
   margenMar = 0,
   superposicion = null,
+  batalla = null,
   recursos,
 }: MapViewProps) {
   const vistaRef = useRef<HTMLDivElement>(null);
@@ -137,6 +154,25 @@ export function MapView({
     poner();
     return escena.alCambiarCamara(poner);
   }, [escena, idSuper]);
+
+  // Batalla: se acerca la cámara a los dos territorios y, al acabar, vuelve donde estaba.
+  const claveBatalla = batalla?.clave ?? null;
+  const origenBatalla = batalla?.origen ?? null;
+  const destinoBatalla = batalla?.destino ?? null;
+  useLayoutEffect(() => {
+    if (!escena || claveBatalla === null || origenBatalla === null || destinoBatalla === null)
+      return;
+    const antes = escena.camara();
+    escena.encuadrar([origenBatalla, destinoBatalla]);
+    return () => escena.fijarCamara(antes);
+  }, [escena, claveBatalla, origenBatalla, destinoBatalla]);
+  const geoBatalla = (): GeometriaBatalla | null => {
+    if (!escena || origenBatalla === null || destinoBatalla === null) return null;
+    const o = escena.posicionPantalla(origenBatalla);
+    const d = escena.posicionPantalla(destinoBatalla);
+    const g = escena.geometria();
+    return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
+  };
 
   useEffect(() => {
     escena?.aplicarEstado(estado);
@@ -333,6 +369,7 @@ export function MapView({
           {superposicion.contenido}
         </div>
       )}
+      {batalla && escena && <div className="mapa-batalla">{batalla.contenido(geoBatalla)}</div>}
       <div className="mapa-controles">
         <button type="button" onClick={acercar} aria-label="Acercar">
           +

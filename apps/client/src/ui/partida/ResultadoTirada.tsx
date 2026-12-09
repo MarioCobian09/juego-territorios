@@ -36,8 +36,8 @@ export function ResultadoTirada({
       : "el defensor";
   return (
     <div className="resultado-tirada" role="status" aria-live="polite">
-      {!compacto && (
-        <>
+      {
+        <div className={compacto ? "solo-lector" : undefined}>
           <p className="resultado-titulo">
             {r.tiradas === 1 ? "Resultado de la tirada" : `Resultado de ${r.tiradas} tiradas`}
           </p>
@@ -46,16 +46,21 @@ export function ResultadoTirada({
             Tus dados <Dados valores={r.dadosAtacante} etiqueta="Tus dados" /> contra{" "}
             <Dados valores={r.dadosDefensor} etiqueta="Dados del defensor" />
           </p>
-        </>
-      )}
+        </div>
+      }
       {r.conquistado && (
         <p className="resultado-conquista">¡Conquistaste {nombres.territorio(r.destino)}!</p>
       )}
-      <p className="resultado-bajas">
+      <p className="solo-lector">
         Bajas: tú{" "}
         {r.bajasAtacante === 0 ? "ninguna" : plural(r.bajasAtacante, "ejército", "ejércitos")};{" "}
         {defensor}{" "}
         {r.bajasDefensor === 0 ? "ninguna" : plural(r.bajasDefensor, "ejército", "ejércitos")}.
+      </p>
+      <p className="resultado-bajas" aria-hidden="true">
+        {r.bajasAtacante === 0 ? "" : `Tú −${r.bajasAtacante}`}
+        {r.bajasAtacante > 0 && r.bajasDefensor > 0 ? " · " : ""}
+        {r.bajasDefensor === 0 ? "" : `${defensor} −${r.bajasDefensor}`}
       </p>
     </div>
   );

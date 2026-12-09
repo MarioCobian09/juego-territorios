@@ -21,6 +21,7 @@ import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
+import { BatallaDados, hayWebGL } from "./batalla/BatallaDados";
 import { BarraFase } from "./BarraFase";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
@@ -178,6 +179,14 @@ function PartidaActiva({
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
+  // Batalla con dados 3D en curso (se omite sin WebGL o si se pide menos movimiento).
+  const [batalla, setBatalla] = useState<{
+    clave: number;
+    resumen: ResumenTirada;
+    colorAtacante: string;
+    colorDefensor: string;
+  } | null>(null);
+  const contadorBatalla = useRef(0);
   const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
   /** Quien terminó su turno con una carta robada y aún no lo vio (solo se dice que robó, no cuál). */
   const [robo, setRobo] = useState<PlayerId | null>(null);
@@ -298,6 +307,17 @@ function PartidaActiva({
     if (r.enviar.length > 0) {
       const resumen = resumirTirada(nuevos);
       setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
+      if (resumen && hayWebGL()) {
+        const dueno = v.publico.territories[resumen.destino]?.owner;
+        const jugadorDef = dueno && dueno !== "neutral" ? v.publico.players[dueno] : undefined;
+        const yo = v.publico.players[visor];
+        setBatalla({
+          clave: ++contadorBatalla.current,
+          resumen,
+          colorAtacante: yo ? infoColor(yo.color).css : "#4aa3e8",
+          colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
+        });
+      }
       if (robaCarta(nuevos, visor)) setRobo(visor);
     }
   }
@@ -677,6 +697,26 @@ function PartidaActiva({
                 setHover(id === null ? null : { id, circulo });
               }}
               superposicion={superposicion}
+              batalla={
+                batalla
+                  ? {
+                      clave: batalla.clave,
+                      origen: batalla.resumen.origen,
+                      destino: batalla.resumen.destino,
+                      contenido: (medir) => (
+                        <BatallaDados
+                          key={batalla.clave}
+                          medir={medir}
+                          dadosAtacante={batalla.resumen.dadosAtacante}
+                          dadosDefensor={batalla.resumen.dadosDefensor}
+                          colorAtacante={batalla.colorAtacante}
+                          colorDefensor={batalla.colorDefensor}
+                          alTerminar={() => setBatalla(null)}
+                        />
+                      ),
+                    }
+                  : null
+              }
             />
             {ficha !== null && seleccionFicha && (
               <FichaTerritorio
@@ -714,7 +754,7 @@ function PartidaActiva({
           </div>
           <div className="partida-pie">
             <div
-              className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}${accionesArriba ? " acciones-arriba" : ""}`}
+              className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}${accionesArriba ? " acciones-arriba" : ""}${batalla ? " batalla-activa" : ""}`}
             >
               {falloBots && (
                 <div className="aviso error" role="alert">
