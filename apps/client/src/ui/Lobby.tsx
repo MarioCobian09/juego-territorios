@@ -14,7 +14,8 @@ import {
   type AjustesSala,
 } from "../sesion/comun/lobby";
 import { opcionesDeMapa } from "../sesion/local/preparacion";
-import { COLORES, infoColor } from "./colores";
+import { infoColor } from "./colores";
+import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
 import { comoRemota, useVersionSesion } from "./usarSesion";
 
@@ -189,20 +190,14 @@ export function Lobby() {
         <h2 id="titulo-asientos">
           Jugadores ({asientos.length} de {config.maxPlayers})
         </h2>
-        <ul className="lista-asientos">
+        <ul className="lista-jugadores">
           {asientos.map(({ id, p }) => {
             const c = infoColor(p.color);
             const conexion = p.connection === "connected" ? null : TEXTO_CONEXION[p.connection];
             return (
-              <li key={id} className="asiento">
-                <span className="jugador-emblema" style={{ color: c.css }} aria-hidden="true">
-                  {c.emblema}
-                </span>
+              <li key={id} className="fila-jugador asiento" style={{ background: c.css }}>
                 <span className="asiento-datos">
-                  <span className="asiento-nombre">
-                    <strong>{p.name}</strong>
-                    <span className="detalle"> · {c.nombre}</span>
-                  </span>
+                  <strong className="asiento-nombre">{p.name}</strong>
                   <span className="etiquetas">
                     {p.isHost && <span className="etiqueta">Anfitrión</span>}
                     {id === yo && <span className="etiqueta">Tú</span>}
@@ -215,19 +210,40 @@ export function Lobby() {
                     {conexion && <span className="etiqueta aviso-conexion">{conexion}</span>}
                   </span>
                 </span>
+                {id === yo && !espectador ? (
+                  <FlechasColor
+                    nombre="tu jugador"
+                    color={p.color}
+                    enUso={new Set(asientos.filter((x) => x.id !== yo).map((x) => x.p.color))}
+                    alCambiar={(color) => enviar({ type: "PICK_COLOR", color })}
+                  />
+                ) : (
+                  <span
+                    className="insignia-color"
+                    role="img"
+                    aria-label={`Color de ${p.name}: ${c.nombre}`}
+                  >
+                    {c.emblema}
+                  </span>
+                )}
                 {soyAnfitrion && id !== yo && (
                   <button
                     type="button"
-                    className="boton"
+                    className="quitar-jugador"
                     aria-label={`Quitar a ${p.name}`}
                     onClick={() => enviar({ type: "REMOVE_PLAYER", player: id })}
                   >
-                    Quitar
+                    ✕
                   </button>
                 )}
               </li>
             );
           })}
+          {Array.from({ length: Math.max(0, config.maxPlayers - asientos.length) }, (_, k) => (
+            <li key={`libre-${k}`} className="fila-jugador libre" aria-hidden="true">
+              Esperando a jugador
+            </li>
+          ))}
         </ul>
         <p className="detalle">Espectadores: {publico.spectators}</p>
         {soyAnfitrion && (
@@ -247,25 +263,6 @@ export function Lobby() {
 
       {yoJugador && !espectador && (
         <section aria-label="Tus ajustes" className="mis-ajustes">
-          <label className="campo">
-            <span>Tu color</span>
-            <select
-              value={yoJugador.color}
-              onChange={(e) =>
-                enviar({ type: "PICK_COLOR", color: e.target.value as typeof yoJugador.color })
-              }
-            >
-              {COLORES.map((o) => {
-                const ocupado = asientos.some(({ id, p }) => id !== yo && p.color === o.id);
-                return (
-                  <option key={o.id} value={o.id} disabled={ocupado}>
-                    {o.emblema} {o.nombre}
-                    {ocupado ? " (en uso)" : ""}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
           {!soyAnfitrion && (
             <button
               type="button"

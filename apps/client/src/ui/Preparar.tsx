@@ -9,6 +9,7 @@ import {
 } from "../sesion/local/preparacion";
 import { modoDeAjustes, type AjustesPartida } from "../sesion/comun/lobby";
 import { COLORES, infoColor } from "./colores";
+import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
 
 interface JugadorForm {
@@ -91,22 +92,6 @@ export function Preparar() {
     return { clave: siguienteClave(), nombre: `Jugador ${n}`, color, bot: true };
   }
 
-  /** Pasa al siguiente (o anterior) color que no use otro jugador. */
-  function ciclarColor(clave: number, paso: 1 | -1) {
-    setJugadores((js) => {
-      const actual = js.find((j) => j.clave === clave);
-      if (!actual) return js;
-      const usados = new Set(js.filter((j) => j.clave !== clave).map((j) => j.color));
-      const desde = COLORES.findIndex((c) => c.id === actual.color);
-      for (let k = 1; k <= COLORES.length; k++) {
-        const c = COLORES[(desde + paso * k + COLORES.length * k) % COLORES.length]!;
-        if (!usados.has(c.id))
-          return js.map((j) => (j.clave === clave ? { ...j, color: c.id } : j));
-      }
-      return js;
-    });
-  }
-
   function cambiar(clave: number, cambio: Partial<JugadorForm>) {
     setJugadores((js) => js.map((j) => (j.clave === clave ? { ...j, ...cambio } : j)));
   }
@@ -166,29 +151,14 @@ export function Preparar() {
                     >
                       {j.bot ? "Bot" : "Persona"}
                     </button>
-                    <div className="selector-color">
-                      <button
-                        type="button"
-                        aria-label={`Color anterior de ${nombre}`}
-                        onClick={() => ciclarColor(j.clave, -1)}
-                      >
-                        ◀
-                      </button>
-                      <span
-                        className="insignia-color"
-                        role="img"
-                        aria-label={`Color de ${nombre}: ${c.nombre}`}
-                      >
-                        {c.emblema}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Color siguiente de ${nombre}`}
-                        onClick={() => ciclarColor(j.clave, 1)}
-                      >
-                        ▶
-                      </button>
-                    </div>
+                    <FlechasColor
+                      nombre={nombre}
+                      color={j.color}
+                      enUso={
+                        new Set(jugadores.filter((x) => x.clave !== j.clave).map((x) => x.color))
+                      }
+                      alCambiar={(color) => cambiar(j.clave, { color })}
+                    />
                     <button
                       type="button"
                       className="quitar-jugador"

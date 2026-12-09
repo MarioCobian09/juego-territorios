@@ -64,7 +64,9 @@ describe("Lobby: asientos", () => {
     const filas = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(filas).toHaveLength(3);
     expect(filas[0]).toHaveTextContent("Ana");
-    expect(filas[0]).toHaveTextContent("Azul"); // el primer color
+    expect(
+      within(filas[0] as HTMLElement).getByRole("img", { name: "Color de Ana: Azul" }),
+    ).toBeInTheDocument(); // el primer color
     expect(filas[0]).toHaveTextContent("Anfitrión");
     expect(filas[1]).toHaveTextContent("Beto");
     expect(filas[1]).toHaveTextContent("Tú");
@@ -99,13 +101,14 @@ describe("Lobby: asientos", () => {
     expect(screen.getByText("Espectadores: 2")).toBeInTheDocument();
   });
 
-  it("un jugador elige su color; los de otros quedan deshabilitados «(en uso)»", async () => {
+  it("un jugador cambia su color con las flechas y se salta los que usan otros", async () => {
     const { servidor } = montar(3, "j2");
-    const color = screen.getByRole("combobox", { name: "Tu color" });
-    expect(within(color).getByRole("option", { name: /Azul/ })).toBeDisabled();
-    expect(within(color).getByRole("option", { name: /Azul \(en uso\)/ })).toBeInTheDocument();
-    await userEvent.selectOptions(color, "orange");
-    expect(servidor.state.players["j2"]?.color).toBe("orange");
+    const antes = servidor.state.players["j2"]?.color;
+    await userEvent.click(screen.getByRole("button", { name: "Color siguiente de tu jugador" }));
+    const despues = servidor.state.players["j2"]?.color;
+    expect(despues).not.toBe(antes);
+    const otros = ["j1", "j3"].map((id) => servidor.state.players[id]?.color);
+    expect(otros).not.toContain(despues);
   });
 
   it("«Listo» y «No estoy listo» se alternan", async () => {

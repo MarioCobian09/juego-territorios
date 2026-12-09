@@ -642,3 +642,35 @@ td {
 .cascaron.app {
   padding-bottom: 120px;
 }
+
+/* Lobby y Unirse sobre el fondo de mapa. */
+.cascaron .asiento {
+  justify-content: space-between;
+  border-bottom: 0;
+  padding-top: var(--espacio-1);
+  padding-bottom: var(--espacio-1);
+}
+.cascaron .asiento-datos {
+  flex: 1 1 140px;
+  gap: 0;
+  text-transform: none;
+}
+.cascaron .asiento-nombre {
+  font-size: 1.05rem;
+  text-transform: uppercase;
+}
+.cascaron .asiento .etiqueta {
+  background: rgb(10 36 71 / 0.85);
+  color: #fff;
+  border-color: transparent;
+}
+.cascaron .formulario {
+  padding: var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.cascaron .codigo-sala {
+  text-align: center;
+  font-size: 1.8rem;
+}
