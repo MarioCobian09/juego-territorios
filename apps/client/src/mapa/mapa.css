@@ -79,9 +79,17 @@
   stroke-width: 3.6;
 }
 
-/* Detalle según el zoom (SPEC-UX-004 §4): los nombres de territorio salen desde 1.5×. */
-.mapa-lienzo[data-detalle="general"] #nombres {
+/* Los nombres de territorio solo salen si se activa el botón «Nombres» (nunca por el zoom). */
+.mapa-lienzo:not([data-nombres="si"]) #nombres {
   display: none;
+}
+
+/* Bordes de los territorios y de los continentes: negros. */
+.mapa-lienzo svg #territorios {
+  stroke: #000;
+}
+.mapa-lienzo svg #continentes {
+  stroke: #000;
 }
 
 /* Píldoras de bono de continente: solo con la vista general (zoom < 1,5×). */

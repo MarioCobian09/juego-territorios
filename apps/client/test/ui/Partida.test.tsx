@@ -269,17 +269,10 @@ describe("Partida: barra de fase (CA-5)", () => {
   it.each(pasos)(
     "SPEC-UX-001 CA-5: el paso %j muestra «%s» y después «%s»",
     (paso, actual, siguiente) => {
-      render(
-        <BarraFase
-          jugador={{ nombre: "Ana", color: "red" }}
-          turno="Turno 3"
-          etapa={etapaDePaso(paso)}
-          estado="x"
-        />,
-      );
+      render(<BarraFase etapa={etapaDePaso(paso)} estado="x" />);
       expect(screen.getByText(/Ahora:/).textContent).toBe(`Ahora: ${actual}`);
       expect(screen.getByText(/Después:/).textContent).toContain(siguiente);
-      expect(screen.getByRole("list", { name: "Pasos del turno" }).children).toHaveLength(4);
+      expect(screen.getByRole("list", { name: "Pasos del turno" }).children).toHaveLength(3);
     },
   );
 

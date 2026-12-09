@@ -30,6 +30,10 @@ export interface MapViewProps {
   camaraRef?: Ref<CamaraControl>;
   /** Territorios del jugador: el botón «Ir a mis territorios» los encuadra (sin ellos, vista general). */
   misTerritorios?: readonly TerritoryId[];
+  /** Muestra los nombres de los territorios (apagado por defecto). */
+  mostrarNombres?: boolean;
+  /** El cursor pasa por un territorio (o sale de todos: `null`). Solo con ratón. */
+  onHover?: (territorio: TerritoryId | null) => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
 }
@@ -50,6 +54,8 @@ export function MapView({
   onToque,
   camaraRef,
   misTerritorios = [],
+  mostrarNombres = false,
+  onHover,
   recursos,
 }: MapViewProps) {
   const vistaRef = useRef<HTMLDivElement>(null);
@@ -58,10 +64,12 @@ export function MapView({
   const [fallo, setFallo] = useState<string | null>(null);
   const [escena, setEscena] = useState<Escena | null>(null);
   const alToque = useRef(onToque);
+  const alHover = useRef(onHover);
 
   useEffect(() => {
     alToque.current = onToque;
-  }, [onToque]);
+    alHover.current = onHover;
+  }, [onToque, onHover]);
 
   // Carga del SVG y las anclas (salvo que lleguen ya por `recursos`).
   useEffect(() => {
@@ -245,12 +253,22 @@ export function MapView({
       escena.fijarCamara(zoomPorFactor(escena.camara(), escena.geometria(), factor, local(e)));
     };
 
+    const alPasar = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !alHover.current) return;
+      const t = e.target instanceof Element ? e.target.closest("path.territorio") : null;
+      alHover.current(t ? t.id : null);
+    };
+    const alSalir = () => alHover.current?.(null);
+    vista.addEventListener("pointerover", alPasar);
+    vista.addEventListener("pointerleave", alSalir);
     vista.addEventListener("pointerdown", alBajar);
     vista.addEventListener("pointermove", alMover);
     vista.addEventListener("pointerup", alSubir);
     vista.addEventListener("pointercancel", alSubir);
     vista.addEventListener("wheel", alRueda, { passive: false });
     return () => {
+      vista.removeEventListener("pointerover", alPasar);
+      vista.removeEventListener("pointerleave", alSalir);
       vista.removeEventListener("pointerdown", alBajar);
       vista.removeEventListener("pointermove", alMover);
       vista.removeEventListener("pointerup", alSubir);
@@ -261,7 +279,7 @@ export function MapView({
 
   return (
     <div ref={vistaRef} className="mapa-vista" role="group" aria-label="Mapa">
-      <div ref={lienzoRef} className="mapa-lienzo" />
+      <div ref={lienzoRef} className="mapa-lienzo" data-nombres={mostrarNombres ? "si" : "no"} />
       {!escena && (
         <p className="mapa-estado" role="status">
           {fallo ? "Este mapa no tiene dibujo." : "Cargando mapa…"}

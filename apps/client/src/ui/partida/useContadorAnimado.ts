@@ -1,0 +1,36 @@
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Número que «corre» hasta su nuevo valor en vez de saltar (p. ej. los refuerzos que pasan a la
+ * tarjeta de abajo). Con «reducir movimiento», o sin `requestAnimationFrame`, salta directo.
+ */
+export function useContadorAnimado(objetivo: number, ms = 900): number {
+  const [mostrado, setMostrado] = useState(objetivo);
+  const actual = useRef(objetivo);
+
+  useEffect(() => {
+    const sinMovimiento =
+      typeof window === "undefined" ||
+      typeof requestAnimationFrame === "undefined" ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    const desde = actual.current;
+    if (sinMovimiento || desde === objetivo) {
+      actual.current = objetivo;
+      const id = sinMovimiento ? setTimeout(() => setMostrado(objetivo), 0) : undefined;
+      return () => clearTimeout(id);
+    }
+    const inicio = performance.now();
+    let id = 0;
+    const paso = (ahora: number) => {
+      const t = Math.min(1, (ahora - inicio) / ms);
+      const v = Math.round(desde + (objetivo - desde) * t);
+      actual.current = v;
+      setMostrado(v);
+      if (t < 1) id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(id);
+  }, [objetivo, ms]);
+
+  return mostrado;
+}

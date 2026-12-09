@@ -20,6 +20,8 @@ import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BarraFase } from "./BarraFase";
+import { TarjetaJugador } from "./TarjetaJugador";
+import { TarjetaInferior } from "./TarjetaInferior";
 import { estadoMapa } from "./estadoMapa";
 import { FichaTerritorio } from "./FichaTerritorio";
 import { BotonPrincipal } from "./BotonPrincipal";
@@ -145,6 +147,10 @@ function PartidaActiva({
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
+  /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
+  const [verNombres, setVerNombres] = useState(false);
+  /** Territorio bajo el cursor (solo con ratón). */
+  const [hover, setHover] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
   const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
@@ -381,44 +387,76 @@ function PartidaActiva({
     cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
   const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
+  const idTarjeta = hover ?? ui.seleccion ?? ficha;
+  const textoTarjeta =
+    idTarjeta !== null ? nombres.territorio(idTarjeta) : lineaEstado(paso, vista, esperaA);
+  const disponibles =
+    paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo"
+      ? paso.faltan
+      : paso.tipo === "inicio-turno"
+        ? 0
+        : null;
 
   return (
     <main className="pantalla partida">
       <h1 className="solo-lector">Partida</h1>
-      {activo && (
-        <BarraFase
-          jugador={{ nombre: activo.name, color: activo.color }}
-          turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
-          etapa={etapaDePaso(paso)}
-          estado={lineaEstado(paso, vista, esperaA)}
-        />
-      )}
-      <nav className="partida-nav" aria-label="Información de la partida">
+      <div className="hud-superior">
+        {activo && (
+          <TarjetaJugador
+            jugador={{ nombre: activo.name, color: activo.color }}
+            turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
+            cartas={activo.cardCount}
+            alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
+          />
+        )}
+        {activo && (
+          <BarraFase etapa={etapaDePaso(paso)} estado={lineaEstado(paso, vista, esperaA)} />
+        )}
+      </div>
+      <nav className="hud-botones" aria-label="Información de la partida">
         {(
           [
-            ["jugadores", "Jugadores"],
-            ...(espectador ? [] : ([["cartas", "Mis cartas"]] as const)),
-            ...(hayMisiones && !espectador ? ([["mision", "Misión"]] as const) : []),
+            ["jugadores", "Jugadores", "👥"],
+            ...(espectador ? [] : ([["cartas", "Mis cartas", "🃏"]] as const)),
+            ...(hayMisiones && !espectador ? ([["mision", "Misión", "🎯"]] as const) : []),
           ] as const
-        ).map(([id, texto]) => (
+        ).map(([id, texto, icono]) => (
           <button
             key={id}
             type="button"
-            className="boton"
+            className="hud-boton"
+            aria-label={texto}
+            title={texto}
             aria-pressed={panel === id}
             onClick={() => setPanel(panel === id ? null : id)}
           >
-            {texto}
+            <span aria-hidden="true">{icono}</span>
           </button>
         ))}
+        <button
+          type="button"
+          className="hud-boton"
+          aria-label="Nombres de territorios"
+          title="Nombres de territorios"
+          aria-pressed={verNombres}
+          onClick={() => setVerNombres(!verNombres)}
+        >
+          <span aria-hidden="true">Aa</span>
+        </button>
         {remoto && <Plazo sesion={sesion} />}
         {auto && !remoto && humano !== null && (
-          <button type="button" className="boton" onClick={() => pasarABot(humano)}>
+          <button type="button" className="hud-boton" onClick={() => pasarABot(humano)}>
             Auto (desarrollo)
           </button>
         )}
-        <button type="button" className="boton nav-salir" onClick={irAInicio}>
-          Salir
+        <button
+          type="button"
+          className="hud-boton"
+          aria-label="Salir"
+          title="Salir"
+          onClick={irAInicio}
+        >
+          <span aria-hidden="true">✕</span>
         </button>
       </nav>
       <div className="partida-cuerpo">
@@ -453,6 +491,8 @@ function PartidaActiva({
               onToque={alToque}
               camaraRef={camara}
               misTerritorios={misTerritorios}
+              mostrarNombres={verNombres}
+              onHover={setHover}
             />
             {ficha !== null && seleccionFicha && (
               <FichaTerritorio
@@ -464,53 +504,62 @@ function PartidaActiva({
               />
             )}
           </div>
-          <div className="partida-inferior">
-            {falloBots && (
-              <div className="aviso error" role="alert">
-                <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>
-                <button type="button" className="boton" onClick={irAInicio}>
-                  Volver al inicio
-                </button>
-              </div>
-            )}
-            {avisoRecarga && hayColocacion && pasoAlCargar !== "inicio-turno" && (
-              <div className="aviso" role="status">
-                <p>Las colocaciones sin confirmar se descartaron.</p>
-                <button type="button" className="boton" onClick={() => setAvisoRecarga(false)}>
-                  Cerrar
-                </button>
-              </div>
-            )}
-            {aviso && (
-              <p className="aviso error" role="alert">
-                {aviso}
-              </p>
-            )}
-            {espectador ? (
-              <section aria-label="Estado de la partida">
-                <h2 className="panel-titulo">Mirando como espectador</h2>
-                <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los jugadores."}</p>
-              </section>
-            ) : (
-              <PanelAcciones
-                paso={paso}
-                vista={vista}
-                ui={ui}
-                nombres={nombres}
-                despachar={despachar}
-                registrarPrincipal={(f) => {
-                  principal.current = f;
-                }}
-                esperaA={esperaA}
-                extras={extras}
+          <div className="partida-pie">
+            {activo && (
+              <TarjetaInferior
+                color={activo.color}
+                texto={textoTarjeta}
+                disponibles={disponibles}
               />
             )}
-            <Registro
-              eventos={registro}
-              vista={vista}
-              nombres={nombres}
-              {...(remoto ? { yo: visor } : {})}
-            />
+            <div className="partida-inferior">
+              {falloBots && (
+                <div className="aviso error" role="alert">
+                  <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>
+                  <button type="button" className="boton" onClick={irAInicio}>
+                    Volver al inicio
+                  </button>
+                </div>
+              )}
+              {avisoRecarga && hayColocacion && pasoAlCargar !== "inicio-turno" && (
+                <div className="aviso" role="status">
+                  <p>Las colocaciones sin confirmar se descartaron.</p>
+                  <button type="button" className="boton" onClick={() => setAvisoRecarga(false)}>
+                    Cerrar
+                  </button>
+                </div>
+              )}
+              {aviso && (
+                <p className="aviso error" role="alert">
+                  {aviso}
+                </p>
+              )}
+              {espectador ? (
+                <section aria-label="Estado de la partida">
+                  <h2 className="panel-titulo">Mirando como espectador</h2>
+                  <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los jugadores."}</p>
+                </section>
+              ) : (
+                <PanelAcciones
+                  paso={paso}
+                  vista={vista}
+                  ui={ui}
+                  nombres={nombres}
+                  despachar={despachar}
+                  registrarPrincipal={(f) => {
+                    principal.current = f;
+                  }}
+                  esperaA={esperaA}
+                  extras={extras}
+                />
+              )}
+              <Registro
+                eventos={registro}
+                vista={vista}
+                nombres={nombres}
+                {...(remoto ? { yo: visor } : {})}
+              />
+            </div>
           </div>
         </div>
       </div>

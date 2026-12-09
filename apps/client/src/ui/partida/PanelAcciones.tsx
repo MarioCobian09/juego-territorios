@@ -9,6 +9,7 @@ import { PanelDefensa } from "./PanelDefensa";
 import { PanelMover } from "./PanelMover";
 import type { AtaqueRecibido, Eliminacion, ResumenTirada } from "./resumen";
 import { CanjeCartas } from "./PanelCartas";
+import { RuedaAjuste } from "./RuedaAjuste";
 import { Stepper } from "./Stepper";
 import { plural, type Nombres } from "./textos";
 
@@ -165,6 +166,12 @@ function Contenido({
                   },
                 ]}
               />
+              <RuedaAjuste
+                puedeSubir={quedan > 0}
+                puedeBajar={colocado > 0}
+                onSubir={() => despachar({ tipo: "sumar", id: sel })}
+                onBajar={() => despachar({ tipo: "restar", id: sel })}
+              />
             </div>
           )}
           <div className="acciones-fila">
@@ -244,6 +251,17 @@ function Contenido({
               </>
             )}
           </h2>
+          <ul className="calculo" aria-hidden="true">
+            {[
+              { texto: "Territorios", n: d.territorios },
+              ...d.continentes.map((x) => ({ texto: nombres.continente(x.id), n: x.bono })),
+              ...(d.canje > 0 ? [{ texto: "Canje", n: d.canje }] : []),
+            ].map((f, i) => (
+              <li key={f.texto} style={{ animationDelay: `${0.25 + i * 0.45}s` }}>
+                <span>{f.texto}</span> <strong>+{f.n}</strong>
+              </li>
+            ))}
+          </ul>
           <p>
             Recibes {plural(d.total, "ejército", "ejércitos")} ({partes.join(", ")}).
           </p>
