@@ -159,10 +159,15 @@ export function Preparar() {
                   type="button"
                   className="tipo-jugador"
                   aria-pressed={j.bot}
+                  title={
+                    j.bot
+                      ? "Bot (computadora): toca para cambiar a persona"
+                      : "Persona: toca para cambiar a bot"
+                  }
                   aria-label={`Tipo de ${nombre}: ${j.bot ? "bot" : "persona"}. Tocar para cambiar`}
                   onClick={() => cambiar(j.clave, { bot: !j.bot })}
                 >
-                  {j.bot ? "Bot" : "Persona"}
+                  <span aria-hidden="true">{j.bot ? "🤖" : "👤"}</span>
                 </button>
                 <FlechasColor
                   nombre={nombre}
