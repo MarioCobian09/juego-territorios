@@ -21,14 +21,16 @@ describe("Preparar", () => {
 
   it("SPEC-UX-001 §2: no permite repetir color (las opciones en uso quedan deshabilitadas)", async () => {
     render(<Preparar />);
-    const colorAna = screen.getByRole("combobox", { name: /Color de Jugador 1/ });
-    const enUso = within(colorAna).getByRole("option", { name: /Bermellón/ });
-    expect(enUso).toBeDisabled(); // el jugador 2 ya lo tiene
-    await userEvent.selectOptions(colorAna, "green");
+    const color = (jugador: number, nombre: RegExp) =>
+      within(screen.getByRole("radiogroup", { name: `Color de Jugador ${jugador}` })).getByRole(
+        "radio",
+        { name: nombre },
+      );
+    expect(color(1, /Bermellón/)).toBeDisabled(); // el jugador 2 ya lo tiene
+    await userEvent.click(color(1, /Verde/));
     // el color que dejó libre queda disponible para el otro
-    const colorLuis = screen.getByRole("combobox", { name: /Color de Jugador 2/ });
-    expect(within(colorLuis).getByRole("option", { name: /Azul/ })).toBeEnabled();
-    expect(within(colorLuis).getByRole("option", { name: /Verde/ })).toBeDisabled();
+    expect(color(2, /Azul/)).toBeEnabled();
+    expect(color(2, /Verde/)).toBeDisabled();
     expect(empezar()).toBeEnabled();
   });
 
@@ -111,14 +113,19 @@ describe("Preparar: al menos un humano", () => {
     render(<Preparar />);
     // Por defecto: el jugador 1 es humano y el resto, bots.
     expect(empezar()).toBeEnabled();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 1\)/ }));
+    const tipo = (jugador: number, texto: "Persona" | "Bot") =>
+      within(screen.getByRole("radiogroup", { name: `Tipo de Jugador ${jugador}` })).getByRole(
+        "radio",
+        { name: texto },
+      );
+    await userEvent.click(tipo(1, "Bot"));
     expect(empezar()).toBeDisabled();
     expect(screen.getByText("Al menos un jugador debe ser humano.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 2\)/ })); // el 2 pasa a humano
+    await userEvent.click(tipo(2, "Persona")); // el 2 pasa a humano
     expect(empezar()).toBeEnabled();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 2\)/ }));
+    await userEvent.click(tipo(2, "Bot"));
     expect(empezar()).toBeDisabled();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Bot \(Jugador 1\)/ }));
+    await userEvent.click(tipo(1, "Persona"));
     expect(empezar()).toBeEnabled();
   });
 });

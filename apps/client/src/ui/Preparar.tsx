@@ -9,6 +9,7 @@ import {
 } from "../sesion/local/preparacion";
 import { modoDeAjustes, type AjustesPartida } from "../sesion/comun/lobby";
 import { COLORES, infoColor } from "./colores";
+import { SelectorColor } from "./SelectorColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
 
 interface JugadorForm {
@@ -120,59 +121,67 @@ export function Preparar() {
         entreMapaYReglas={
           <fieldset>
             <legend>Jugadores ({jugadores.length})</legend>
+            <p className="ayuda">
+              Cada jugador tiene un nombre, un color con su símbolo y un tipo: una persona o un bot
+              (la computadora). Con una sola persona, el resto serán bots.
+            </p>
             <ul className="lista-jugadores">
               {jugadores.map((j, i) => {
                 const c = infoColor(j.color);
+                const nombre = j.nombre || `jugador ${i + 1}`;
+                const enUso = new Set(
+                  jugadores.filter((x) => x.clave !== j.clave).map((x) => x.color),
+                );
                 return (
-                  <li key={j.clave} className="fila-jugador">
-                    <span className="jugador-emblema" style={{ color: c.css }} aria-hidden="true">
-                      {c.emblema}
-                    </span>
-                    <label className="campo">
-                      <span>Nombre del jugador {i + 1}</span>
-                      <input
-                        type="text"
-                        value={j.nombre}
-                        maxLength={20}
-                        onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
-                      />
-                    </label>
-                    <label className="campo">
-                      <span>Color de {j.nombre || `jugador ${i + 1}`}</span>
-                      <select
-                        value={j.color}
-                        onChange={(e) => cambiar(j.clave, { color: e.target.value as PlayerColor })}
+                  <li key={j.clave} className="tarjeta-jugador" style={{ borderColor: c.css }}>
+                    <div className="jugador-cabecera">
+                      <span className="jugador-emblema" style={{ color: c.css }} aria-hidden="true">
+                        {c.emblema}
+                      </span>
+                      <label className="campo">
+                        <span>Nombre del jugador {i + 1}</span>
+                        <input
+                          type="text"
+                          value={j.nombre}
+                          maxLength={20}
+                          onChange={(e) => cambiar(j.clave, { nombre: e.target.value })}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="boton quitar"
+                        disabled={jugadores.length <= minJug}
+                        aria-label={`Quitar a ${nombre}`}
+                        onClick={() => setJugadores((js) => js.filter((x) => x.clave !== j.clave))}
                       >
-                        {COLORES.map((o) => {
-                          const ocupado = jugadores.some(
-                            (x) => x.clave !== j.clave && x.color === o.id,
-                          );
-                          return (
-                            <option key={o.id} value={o.id} disabled={ocupado}>
-                              {o.emblema} {o.nombre}
-                              {ocupado ? " (en uso)" : ""}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </label>
-                    <label className="casilla">
-                      <input
-                        type="checkbox"
-                        checked={j.bot}
-                        onChange={(e) => cambiar(j.clave, { bot: e.target.checked })}
+                        ✕
+                      </button>
+                    </div>
+                    <div className="jugador-opciones">
+                      <div role="radiogroup" aria-label={`Tipo de ${nombre}`} className="segmentos">
+                        {[
+                          { bot: false, texto: "Persona" },
+                          { bot: true, texto: "Bot" },
+                        ].map((o) => (
+                          <label key={o.texto} className={j.bot === o.bot ? "elegido" : ""}>
+                            <input
+                              type="radio"
+                              name={`tipo-${j.clave}`}
+                              checked={j.bot === o.bot}
+                              onChange={() => cambiar(j.clave, { bot: o.bot })}
+                            />
+                            <span>{o.texto}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <SelectorColor
+                        grupo={`color-${j.clave}`}
+                        etiqueta={`Color de ${nombre}`}
+                        valor={j.color}
+                        enUso={enUso}
+                        alCambiar={(color) => cambiar(j.clave, { color })}
                       />
-                      <span>Bot ({j.nombre || `jugador ${i + 1}`})</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="boton"
-                      disabled={jugadores.length <= minJug}
-                      aria-label={`Quitar a ${j.nombre || `jugador ${i + 1}`}`}
-                      onClick={() => setJugadores((js) => js.filter((x) => x.clave !== j.clave))}
-                    >
-                      Quitar
-                    </button>
+                    </div>
                   </li>
                 );
               })}
