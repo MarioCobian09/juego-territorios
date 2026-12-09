@@ -46,9 +46,7 @@
     opacity 0.2s ease;
 }
 
-.mapa-lienzo svg path.territorio.res-atenuado {
-  opacity: 0.4;
-}
+/* Lo que no es del jugador solo se oscurece (el color lo pone `escena.ts`). */
 
 /* Contornos de resalte: grosor constante en pantalla a cualquier zoom. */
 .mapa-lienzo .resalte {
@@ -57,13 +55,13 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* «Elegible»: sin contorno; se distingue porque lo demás se oscurece. */
 .mapa-lienzo .resalte-elegible {
-  stroke: var(--mapa-elegible);
-  stroke-width: 2.5px;
+  display: none;
 }
 
 .mapa-lienzo .resalte-destino {
-  stroke: var(--mapa-acento);
+  stroke: #fff;
   stroke-width: 3px;
 }
 

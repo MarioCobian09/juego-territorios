@@ -28,7 +28,15 @@ export interface Escena {
   /** Escala real: píxeles de pantalla por unidad del mapa. */
   escala(): number;
   /** Aplica la cámara (corrigiéndola para que el mapa no se salga de la vista). */
-  fijarCamara(c: Camara): void;
+  fijarCamara(c: Camara, holgura?: number): void;
+  /** Llena la vista con el mapa (recortándolo) en vez de encajarlo entero. */
+  cubrir(si: boolean): void;
+  /** Devuelve la cámara a sus límites con una animación corta (rebote tras estirar el borde). */
+  rebotar(): void;
+  /** Posición en pantalla (px de la vista) del ancla de un territorio. */
+  posicionPantalla(id: string): { x: number; y: number } | null;
+  /** Avisa cada vez que cambia la cámara; devuelve la baja. */
+  alCambiarCamara(f: () => void): () => void;
   /** Vuelve a medir la vista (cambio de tamaño de la ventana) y reajusta la cámara. */
   medir(): void;
   aplicarEstado(estado: EstadoMapa): void;
@@ -103,6 +111,8 @@ export function crearEscena(
     vistaAlto: 0,
   };
   let camara: Camara = { zoom: 1, x: 0, y: 0 };
+  let animacion = 0;
+  const oyentes = new Set<() => void>();
   let firmaResaltes = "";
   let firmaSeleccion = "";
 
@@ -150,6 +160,7 @@ export function crearEscena(
       g.setAttribute("transform", `translate(${x} ${p.y}) scale(${kb})`);
     }
     colocarNombres();
+    for (const f of oyentes) f();
   };
 
   const medir = () => {
@@ -190,15 +201,54 @@ export function crearEscena(
     camara: () => camara,
     geometria: () => geometria,
     escala: () => escalaPantalla(camara, geometria),
-    fijarCamara(c) {
-      camara = limitar(c, geometria);
+    fijarCamara(c, holgura = 0) {
+      camara = limitar(c, geometria, holgura);
       aplicarCamara();
+    },
+    cubrir(si) {
+      if (geometria.cubrir === si) return;
+      geometria = { ...geometria, cubrir: si };
+      camara = si ? vistaGeneral(geometria) : limitar(camara, geometria);
+      aplicarCamara();
+    },
+    rebotar() {
+      const destino = limitar(camara, geometria);
+      const desde = camara;
+      if (destino.x === desde.x && destino.y === desde.y) return;
+      if (animacion) cancelAnimationFrame(animacion);
+      const t0 = performance.now();
+      const paso = (ahora: number) => {
+        const t = Math.min(1, (ahora - t0) / 260);
+        const e = 1 - Math.pow(1 - t, 3);
+        camara = {
+          zoom: desde.zoom,
+          x: desde.x + (destino.x - desde.x) * e,
+          y: desde.y + (destino.y - desde.y) * e,
+        };
+        aplicarCamara();
+        animacion = t < 1 ? requestAnimationFrame(paso) : 0;
+      };
+      animacion = requestAnimationFrame(paso);
+    },
+    posicionPantalla(id) {
+      const a = recursos.anclas[id];
+      if (!a) return null;
+      const s = escalaPantalla(camara, geometria);
+      return { x: camara.x + a[0] * s, y: camara.y + a[1] * s };
+    },
+    alCambiarCamara(f) {
+      oyentes.add(f);
+      return () => oyentes.delete(f);
     },
     medir,
     aplicarEstado(estado) {
       for (const [id, camino] of caminos) {
         const e = estado[id];
-        if (e) camino.style.setProperty("fill", e.color);
+        if (e)
+          camino.style.setProperty(
+            "fill",
+            e.resaltado === "atenuado" ? `color-mix(in srgb, ${e.color} 45%, #000)` : e.color,
+          );
         else camino.style.removeProperty("fill");
         for (const r of CLASES_RESALTADO) {
           camino.classList.toggle(`res-${r}`, e?.resaltado === r);

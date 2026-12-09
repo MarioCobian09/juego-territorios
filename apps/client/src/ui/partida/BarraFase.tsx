@@ -1,11 +1,7 @@
 import type { EtapaBarra } from "../../flujo/paso";
 
 /** Las tres fases que importan de un turno (la barra no muestra «Fin»). */
-const PASOS = [
-  { etapa: "Refuerzo", texto: "Refuerzo" },
-  { etapa: "Ataque", texto: "Ataque" },
-  { etapa: "Mover tropas", texto: "Mover" },
-] as const;
+const PASOS = ["Refuerzo", "Ataque", "Mover tropas"] as const;
 
 export interface BarraFaseProps {
   etapa: EtapaBarra;
@@ -14,22 +10,27 @@ export interface BarraFaseProps {
 }
 
 /**
- * Fases del turno (SPEC-UX-001 §3, CA-5): tres pestañas al centro de la parte superior, con la
- * actual resaltada. Debajo, una línea corta de estado. El «Ahora / Después» queda para lectores
- * de pantalla.
+ * Fases del turno (SPEC-UX-001 §3, CA-5): la fase actual en grande al centro, qué viene después en
+ * una píldora y tres pestañas (la actual en naranja). La línea de estado va solo para lectores.
  */
 export function BarraFase({ etapa, estado }: BarraFaseProps) {
-  const indice = PASOS.findIndex((p) => p.etapa === etapa.actual);
+  const indice = PASOS.findIndex((p) => p === etapa.actual);
   return (
     <header className="hud-fases">
+      <p className="hud-fase-actual" aria-hidden="true">
+        {etapa.actual === "Mover tropas" ? "Mover" : etapa.actual}
+      </p>
+      <p className="hud-despues" aria-hidden="true">
+        Siguiente: {etapa.siguiente}
+      </p>
       <ol className="hud-pestanas" aria-label="Pasos del turno">
         {PASOS.map((p, i) => (
           <li
-            key={p.etapa}
+            key={p}
             className={`hud-pestana${i === indice ? " actual" : ""}`}
             aria-current={i === indice ? "step" : undefined}
           >
-            {p.texto}
+            {p}
           </li>
         ))}
       </ol>

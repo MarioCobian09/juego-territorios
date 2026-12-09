@@ -1,7 +1,7 @@
 // MapView: dibuja el SVG del mapa, la cámara (zoom y arrastre) y las insignias. Solo recibe
 // datos y avisa con `onToque`; no conoce reglas ni acciones (SPEC-ARQ-005 §6).
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { TerritoryId } from "@territorios/shared";
 import {
   PASO_ZOOM,
@@ -33,6 +33,10 @@ export interface MapViewProps {
   /** Muestra los nombres de los territorios (apagado por defecto). */
   mostrarNombres?: boolean;
   /** El cursor pasa por un territorio (o sale de todos: `null`). Solo con ratón. */
+  /** Llena la pantalla con el mapa (recortado) y deja «estirar» el borde con rebote. */
+  llenar?: boolean;
+  /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
+  superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
   onHover?: (territorio: TerritoryId | null) => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
@@ -56,6 +60,8 @@ export function MapView({
   misTerritorios = [],
   mostrarNombres = false,
   onHover,
+  llenar = false,
+  superposicion = null,
   recursos,
 }: MapViewProps) {
   const vistaRef = useRef<HTMLDivElement>(null);
@@ -63,13 +69,16 @@ export function MapView({
   const [cargados, setCargados] = useState<{ id: string; recursos: RecursosMapa } | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [escena, setEscena] = useState<Escena | null>(null);
+  const superRef = useRef<HTMLDivElement>(null);
   const alToque = useRef(onToque);
   const alHover = useRef(onHover);
+  const llenarRef = useRef(llenar);
 
   useEffect(() => {
     alToque.current = onToque;
     alHover.current = onHover;
-  }, [onToque, onHover]);
+    llenarRef.current = llenar;
+  }, [onToque, onHover, llenar]);
 
   // Carga del SVG y las anclas (salvo que lleguen ya por `recursos`).
   useEffect(() => {
@@ -103,6 +112,24 @@ export function MapView({
       setEscena(null);
     };
   }, [listos]);
+
+  useEffect(() => {
+    escena?.cubrir(llenar);
+  }, [escena, llenar]);
+
+  // La superposición sigue al territorio mientras la cámara se mueve (sin pasar por React).
+  const idSuper = superposicion?.territorio ?? null;
+  useEffect(() => {
+    if (!escena || idSuper === null) return;
+    const poner = () => {
+      const el = superRef.current;
+      const pos = escena.posicionPantalla(idSuper);
+      if (!el || !pos) return;
+      el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    };
+    poner();
+    return escena.alCambiarCamara(poner);
+  }, [escena, idSuper]);
 
   useEffect(() => {
     escena?.aplicarEstado(estado);
@@ -166,7 +193,7 @@ export function MapView({
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
     const enControles = (t: EventTarget | null) =>
-      t instanceof Element && t.closest(".mapa-controles") !== null;
+      t instanceof Element && t.closest(".mapa-controles, .mapa-superposicion") !== null;
 
     const alBajar = (e: PointerEvent) => {
       if (enControles(e.target)) return;
@@ -216,7 +243,9 @@ export function MapView({
             escena.geometria(),
             p.x - gesto.ultimo.x,
             p.y - gesto.ultimo.y,
+            llenarRef.current ? 0.12 : 0,
           ),
+          llenarRef.current ? 0.12 : 0,
         );
         gesto.ultimo = p;
       }
@@ -229,6 +258,7 @@ export function MapView({
       if (punteros.size > 0 || !gesto) return;
       const g = gesto;
       gesto = null;
+      if (g.arrastrando || g.multiple) escena.rebotar();
       if (e.type === "pointercancel" || g.arrastrando || g.multiple) return;
 
       // Toque limpio.
@@ -284,6 +314,11 @@ export function MapView({
         <p className="mapa-estado" role="status">
           {fallo ? "Este mapa no tiene dibujo." : "Cargando mapa…"}
         </p>
+      )}
+      {superposicion && (
+        <div ref={superRef} className="mapa-superposicion">
+          {superposicion.contenido}
+        </div>
       )}
       <div className="mapa-controles">
         <button type="button" onClick={acercar} aria-label="Acercar">

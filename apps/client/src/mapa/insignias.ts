@@ -93,10 +93,11 @@ export function crearCapaInsignias(
         const texto = textoInsignia(e);
         const ancho = anchoInsignia(texto);
         i.g.removeAttribute("display");
-        i.g.setAttribute("opacity", e.resaltado === "atenuado" ? "0.45" : "1");
+        i.g.setAttribute("opacity", "1");
         i.fondo.setAttribute("width", String(ancho));
         i.fondo.setAttribute("x", String(-ancho / 2));
-        i.fondo.style.fill = e.color;
+        i.fondo.style.fill =
+          e.resaltado === "atenuado" ? `color-mix(in srgb, ${e.color} 45%, #000)` : e.color;
         i.numero.textContent = texto;
         i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
         i.cuerpoEmblema.style.stroke = e.color;

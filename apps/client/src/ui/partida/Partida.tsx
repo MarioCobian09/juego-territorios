@@ -5,6 +5,7 @@ import {
   cantidadActual,
   contextoDe,
   etapaDePaso,
+  objetivosColocar,
   pararActual,
   pasoActual,
 } from "../../flujo/paso";
@@ -21,7 +22,9 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BarraFase } from "./BarraFase";
 import { TarjetaJugador } from "./TarjetaJugador";
-import { TarjetaInferior } from "./TarjetaInferior";
+import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
+import { RuedaPais } from "./RuedaPais";
+import { infoColor } from "../colores";
 import { estadoMapa } from "./estadoMapa";
 import { FichaTerritorio } from "./FichaTerritorio";
 import { BotonPrincipal } from "./BotonPrincipal";
@@ -60,6 +63,19 @@ export interface PartidaProps {
  */
 const OPCIONES_AUTO: OpcionesJugarBots = { sinPausa: true };
 /** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
+/** Pantalla ancha (PC): el mapa llena la pantalla y se puede «estirar» el borde. */
+function useEsAncha(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia?.("(min-width: 900px)");
+      m?.addEventListener("change", cb);
+      return () => m?.removeEventListener("change", cb);
+    },
+    () => window.matchMedia?.("(min-width: 900px)").matches ?? false,
+    () => false,
+  );
+}
+
 export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
   const partida = useApp((s) => s.partida);
@@ -107,6 +123,7 @@ function PartidaActiva({
   opcionesBots: OpcionesJugarBots | undefined;
   antiReboteMs: number;
 }) {
+  const ancha = useEsAncha();
   const irAResultados = useApp((s) => s.irAResultados);
   const irAInicio = useApp((s) => s.irAInicio);
   const pasarABot = useApp((s) => s.pasarABot);
@@ -149,8 +166,8 @@ function PartidaActiva({
   const [ficha, setFicha] = useState<string | null>(null);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
-  /** Territorio bajo el cursor (solo con ratón). */
-  const [hover, setHover] = useState<string | null>(null);
+  /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
+  const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
   const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
@@ -291,13 +308,13 @@ function PartidaActiva({
     } else if (paso.tipo === "conquista" || paso.tipo === "mover-cantidad") {
       const n = cantidadActual(paso, ui, vista);
       if (n !== null) despachar({ tipo: "elegirCantidad", n: n + delta });
-    } else if (selColocar !== null) {
-      despachar({ tipo: delta === 1 ? "sumar" : "restar", id: selColocar });
+    } else if (selRueda !== null) {
+      despachar({ tipo: delta === 1 ? "sumar" : "restar", id: selRueda });
     }
   };
 
   // Atajos de teclado (SPEC-UX-001 §5.1): los mismos manejadores que los botones; nada durante el relevo.
-  const selColocar = ui.seleccion;
+  const selRueda = ui.seleccion;
   // Con varios humanos, quien terminó su turno ve el aviso de la carta antes de la pantalla de relevo.
   const avisoRobo = !remoto && robo !== null && humanos.length > 1;
   function manejadoresActuales(): ManejadoresAtajos {
@@ -387,15 +404,62 @@ function PartidaActiva({
     cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
   const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
-  const idTarjeta = hover ?? ui.seleccion ?? ficha;
-  const textoTarjeta =
-    idTarjeta !== null ? nombres.territorio(idTarjeta) : lineaEstado(paso, vista, esperaA);
-  const disponibles =
-    paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo"
-      ? paso.faltan
-      : paso.tipo === "inicio-turno"
-        ? 0
+  const enColocacion = paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo";
+  const faltan = enColocacion
+    ? paso.faltan
+    : paso.tipo === "inicio-turno"
+      ? paso.refuerzos.total
+      : null;
+
+  // De dónde salen los ejércitos: al empezar el turno y en la colocación inicial.
+  const claveCalculo =
+    paso.tipo === "inicio-turno"
+      ? `t${publico.turn}-${visor}`
+      : paso.tipo === "colocar-inicial" && paso.faltan > 0
+        ? `i-${visor}`
         : null;
+  const mostrandoCalculo = claveCalculo !== null && calculoHecho !== claveCalculo;
+  let filasCalculo: FilaCalculo[] = [];
+  let totalCalculo = 0;
+  if (paso.tipo === "inicio-turno") {
+    const d = paso.refuerzos;
+    filasCalculo = [
+      { texto: "Territorios", n: d.territorios },
+      ...d.continentes.map((x) => ({ texto: nombres.continente(x.id), n: x.bono })),
+      ...(d.canje > 0 ? [{ texto: "Canje de cartas", n: d.canje }] : []),
+    ];
+    totalCalculo = d.total;
+  } else if (paso.tipo === "colocar-inicial") {
+    let puestos = 0;
+    for (const t of Object.values(publico.territories)) if (t.owner === visor) puestos += t.armies;
+    filasCalculo = [
+      { texto: "Ejércitos iniciales", n: puestos + paso.faltan },
+      { texto: "Ya en tus territorios", n: -puestos },
+    ];
+    totalCalculo = paso.faltan;
+  }
+
+  // Rueda de refuerzos sobre el territorio elegido.
+  const objetivosRueda = enColocacion && selRueda !== null ? objetivosColocar(vista) : [];
+  const ruedaAqui = selRueda !== null && objetivosRueda.includes(selRueda);
+  const superposicion =
+    ruedaAqui && selRueda !== null && !mostrandoCalculo
+      ? {
+          territorio: selRueda,
+          contenido: (
+            <RuedaPais
+              color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+              valor={ui.pendientes[selRueda] ?? 0}
+              puedeSubir={enColocacion && paso.faltan > 0}
+              puedeBajar={(ui.pendientes[selRueda] ?? 0) > 0}
+              puedeTodos={enColocacion && paso.faltan > 0}
+              onSubir={() => despachar({ tipo: "sumar", id: selRueda })}
+              onBajar={() => despachar({ tipo: "restar", id: selRueda })}
+              onTodos={() => despachar({ tipo: "todosAqui", id: selRueda })}
+            />
+          ),
+        }
+      : null;
 
   return (
     <main className="pantalla partida">
@@ -406,6 +470,8 @@ function PartidaActiva({
             jugador={{ nombre: activo.name, color: activo.color }}
             turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
             cartas={activo.cardCount}
+            disponibles={faltan}
+            retener={mostrandoCalculo}
             alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
           />
         )}
@@ -492,7 +558,8 @@ function PartidaActiva({
               camaraRef={camara}
               misTerritorios={misTerritorios}
               mostrarNombres={verNombres}
-              onHover={setHover}
+              llenar={ancha}
+              superposicion={superposicion}
             />
             {ficha !== null && seleccionFicha && (
               <FichaTerritorio
@@ -503,15 +570,20 @@ function PartidaActiva({
                 onCerrar={() => setFicha(null)}
               />
             )}
-          </div>
-          <div className="partida-pie">
-            {activo && (
-              <TarjetaInferior
+            {mostrandoCalculo && activo && (
+              <CalculoEjercitos
+                key={claveCalculo}
+                titulo={
+                  paso.tipo === "inicio-turno" ? "Refuerzos del turno" : "Ejércitos iniciales"
+                }
+                filas={filasCalculo}
+                total={totalCalculo}
                 color={activo.color}
-                texto={textoTarjeta}
-                disponibles={disponibles}
+                alTerminar={() => setCalculoHecho(claveCalculo)}
               />
             )}
+          </div>
+          <div className="partida-pie">
             <div className="partida-inferior">
               {falloBots && (
                 <div className="aviso error" role="alert">

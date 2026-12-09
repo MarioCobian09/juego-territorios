@@ -34,12 +34,16 @@ export interface Geometria {
   mapaAlto: number;
   vistaAncho: number;
   vistaAlto: number;
+  /** Con `true` el mapa llena la vista (recorta lo que sobra) en vez de encajar entero. */
+  cubrir?: boolean;
 }
 
 /** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
 export function escalaBase(g: Geometria): number {
   if (g.vistaAncho <= 0 || g.vistaAlto <= 0) return 1;
-  return Math.min(g.vistaAncho / g.mapaAncho, g.vistaAlto / g.mapaAlto);
+  const a = g.vistaAncho / g.mapaAncho;
+  const b = g.vistaAlto / g.mapaAlto;
+  return g.cubrir ? Math.max(a, b) : Math.min(a, b);
 }
 
 /** Píxeles de pantalla por unidad del mapa con esta cámara. */
@@ -52,19 +56,23 @@ function acotar(valor: number, min: number, max: number): number {
 }
 
 /** Posición válida en un eje: centrado si el mapa cabe, o sin salirse del mapa si no cabe. */
-function limitarEje(pos: number, contenido: number, vista: number): number {
+function limitarEje(pos: number, contenido: number, vista: number, holgura = 0): number {
   if (contenido <= vista) return (vista - contenido) / 2;
-  return acotar(pos, vista - contenido, 0);
+  return acotar(pos, vista - contenido - holgura, holgura);
 }
 
-/** Corrige la cámara para que el mapa no se salga de la vista (y quede centrado si cabe). */
-export function limitar(c: Camara, g: Geometria): Camara {
+/**
+ * Corrige la cámara para que el mapa no se salga de la vista (y quede centrado si cabe).
+ * `holgura` (fracción de la vista) deja pasarse un poco del borde: el arrastre «estira» y al soltar
+ * la cámara rebota a `limitar(c, g)`.
+ */
+export function limitar(c: Camara, g: Geometria, holgura = 0): Camara {
   const zoom = acotar(c.zoom, ZOOM_MIN, ZOOM_MAX);
   const s = escalaBase(g) * zoom;
   return {
     zoom,
-    x: limitarEje(c.x, g.mapaAncho * s, g.vistaAncho),
-    y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto),
+    x: limitarEje(c.x, g.mapaAncho * s, g.vistaAncho, holgura * g.vistaAncho),
+    y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto, holgura * g.vistaAlto),
   };
 }
 
@@ -93,8 +101,8 @@ export function zoomPorFactor(c: Camara, g: Geometria, factor: number, p: Punto)
 }
 
 /** Desplaza la cámara `dx`, `dy` píxeles (arrastre). */
-export function desplazar(c: Camara, g: Geometria, dx: number, dy: number): Camara {
-  return limitar({ zoom: c.zoom, x: c.x + dx, y: c.y + dy }, g);
+export function desplazar(c: Camara, g: Geometria, dx: number, dy: number, holgura = 0): Camara {
+  return limitar({ zoom: c.zoom, x: c.x + dx, y: c.y + dy }, g, holgura);
 }
 
 /** Dos dedos: posiciones de cada uno. */

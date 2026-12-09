@@ -9,7 +9,6 @@ import { PanelDefensa } from "./PanelDefensa";
 import { PanelMover } from "./PanelMover";
 import type { AtaqueRecibido, Eliminacion, ResumenTirada } from "./resumen";
 import { CanjeCartas } from "./PanelCartas";
-import { RuedaAjuste } from "./RuedaAjuste";
 import { Stepper } from "./Stepper";
 import { plural, type Nombres } from "./textos";
 
@@ -165,12 +164,6 @@ function Contenido({
                     onClick: () => despachar({ tipo: "todosAqui", id: sel }),
                   },
                 ]}
-              />
-              <RuedaAjuste
-                puedeSubir={quedan > 0}
-                puedeBajar={colocado > 0}
-                onSubir={() => despachar({ tipo: "sumar", id: sel })}
-                onBajar={() => despachar({ tipo: "restar", id: sel })}
               />
             </div>
           )}

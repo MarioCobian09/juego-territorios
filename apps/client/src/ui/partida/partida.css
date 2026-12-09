@@ -513,103 +513,6 @@
 .hud-superior > * {
   pointer-events: auto;
 }
-.hud-jugador {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-2);
-  min-width: 0;
-  max-width: 46vw;
-  min-height: 56px;
-  padding: var(--espacio-2) 36px var(--espacio-2) var(--espacio-3);
-  border: 0;
-  border-bottom: 3px solid rgb(0 0 0 / 0.5);
-  background: var(--c);
-  color: #fff;
-  text-align: left;
-  font: inherit;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5));
-}
-button.hud-jugador {
-  cursor: pointer;
-}
-.hud-emblema {
-  font-size: 1.6rem;
-  line-height: 1;
-  text-shadow: 0 0 3px #000;
-}
-.hud-jugador-datos {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.hud-nombre,
-.hud-sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-shadow:
-    1px 1px 0 #000,
-    -1px 1px 0 #000,
-    1px -1px 0 #000,
-    -1px -1px 0 #000;
-}
-.hud-nombre {
-  font-size: 1.15rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-.hud-sub {
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.hud-fases {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--espacio-1);
-  transform: translateX(-50%);
-}
-.hud-pestanas {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5));
-}
-.hud-pestana {
-  padding: var(--espacio-2) var(--espacio-3);
-  background: rgb(40 56 78 / 0.92);
-  color: #9fb3c8;
-  font-size: 0.85rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
-  transition:
-    background 0.25s ease,
-    color 0.25s ease;
-}
-.hud-pestana + .hud-pestana {
-  margin-left: -6px;
-}
-.hud-pestana.actual {
-  background: var(--acento);
-  color: #1b1200;
-}
-.hud-estado {
-  margin: 0;
-  max-width: 60vw;
-  padding: 2px var(--espacio-3);
-  border-radius: 999px;
-  background: rgb(8 28 56 / 0.8);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-align: center;
-}
 .hud-botones {
   position: absolute;
   top: var(--espacio-2);
@@ -678,146 +581,6 @@ button.hud-jugador {
   width: 100%;
 }
 
-/* La línea de estado de las fases queda para lectores de pantalla: la información visible va en
-   la tarjeta de abajo. */
-.hud-estado {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.hud-pestana {
-  white-space: nowrap;
-}
-/* Pantallas angostas: la pestaña del jugador baja debajo de las fases para no chocar. */
-@media (max-width: 640px) {
-  .hud-pestana {
-    padding: var(--espacio-1) var(--espacio-2);
-    font-size: 0.75rem;
-  }
-  .hud-jugador {
-    max-width: 62vw;
-    margin-top: 40px;
-    min-height: 50px;
-  }
-}
-
-/* Pie: tarjeta de color del jugador y, debajo, la hoja de acciones. */
-.pantalla.partida .partida-pie {
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--espacio-2);
-  pointer-events: none;
-}
-.pantalla.partida .partida-pie > * {
-  pointer-events: auto;
-}
-.pantalla.partida .partida-pie .partida-inferior {
-  position: static;
-  width: 100%;
-  max-height: 38dvh;
-}
-.tarjeta-inferior {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-3);
-  min-width: min(320px, 80vw);
-  max-width: 90vw;
-  min-height: 52px;
-  padding: var(--espacio-1) var(--espacio-5) var(--espacio-1) var(--espacio-1);
-  border: 2px solid #000;
-  border-radius: 999px;
-  background: var(--c);
-  color: #fff;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
-}
-.tarjeta-inferior-numero {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 2px solid #000;
-  border-radius: 50%;
-  background: #1b1b1b;
-  font-size: 1.3rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  animation: pulso-numero 0.5s ease-out;
-}
-@keyframes pulso-numero {
-  40% {
-    transform: scale(1.25);
-  }
-}
-.tarjeta-inferior-texto {
-  flex: 1;
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 1.1rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  text-shadow:
-    1px 1px 0 #000,
-    -1px 1px 0 #000,
-    1px -1px 0 #000,
-    -1px -1px 0 #000;
-}
-
-/* Rueda de ajuste: arrastrar a los lados para sumar o restar rápido. */
-.rueda {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-2);
-  min-height: var(--toque);
-  padding: 0 var(--espacio-3);
-  border: 2px solid rgb(0 0 0 / 0.6);
-  border-radius: 999px;
-  background: rgb(40 56 78 / 0.92);
-  touch-action: none;
-  user-select: none;
-  cursor: ew-resize;
-}
-.rueda-flecha {
-  color: var(--acento);
-  font-size: 0.9rem;
-}
-.rueda-pista {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 180px;
-  height: 36px;
-}
-.rueda-pista::before {
-  content: "";
-  position: absolute;
-  inset: 16px 0;
-  border-radius: 4px;
-  background: repeating-linear-gradient(90deg, #5d7391 0 2px, transparent 2px 12px);
-}
-.rueda-perilla {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  border: 3px solid #000;
-  border-radius: 50%;
-  background: var(--acento);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
-  transition: transform 0.18s ease-out;
-}
-.rueda:focus-visible {
-  outline: 3px solid var(--acento);
-}
-
 /* Cálculo de refuerzos: las partidas aparecen una a una. */
 .calculo {
   display: flex;
@@ -846,10 +609,338 @@ button.hud-jugador {
 }
 @media (prefers-reduced-motion: reduce) {
   .calculo li,
-  .tarjeta-inferior-numero {
+  .calculo-total,
+  .calculo-flotante li {
     animation: none;
   }
-  .rueda-perilla {
-    transition: none;
+}
+
+/* ===== Tarjeta del jugador (arriba a la izquierda): banda con el nombre y barra con los datos ===== */
+.hud-jugador {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(360px, 58vw);
+  margin: 6px 0 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  font: inherit;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+button.hud-jugador {
+  cursor: pointer;
+}
+.hud-banda {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) 56px var(--espacio-3) var(--espacio-4);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
+  border-bottom: 3px solid rgb(0 0 0 / 0.55);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 46px) 100%, 0 100%);
+}
+.hud-emblema {
+  font-size: 2.1rem;
+  line-height: 1;
+  text-shadow: 0 0 4px #000;
+}
+.hud-nombre {
+  overflow: hidden;
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    2px 2px 0 rgb(0 0 0 / 0.65),
+    -1px -1px 0 rgb(0 0 0 / 0.4);
+}
+.hud-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  width: 78%;
+  padding: 4px 34px 4px var(--espacio-3);
+  background: color-mix(in srgb, var(--c) 70%, #000);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  font-weight: 800;
+}
+.hud-ficha {
+  position: relative;
+  width: 26px;
+  height: 22px;
+  border: 2px solid #000;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3a3a3a, #777 50%, #3a3a3a);
+}
+.hud-ficha::before {
+  content: "";
+  position: absolute;
+  inset: 3px 9px;
+  background: #1b1b1b;
+}
+.hud-numero {
+  min-width: 1.6ch;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 1px 1px 0 #000;
+}
+.hud-sub {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+}
+
+/* Fases (arriba al centro): fase actual grande, «después» en píldora blanca y tres pestañas. */
+.hud-fases {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+.hud-fase-actual {
+  min-width: 210px;
+  padding: var(--espacio-2) var(--espacio-6);
+  background: linear-gradient(180deg, #e9ecef, #aeb6bf);
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  color: #14202e;
+  font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  font-weight: 900;
+  text-align: center;
+  text-transform: uppercase;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+.hud-despues {
+  margin: 0;
+  padding: 2px var(--espacio-5);
+  border-radius: 999px;
+  background: #fff;
+  color: #14202e;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.hud-pestanas {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hud-pestana {
+  width: 62px;
+  height: 14px;
+  overflow: hidden;
+  background: rgb(40 56 78 / 0.9);
+  font-size: 0;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
+  transition: background 0.25s ease;
+}
+.hud-pestana.actual {
+  background: #f39a12;
+}
+.hud-estado {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .hud-jugador {
+    width: 52vw;
+    margin-top: 44px;
   }
+  .hud-banda {
+    padding: var(--espacio-2) 36px var(--espacio-2) var(--espacio-3);
+  }
+  .hud-emblema {
+    font-size: 1.5rem;
+  }
+  .hud-fase-actual {
+    min-width: 150px;
+    padding: var(--espacio-1) var(--espacio-4);
+  }
+  .hud-pestana {
+    width: 44px;
+  }
+}
+
+/* Rueda de refuerzos sobre el territorio elegido: gira para sumar o restar. */
+.mapa-superposicion {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 0;
+  height: 0;
+}
+.rueda-pais {
+  position: absolute;
+  left: -78px;
+  top: -78px;
+  width: 156px;
+  height: 156px;
+  border: 4px solid var(--c);
+  border-radius: 50%;
+  background: radial-gradient(circle, #14202e 0 38%, #243247 39%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.65);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.rueda-aro {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.rueda-digito {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  margin: -10px 0 0 -10px;
+  color: #c4d9ee;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+}
+.rueda-valor {
+  position: absolute;
+  inset: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0b1420;
+  color: #fff;
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  pointer-events: none;
+}
+.rueda-valor small {
+  position: absolute;
+  bottom: 8px;
+  color: var(--acento);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+.rueda-todos {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  padding: 2px var(--espacio-3);
+  border: 2px solid #000;
+  border-radius: 999px;
+  background: var(--acento);
+  color: #1b1200;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rueda-todos:disabled {
+  opacity: 0.5;
+}
+
+/* Cálculo animado de los ejércitos: aparece en el centro y el total vuela a la tarjeta. */
+.calculo-flotante {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-3);
+  pointer-events: none;
+}
+.calculo-flotante > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-4) var(--espacio-6);
+  border: 2px solid var(--c);
+  border-radius: var(--radio);
+  background: rgb(8 20 36 / 0.88);
+  color: #fff;
+  animation: apaga 0.4s ease var(--apaga) both;
+}
+.calculo-flotante h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+}
+.calculo-flotante ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.calculo-flotante li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-6);
+  font-size: 1.05rem;
+  font-weight: 700;
+  animation: aparece-calculo 0.4s ease-out both;
+}
+.calculo-total {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 4px solid #000;
+  border-radius: 50%;
+  background: var(--c);
+  font-size: 2.4rem;
+  font-weight: 900;
+  animation:
+    aparece-calculo 0.4s ease-out both,
+    vuela 0.9s ease-in-out both;
+  animation-delay: var(--entra), var(--vuela);
+}
+@keyframes vuela {
+  to {
+    transform: translate(calc(-50vw + 90px), calc(-50dvh + 70px)) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes apaga {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Ajustes de tamaño: número en una línea, tarjeta sin chocar con las fases y hoja de abajo ligera. */
+.hud-numero {
+  flex: none;
+  white-space: nowrap;
+}
+.hud-sub {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 641px) {
+  .hud-jugador {
+    width: clamp(260px, 34vw, 380px);
+  }
+}
+.pantalla.partida .partida-pie .partida-inferior {
+  max-height: 30dvh;
+  background: rgb(8 28 56 / 0.72);
 }
