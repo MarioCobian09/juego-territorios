@@ -36,6 +36,8 @@ export interface Geometria {
   vistaAlto: number;
   /** Con `true` el mapa llena la vista (recorta lo que sobra) en vez de encajar entero. */
   cubrir?: boolean;
+  /** Mar extra (fracción de la vista) que se puede recorrer más allá del borde del mapa. */
+  margenMar?: number;
 }
 
 /** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
@@ -71,8 +73,13 @@ export function limitar(c: Camara, g: Geometria, holgura = 0): Camara {
   const s = escalaBase(g) * zoom;
   return {
     zoom,
-    x: limitarEje(c.x, g.mapaAncho * s, g.vistaAncho, holgura * g.vistaAncho),
-    y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto, holgura * g.vistaAlto),
+    x: limitarEje(
+      c.x,
+      g.mapaAncho * s,
+      g.vistaAncho,
+      (holgura + (g.margenMar ?? 0)) * g.vistaAncho,
+    ),
+    y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto, (holgura + (g.margenMar ?? 0)) * g.vistaAlto),
   };
 }
 
