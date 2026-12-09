@@ -1363,3 +1363,55 @@ button.hud-despues:disabled {
     margin-left: 0;
   }
 }
+
+/* Botón grande de abajo al terminar de repartir. */
+.continuar-inferior {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  z-index: 11;
+  min-width: 300px;
+  min-height: 56px;
+  padding: 0 var(--espacio-6);
+  transform: translateX(-50%);
+  border: 0;
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffc247, #f39a12);
+  color: #1b1200;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+  animation:
+    entra-tarjeta 0.25s ease-out both,
+    late-continuar 1.6s ease-in-out 0.3s infinite;
+}
+@keyframes late-continuar {
+  50% {
+    transform: translateX(-50%) scale(1.05);
+  }
+}
+.tarjeta-inferior-numero {
+  animation: pulso-tarjeta 0.35s ease-out;
+}
+@keyframes pulso-tarjeta {
+  35% {
+    transform: translateY(-50%) scale(1.3);
+    filter: brightness(1.4);
+  }
+}
+@media (max-width: 640px) {
+  .continuar-inferior {
+    bottom: 12px;
+    min-width: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .continuar-inferior,
+  .tarjeta-inferior-numero {
+    animation: none;
+  }
+}

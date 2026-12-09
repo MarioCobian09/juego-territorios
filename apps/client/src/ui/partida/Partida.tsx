@@ -6,6 +6,7 @@ import {
   contextoDe,
   etapaDePaso,
   objetivosColocar,
+  objetivosNeutrales,
   pararActual,
   pasoActual,
 } from "../../flujo/paso";
@@ -475,11 +476,17 @@ function PartidaActiva({
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
   }
 
+  // Ya se repartió todo: aparece un botón grande abajo para confirmar y continuar.
+  // Neutrales por colocar (partidas de 2 jugadores): se reparten después de los propios.
+  const neutralesFaltan = paso.tipo === "colocar-inicial" ? paso.neutrales : 0;
+  const listoParaContinuar =
+    enColocacion && paso.faltan === 0 && neutralesFaltan === 0 && hayPrincipal && !mostrandoCalculo;
+
   // Tarjeta de abajo: solo al colocar (con el territorio bajo el cursor) o en el turno de otro.
   const idTarjeta = hover?.id ?? (usaRaton ? null : ui.seleccion);
   const colocando =
     (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo" || paso.tipo === "inicio-turno") &&
-    ((faltan ?? 0) > 0 || mostrandoCalculo);
+    ((faltan ?? 0) > 0 || neutralesFaltan > 0 || mostrandoCalculo);
   const tarjetaAbajo: {
     color: PlayerColor | null;
     texto: string;
@@ -487,8 +494,13 @@ function PartidaActiva({
   } | null = colocando
     ? {
         color: activo?.color ?? null,
-        texto: idTarjeta !== null ? nombres.territorio(idTarjeta) : "Coloca tus ejércitos",
-        disponibles: faltan,
+        texto:
+          idTarjeta !== null
+            ? nombres.territorio(idTarjeta)
+            : (faltan ?? 0) > 0
+              ? "Coloca tus ejércitos"
+              : "Coloca los neutrales",
+        disponibles: (faltan ?? 0) > 0 || mostrandoCalculo ? faltan : neutralesFaltan,
       }
     : paso.tipo === "espera"
       ? {
@@ -499,13 +511,21 @@ function PartidaActiva({
       : null;
 
   // Rueda de refuerzos sobre el territorio elegido.
-  const objetivosRueda = enColocacion ? objetivosColocar(vista) : [];
+  const objetivosPropios = enColocacion ? objetivosColocar(vista) : [];
+  const objetivosRueda = [
+    ...objetivosPropios,
+    ...(neutralesFaltan > 0 ? objetivosNeutrales(vista) : []),
+  ];
   const idHover =
     hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : null;
   // Con ratón el selector va solo con el cursor (se oculta al salir, para abrir el siguiente);
   // en táctil sigue al territorio tocado.
   const idRueda = usaRaton ? idHover : (idHover ?? selRueda);
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
+  const esNeutralRueda = idRueda !== null && !objetivosPropios.includes(idRueda);
+  const valorRueda =
+    idRueda === null ? 0 : ((esNeutralRueda ? ui.neutrales[idRueda] : ui.pendientes[idRueda]) ?? 0);
+  const restoRueda = !enColocacion ? 0 : esNeutralRueda ? neutralesFaltan : paso.faltan;
   const superposicion =
     ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
       ? {
@@ -513,9 +533,9 @@ function PartidaActiva({
           contenido: (
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              valor={ui.pendientes[idRueda] ?? 0}
-              max={(ui.pendientes[idRueda] ?? 0) + (enColocacion ? paso.faltan : 0)}
-              puedeTodos={enColocacion && paso.faltan > 0}
+              valor={valorRueda}
+              max={valorRueda + restoRueda}
+              puedeTodos={restoRueda > 0}
               onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
               onBajar={() => despachar({ tipo: "restar", id: idRueda })}
               onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
@@ -651,6 +671,15 @@ function PartidaActiva({
                 continente={nombres.continenteDe(ficha)}
                 onCerrar={() => setFicha(null)}
               />
+            )}
+            {activo && listoParaContinuar && (
+              <button
+                type="button"
+                className="continuar-inferior"
+                onClick={() => avanzar("principal")}
+              >
+                Continuar: {etapaDePaso(paso).siguiente} <span aria-hidden="true">▸</span>
+              </button>
             )}
             {activo && tarjetaAbajo && (
               <TarjetaInferior

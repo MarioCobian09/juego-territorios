@@ -34,3 +34,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - «Siguiente: …▸» siempre se ve como botón; desactivado dice «Aún no puedes avanzar».
 - Con ratón, el selector vive solo mientras el cursor está sobre el círculo (o sobre el propio selector) y se oculta al salir, para abrir el siguiente; en táctil sigue al territorio tocado.
 - Con ratón, al colocar no se marca (contorno blanco) el territorio seleccionado ni se usa para el nombre de la tarjeta de abajo: todo sigue al cursor.
+- Contador de la tarjeta de abajo: cambios pequeños corren rápido (160 ms+) y cada cambio hace «pulso»; el círculo sigue visible mientras queden neutrales por colocar (partidas de 2 jugadores) y el selector también funciona en territorios neutrales.
+- Al repartirlo todo (propios y neutrales) aparece abajo el botón grande «Continuar: …▸» (además del de arriba), para que nunca falte un botón.

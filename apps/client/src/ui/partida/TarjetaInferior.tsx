@@ -28,6 +28,7 @@ export function TarjetaInferior({
       {disponibles !== null && (
         <span
           className="tarjeta-inferior-numero"
+          key={disponibles}
           role="img"
           aria-label={`Ejércitos por colocar: ${disponibles}`}
         >

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
  * Número que «corre» hasta su nuevo valor en vez de saltar (p. ej. los refuerzos que pasan a la
  * tarjeta de abajo). Con «reducir movimiento», o sin `requestAnimationFrame`, salta directo.
  */
-export function useContadorAnimado(objetivo: number, ms = 900): number {
+export function useContadorAnimado(objetivo: number, msFijo?: number): number {
   const [mostrado, setMostrado] = useState(objetivo);
   const actual = useRef(objetivo);
 
@@ -19,6 +19,8 @@ export function useContadorAnimado(objetivo: number, ms = 900): number {
       const id = sinMovimiento ? setTimeout(() => setMostrado(objetivo), 0) : undefined;
       return () => clearTimeout(id);
     }
+    // Cambios pequeños (un ejército) van rápidos; los grandes (el cálculo del turno) se ven correr.
+    const ms = msFijo ?? Math.min(900, Math.max(160, Math.abs(objetivo - desde) * 45));
     const inicio = performance.now();
     let id = 0;
     const paso = (ahora: number) => {
@@ -30,7 +32,7 @@ export function useContadorAnimado(objetivo: number, ms = 900): number {
     };
     id = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(id);
-  }, [objetivo, ms]);
+  }, [objetivo, msFijo]);
 
   return mostrado;
 }
