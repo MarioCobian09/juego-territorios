@@ -168,6 +168,8 @@ function PartidaActiva({
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
   const [menuOculto, setMenuOculto] = useState<string | null>(null);
+  /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
+  const [hover, setHover] = useState<string | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -448,21 +450,22 @@ function PartidaActiva({
   }
 
   // Rueda de refuerzos sobre el territorio elegido.
-  const objetivosRueda = enColocacion && selRueda !== null ? objetivosColocar(vista) : [];
-  const ruedaAqui = selRueda !== null && objetivosRueda.includes(selRueda);
+  const objetivosRueda = enColocacion ? objetivosColocar(vista) : [];
+  const idRueda = hover !== null && objetivosRueda.includes(hover) ? hover : selRueda;
+  const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const superposicion =
-    ruedaAqui && selRueda !== null && !mostrandoCalculo
+    ruedaAqui && idRueda !== null && !mostrandoCalculo
       ? {
-          territorio: selRueda,
+          territorio: idRueda,
           contenido: (
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              valor={ui.pendientes[selRueda] ?? 0}
-              max={(ui.pendientes[selRueda] ?? 0) + (enColocacion ? paso.faltan : 0)}
+              valor={ui.pendientes[idRueda] ?? 0}
+              max={(ui.pendientes[idRueda] ?? 0) + (enColocacion ? paso.faltan : 0)}
               puedeTodos={enColocacion && paso.faltan > 0}
-              onSubir={() => despachar({ tipo: "sumar", id: selRueda })}
-              onBajar={() => despachar({ tipo: "restar", id: selRueda })}
-              onTodos={() => despachar({ tipo: "todosAqui", id: selRueda })}
+              onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+              onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+              onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
             />
           ),
         }
@@ -582,6 +585,7 @@ function PartidaActiva({
               misTerritorios={misTerritorios}
               mostrarNombres={verNombres}
               llenar={ancha}
+              onHover={setHover}
               superposicion={superposicion}
             />
             {ficha !== null && seleccionFicha && (

@@ -309,12 +309,12 @@ describe("MapView: rótulos y rueda sobre los botones", () => {
       const t = container.querySelector<SVGTextElement>('#nombres text[data-territorio="a"]')!;
       return t.getAttribute("transform");
     };
-    // Ancla (50, 50). 1×: escala 2 → nombre a 16/(10·2) = 0,8; borde superior a 12 + 3 px bajo el ancla,
-    // línea base 12 px más abajo: 50 + 27/2 = 63,5.
-    expect(transformada()).toBe("translate(50 63.5) scale(0.8) translate(-40 -45)");
-    // 4×: escala 8 → nombre a 0,2; la insignia mide el doble (24 px de alto en pantalla): 50 + (24 + 3 + 12)/8.
+    // Ancla (50, 50). 1×: escala 2 → nombre a 16/(10·2) = 0,8; borde superior a 14 + 3 px bajo el ancla,
+    // línea base 12 px más abajo: 50 + 29/2 = 64,5.
+    expect(transformada()).toBe("translate(50 64.5) scale(0.8) translate(-40 -45)");
+    // 4×: escala 8 → nombre a 0,2; la insignia mide el doble (28 px de alto en pantalla): 50 + (28 + 3 + 12)/8.
     for (let i = 0; i < 6; i++) act(() => camara.current?.acercar());
-    expect(transformada()).toBe("translate(50 54.875) scale(0.2) translate(-40 -45)");
+    expect(transformada()).toBe("translate(50 55.375) scale(0.2) translate(-40 -45)");
   });
 
   it("«Ir a mis territorios» encuadra los territorios dados y sin ellos vuelve a la vista general", () => {

@@ -285,6 +285,8 @@ export function MapView({
 
     const alPasar = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !alHover.current) return;
+      // Sobre la superposición (el selector) se conserva el territorio de debajo.
+      if (e.target instanceof Element && e.target.closest(".mapa-superposicion")) return;
       const t = e.target instanceof Element ? e.target.closest("path.territorio") : null;
       alHover.current(t ? t.id : null);
     };

@@ -72,6 +72,12 @@ export function RuedaPais({
         }
         setResto(acum.current);
       }}
+      onWheel={(e) => {
+        // La rueda del ratón sobre el selector suma (hacia arriba) o resta.
+        const v = vivo.current;
+        if (e.deltaY < 0 && v.valor < v.max) v.onSubir();
+        else if (e.deltaY > 0 && v.valor > 0) v.onBajar();
+      }}
       onPointerUp={fin}
       onPointerCancel={fin}
     >

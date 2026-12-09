@@ -6,7 +6,7 @@ import type { EstadoMapa, EstadoTerritorio } from "./tipos";
 const NS = "http://www.w3.org/2000/svg";
 
 /** Alto de la insignia en píxeles de pantalla. */
-export const ALTO_INSIGNIA = 24;
+export const ALTO_INSIGNIA = 28;
 
 /** Texto del número: `5`, o `5 (+3)` con un cambio pendiente. */
 export function textoInsignia(e: Pick<EstadoTerritorio, "ejercitos" | "cambio">): string {
@@ -65,7 +65,7 @@ export function crearCapaInsignias(
     const g = el("g", { class: "insignia", "data-territorio": id });
     const fondo = el("rect", { height: String(ALTO_INSIGNIA), y: String(-ALTO_INSIGNIA / 2) });
     fondo.setAttribute("rx", String(ALTO_INSIGNIA / 2));
-    const numero = el("text", { class: "insignia-numero", "text-anchor": "middle", y: "5" });
+    const numero = el("text", { class: "insignia-numero", "text-anchor": "middle", y: "5.5" });
     const cuerpoEmblema = el("circle", { class: "insignia-emblema-fondo", r: "8", cy: "-12" });
     const emblema = el("text", {
       class: "insignia-emblema",

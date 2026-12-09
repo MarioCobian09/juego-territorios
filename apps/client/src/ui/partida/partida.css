@@ -1062,3 +1062,83 @@ button.hud-despues:disabled {
   clip-path: none;
   border-radius: 6px;
 }
+
+/* Tarjetas con corte en diagonal y esquinas redondeadas: el fondo va en un ::before inclinado. */
+.hud-banda,
+.hud-barra,
+.hud-fase-actual {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
+}
+.hud-banda::before,
+.hud-barra::before,
+.hud-fase-actual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  transform: skewX(-12deg);
+}
+.hud-banda::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
+  left: -14px;
+}
+.hud-barra::before {
+  background: color-mix(in srgb, var(--c) 70%, #000);
+  left: -10px;
+}
+.hud-fase-actual::before {
+  background: linear-gradient(180deg, #e9ecef, #aeb6bf);
+}
+.hud-pestana {
+  transform: skewX(-12deg);
+  border-radius: 5px;
+}
+
+/* Alineación: tarjeta del jugador y fases arriba, a la misma altura. */
+.hud-fases {
+  top: 4px;
+  margin: 0;
+  padding: 0;
+}
+.hud-jugador {
+  margin-top: 4px;
+}
+.hud-banda,
+.hud-fase-actual {
+  min-height: 52px;
+}
+
+/* El mapa de la partida solo muestra números: sin emblemas ni bonos de continente. */
+.pantalla.partida .mapa-lienzo #bonos,
+.pantalla.partida .mapa-lienzo .insignia-emblema,
+.pantalla.partida .mapa-lienzo .insignia-emblema-fondo {
+  display: none;
+}
+
+/* Selector de refuerzos sin bordes. */
+.selector-lateral {
+  border: 0;
+}
+.selector-marca {
+  border: 0;
+  background: rgb(255 255 255 / 0.14);
+}
+.hud-fase-actual,
+.hud-despues,
+.hud-pestanas {
+  margin: 0;
+}
+.hud-banda,
+.hud-fase-actual {
+  min-height: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  padding-block: 0;
+}
