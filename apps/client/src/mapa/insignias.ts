@@ -8,11 +8,9 @@ const NS = "http://www.w3.org/2000/svg";
 /** Alto de la insignia en píxeles de pantalla. */
 export const ALTO_INSIGNIA = 28;
 
-/** Texto del número: `5`, o `5 (+3)` con un cambio pendiente. */
+/** Texto del número: los ejércitos que habrá (los que hay más los colocados sin confirmar). */
 export function textoInsignia(e: Pick<EstadoTerritorio, "ejercitos" | "cambio">): string {
-  if (e.cambio === undefined || e.cambio === 0) return String(e.ejercitos);
-  const signo = e.cambio > 0 ? "+" : "";
-  return `${e.ejercitos} (${signo}${e.cambio})`;
+  return String(e.ejercitos + (e.cambio ?? 0));
 }
 
 /** Ancho de la insignia en píxeles de pantalla según la longitud del texto. */
@@ -96,8 +94,13 @@ export function crearCapaInsignias(
         i.g.setAttribute("opacity", "1");
         i.fondo.setAttribute("width", String(ancho));
         i.fondo.setAttribute("x", String(-ancho / 2));
-        i.fondo.style.fill =
-          e.resaltado === "atenuado" ? `color-mix(in srgb, ${e.color} 45%, #000)` : e.color;
+        const pendiente = (e.cambio ?? 0) > 0;
+        i.g.classList.toggle("pendiente", pendiente);
+        i.fondo.style.fill = pendiente
+          ? "#f39a12"
+          : e.resaltado === "atenuado"
+            ? `color-mix(in srgb, ${e.color} 45%, #000)`
+            : e.color;
         i.numero.textContent = texto;
         i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
         i.cuerpoEmblema.style.stroke = e.color;

@@ -263,6 +263,14 @@ function PartidaActiva({
     if (esTirada && Date.now() - ultimaTirada.current < antiReboteMs) return;
     const v = sesion.vista(visor);
     const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
+    // Con bots en la partida, al terminar de colocar los propios los neutrales se reparten solos
+    // (al azar, como un bot); sigue haciendo falta confirmar, y «Deshacer» lo quita.
+    if (jugadores.some((j) => j.bot) && r.enviar.length === 0 && evento.tipo !== "deshacer") {
+      const p2 = pasoActual(v, r.ui);
+      if (p2.tipo === "colocar-inicial" && p2.faltan === 0 && p2.neutrales > 0) {
+        r.ui = reducirUI(r.ui, { tipo: "autoNeutrales" }, v).ui;
+      }
+    }
     guardarUI(visor, r.ui);
     setAviso(null);
     setRobo(null);

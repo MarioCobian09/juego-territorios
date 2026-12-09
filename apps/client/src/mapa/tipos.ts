@@ -12,7 +12,7 @@ export interface EstadoTerritorio {
   /** Emblema del dueño (un carácter) para no depender solo del color. */
   emblema: string;
   resaltado?: ResaltadoMapa;
-  /** Cambio pendiente de refuerzo: la insignia muestra `5 (+3)`. */
+  /** Cambio pendiente de refuerzo: la insignia muestra el total (5 + 3 = 8) en naranja. */
   cambio?: number;
 }
 

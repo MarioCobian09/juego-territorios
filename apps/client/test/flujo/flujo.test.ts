@@ -700,6 +700,17 @@ describe("SPEC-UX-001 §4.1 preparación", () => {
     expect(r.enviadas[1]).toEqual([{ type: "PLACE", territory: "B", count: 1 }]);
   });
 
+  it("autoNeutrales reparte todos los neutrales que faltan, se puede deshacer y no hace nada sin neutrales", () => {
+    const v = colocacion(true, 2, 3);
+    const r = correr(v, [{ tipo: "todosAqui", id: "A" }, { tipo: "autoNeutrales" }]);
+    expect(r.paso).toEqual({ tipo: "colocar-inicial", faltan: 0, neutrales: 0 });
+    expect(Object.values(r.ui.neutrales).reduce((a, b) => a + b, 0)).toBe(3);
+    const deshecho = correr(v, [{ tipo: "deshacer" }], r.ui);
+    expect(deshecho.ui.neutrales).toEqual({});
+    const sinNeutrales = correr(colocacion(true, 2, 0), [{ tipo: "autoNeutrales" }]);
+    expect(sinNeutrales.ui.neutrales).toEqual({});
+  });
+
   it("2 jugadores: los neutrales se acumulan con contador, deshacer y confirmar; un doble toque no coloca de más", () => {
     const v = colocacion(true, 2, 3);
     expect(pasoActual(v, crearEstadoUI())).toEqual({

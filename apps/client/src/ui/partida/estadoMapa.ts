@@ -1,5 +1,5 @@
 // Qué pinta el mapa en cada territorio: dueño (color y emblema de `infoColor`), ejércitos,
-// colocaciones pendientes (`5 (+3)`) y resaltado según el paso.
+// colocaciones pendientes (total en naranja) y resaltado según el paso.
 import type { TerritoryId } from "@territorios/shared";
 import type { EstadoUI, Paso, Resaltado } from "../../flujo/tipos";
 import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";

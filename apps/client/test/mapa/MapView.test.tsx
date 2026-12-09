@@ -94,11 +94,14 @@ describe("MapView: pintado", () => {
     ).toBe("●");
   });
 
-  it("el cambio pendiente se muestra como 5 (+3)", () => {
+  it("el cambio pendiente muestra el total (5 + 3 = 8) y marca la insignia como pendiente", () => {
     const { container } = montar({ ...estadoBase, a: { ...estadoBase["a"]!, cambio: 3 } });
     expect(
       container.querySelector(`.insignia[data-territorio="a"] .insignia-numero`)?.textContent,
-    ).toBe("5 (+3)");
+    ).toBe("8");
+    expect(
+      container.querySelector(`.insignia[data-territorio="a"]`)?.classList.contains("pendiente"),
+    ).toBe(true);
   });
 
   it("el SVG se inserta una sola vez: cambiar el estado solo cambia atributos", () => {

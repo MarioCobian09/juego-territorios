@@ -299,6 +299,17 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
     }
     case "sugerir":
       return soloUI(sugerir(ui, paso, vista));
+    case "autoNeutrales": {
+      if (paso.tipo !== "colocar-inicial" || paso.neutrales <= 0) return nada;
+      const objetivos = objetivosNeutrales(vista);
+      if (objetivos.length === 0) return nada;
+      const neutrales = { ...ui.neutrales };
+      for (let i = 0; i < paso.neutrales; i++) {
+        const t = objetivos[Math.floor(Math.random() * objetivos.length)] as TerritoryId;
+        neutrales[t] = (neutrales[t] ?? 0) + 1;
+      }
+      return soloUI(conPendientes(ui, ui.pendientes, null, neutrales));
+    }
     case "confirmar":
       return confirmar(ui, paso, vista);
 

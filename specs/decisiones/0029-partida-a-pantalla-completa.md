@@ -36,3 +36,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Con ratón, al colocar no se marca (contorno blanco) el territorio seleccionado ni se usa para el nombre de la tarjeta de abajo: todo sigue al cursor.
 - Contador de la tarjeta de abajo: cambios pequeños corren rápido (160 ms+) y cada cambio hace «pulso»; el círculo sigue visible mientras queden neutrales por colocar (partidas de 2 jugadores) y el selector también funciona en territorios neutrales.
 - Al repartirlo todo (propios y neutrales) aparece abajo el botón grande «Continuar: …▸» (además del de arriba), para que nunca falte un botón.
+- La insignia del mapa muestra solo el total (ejércitos + colocados sin confirmar), sin «(+N)»; si hay colocación pendiente el círculo se pinta en naranja.
+- Con bots en la partida, al repartir los propios los neutrales se reparten solos al azar (evento `autoNeutrales`); «Deshacer» lo quita y hay que confirmar igualmente.

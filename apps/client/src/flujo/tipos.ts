@@ -70,6 +70,8 @@ export type EventoUI =
   | { tipo: "todosAqui"; id: TerritoryId }
   | { tipo: "deshacer" }
   | { tipo: "sugerir" }
+  /** Reparte al azar los ejércitos neutrales que falten (partidas con bots). */
+  | { tipo: "autoNeutrales" }
   | { tipo: "confirmar" }
   | { tipo: "empezarTurno" }
   | { tipo: "elegirAtacar" }
