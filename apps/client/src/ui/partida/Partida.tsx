@@ -171,6 +171,8 @@ function PartidaActiva({
   const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
   const [hover, setHover] = useState<{ id: string; circulo: boolean } | null>(null);
+  /** Se usa ratón: el selector solo sale al pasar sobre el círculo y se oculta al salir. */
+  const [usaRaton, setUsaRaton] = useState(false);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -490,8 +492,11 @@ function PartidaActiva({
 
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosRueda = enColocacion ? objetivosColocar(vista) : [];
-  const idRueda =
-    hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : selRueda;
+  const idHover =
+    hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : null;
+  // Con ratón el selector va solo con el cursor (se oculta al salir, para abrir el siguiente);
+  // en táctil sigue al territorio tocado.
+  const idRueda = usaRaton ? idHover : (idHover ?? selRueda);
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const superposicion =
     ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
@@ -624,7 +629,10 @@ function PartidaActiva({
               mostrarNombres={verNombres}
               llenar={ancha}
               margenMar={0.3}
-              onHover={(id, circulo) => setHover(id === null ? null : { id, circulo })}
+              onHover={(id, circulo) => {
+                setUsaRaton(true);
+                setHover(id === null ? null : { id, circulo });
+              }}
               superposicion={superposicion}
             />
             {ficha !== null && seleccionFicha && (
