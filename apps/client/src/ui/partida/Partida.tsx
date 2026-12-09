@@ -414,6 +414,7 @@ function PartidaActiva({
   const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
   const menuEscondido =
     (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo") !== (menuOculto === claveMenu);
+  // «Siguiente» de la barra de fases: termina la fase actual y continúa.
   const enColocacion = paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo";
   const faltan = enColocacion
     ? paso.faltan
@@ -449,12 +450,26 @@ function PartidaActiva({
     totalCalculo = paso.faltan;
   }
 
+  const modoAvance: "principal" | "off" | "mover" | "terminar" | undefined = enColocacion
+    ? hayPrincipal
+      ? "principal"
+      : "off"
+    : paso.tipo === "ataque-menu" && paso.puedeMover
+      ? "mover"
+      : paso.tipo === "mover-pregunta"
+        ? "terminar"
+        : undefined;
+  function avanzar(modo: "principal" | "mover" | "terminar") {
+    if (modo === "principal") principal.current?.();
+    else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
+  }
+
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosRueda = enColocacion ? objetivosColocar(vista) : [];
   const idRueda = hover !== null && objetivosRueda.includes(hover) ? hover : selRueda;
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const superposicion =
-    ruedaAqui && idRueda !== null && !mostrandoCalculo
+    ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion && paso.faltan > 0
       ? {
           territorio: idRueda,
           contenido: (
@@ -489,9 +504,9 @@ function PartidaActiva({
           <BarraFase
             etapa={etapaDePaso(paso)}
             estado={lineaEstado(paso, vista, esperaA)}
-            alAvanzar={
-              enColocacion ? (hayPrincipal ? () => principal.current?.() : null) : undefined
-            }
+            {...(modoAvance !== undefined
+              ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
+              : {})}
           />
         )}
       </div>

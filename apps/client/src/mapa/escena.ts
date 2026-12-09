@@ -207,7 +207,7 @@ export function crearEscena(
     },
     cubrir(si) {
       if (geometria.cubrir === si) return;
-      geometria = { ...geometria, cubrir: si, margenMar: si ? 0.18 : 0 };
+      geometria = { ...geometria, cubrir: si, margenMar: si ? 0.4 : 0 };
       camara = si ? vistaGeneral(geometria) : limitar(camara, geometria);
       aplicarCamara();
     },
