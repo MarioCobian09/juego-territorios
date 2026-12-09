@@ -40,3 +40,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Con bots en la partida, al repartir los propios los neutrales se reparten solos al azar (evento `autoNeutrales`); «Deshacer» lo quita y hay que confirmar igualmente.
 - Inicio de turno simplificado: ya no hay panel «Tu turno» ni botón «Empezar» a la vista; tras la animación del cálculo (tarjeta «Refuerzos del turno») el turno pasa solo a Refuerzo y el selector del círculo ya funciona. El panel queda oculto (el botón sigue en el DOM como respaldo).
 - Se quita el botón grande de abajo: el avance vive solo en la píldora «Siguiente: …» bajo la fase, que se resalta (borde blanco + brillo naranja) cuando ya se repartió todo.
+- Ataque y movimiento: las preguntas y botones (Atacar, Cancelar, Tirar…) van arriba, bajo la tarjeta de fase (`.acciones-arriba`, solo CSS; el DOM no cambia), con pastillas oscuras compactas y sin pistas de teclado. El «Registro» arranca plegado para no tapar el mapa.
+- Pendiente (Fase 3): batalla cinematográfica con zoom a los dos territorios, dados 3D de los colores de cada jugador, resultado dado a dado y botón «Saltar».

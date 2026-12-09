@@ -473,6 +473,9 @@ function PartidaActiva({
     totalCalculo = paso.faltan;
   }
 
+  // En ataque y movimiento las preguntas y botones van arriba, bajo la tarjeta de fase.
+  const accionesArriba = /^(ataque|mover)-/.test(paso.tipo);
+
   const modoAvance: "principal" | "off" | "mover" | "terminar" | undefined = enColocacion
     ? hayPrincipal
       ? "principal"
@@ -710,7 +713,9 @@ function PartidaActiva({
             )}
           </div>
           <div className="partida-pie">
-            <div className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}`}>
+            <div
+              className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}${accionesArriba ? " acciones-arriba" : ""}`}
+            >
               {falloBots && (
                 <div className="aviso error" role="alert">
                   <p>Los bots dejaron de jugar por un error. La partida está guardada.</p>

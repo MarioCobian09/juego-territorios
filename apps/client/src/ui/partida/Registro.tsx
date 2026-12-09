@@ -12,11 +12,9 @@ export interface RegistroProps {
   yo?: string;
 }
 
-/** En pantallas anchas el registro empieza abierto; en celular, plegado. */
+/** El registro empieza plegado: no tapa el mapa; se abre con su botón. */
 function abiertoPorDefecto(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(min-width: 900px)").matches
-    : false;
+  return false;
 }
 
 /** Lista corta de lo último que pasó en la partida (no es el chat); plegable. */

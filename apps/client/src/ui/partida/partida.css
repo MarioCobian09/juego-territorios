@@ -1386,3 +1386,42 @@ button.hud-despues.listo {
     animation: none;
   }
 }
+
+/* Ataque y movimiento: preguntas y botones arriba, bajo la tarjeta de fase, compactos. */
+.pantalla.partida .partida-inferior.acciones-arriba {
+  inset: 152px 0 auto 0;
+  max-height: none;
+  overflow: visible;
+}
+.partida-inferior.acciones-arriba .panel-acciones {
+  gap: 6px;
+}
+.partida-inferior.acciones-arriba .panel-titulo,
+.partida-inferior.acciones-arriba p {
+  width: fit-content;
+  max-width: 92%;
+  margin-inline: auto;
+}
+.partida-inferior.acciones-arriba .panel-titulo {
+  margin-block: 0;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgb(8 28 56 / 0.82);
+  font-size: 0.95rem;
+}
+.partida-inferior.acciones-arriba p {
+  margin-block: 0;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: rgb(8 28 56 / 0.72);
+  font-size: 0.85rem;
+}
+.partida-inferior.acciones-arriba kbd,
+.partida-inferior.acciones-arriba .pista {
+  display: none;
+}
+@media (max-width: 640px) {
+  .pantalla.partida .partida-inferior.acciones-arriba {
+    inset: 136px 0 auto 0;
+  }
+}
