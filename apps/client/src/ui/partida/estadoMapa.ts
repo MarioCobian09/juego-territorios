@@ -43,6 +43,7 @@ export function estadoMapa(
   const atenuar =
     paso.tipo === "colocar-inicial" ||
     paso.tipo === "refuerzo" ||
+    paso.tipo === "ataque-destino" ||
     paso.tipo === "ataque-opciones" ||
     paso.tipo === "conquista";
   for (const [id, t] of Object.entries(vista.publico.territories)) {
@@ -53,7 +54,11 @@ export function estadoMapa(
     let r: ResaltadoMapa | undefined = resaltado[id];
     // Oscurecer el resto solo al colocar ejércitos o cuando ya se está atacando.
     if (r === "atenuado" && !atenuar) r = undefined;
-    if (sel === id && r !== undefined) r = "seleccionado";
+    if (paso.tipo === "ataque-destino") {
+      // Eligiendo a quién atacar: sin contornos blancos; los objetivos, más claros.
+      if (r === "destino") r = "objetivo";
+      else if (r === "elegible") r = undefined;
+    } else if (sel === id && r !== undefined) r = "seleccionado";
     estado[id] = {
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
       ejercitos: t.armies,

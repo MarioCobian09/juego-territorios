@@ -21,7 +21,13 @@ import type { EstadoMapa, ResaltadoMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
 const NS = "http://www.w3.org/2000/svg";
-const CLASES_RESALTADO: ResaltadoMapa[] = ["elegible", "destino", "seleccionado", "atenuado"];
+const CLASES_RESALTADO: ResaltadoMapa[] = [
+  "elegible",
+  "destino",
+  "seleccionado",
+  "atenuado",
+  "objetivo",
+];
 
 export interface Escena {
   camara(): Camara;
@@ -37,7 +43,7 @@ export interface Escena {
   /** Devuelve la cámara a sus límites con una animación corta (rebote tras estirar el borde). */
   rebotar(): void;
   /** Posición en pantalla (px de la vista) del ancla de un territorio. */
-  posicionPantalla(id: string): { x: number; y: number } | null;
+  posicionPantalla(id: string, c?: Camara): { x: number; y: number } | null;
   /** Avisa cada vez que cambia la cámara; devuelve la baja. */
   alCambiarCamara(f: () => void): () => void;
   /** Vuelve a medir la vista (cambio de tamaño de la ventana) y reajusta la cámara. */
@@ -47,8 +53,10 @@ export interface Escena {
   flechas(lista: readonly Flecha[]): void;
   /** Gira las insignias para compensar un giro del mapa (grados). */
   girarInsignias(grados: number): void;
-  /** Encuadra los territorios dados (vista general si no hay ninguno). */
-  encuadrar(ids: readonly string[]): void;
+  /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
+  encuadrar(ids: readonly string[], ms?: number): Camara;
+  /** Lleva la cámara a `c` con una animación suave de `ms`. */
+  irACamara(c: Camara, ms: number): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
   territorioEn(objetivo: EventTarget | null): string | null;
   destruir(): void;
@@ -68,6 +76,8 @@ function crearCapa(raiz: SVGSVGElement, id: string, antesDe: Element | null): SV
  */
 /** Margen (px) que las píldoras de continente dejan al borde de la vista. */
 const MARGEN_BONO = 4;
+/** El SVG se dibuja un 60 % más grande que la vista, centrado, para cubrirla al inclinarse. */
+const MARGEN_SVG = 1.6;
 
 export function crearEscena(
   vista: HTMLElement,
@@ -152,12 +162,26 @@ export function crearEscena(
 
   const aplicarCamara = () => {
     const s = escalaPantalla(camara, geometria);
-    // El SVG se dibuja a su tamaño en pantalla (no con `scale`): así el vector se rasteriza nítido
-    // también cuando el mapa se inclina en 3D. El desplazamiento sí va con `translate`.
     raiz.style.transformOrigin = "0 0";
-    raiz.style.width = `${recursos.ancho * s}px`;
-    raiz.style.height = `${recursos.alto * s}px`;
-    raiz.style.transform = `translate(${camara.x}px, ${camara.y}px)`;
+    const { vistaAncho: vw, vistaAlto: vh } = geometria;
+    if (vw > 0 && vh > 0) {
+      // El SVG mide la vista (con un margen para cuando el mapa se inclina) y la cámara mueve su
+      // viewBox: siempre se rasteriza a la resolución de la pantalla, nítido a cualquier zoom.
+      const k = MARGEN_SVG;
+      const ox = (-(k - 1) / 2) * vw;
+      const oy = (-(k - 1) / 2) * vh;
+      raiz.setAttribute(
+        "viewBox",
+        `${(ox - camara.x) / s} ${(oy - camara.y) / s} ${(vw * k) / s} ${(vh * k) / s}`,
+      );
+      raiz.style.width = `${vw * k}px`;
+      raiz.style.height = `${vh * k}px`;
+      raiz.style.transform = `translate(${ox}px, ${oy}px)`;
+    } else {
+      raiz.style.width = `${recursos.ancho * s}px`;
+      raiz.style.height = `${recursos.alto * s}px`;
+      raiz.style.transform = `translate(${camara.x}px, ${camara.y}px)`;
+    }
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
     insignias.escalar(escalaContraria(camara, geometria));
@@ -250,11 +274,41 @@ export function crearEscena(
       };
       animacion = requestAnimationFrame(paso);
     },
-    posicionPantalla(id) {
+    posicionPantalla(id, c = camara) {
       const a = recursos.anclas[id];
       if (!a) return null;
-      const s = escalaPantalla(camara, geometria);
-      return { x: camara.x + a[0] * s, y: camara.y + a[1] * s };
+      const s = escalaPantalla(c, geometria);
+      return { x: c.x + a[0] * s, y: c.y + a[1] * s };
+    },
+    irACamara(c, ms) {
+      const destino = limitar(c, geometria);
+      const desde = camara;
+      if (animacion) cancelAnimationFrame(animacion);
+      const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+      if (ms <= 0 || reducir) {
+        camara = destino;
+        aplicarCamara();
+        return;
+      }
+      // Se interpola el zoom en escala logarítmica y el punto del mapa que queda en el centro.
+      const { vistaAncho: vw, vistaAlto: vh } = geometria;
+      const s0 = escalaPantalla(desde, geometria);
+      const s1 = escalaPantalla(destino, geometria);
+      const m0 = { x: (vw / 2 - desde.x) / s0, y: (vh / 2 - desde.y) / s0 };
+      const m1 = { x: (vw / 2 - destino.x) / s1, y: (vh / 2 - destino.y) / s1 };
+      const t0 = performance.now();
+      const paso = (ahora: number) => {
+        const t = Math.min(1, (ahora - t0) / ms);
+        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const zoom = desde.zoom * Math.pow(destino.zoom / desde.zoom, e);
+        const s = s0 * Math.pow(s1 / s0, e);
+        const mx = m0.x + (m1.x - m0.x) * e;
+        const my = m0.y + (m1.y - m0.y) * e;
+        camara = t < 1 ? { zoom, x: vw / 2 - mx * s, y: vh / 2 - my * s } : destino;
+        aplicarCamara();
+        animacion = t < 1 ? requestAnimationFrame(paso) : 0;
+      };
+      animacion = requestAnimationFrame(paso);
     },
     alCambiarCamara(f) {
       oyentes.add(f);
@@ -322,7 +376,7 @@ export function crearEscena(
     girarInsignias(grados) {
       insignias.girar(grados);
     },
-    encuadrar(ids) {
+    encuadrar(ids, ms = 0) {
       const cajas = ids.flatMap((id) => {
         const camino = caminos.get(id);
         const ancla = recursos.anclas[id];
@@ -337,7 +391,10 @@ export function crearEscena(
         if (!caja && ancla) caja = { x: ancla[0] - 20, y: ancla[1] - 20, ancho: 40, alto: 40 };
         return caja ? [caja] : [];
       });
-      escena.fijarCamara(encuadrar(cajas, geometria));
+      const destino = limitar(encuadrar(cajas, geometria), geometria);
+      if (ms > 0) escena.irACamara(destino, ms);
+      else escena.fijarCamara(destino);
+      return destino;
     },
     territorioEn,
     destruir() {

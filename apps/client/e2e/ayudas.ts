@@ -20,6 +20,12 @@ export const resaltados = (page: Page, como: "elegible" | "destino"): Promise<st
     como,
   );
 
+/** Objetivos de ataque posibles (más claros, sin contorno) mientras se elige a quién atacar. */
+export const objetivos = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll("path.territorio.res-objetivo")).map((e) => e.id),
+  );
+
 export const hayBoton = async (page: Page, nombre: string | RegExp): Promise<boolean> =>
   (await page.getByRole("button", { name: nombre }).count()) > 0;
 
@@ -29,41 +35,50 @@ export async function pulsar(page: Page, nombre: string | RegExp): Promise<void>
 
 /** Toca un territorio: busca un punto de su relleno que de verdad reciba el toque y hace clic ahí. */
 export async function tocarTerritorio(page: Page, id: string): Promise<void> {
-  const punto = await page.evaluate((idT) => {
-    const p = document.getElementById(idT) as SVGGeometryElement | null;
-    const svg = p?.ownerSVGElement;
-    const m = p?.getScreenCTM();
-    if (!p || !svg || !m) return { diag: "sin trazado" };
-    const b = p.getBBox();
-    const cx = b.x + b.width / 2;
-    const cy = b.y + b.height / 2;
-    const candidatos: { x: number; y: number; d: number }[] = [];
-    const N = 60;
-    for (let i = 0; i <= N; i++) {
-      for (let j = 0; j <= N; j++) {
-        const x = b.x + (b.width * i) / N;
-        const y = b.y + (b.height * j) / N;
-        candidatos.push({ x, y, d: (x - cx) ** 2 + (y - cy) ** 2 });
+  // La cámara puede estar animándose (acercar/inclinar): se reintenta hasta que el territorio se vea.
+  for (let intento = 0; ; intento++) {
+    const punto = await page.evaluate((idT) => {
+      const p = document.getElementById(idT) as SVGGeometryElement | null;
+      const svg = p?.ownerSVGElement;
+      const m = p?.getScreenCTM();
+      if (!p || !svg || !m) return { diag: "sin trazado" };
+      const b = p.getBBox();
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      const candidatos: { x: number; y: number; d: number }[] = [];
+      const N = 60;
+      for (let i = 0; i <= N; i++) {
+        for (let j = 0; j <= N; j++) {
+          const x = b.x + (b.width * i) / N;
+          const y = b.y + (b.height * j) / N;
+          candidatos.push({ x, y, d: (x - cx) ** 2 + (y - cy) ** 2 });
+        }
       }
+      candidatos.sort((a, c) => a.d - c.d);
+      for (const c of candidatos) {
+        const pt = svg.createSVGPoint();
+        pt.x = c.x;
+        pt.y = c.y;
+        if (!p.isPointInFill(pt)) continue;
+        const s = pt.matrixTransform(m);
+        const el = document.elementFromPoint(s.x, s.y);
+        if (el === p) return { x: s.x, y: s.y };
+      }
+      const r = p.getBoundingClientRect();
+      return {
+        diag: `bbox en pantalla ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
+      };
+    }, id);
+    if (!punto || punto.x === undefined || punto.y === undefined) {
+      if (intento < 12) {
+        await page.waitForTimeout(250);
+        continue;
+      }
+      assert.fail(`no hay un punto tocable del territorio ${id}: ${punto?.diag}`);
     }
-    candidatos.sort((a, c) => a.d - c.d);
-    for (const c of candidatos) {
-      const pt = svg.createSVGPoint();
-      pt.x = c.x;
-      pt.y = c.y;
-      if (!p.isPointInFill(pt)) continue;
-      const s = pt.matrixTransform(m);
-      const el = document.elementFromPoint(s.x, s.y);
-      if (el === p) return { x: s.x, y: s.y };
-    }
-    const r = p.getBoundingClientRect();
-    return {
-      diag: `bbox en pantalla ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
-    };
-  }, id);
-  if (!punto || punto.x === undefined || punto.y === undefined)
-    assert.fail(`no hay un punto tocable del territorio ${id}: ${punto?.diag}`);
-  await page.mouse.click(punto.x, punto.y);
+    await page.mouse.click(punto.x, punto.y);
+    return;
+  }
 }
 
 /** Desbordes horizontales (`scrollWidth > clientWidth`) de la página y de sus zonas principales. */
@@ -121,7 +136,8 @@ export const medidasPanelAtaque = (page: Page) =>
     return {
       altoRelativo: pr.height / innerHeight,
       desplazable: panel.scrollHeight > panel.clientHeight + 1,
-      hastaQuedarme: visible(/Hasta quedarme/),
+      // «Hasta quedarme» va solo para lectores de pantalla; en pantalla, el botón de tirar.
+      hastaQuedarme: visible(/Tirar una vez/),
       cancelar: visible(/^Cancelar/),
     };
   });
@@ -162,7 +178,8 @@ export async function jugarUnPaso(
   const paso = await pasoEnPantalla(page);
   const [primero] = await resaltados(page, "elegible");
   // La interfaz aún se está repintando (p. ej. esperando a otro humano): se vuelve a mirar.
-  const [destinoRes] = await resaltados(page, "destino");
+  const [destinoRes] =
+    paso === "ataque-destino" ? await objetivos(page) : await resaltados(page, "destino");
   const sinPrimero = ["reclamar", "elegir-cuartel", "colocar-inicial", "refuerzo", "mover-origen"];
   if (
     (paso && sinPrimero.includes(paso) && !primero) ||
@@ -227,7 +244,7 @@ export async function jugarUnPaso(
       else await pulsar(page, "Cancelar");
       break;
     case "ataque-destino": {
-      const [destino] = await resaltados(page, "destino");
+      const [destino] = await objetivos(page);
       await tocarTerritorio(page, destino as string);
       break;
     }

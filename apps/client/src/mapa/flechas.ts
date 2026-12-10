@@ -6,7 +6,8 @@ const NS = "http://www.w3.org/2000/svg";
 export interface Flecha {
   desde: string;
   hasta: string;
-  tipo: "posible" | "ataque";
+  /** `mira`: solo la diana; `apunta`: flecha translúcida (al pasar el cursor); `ataque`: gruesa con diana. */
+  tipo: "mira" | "apunta" | "ataque";
 }
 
 function el<K extends keyof SVGElementTagNameMap>(
@@ -50,8 +51,11 @@ export function dibujarFlechas(
     const ux = dx / largo;
     const uy = dy / largo;
     const ataque = f.tipo === "ataque";
+    const mira = f.tipo === "mira";
     const radio = Math.min(28, Math.max(9, largo * 0.16));
-    const ancho = ataque ? Math.min(9, Math.max(3, largo * 0.045)) : Math.min(3.5, Math.max(2, largo * 0.025));
+    const ancho = ataque
+      ? Math.min(12, Math.max(5, largo * 0.07))
+      : Math.min(8, Math.max(4, largo * 0.05));
     // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
     const x0 = a[0] + ux * radio * 0.7;
     const y0 = a[1] + uy * radio * 0.7;
@@ -60,26 +64,28 @@ export function dibujarFlechas(
     const curva = largo * 0.22;
     const cx = (x0 + x1) / 2 + uy * curva * (ux >= 0 ? -1 : 1);
     const cy = (y0 + y1) / 2 - Math.abs(ux) * curva;
-    const g = el("g", { class: `flecha flecha-${f.tipo}` });
-    g.appendChild(
-      el("path", {
-        class: "flecha-sombra",
-        d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
-        "stroke-width": String(ancho * 1.8),
-      }),
-    );
-    g.appendChild(
-      el("path", {
-        class: "flecha-trazo",
-        d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
-        "stroke-width": String(ancho),
-        "marker-end": "url(#punta-flecha)",
-      }),
-    );
-    capa.appendChild(g);
-    if (ataque) {
+    if (!mira) {
+      const g = el("g", { class: `flecha flecha-${f.tipo}` });
+      g.appendChild(
+        el("path", {
+          class: "flecha-sombra",
+          d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+          "stroke-width": String(ancho * 1.8),
+        }),
+      );
+      g.appendChild(
+        el("path", {
+          class: "flecha-trazo",
+          d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+          "stroke-width": String(ancho),
+          "marker-end": "url(#punta-flecha)",
+        }),
+      );
+      capa.appendChild(g);
+    }
+    if (ataque || mira) {
       const diana = el("g", {
-        class: "diana",
+        class: `diana${mira ? " diana-mira" : ""}`,
         transform: `translate(${b[0]} ${b[1]})`,
       });
       const giro = el("g", { class: "diana-giro" });

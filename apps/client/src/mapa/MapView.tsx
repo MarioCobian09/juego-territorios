@@ -64,6 +64,8 @@ export interface MapViewProps {
     foco: readonly TerritoryId[];
     izquierda?: TerritoryId;
     derecha?: TerritoryId;
+    /** Grados de inclinación (por defecto 34). */
+    inclinacion?: number;
   } | null;
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
@@ -181,45 +183,32 @@ export function MapView({
     foco3d.current = enfoque3d;
   });
   useLayoutEffect(() => {
-    const vista = vistaRef.current;
     const tres = tresRef.current;
     const e = foco3d.current;
-    if (!escena || !vista || !tres || clave3d === null || !e) return;
+    if (!escena || !tres || clave3d === null || !e) return;
     const antes = escena.camara();
-    vista.classList.add("enfocando");
-    escena.encuadrar(e.foco);
+    const destino = escena.encuadrar(e.foco, 1300);
     let giro = 0;
     if (e.izquierda !== undefined && e.derecha !== undefined) {
-      const a = escena.posicionPantalla(e.izquierda);
-      const b = escena.posicionPantalla(e.derecha);
+      const a = escena.posicionPantalla(e.izquierda, destino);
+      const b = escena.posicionPantalla(e.derecha, destino);
       if (a && b) giro = (-Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
     }
     tres.style.setProperty("--giro", `${giro}deg`);
+    tres.style.setProperty("--inclinacion", `${e.inclinacion ?? 34}deg`);
     tres.classList.add("inclinado");
     escena.girarInsignias(-giro);
-    const fin = setTimeout(() => vista.classList.remove("enfocando"), 1400);
     return () => {
-      clearTimeout(fin);
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);
-      vista.classList.add("enfocando");
-      setTimeout(() => vista.classList.remove("enfocando"), 1400);
-      escena.fijarCamara(antes);
+      escena.irACamara(antes, 1100);
     };
   }, [escena, clave3d]);
 
-  // Batalla: se acerca la cámara a los dos territorios y, al acabar, vuelve donde estaba.
-  const claveBatalla = batalla?.clave ?? null;
+  // Batalla: dónde quedan los dos territorios en pantalla (la vista 3D ya los encuadra).
   const origenBatalla = batalla?.origen ?? null;
   const destinoBatalla = batalla?.destino ?? null;
-  useLayoutEffect(() => {
-    if (!escena || claveBatalla === null || origenBatalla === null || destinoBatalla === null)
-      return;
-    const antes = escena.camara();
-    escena.encuadrar([origenBatalla, destinoBatalla]);
-    return () => escena.fijarCamara(antes);
-  }, [escena, claveBatalla, origenBatalla, destinoBatalla]);
   const geoBatalla = (): GeometriaBatalla | null => {
     if (!escena || origenBatalla === null || destinoBatalla === null) return null;
     // Con la vista en 3D el ancla «plana» no sirve: se mide dónde quedó el círculo en pantalla.

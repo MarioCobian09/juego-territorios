@@ -385,7 +385,8 @@ describe("Partida II: resaltados (SPEC-UX-001 CA-1)", () => {
         .acciones.flatMap((x) => (x.type === "ATTACK" && x.from === a ? [x.to] : [])),
     );
     expect(validos.size).toBeGreaterThan(0);
-    const destinos = resaltados("destino").map((e) => e.dataset.testid?.slice(2));
+    // Eligiendo a quién atacar los objetivos se marcan como «objetivo» (más claros, con mira).
+    const destinos = resaltados("objetivo").map((e) => e.dataset.testid?.slice(2));
     expect(new Set(destinos)).toEqual(validos);
     // Tocar un territorio no válido no cambia nada.
     const otro = Object.keys(estado(sesion).territories).find((t) => t !== a && !validos.has(t));

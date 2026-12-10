@@ -118,7 +118,7 @@ export async function jugarUnPaso(
       } else await user.click(boton("Cancelar"));
       break;
     case "ataque-destino": {
-      const [destino] = resaltados("destino");
+      const [destino] = resaltados("objetivo");
       await user.click(destino as HTMLElement);
       break;
     }

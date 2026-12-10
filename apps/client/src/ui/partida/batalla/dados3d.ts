@@ -1,8 +1,11 @@
 // Escena 3D de la batalla (three.js): dados de los colores de cada bando que caen sobre su
 // territorio y, al asentarse, se comparan de dos en dos. El resultado lo decide el motor: aquí solo
-// se anima hasta que cada dado muestra el valor que ya salió. Se carga bajo demanda (import()).
+// se anima hasta que cada dado muestra el valor que ya salió. Coreografía: caen rebotando sobre su
+// territorio, se alinean por parejas (los que no cuentan se retiran), y en cada pareja el ganador
+// embiste al perdedor, que estalla. Se carga bajo demanda (import()).
 import {
   AmbientLight,
+  BoxGeometry,
   CircleGeometry,
   Color,
   DirectionalLight,
@@ -16,6 +19,8 @@ import {
   Scene,
   CanvasTexture,
   SRGBColorSpace,
+  Shape,
+  ShapeGeometry,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -60,10 +65,17 @@ const NORMALES = [
   new Vector3(0, 0, -1),
 ];
 const FOV = 38;
-const CAIDA_MS = 1050;
 const ESCALONADO_MS = 140;
-const COMPARAR_EN_MS = 1750;
-const FIN_MS = 3300;
+/** Caída y rebotes (ms): bajada y tres botes cada vez más cortos. */
+const TRAMOS = [520, 300, 170, 90] as const;
+const CAIDA_MS = TRAMOS.reduce((a, b) => a + b, 0);
+const ALINEAR_EN_MS = 1600;
+const ALINEAR_MS = 600;
+const DUELO_EN_MS = 2350;
+const DUELO_PASO_MS = 520;
+const EMBESTIDA_MS = 420;
+const ESTALLIDO_MS = 800;
+const FRAGMENTOS = 10;
 
 /** Puntos de cada valor en una cara de 0..1. */
 const PUNTOS: Record<number, [number, number][]> = {
@@ -143,6 +155,12 @@ interface Dado {
   inicio: Vector3;
   retraso: number;
   objetivo: Quaternion;
+  /** Orientación sin giro, para cuando se alinean. */
+  recto: Quaternion;
+  /** Dónde queda al alinearse (los que no cuentan, retirados). */
+  alineado: Vector3;
+  fila: number;
+  materiales: MeshStandardMaterial[];
   eje: Vector3;
   vueltas: number;
   lado: "a" | "d";
@@ -188,11 +206,18 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   const dados: Dado[] = [];
   const crear = (valores: number[], ancla: Punto2D, color: string, bando: "a" | "d") => {
     valores.forEach((valor, i) => {
+      const propios: MeshStandardMaterial[] = [];
       const caras = VALOR_CARAS.map((v) => {
         const tex = texturaCara(v, color);
         texturas.push(tex);
-        const m = new MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.15 });
+        const m = new MeshStandardMaterial({
+          map: tex,
+          roughness: 0.38,
+          metalness: 0.15,
+          transparent: true,
+        });
         materiales.push(m);
+        propios.push(m);
         return m;
       });
       const cuerpo = new Mesh(geometria, caras);
@@ -230,7 +255,11 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         fin,
         inicio,
         retraso: (bando === "a" ? 0 : 70) + par * ESCALONADO_MS,
-        objetivo: giro.multiply(q0),
+        objetivo: giro.multiply(q0.clone()),
+        recto: q0,
+        alineado: fin.clone(),
+        fila: i,
+        materiales: propios,
         eje: new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
         vueltas: 2 + Math.random() * 1.5,
         lado: bando,
@@ -248,40 +277,179 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   crear(a, op.origen, op.colorAtacante, "a");
   crear(d, op.destino, op.colorDefensor, "d");
 
+  // Al alinearse: cada pareja en una fila entre los dos territorios, frente a frente.
+  const sentido = op.destino.x >= op.origen.x ? 1 : -1;
+  const medioX = (op.origen.x + op.destino.x) / 2;
+  const medioY = (op.origen.y + op.destino.y) / 2;
+  const mitad = Math.max(lado * 1.4, Math.abs(op.destino.x - op.origen.x) * 0.3);
+  for (const x of dados) {
+    const signo = x.lado === "a" ? -sentido : sentido;
+    if (x.resultado === "sin-par") {
+      // Se retira hacia atrás, a su lado.
+      x.alineado.set(x.fin.x + signo * lado * 1.6, x.fin.y, lado / 2);
+    } else {
+      const fy = medioY + (x.fila - (pares - 1) / 2) * lado * 1.45;
+      x.alineado.set(medioX + signo * mitad, alto - fy, lado / 2);
+    }
+  }
+
+  // Flecha del ganador y fragmentos del perdedor, por pareja.
+  const forma = new Shape();
+  forma.moveTo(0, -0.09);
+  forma.lineTo(0.68, -0.09);
+  forma.lineTo(0.68, -0.26);
+  forma.lineTo(1, 0);
+  forma.lineTo(0.68, 0.26);
+  forma.lineTo(0.68, 0.09);
+  forma.lineTo(0, 0.09);
+  forma.closePath();
+  const geometriaFlecha = new ShapeGeometry(forma);
+  const geometriaFragmento = new BoxGeometry(lado * 0.26, lado * 0.26, lado * 0.26);
+  interface Duelo {
+    ganador: Dado;
+    perdedor: Dado;
+    flecha: Mesh;
+    materialFlecha: MeshBasicMaterial;
+    fragmentos: { malla: Mesh; v: Vector3; giro: Vector3 }[];
+    materialFragmento: MeshStandardMaterial;
+  }
+  const duelos: Duelo[] = [];
+  for (let i = 0; i < pares; i++) {
+    const da = dados.find((x) => x.lado === "a" && x.fila === i)!;
+    const dd = dados.find((x) => x.lado === "d" && x.fila === i)!;
+    const ganador = da.resultado === "gana" ? da : dd;
+    const perdedor = ganador === da ? dd : da;
+    const materialFlecha = new MeshBasicMaterial({
+      color: new Color(ganador.lado === "a" ? op.colorAtacante : op.colorDefensor).lerp(
+        new Color("#ffffff"),
+        0.35,
+      ),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const flecha = new Mesh(geometriaFlecha, materialFlecha);
+    escena.add(flecha);
+    const materialFragmento = new MeshStandardMaterial({
+      color: new Color(perdedor.lado === "a" ? op.colorAtacante : op.colorDefensor),
+      roughness: 0.5,
+      transparent: true,
+    });
+    const fragmentos = Array.from({ length: FRAGMENTOS }, () => {
+      const malla = new Mesh(geometriaFragmento, materialFragmento);
+      malla.visible = false;
+      escena.add(malla);
+      const ang = Math.random() * Math.PI * 2;
+      const vel = lado * (3 + Math.random() * 4);
+      return {
+        malla,
+        v: new Vector3(Math.cos(ang) * vel, Math.sin(ang) * vel, lado * (4 + Math.random() * 4)),
+        giro: new Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12),
+      };
+    });
+    duelos.push({ ganador, perdedor, flecha, materialFlecha, fragmentos, materialFragmento });
+  }
+  const FIN_MS = DUELO_EN_MS + Math.max(0, pares - 1) * DUELO_PASO_MS + EMBESTIDA_MS + ESTALLIDO_MS;
+
   let terminada = false;
   let fotograma = 0;
   const inicioReloj = performance.now();
   const temp = new Quaternion();
+  const temp2 = new Quaternion();
+  const altura0 = (x: Dado) => x.inicio.z - lado / 2;
+
+  /** Altura sobre la mesa a los `ms` de soltarlo: caída y botes cada vez más bajos. */
+  const altura = (x: Dado, ms: number): number => {
+    if (ms <= 0) return altura0(x);
+    let t = ms;
+    const [bajada, ...botes] = TRAMOS;
+    if (t < bajada) return altura0(x) * (1 - (t / bajada) ** 2);
+    t -= bajada;
+    let h = lado * 0.9;
+    for (const d of botes) {
+      if (t < d) {
+        const k = t / d;
+        return h * 4 * k * (1 - k);
+      }
+      t -= d;
+      h *= 0.38;
+    }
+    return 0;
+  };
 
   const pintar = (t: number) => {
+    const quieto = op.sinMovimiento;
+    const al = quieto ? 1 : facil(acotar((t - ALINEAR_EN_MS) / ALINEAR_MS, 0, 1));
     for (const x of dados) {
-      const p = op.sinMovimiento ? 1 : acotar((t - x.retraso) / CAIDA_MS, 0, 1);
-      const e = facil(p);
-      x.grupo.visible = op.sinMovimiento || t >= x.retraso;
-      const rebote = Math.abs(Math.sin(p * Math.PI * 2.5)) * lado * 0.7 * Math.pow(1 - p, 2);
-      x.grupo.position.set(
-        x.inicio.x + (x.fin.x - x.inicio.x) * e,
-        x.inicio.y + (x.fin.y - x.inicio.y) * e,
-        x.fin.z + (x.inicio.z - x.fin.z) * Math.pow(1 - e, 2) + rebote,
-      );
-      temp.setFromAxisAngle(x.eje, (1 - e) * x.vueltas * Math.PI * 2);
-      x.cuerpo.quaternion.copy(x.objetivo).multiply(temp);
-      // La sombra queda en el suelo, bajo el dado.
+      const ms = quieto ? CAIDA_MS : t - x.retraso;
+      x.grupo.visible = quieto || ms >= 0;
+      const e = facil(acotar(ms / CAIDA_MS, 0, 1));
+      const z = lado / 2 + altura(x, ms);
+      const cx = x.inicio.x + (x.fin.x - x.inicio.x) * e;
+      const cy = x.inicio.y + (x.fin.y - x.inicio.y) * e;
+      x.grupo.position.set(cx + (x.alineado.x - cx) * al, cy + (x.alineado.y - cy) * al, z);
+      // Rueda mientras cae y se va frenando; al alinearse, se endereza.
+      const g = 1 - facil(acotar(ms / (CAIDA_MS * 0.9), 0, 1));
+      temp.setFromAxisAngle(x.eje, g * x.vueltas * Math.PI * 2);
+      temp2.copy(x.objetivo).slerp(x.recto, al);
+      x.cuerpo.quaternion.copy(temp2).multiply(temp);
+      x.cuerpo.scale.setScalar(1);
+      const opacidad = x.resultado === "sin-par" ? 1 - 0.65 * al : 1;
+      for (const m of x.materiales) {
+        m.opacity = opacidad;
+        m.emissive.set(0x000000);
+        m.emissiveIntensity = 0;
+      }
       x.sombra.position.set(0, 0, -(x.grupo.position.z - 1));
       const alto01 = acotar((x.grupo.position.z - lado / 2) / (lado * 3), 0, 1);
       x.sombra.scale.setScalar(1 - alto01 * 0.4);
-
-      // Comparación: el ganador crece y brilla; el perdedor se apaga.
-      const c = op.sinMovimiento ? 1 : acotar((t - COMPARAR_EN_MS) / 420, 0, 1);
-      const escala =
-        x.resultado === "gana" ? 1 + 0.22 * c : x.resultado === "pierde" ? 1 - 0.18 * c : 1;
-      x.cuerpo.scale.setScalar(escala);
-      for (const m of x.cuerpo.material as MeshStandardMaterial[]) {
-        m.emissive.set(x.resultado === "gana" ? 0xffd25a : 0x000000);
-        m.emissiveIntensity = x.resultado === "gana" ? 0.45 * c : 0;
-        m.color.setScalar(x.resultado === "pierde" ? 1 - 0.55 * c : 1);
-      }
+      (x.sombra.material as MeshBasicMaterial).opacity = 0.35 * opacidad;
     }
+
+    duelos.forEach((d, i) => {
+      const t0 = DUELO_EN_MS + i * DUELO_PASO_MS;
+      const q = quieto ? 1 : acotar((t - t0) / EMBESTIDA_MS, 0, 1);
+      const pg = d.ganador.grupo.position;
+      const pp = d.perdedor.alineado;
+      const dx = pp.x - pg.x;
+      const dy = pp.y - pg.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      // Embestida: el ganador avanza hacia el perdedor y vuelve.
+      const avance = Math.sin(q * Math.PI) * Math.max(0, dist - lado * 1.1) * 0.75;
+      pg.x += ux * avance;
+      pg.y += uy * avance;
+      if (q > 0) {
+        for (const m of d.ganador.materiales) {
+          m.emissive.set(0xffd25a);
+          m.emissiveIntensity = 0.35 * Math.min(1, q * 2);
+        }
+      }
+      // Flecha del ganador al perdedor: aparece con la embestida y se desvanece.
+      const largo = Math.max(lado * 0.8, dist - lado * 1.2);
+      d.flecha.position.set(
+        d.ganador.alineado.x + ux * lado * 0.6,
+        d.ganador.alineado.y + uy * lado * 0.6,
+        lado * 1.25,
+      );
+      d.flecha.rotation.z = Math.atan2(uy, ux);
+      d.flecha.scale.set(largo, lado * 1.1, 1);
+      const tras = quieto ? 0 : acotar((t - t0 - EMBESTIDA_MS) / ESTALLIDO_MS, 0, 1);
+      d.materialFlecha.opacity = quieto ? 0.85 : Math.min(1, q * 2.5) * (1 - tras) * 0.85;
+      // El perdedor estalla en el impacto (mitad de la embestida).
+      const roto = quieto || q >= 0.5;
+      d.perdedor.grupo.visible = d.perdedor.grupo.visible && !roto;
+      const s = quieto ? 1 : acotar((t - t0 - EMBESTIDA_MS / 2) / ESTALLIDO_MS, 0, 1);
+      const seg = (s * ESTALLIDO_MS) / 1000;
+      d.materialFragmento.opacity = 1 - s;
+      for (const f of d.fragmentos) {
+        f.malla.visible = roto && !quieto && s < 1;
+        const zf = Math.max(lado * 0.13, lado / 2 + f.v.z * seg - lado * 18 * seg * seg);
+        f.malla.position.set(pp.x + f.v.x * seg, pp.y + f.v.y * seg, zf);
+        f.malla.rotation.set(f.giro.x * seg, f.giro.y * seg, f.giro.z * seg);
+      }
+    });
     renderer.render(escena, camara);
   };
 
@@ -313,6 +481,12 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       for (const m of materiales) m.dispose();
       geometria.dispose();
       geometriaSombra.dispose();
+      geometriaFlecha.dispose();
+      geometriaFragmento.dispose();
+      for (const d of duelos) {
+        d.materialFlecha.dispose();
+        d.materialFragmento.dispose();
+      }
       renderer.dispose();
       renderer.domElement.remove();
     },

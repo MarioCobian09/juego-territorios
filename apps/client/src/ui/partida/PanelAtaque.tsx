@@ -34,8 +34,11 @@ export function PanelAtaque({
   registrarPrincipal,
   tirada,
 }: PanelAtaqueProps) {
+  // El resultado ya lo cuentan los dados: en pantalla no se repite (queda para lectores).
   const resultado = tirada ? (
-    <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />
+    <div className="oculto-en-mapa">
+      <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />
+    </div>
   ) : null;
   const cancelar = (
     <button
@@ -89,7 +92,7 @@ export function PanelAtaque({
       return (
         <>
           {resultado}
-          <p className="pista-ataque">
+          <p className="pista-ataque oculto-en-mapa">
             {paso.puedeAtacar
               ? "Toca uno de tus territorios para atacar"
               : "No hay ataques posibles"}
@@ -122,8 +125,8 @@ export function PanelAtaque({
       return (
         <>
           {resultado}
-          <h2 className="panel-titulo">¿Desde dónde atacas?</h2>
-          <p>Toca uno de tus territorios.</p>
+          <h2 className="panel-titulo oculto-en-mapa">¿Desde dónde atacas?</h2>
+          <p className="oculto-en-mapa">Toca uno de tus territorios.</p>
           <div className="acciones-fila">{cancelar}</div>
         </>
       );
@@ -131,8 +134,8 @@ export function PanelAtaque({
       return (
         <>
           {resultado}
-          <h2 className="panel-titulo">¿A quién atacas?</h2>
-          <p>Toca el territorio enemigo.</p>
+          <h2 className="panel-titulo oculto-en-mapa">¿A quién atacas?</h2>
+          <p className="oculto-en-mapa">Toca el territorio enemigo.</p>
           <div className="acciones-fila">{cancelar}</div>
         </>
       );

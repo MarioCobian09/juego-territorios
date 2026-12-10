@@ -2,7 +2,8 @@
 import type { TerritoryId } from "@territorios/shared";
 
 /** Resaltado de un territorio (SPEC-UX-001 §5). */
-export type ResaltadoMapa = "elegible" | "destino" | "seleccionado" | "atenuado";
+/** `objetivo`: se puede atacar (más claro, sin contorno). */
+export type ResaltadoMapa = "elegible" | "destino" | "seleccionado" | "atenuado" | "objetivo";
 
 /** Lo que el mapa dibuja de un territorio. */
 export interface EstadoTerritorio {

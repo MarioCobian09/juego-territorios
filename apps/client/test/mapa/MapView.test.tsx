@@ -167,23 +167,23 @@ describe("MapView: toques y arrastre", () => {
     const { camino, onToque, camara, container } = montar();
     act(() => camara.current?.acercar());
     const svg = container.querySelector("svg")!;
-    const antes = svg.style.transform;
+    const antes = svg.getAttribute("viewBox");
     fireEvent.pointerDown(camino("a"), base(100, 100));
     fireEvent.pointerMove(camino("a"), base(107, 100));
     fireEvent.pointerUp(camino("a"), base(107, 100));
     expect(onToque).not.toHaveBeenCalled();
-    expect(svg.style.transform).not.toBe(antes);
+    expect(svg.getAttribute("viewBox")).not.toBe(antes);
   });
 
   it("un movimiento de 6 px o menos sigue siendo un toque y no mueve el mapa", () => {
     const { camino, onToque, camara, container } = montar();
     act(() => camara.current?.acercar());
-    const antes = container.querySelector("svg")!.style.transform;
+    const antes = container.querySelector("svg")!.getAttribute("viewBox");
     fireEvent.pointerDown(camino("a"), base(100, 100));
     fireEvent.pointerMove(camino("a"), base(106, 100));
     fireEvent.pointerUp(camino("a"), base(106, 100));
     expect(onToque).toHaveBeenCalledWith("a");
-    expect(container.querySelector("svg")!.style.transform).toBe(antes);
+    expect(container.querySelector("svg")!.getAttribute("viewBox")).toBe(antes);
   });
 
   it("la rueda hace zoom y los botones también", () => {
@@ -226,7 +226,9 @@ describe("MapView: insignias que crecen con √zoom", () => {
   it("SPEC-UX-004 CA-4: la insignia mide 1×, 1,5× y 2× su tamaño a zoom 1×, 2,25× y 4×", () => {
     const { container, camara } = montar();
     const medida = () => {
-      const s = parseFloat(container.querySelector("svg")!.style.width) / 400;
+      const svg = container.querySelector("svg")!;
+      // Píxeles de pantalla por unidad del mapa: ancho del SVG entre el ancho de su viewBox.
+      const s = parseFloat(svg.style.width) / Number(svg.getAttribute("viewBox")!.split(" ")[2]);
       const k = escalaDe(
         container.querySelector(".insignia[data-territorio='a']")!.getAttribute("transform")!,
       );

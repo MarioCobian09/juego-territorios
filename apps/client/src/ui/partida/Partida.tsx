@@ -248,6 +248,11 @@ function PartidaActiva({
   const [pasoAlCargar] = useState(() => pasoActual(sesion.vista(visor), crearEstadoUI()).tipo);
   const ui = alinear(uis[visor] ?? crearEstadoUI(), vista);
   const paso = pasoActual(vista, ui);
+  // El paso de ahora, para callbacks que terminan después (la batalla acaba tras la tirada).
+  const tipoPasoRef = useRef(paso.tipo);
+  useEffect(() => {
+    tipoPasoRef.current = paso.tipo;
+  });
   // El aviso de recarga solo tiene sentido donde se coloca.
   const hayColocacion = paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial";
   useEffect(() => {
@@ -519,17 +524,24 @@ function PartidaActiva({
     : paso.tipo === "ataque-destino"
       ? {
           clave: `origen-${paso.origen}`,
+          inclinacion: 16,
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null;
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
     : paso.tipo === "ataque-destino"
-      ? destinosAtaque(vista, paso.origen).map((d) => ({
-          desde: paso.origen,
-          hasta: d,
-          tipo: "posible" as const,
-        }))
+      ? [
+          // Una mira en cada objetivo; la flecha solo hacia el que está bajo el cursor.
+          ...destinosAtaque(vista, paso.origen).map((d) => ({
+            desde: paso.origen,
+            hasta: d,
+            tipo: "mira" as const,
+          })),
+          ...(hover !== null && destinosAtaque(vista, paso.origen).includes(hover.id)
+            ? [{ desde: paso.origen, hasta: hover.id, tipo: "apunta" as const }]
+            : []),
+        ]
       : [];
   const duenoRival = parAtaque ? publico.territories[parAtaque.destino]?.owner : undefined;
   const rival =
@@ -780,7 +792,11 @@ function PartidaActiva({
                           dadosDefensor={batalla.resumen.dadosDefensor}
                           colorAtacante={batalla.colorAtacante}
                           colorDefensor={batalla.colorDefensor}
-                          alTerminar={() => setBatalla(null)}
+                          alTerminar={() => {
+                            setBatalla(null);
+                            // Sin conquista, el mapa vuelve a la vista de antes del ataque.
+                            if (tipoPasoRef.current === "ataque-opciones") despachar({ tipo: "cancelar" });
+                          }}
                         />
                       ),
                     }

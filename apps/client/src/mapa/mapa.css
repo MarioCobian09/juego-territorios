@@ -176,17 +176,10 @@
   transition: transform 1.4s cubic-bezier(0.25, 0.6, 0.2, 1);
 }
 .mapa-3d.inclinado {
-  transform: perspective(1100px) rotateX(34deg) rotateZ(var(--giro, 0deg));
-}
-.mapa-vista.enfocando .mapa-lienzo svg {
-  transition:
-    transform 1.3s cubic-bezier(0.25, 0.6, 0.2, 1),
-    width 1.3s cubic-bezier(0.25, 0.6, 0.2, 1),
-    height 1.3s cubic-bezier(0.25, 0.6, 0.2, 1);
+  transform: perspective(1100px) rotateX(var(--inclinacion, 34deg)) rotateZ(var(--giro, 0deg));
 }
 @media (prefers-reduced-motion: reduce) {
-  .mapa-3d,
-  .mapa-vista.enfocando .mapa-lienzo svg {
+  .mapa-3d {
     transition: none;
   }
 }
@@ -205,12 +198,12 @@
 .flecha-trazo {
   stroke: #ff6a1a;
 }
-.flecha-posible .flecha-trazo {
+.flecha-apunta .flecha-trazo {
   stroke-dasharray: 6 5;
   opacity: 0.85;
   animation: flecha-avanza 1.2s linear infinite;
 }
-.flecha-posible .flecha-sombra {
+.flecha-apunta .flecha-sombra {
   opacity: 0.5;
 }
 .flecha-ataque {
@@ -242,9 +235,25 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flecha-posible .flecha-trazo,
+  .flecha-apunta .flecha-trazo,
   .flecha-ataque,
   .diana-giro {
     animation: none;
   }
+}
+
+/* Objetivo de ataque posible: más claro, sin contorno (la mira va en su círculo). */
+.mapa-lienzo path.territorio.res-objetivo {
+  filter: brightness(1.22) saturate(1.1);
+}
+.flecha-apunta .flecha-trazo {
+  stroke-dasharray: none;
+  opacity: 0.45;
+  animation: none;
+}
+.flecha-apunta .flecha-sombra {
+  opacity: 0.2;
+}
+.diana-mira .diana-aro {
+  fill: none;
 }

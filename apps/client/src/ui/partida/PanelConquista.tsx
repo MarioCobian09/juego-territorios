@@ -56,7 +56,11 @@ export function PanelConquista({
   const fijo = lim.min === lim.max;
   return (
     <>
-      {tirada && <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />}
+      {tirada && (
+        <div className="oculto-en-mapa">
+          <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />
+        </div>
+      )}
       {eliminacion && <AvisoEliminacion eliminacion={eliminacion} vista={vista} />}
       <h2 className="panel-titulo">¿Cuántos ejércitos mueves?</h2>
       {pendiente && (
