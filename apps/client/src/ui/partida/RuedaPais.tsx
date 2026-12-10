@@ -1,13 +1,13 @@
 /**
  * Botones de refuerzo pegados al círculo del territorio: «−» a la izquierda, «+» a la derecha y, en
- * medio, el círculo agrandado con el total que quedará (naranja si hay algo sin confirmar). La
+ * medio, el círculo agrandado con el total que quedará (amarillo si todos los refuerzos van aquí). La
  * rueda del ratón también suma o resta. Es un control de ratón y táctil: el accesible sigue siendo
  * el contador del panel de acciones (por eso va oculto a lectores).
  */
 export function RuedaPais({
   color,
   total,
-  pendiente,
+  todoAqui,
   puedeSubir,
   puedeBajar,
   onSubir,
@@ -17,8 +17,8 @@ export function RuedaPais({
   color: string;
   /** Ejércitos que tendrá el territorio (los que hay más los sumados). */
   total: number;
-  /** ¿Hay ejércitos sumados aquí sin confirmar? */
-  pendiente: boolean;
+  /** Todos los refuerzos van aquí: el círculo se pinta de amarillo intenso. */
+  todoAqui: boolean;
   puedeSubir: boolean;
   puedeBajar: boolean;
   onSubir(): void;
@@ -44,7 +44,7 @@ export function RuedaPais({
       >
         −
       </button>
-      <span key={total} className={`circulo-grande${pendiente ? " pendiente" : ""}`}>
+      <span key={total} className={`circulo-grande${todoAqui ? " todo-aqui" : ""}`}>
         {total}
       </span>
       <button

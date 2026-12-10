@@ -31,6 +31,14 @@ export function estadoMapa(
   resaltado: Record<TerritoryId, Resaltado>,
 ): EstadoMapa {
   const sel = territorioSeleccionado(paso, ui);
+  // Todo lo que había por colocar va a un solo territorio: ese se marca en amarillo.
+  const conPendientes = Object.keys(ui.pendientes);
+  const unico =
+    (paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial") &&
+    paso.faltan === 0 &&
+    conPendientes.length === 1
+      ? conPendientes[0]
+      : undefined;
   const estado: EstadoMapa = {};
   for (const [id, t] of Object.entries(vista.publico.territories)) {
     const dueno =
@@ -45,6 +53,7 @@ export function estadoMapa(
       emblema: c ? c.emblema : t.owner === "neutral" ? "○" : "·",
       ...(r !== undefined ? { resaltado: r } : {}),
       ...(cambio > 0 ? { cambio } : {}),
+      ...(unico === id ? { todoAqui: true } : {}),
     };
   }
   return estado;

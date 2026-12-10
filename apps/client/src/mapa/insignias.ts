@@ -96,8 +96,9 @@ export function crearCapaInsignias(
         i.fondo.setAttribute("x", String(-ancho / 2));
         const pendiente = (e.cambio ?? 0) > 0;
         i.g.classList.toggle("pendiente", pendiente);
-        i.fondo.style.fill = pendiente
-          ? "#f39a12"
+        i.g.classList.toggle("todo-aqui", e.todoAqui === true);
+        i.fondo.style.fill = e.todoAqui
+          ? "#ffd400"
           : e.resaltado === "atenuado"
             ? `color-mix(in srgb, ${e.color} 45%, #000)`
             : e.color;

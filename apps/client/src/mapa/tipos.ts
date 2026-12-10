@@ -12,8 +12,10 @@ export interface EstadoTerritorio {
   /** Emblema del dueño (un carácter) para no depender solo del color. */
   emblema: string;
   resaltado?: ResaltadoMapa;
-  /** Cambio pendiente de refuerzo: la insignia muestra el total (5 + 3 = 8) en naranja. */
+  /** Cambio pendiente de refuerzo: la insignia muestra el total (5 + 3 = 8). */
   cambio?: number;
+  /** Todos los refuerzos van a este territorio: la insignia se pinta de amarillo intenso. */
+  todoAqui?: boolean;
 }
 
 export type EstadoMapa = Record<TerritoryId, EstadoTerritorio>;

@@ -1615,12 +1615,19 @@ button.hud-despues.listo {
   pointer-events: none;
   animation: pulso-pasos 0.25s ease-out;
 }
-.circulo-grande.pendiente {
-  background: #f39a12;
+.circulo-grande.todo-aqui {
+  background: #ffd400;
+  color: #1b1200;
+  text-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .botones-circulo,
   .circulo-grande {
     animation: none;
   }
+}
+
+/* Ataque sin menú: solo la pista; «Atacar / Mover / Terminar» quedan para lectores y pruebas. */
+.pantalla.partida .oculto-en-mapa {
+  display: none;
 }

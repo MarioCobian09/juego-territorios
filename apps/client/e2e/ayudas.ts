@@ -207,15 +207,19 @@ export async function jugarUnPaso(
       await pulsar(page, /^Siguiente:/);
       break;
     case "ataque-menu":
-      if ((await hayBoton(page, "Atacar")) && est.ataques > 0) {
+      // Sin menú: tocar un territorio propio ya es atacar; «Siguiente» (arriba) pasa a mover o termina.
+      if (primero && est.ataques > 0) {
         est.ataques--;
-        await pulsar(page, "Atacar");
-      } else if (!est.movio && (await hayBoton(page, "Mover tropas"))) {
-        est.movio = true;
-        await pulsar(page, "Mover tropas");
+        await tocarTerritorio(page, primero);
       } else {
-        est.terminados++;
-        await pulsar(page, "Terminar turno");
+        const texto =
+          (await page
+            .getByRole("button", { name: /^Siguiente:/ })
+            .first()
+            .textContent()) ?? "";
+        if (/Mover/.test(texto)) est.movio = true;
+        else est.terminados++;
+        await pulsar(page, /^Siguiente:/);
       }
       break;
     case "ataque-origen":

@@ -83,16 +83,22 @@ export function PanelAtaque({
       return (
         <>
           {resultado}
-          <h2 className="panel-titulo">¿Qué quieres hacer?</h2>
+          <p className="pista-ataque">
+            {paso.puedeAtacar
+              ? "Toca uno de tus territorios para atacar"
+              : "No hay ataques posibles"}
+          </p>
+          {/* Respaldo accesible (y de las pruebas): en pantalla el avance va en la barra de arriba. */}
+          <h2 className="panel-titulo oculto-en-mapa">¿Qué quieres hacer?</h2>
           {!paso.puedeAtacar && (
-            <p>
+            <p className="oculto-en-mapa">
               No hay ningún ataque posible.{" "}
               {paso.puedeMover
                 ? "Puedes mover tropas o terminar tu turno."
                 : "Puedes terminar tu turno."}
             </p>
           )}
-          <div className="acciones-fila">
+          <div className="acciones-fila oculto-en-mapa">
             {paso.puedeAtacar && (
               <BotonPrincipal
                 texto="Atacar"

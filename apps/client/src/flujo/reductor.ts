@@ -121,6 +121,22 @@ function tocar(ui: EstadoUI, vista: Vista, paso: Paso, id: TerritoryId): Resulta
       return objetivosColocar(vista).includes(id)
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
+    case "ataque-menu":
+      // En la fase de ataque tocar uno de tus territorios ya es elegir desde dónde atacas.
+      return origenesAtaque(vista).includes(id)
+        ? {
+            ui: {
+              ...ui,
+              modo: "atacar",
+              origen: id,
+              destino: null,
+              cantidad: null,
+              dados: null,
+              parar: null,
+            },
+            enviar: [],
+          }
+        : mismo;
     case "ataque-origen":
     case "ataque-destino":
     case "ataque-opciones":

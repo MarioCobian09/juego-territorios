@@ -164,3 +164,6 @@
   inset: 0;
   z-index: 20;
 }
+.mapa-lienzo .insignia.todo-aqui .insignia-numero {
+  fill: #1b1200;
+}

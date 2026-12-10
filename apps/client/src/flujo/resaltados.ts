@@ -35,6 +35,7 @@ export function resaltados(paso: Paso, vista: Vista): Record<TerritoryId, Resalt
     case "refuerzo":
       elegibles.push(...objetivosColocar(vista));
       break;
+    case "ataque-menu":
     case "ataque-origen":
       elegibles.push(...origenesAtaque(vista));
       break;

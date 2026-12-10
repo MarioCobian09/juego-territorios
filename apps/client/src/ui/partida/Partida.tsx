@@ -508,7 +508,7 @@ function PartidaActiva({
       : "off"
     : paso.tipo === "ataque-menu" && paso.puedeMover
       ? "mover"
-      : paso.tipo === "mover-pregunta"
+      : paso.tipo === "mover-pregunta" || (paso.tipo === "ataque-menu" && !paso.puedeMover)
         ? "terminar"
         : undefined;
   function avanzar(modo: "principal" | "mover" | "terminar") {
@@ -574,7 +574,9 @@ function PartidaActiva({
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
               total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
-              pendiente={valorRueda > 0}
+              todoAqui={
+                restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
+              }
               puedeSubir={restoRueda > 0}
               puedeBajar={valorRueda > 0}
               onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
@@ -603,6 +605,9 @@ function PartidaActiva({
             listo={listoParaContinuar}
             {...(modoAvance !== undefined
               ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
+              : {})}
+            {...(paso.tipo === "ataque-menu" && !paso.puedeMover
+              ? { textoBoton: "Siguiente: Fin del turno" }
               : {})}
           />
         )}
