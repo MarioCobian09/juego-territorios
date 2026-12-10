@@ -1775,3 +1775,18 @@ button.hud-despues.listo {
   max-width: min(360px, 70vw);
   pointer-events: auto;
 }
+
+/* La ficha de un territorio, bajo la barra de arriba (antes quedaba tapada por ella). */
+.pantalla.partida .ficha {
+  top: 112px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 32px));
+  z-index: 12;
+}
+@media (max-width: 640px) {
+  .pantalla.partida .ficha {
+    top: 104px;
+  }
+}

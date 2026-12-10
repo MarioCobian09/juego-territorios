@@ -71,3 +71,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Tras la tirada no se muestran mensajes («Tú −1…», «¿Desde dónde atacas?»): quedan solo para lectores de pantalla, y si no hubo conquista el mapa vuelve a la vista de antes.
 - Dados: caen rebotando sobre su territorio (bajada y tres botes), se alinean por parejas frente a frente; los que no cuentan se retiran y se desvanecen; en cada pareja el ganador embiste al perdedor con una flecha de su color y el perdedor estalla en fragmentos.
 - El botón «Registro» va siempre abajo a la izquierda.
+- La ficha de un territorio ya no se abre mientras se coloca, ataca o mueve (tapaba la barra de arriba y no se entendía); en el resto de momentos aparece centrada bajo la barra.
+- La flecha al pasar el cursor es más opaca (80 %) y termina antes de la mira, sin tocar el círculo.

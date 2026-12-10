@@ -59,8 +59,10 @@ export function dibujarFlechas(
     // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
     const x0 = a[0] + ux * radio * 0.7;
     const y0 = a[1] + uy * radio * 0.7;
-    const x1 = b[0] - ux * radio * (ataque ? 1.15 : 0.9);
-    const y1 = b[1] - uy * radio * (ataque ? 1.15 : 0.9);
+    // Termina antes de la mira: la punta (≈1,5 × el grosor) no llega al círculo.
+    const corte = radio * 1.3 + ancho * 1.5;
+    const x1 = b[0] - ux * corte;
+    const y1 = b[1] - uy * corte;
     const curva = largo * 0.22;
     const cx = (x0 + x1) / 2 + uy * curva * (ux >= 0 ? -1 : 1);
     const cy = (y0 + y1) / 2 - Math.abs(ux) * curva;

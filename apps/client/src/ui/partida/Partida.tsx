@@ -340,8 +340,10 @@ function PartidaActiva({
     if (r === "elegible" || r === "destino") {
       setFicha(null);
       despachar({ tipo: "tocarTerritorio", id });
-    } else {
-      setFicha(id); // sin acción en curso con este territorio: su ficha
+    } else if (!/^(colocar-inicial|refuerzo|ataque-|mover-|conquista)/.test(paso.tipo)) {
+      // Sin acción en curso: su ficha. Mientras se coloca, ataca o mueve, tocar otro territorio no
+      // abre nada (la ficha tapaba la barra de arriba y distraía).
+      setFicha(id);
     }
   }
 
@@ -795,7 +797,8 @@ function PartidaActiva({
                           alTerminar={() => {
                             setBatalla(null);
                             // Sin conquista, el mapa vuelve a la vista de antes del ataque.
-                            if (tipoPasoRef.current === "ataque-opciones") despachar({ tipo: "cancelar" });
+                            if (tipoPasoRef.current === "ataque-opciones")
+                              despachar({ tipo: "cancelar" });
                           }}
                         />
                       ),

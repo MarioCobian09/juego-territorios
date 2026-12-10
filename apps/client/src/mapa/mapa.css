@@ -248,11 +248,11 @@
 }
 .flecha-apunta .flecha-trazo {
   stroke-dasharray: none;
-  opacity: 0.45;
+  opacity: 0.8;
   animation: none;
 }
 .flecha-apunta .flecha-sombra {
-  opacity: 0.2;
+  opacity: 0.35;
 }
 .diana-mira .diana-aro {
   fill: none;
