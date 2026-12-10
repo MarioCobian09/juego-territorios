@@ -187,6 +187,8 @@ function PartidaActiva({
     colorDefensor: string;
   } | null>(null);
   const contadorBatalla = useRef(0);
+  // Fila del cálculo que se está explicando (sus territorios parpadean).
+  const [filaCalculo, setFilaCalculo] = useState<number | null>(null);
   const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
   /** Quien terminó su turno con una carta robada y aún no lo vio (solo se dice que robó, no cuál). */
   const [robo, setRobo] = useState<PlayerId | null>(null);
@@ -478,8 +480,12 @@ function PartidaActiva({
   if (paso.tipo === "inicio-turno") {
     const d = paso.refuerzos;
     filasCalculo = [
-      { texto: "Territorios", n: d.territorios },
-      ...d.continentes.map((x) => ({ texto: nombres.continente(x.id), n: x.bono })),
+      { texto: "Territorios", n: d.territorios, territorios: misTerritorios },
+      ...d.continentes.map((x) => ({
+        texto: nombres.continente(x.id),
+        n: x.bono,
+        territorios: misTerritorios.filter((t) => nombres.continenteDe(t) === x.id),
+      })),
       ...(d.canje > 0 ? [{ texto: "Canje de cartas", n: d.canje }] : []),
     ];
     totalCalculo = d.total;
@@ -488,7 +494,7 @@ function PartidaActiva({
     for (const t of Object.values(publico.territories)) if (t.owner === visor) puestos += t.armies;
     filasCalculo = [
       { texto: "Ejércitos iniciales", n: puestos + paso.faltan },
-      { texto: "Ya en tus territorios", n: -puestos },
+      { texto: "Ya en tus territorios", n: -puestos, territorios: misTerritorios },
     ];
     totalCalculo = paso.faltan;
   }
@@ -697,6 +703,11 @@ function PartidaActiva({
                 setHover(id === null ? null : { id, circulo });
               }}
               superposicion={superposicion}
+              parpadeo={
+                mostrandoCalculo && filaCalculo !== null
+                  ? (filasCalculo[filaCalculo]?.territorios ?? [])
+                  : []
+              }
               batalla={
                 batalla
                   ? {
@@ -744,6 +755,7 @@ function PartidaActiva({
                 filas={filasCalculo}
                 total={totalCalculo}
                 color={activo.color}
+                alFila={setFilaCalculo}
                 alTerminar={() => {
                   setCalculoHecho(claveCalculo);
                   // Tras explicar de dónde salen los refuerzos se pasa directo a colocarlos.

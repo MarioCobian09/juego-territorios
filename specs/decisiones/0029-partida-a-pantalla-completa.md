@@ -49,3 +49,6 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - `three` se carga bajo demanda (chunk `dados3d`, ~134 KB gzip): no pesa hasta el primer ataque.
 - Menos información en el ataque: la tarjeta de resultado solo dice «Tú −1 · Rival −1» y la conquista; los dados, la probabilidad y los textos largos quedan solo para lectores de pantalla. El panel se oculta mientras ruedan los dados.
 - Pendiente: batallas de bots/otros jugadores, sonido, «hasta ganar» con varias tiradas seguidas (hoy se anima la última).
+- Selector de refuerzos: se cambia la tira deslizante por «−  +N  +  Todos» encima del círculo. Dice lo que SUMAS aquí (+2, en naranja) y el círculo del mapa el total (en naranja mientras no se confirma); así no se confunden. La rueda del ratón sigue sumando y restando.
+- Explicación del cálculo: cada fila se muestra ~1,4 s y sus territorios parpadean en blanco despacio (brillo, sin destellos; con menos movimiento quedan solo aclarados): «Territorios» → todos los tuyos; un continente → los tuyos de ese continente; «Ya en tus territorios» → los tuyos.
+- Tarjeta de fase más pequeña y con nombre corto («Preparación» → «Inicio», «Mover tropas» → «Mover»).

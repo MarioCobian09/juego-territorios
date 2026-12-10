@@ -5,9 +5,11 @@ import { infoColor } from "../colores";
 export interface FilaCalculo {
   texto: string;
   n: number;
+  /** Territorios que explican la fila: parpadean en el mapa mientras se muestra. */
+  territorios?: readonly string[];
 }
 
-const POR_FILA = 0.6;
+const POR_FILA = 1.4;
 
 /**
  * Explica de dónde salen los ejércitos que se van a colocar (al inicio del turno o en la
@@ -20,20 +22,30 @@ export function CalculoEjercitos({
   total,
   color,
   alTerminar,
+  alFila,
 }: {
   titulo: string;
   filas: FilaCalculo[];
   total: number;
   color: PlayerColor;
   alTerminar(): void;
+  /** Fila que se está explicando (índice), o null al acabar. */
+  alFila?(i: number | null): void;
 }) {
   const entra = 0.3 + filas.length * POR_FILA;
   const vuela = entra + 1.3;
   const fin = vuela + 0.9;
   useEffect(() => {
     const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-    const id = setTimeout(alTerminar, reducir ? 0 : fin * 1000);
-    return () => clearTimeout(id);
+    const ids = [setTimeout(alTerminar, reducir ? 0 : fin * 1000)];
+    if (!reducir && alFila) {
+      filas.forEach((_, i) => ids.push(setTimeout(() => alFila(i), (0.3 + i * POR_FILA) * 1000)));
+      ids.push(setTimeout(() => alFila(null), vuela * 1000));
+    }
+    return () => {
+      for (const id of ids) clearTimeout(id);
+      alFila?.(null);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const estilo = {

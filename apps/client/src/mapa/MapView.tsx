@@ -50,6 +50,8 @@ export interface MapViewProps {
   margenMar?: number;
   /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
+  /** Territorios que parpadean en blanco (explicación de un cálculo). */
+  parpadeo?: readonly TerritoryId[];
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
     clave: number;
@@ -85,6 +87,7 @@ export function MapView({
   margenMar = 0,
   superposicion = null,
   batalla = null,
+  parpadeo,
   recursos,
 }: MapViewProps) {
   const vistaRef = useRef<HTMLDivElement>(null);
@@ -173,6 +176,20 @@ export function MapView({
     const g = escena.geometria();
     return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
   };
+
+  const clavesParpadeo = (parpadeo ?? []).join(",");
+  useEffect(() => {
+    const lienzo = lienzoRef.current;
+    if (!escena || !lienzo || clavesParpadeo === "") return;
+    const caminos = clavesParpadeo
+      .split(",")
+      .map((id) => lienzo.querySelector(`path.territorio[id="${CSS.escape(id)}"]`))
+      .filter((c): c is Element => c !== null);
+    for (const c of caminos) c.classList.add("parpadeo");
+    return () => {
+      for (const c of caminos) c.classList.remove("parpadeo");
+    };
+  }, [escena, clavesParpadeo]);
 
   useEffect(() => {
     escena?.aplicarEstado(estado);

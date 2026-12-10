@@ -3,6 +3,9 @@ import type { EtapaBarra } from "../../flujo/paso";
 /** Las tres fases que importan de un turno (la barra no muestra «Fin»). */
 const PASOS = ["Refuerzo", "Ataque", "Mover tropas"] as const;
 
+/** Nombres cortos para la tarjeta de fase (el texto completo va para lectores). */
+const CORTO: Record<string, string> = { "Mover tropas": "Mover", Preparación: "Inicio" };
+
 export interface BarraFaseProps {
   etapa: EtapaBarra;
   /** Línea de estado dinámica («te quedan 4 ejércitos por colocar»). */
@@ -24,7 +27,7 @@ export function BarraFase({ etapa, estado, alAvanzar, textoBoton, listo }: Barra
   return (
     <header className="hud-fases">
       <p className="hud-fase-actual" aria-hidden="true">
-        {etapa.actual === "Mover tropas" ? "Mover" : etapa.actual}
+        {CORTO[etapa.actual] ?? etapa.actual}
       </p>
       {alAvanzar !== undefined ? (
         <button
