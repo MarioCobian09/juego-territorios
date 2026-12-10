@@ -2,6 +2,8 @@ import { useEffect } from "react";
 
 export interface BotonPrincipalProps {
   texto: string;
+  /** Nombre accesible si difiere del texto visible (p. ej. «¡Atacar!» = «Tirar una vez»). */
+  nombre?: string;
   onClick(): void;
   deshabilitado?: boolean;
   /** Registra el manejador del botón para `Intro` (atajo): es el mismo que el del clic. */
@@ -9,7 +11,13 @@ export interface BotonPrincipalProps {
 }
 
 /** El botón grande principal del panel de acciones; repite `Intro` como pista en pantallas anchas. */
-export function BotonPrincipal({ texto, onClick, deshabilitado, registrar }: BotonPrincipalProps) {
+export function BotonPrincipal({
+  texto,
+  nombre,
+  onClick,
+  deshabilitado,
+  registrar,
+}: BotonPrincipalProps) {
   useEffect(() => {
     registrar(deshabilitado ? null : onClick);
     return () => registrar(null);
@@ -20,6 +28,7 @@ export function BotonPrincipal({ texto, onClick, deshabilitado, registrar }: Bot
       className="boton primario grande"
       disabled={deshabilitado}
       aria-keyshortcuts="Enter"
+      aria-label={nombre}
       onClick={onClick}
     >
       {texto}

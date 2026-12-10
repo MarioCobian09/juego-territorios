@@ -11,14 +11,23 @@ export function TarjetaJugador({
   turno,
   cartas,
   alTocar,
+  lado = "izquierda",
+  detalle,
 }: {
   jugador: { nombre: string; color: PlayerColor };
   /** «Turno 7» o «Preparación». */
   turno: string;
   cartas: number;
   alTocar?: (() => void) | undefined;
+  /** La del rival en un ataque va a la derecha, en espejo. */
+  lado?: "izquierda" | "derecha";
+  /** Texto de la barra en vez de «turno · cartas». */
+  detalle?: string;
 }) {
-  const c = infoColor(jugador.color);
+  const c =
+    jugador.color === ("neutral" as PlayerColor)
+      ? { css: "#7c8591", emblema: "○" }
+      : infoColor(jugador.color);
   const contenido = (
     <>
       <span className="hud-banda">
@@ -29,18 +38,28 @@ export function TarjetaJugador({
       </span>
       <span className="hud-barra">
         <span className="hud-sub">
-          {turno} · <span aria-hidden="true">🃏</span> {cartas} {cartas === 1 ? "carta" : "cartas"}
+          {detalle ?? (
+            <>
+              {turno} · <span aria-hidden="true">🃏</span> {cartas}{" "}
+              {cartas === 1 ? "carta" : "cartas"}
+            </>
+          )}
         </span>
       </span>
     </>
   );
   const estilo = { "--c": c.css } as React.CSSProperties;
   return alTocar ? (
-    <button type="button" className="hud-jugador" style={estilo} onClick={alTocar}>
+    <button
+      type="button"
+      className={`hud-jugador${lado === "derecha" ? " derecha" : ""}`}
+      style={estilo}
+      onClick={alTocar}
+    >
       {contenido}
     </button>
   ) : (
-    <div className="hud-jugador" style={estilo}>
+    <div className={`hud-jugador${lado === "derecha" ? " derecha" : ""}`} style={estilo}>
       {contenido}
     </div>
   );

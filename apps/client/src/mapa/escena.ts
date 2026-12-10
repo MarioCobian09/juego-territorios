@@ -42,6 +42,8 @@ export interface Escena {
   /** Vuelve a medir la vista (cambio de tamaño de la ventana) y reajusta la cámara. */
   medir(): void;
   aplicarEstado(estado: EstadoMapa): void;
+  /** Gira las insignias para compensar un giro del mapa (grados). */
+  girarInsignias(grados: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno). */
   encuadrar(ids: readonly string[]): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
@@ -303,6 +305,9 @@ export function crearEscena(
       }
 
       insignias.actualizar(estado);
+    },
+    girarInsignias(grados) {
+      insignias.girar(grados);
     },
     encuadrar(ids) {
       const cajas = ids.flatMap((id) => {

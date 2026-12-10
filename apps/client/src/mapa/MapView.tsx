@@ -52,6 +52,16 @@ export interface MapViewProps {
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
+  /**
+   * Vista inclinada en 3D hacia unos territorios (`foco`). Con `izquierda` y `derecha` el mapa
+   * además gira para dejar el primero a la izquierda y el segundo a la derecha.
+   */
+  enfoque3d?: {
+    clave: string;
+    foco: readonly TerritoryId[];
+    izquierda?: TerritoryId;
+    derecha?: TerritoryId;
+  } | null;
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
     clave: number;
@@ -87,6 +97,7 @@ export function MapView({
   margenMar = 0,
   superposicion = null,
   batalla = null,
+  enfoque3d = null,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -96,6 +107,7 @@ export function MapView({
   const [fallo, setFallo] = useState<string | null>(null);
   const [escena, setEscena] = useState<Escena | null>(null);
   const superRef = useRef<HTMLDivElement>(null);
+  const tresRef = useRef<HTMLDivElement>(null);
   const alToque = useRef(onToque);
   const alHover = useRef(onHover);
   const llenarRef = useRef(llenar);
@@ -158,6 +170,41 @@ export function MapView({
     return escena.alCambiarCamara(poner);
   }, [escena, idSuper]);
 
+  // Vista 3D: encuadra, inclina y (si hay izquierda y derecha) gira; al salir todo vuelve.
+  const clave3d = enfoque3d?.clave ?? null;
+  const foco3d = useRef(enfoque3d);
+  useLayoutEffect(() => {
+    foco3d.current = enfoque3d;
+  });
+  useLayoutEffect(() => {
+    const vista = vistaRef.current;
+    const tres = tresRef.current;
+    const e = foco3d.current;
+    if (!escena || !vista || !tres || clave3d === null || !e) return;
+    const antes = escena.camara();
+    vista.classList.add("enfocando");
+    escena.encuadrar(e.foco);
+    let giro = 0;
+    if (e.izquierda !== undefined && e.derecha !== undefined) {
+      const a = escena.posicionPantalla(e.izquierda);
+      const b = escena.posicionPantalla(e.derecha);
+      if (a && b) giro = (-Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    }
+    tres.style.setProperty("--giro", `${giro}deg`);
+    tres.classList.add("inclinado");
+    escena.girarInsignias(-giro);
+    const fin = setTimeout(() => vista.classList.remove("enfocando"), 800);
+    return () => {
+      clearTimeout(fin);
+      tres.classList.remove("inclinado");
+      tres.style.setProperty("--giro", "0deg");
+      escena.girarInsignias(0);
+      vista.classList.add("enfocando");
+      setTimeout(() => vista.classList.remove("enfocando"), 800);
+      escena.fijarCamara(antes);
+    };
+  }, [escena, clave3d]);
+
   // Batalla: se acerca la cámara a los dos territorios y, al acabar, vuelve donde estaba.
   const claveBatalla = batalla?.clave ?? null;
   const origenBatalla = batalla?.origen ?? null;
@@ -171,8 +218,18 @@ export function MapView({
   }, [escena, claveBatalla, origenBatalla, destinoBatalla]);
   const geoBatalla = (): GeometriaBatalla | null => {
     if (!escena || origenBatalla === null || destinoBatalla === null) return null;
-    const o = escena.posicionPantalla(origenBatalla);
-    const d = escena.posicionPantalla(destinoBatalla);
+    // Con la vista en 3D el ancla «plana» no sirve: se mide dónde quedó el círculo en pantalla.
+    const centro = (id: string) => {
+      const ins = document.querySelector(
+        `.mapa-vista .insignia[data-territorio="${CSS.escape(id)}"]`,
+      );
+      const marco = ins?.closest(".mapa-vista")?.getBoundingClientRect();
+      const r = ins?.getBoundingClientRect();
+      if (!r || !marco || r.width === 0) return escena.posicionPantalla(id);
+      return { x: r.left + r.width / 2 - marco.left, y: r.top + r.height / 2 - marco.top };
+    };
+    const o = centro(origenBatalla);
+    const d = centro(destinoBatalla);
     const g = escena.geometria();
     return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
   };
@@ -375,7 +432,9 @@ export function MapView({
 
   return (
     <div ref={vistaRef} className="mapa-vista" role="group" aria-label="Mapa">
-      <div ref={lienzoRef} className="mapa-lienzo" data-nombres={mostrarNombres ? "si" : "no"} />
+      <div ref={tresRef} className="mapa-3d">
+        <div ref={lienzoRef} className="mapa-lienzo" data-nombres={mostrarNombres ? "si" : "no"} />
+      </div>
       {!escena && (
         <p className="mapa-estado" role="status">
           {fallo ? "Este mapa no tiene dibujo." : "Cargando mapa…"}

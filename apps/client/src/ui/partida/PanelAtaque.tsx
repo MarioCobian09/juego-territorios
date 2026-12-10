@@ -38,8 +38,14 @@ export function PanelAtaque({
     <ResultadoTirada resumen={tirada} vista={vista} nombres={nombres} compacto />
   ) : null;
   const cancelar = (
-    <button type="button" className="boton" onClick={() => despachar({ tipo: "cancelar" })}>
-      Cancelar
+    <button
+      type="button"
+      className="boton boton-cancelar"
+      aria-label="Cancelar"
+      title="Cancelar"
+      onClick={() => despachar({ tipo: "cancelar" })}
+    >
+      <span aria-hidden="true">✕</span>
       <kbd className="pista" aria-hidden="true">
         Esc
       </kbd>
@@ -143,7 +149,7 @@ export function PanelAtaque({
       return (
         <>
           {resultado}
-          <h2 className="panel-titulo ataque-objetivo">
+          <h2 className="panel-titulo ataque-objetivo oculto-en-mapa">
             {nombres.territorio(origen)} ({ejercitosDe(vista, origen)}){" "}
             <span aria-hidden="true">──►</span>
             <span className="solo-lector"> ataca a </span> {nombres.territorio(destino)} (
@@ -153,7 +159,11 @@ export function PanelAtaque({
             Probabilidad de conquista:{" "}
             <strong>{Math.round(vista.ayudas.probabilidad(origen, destino) * 100)} %</strong>
           </p>
-          <div className="dados-elegir" role="group" aria-label="Dados con los que atacas">
+          <div
+            className="dados-elegir oculto-en-mapa"
+            role="group"
+            aria-label="Dados con los que atacas"
+          >
             <span>Dados:</span>
             {[1, 2, 3].map((n) => (
               <button
@@ -170,9 +180,36 @@ export function PanelAtaque({
               </button>
             ))}
           </div>
+          {/* Dados con ilustración y flechas (ratón y táctil; los botones 1-2-3 son el respaldo). */}
+          <div className="selector-dados" aria-hidden="true">
+            <button
+              type="button"
+              disabled={dados === null || dados <= 1}
+              onClick={() =>
+                dados && despachar({ tipo: "elegirDados", dados: (dados - 1) as 1 | 2 | 3 })
+              }
+            >
+              ◁
+            </button>
+            <span className="dados-icono">
+              {Array.from({ length: dados ?? 0 }, (_, i) => (
+                <span key={i} className="dado-cubo" />
+              ))}
+            </span>
+            <button
+              type="button"
+              disabled={dados === null || dados >= maxDados}
+              onClick={() =>
+                dados && despachar({ tipo: "elegirDados", dados: (dados + 1) as 1 | 2 | 3 })
+              }
+            >
+              ▷
+            </button>
+          </div>
           <div className="acciones-fila">
             <BotonPrincipal
-              texto="Tirar una vez"
+              texto="¡Atacar!"
+              nombre="Tirar una vez"
               deshabilitado={dados === null}
               onClick={() => despachar({ tipo: "tirarUnaVez" })}
               registrar={registrarPrincipal}
@@ -180,16 +217,18 @@ export function PanelAtaque({
             {auto && (
               <button
                 type="button"
-                className="boton"
+                className="boton boton-hasta-ganar"
+                aria-label="Hasta ganar"
+                title="Hasta ganar"
                 onClick={() => despachar({ tipo: "hastaGanar" })}
               >
-                Hasta ganar
+                <span aria-hidden="true">⚔ ∞</span>
               </button>
             )}
             {cancelar}
           </div>
           {auto && (
-            <div className="hasta-quedarme">
+            <div className="hasta-quedarme oculto-en-mapa">
               <button
                 type="button"
                 className="boton"

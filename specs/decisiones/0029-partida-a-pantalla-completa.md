@@ -54,3 +54,11 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Tarjeta de fase más pequeña y con nombre corto («Preparación» → «Inicio», «Mover tropas» → «Mover»).
 - Selector final: sin carrusel ni «+N» ni «Todos». Al pasar el cursor por el círculo (o tocarlo) el círculo se agranda un poco y aparecen «−» y «+» a sus lados, en una sola pastilla oscura pegada a él (no hay hueco: el cursor no «se sale» al ir al botón). Cada «+» sube el número del círculo (naranja mientras no se confirma). «Todos aquí» queda en el menú de acciones.
 - Tarjeta de fase: vuelve al tamaño de antes, pero con ancho fijo (260 px; 180 px en celular); el texto largo baja de línea en vez de estirarla. «Preparación» vuelve a escribirse completo.
+
+## Ataque directo y vista 3D
+- Círculo del mapa: mantiene el color del dueño aunque haya ejércitos sin confirmar; solo se pinta de amarillo intenso (#ffd400, número oscuro) cuando todos los refuerzos van a un mismo territorio.
+- Sin menú «¿Qué quieres hacer?»: en la fase de ataque tocar un territorio propio ya es elegir el origen. La píldora de arriba avanza: «Siguiente: Mover tropas ▸» o, si no se puede mover, «Siguiente: Fin del turno ▸». Los botones Atacar / Mover / Terminar siguen solo para lectores de pantalla (`.oculto-en-mapa`).
+- Al elegir origen, el mapa encuadra el origen y sus objetivos y se inclina en 3D (CSS `perspective + rotateX(34deg)`, transición 0,8 s; la cámara también se anima). Al elegir destino, además gira (`rotateZ`) para dejar el atacante a la izquierda y el defensor a la derecha; las insignias se contra-giran para leerse derechas. Cancelar (✕) vuelve a la vista normal. Durante la conquista y la batalla se mantiene la vista.
+- Arriba a la derecha aparece la tarjeta del rival (espejo de la del jugador: nombre, color y «Territorio · ejércitos»; «Neutral» en gris).
+- Controles del ataque arriba: selector de dados ◁ 🎲🎲🎲 ▷ (cubos ilustrados), «¡Atacar!» (= «Tirar una vez»), «⚔ ∞» (= «Hasta ganar») y «✕» (= «Cancelar»); el título, la probabilidad, los botones 1-2-3 y «Hasta quedarme con…» quedan solo para lectores.
+- Los dados 3D de la batalla se colocan midiendo el círculo en pantalla (`getBoundingClientRect`), para que caigan bien también con el mapa inclinado.

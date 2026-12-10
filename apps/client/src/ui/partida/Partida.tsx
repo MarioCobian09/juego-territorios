@@ -4,6 +4,7 @@ import {
   alinear,
   cantidadActual,
   contextoDe,
+  destinosAtaque,
   etapaDePaso,
   objetivosColocar,
   objetivosNeutrales,
@@ -499,6 +500,32 @@ function PartidaActiva({
     totalCalculo = paso.faltan;
   }
 
+  // Ataque en 3D: al elegir origen se inclina el mapa hacia él y sus objetivos; al elegir destino
+  // gira para dejar el atacante a la izquierda y el defensor a la derecha (con su tarjeta).
+  const parAtaque: { origen: string; destino: string } | null = batalla
+    ? { origen: batalla.resumen.origen, destino: batalla.resumen.destino }
+    : paso.tipo === "ataque-opciones"
+      ? { origen: paso.origen, destino: paso.destino }
+      : paso.tipo === "conquista" && publico.pendingConquestMove
+        ? { origen: publico.pendingConquestMove.from, destino: publico.pendingConquestMove.to }
+        : null;
+  const enfoque3d = parAtaque
+    ? {
+        clave: `par-${parAtaque.origen}-${parAtaque.destino}`,
+        foco: [parAtaque.origen, parAtaque.destino],
+        izquierda: parAtaque.origen,
+        derecha: parAtaque.destino,
+      }
+    : paso.tipo === "ataque-destino"
+      ? {
+          clave: `origen-${paso.origen}`,
+          foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
+        }
+      : null;
+  const duenoRival = parAtaque ? publico.territories[parAtaque.destino]?.owner : undefined;
+  const rival =
+    parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
+
   // En ataque y movimiento las preguntas y botones van arriba, bajo la tarjeta de fase.
   const accionesArriba = /^(ataque|mover)-/.test(paso.tipo);
 
@@ -612,6 +639,21 @@ function PartidaActiva({
           />
         )}
       </div>
+      {parAtaque && (
+        <div className="hud-rival">
+          <TarjetaJugador
+            lado="derecha"
+            jugador={
+              rival
+                ? { nombre: rival.name, color: rival.color }
+                : { nombre: "Neutral", color: "neutral" as PlayerColor }
+            }
+            turno=""
+            cartas={0}
+            detalle={`${nombres.territorio(parAtaque.destino)} · ${publico.territories[parAtaque.destino]?.armies ?? 0}`}
+          />
+        </div>
+      )}
       <nav className="hud-botones" aria-label="Información de la partida">
         {(
           [
@@ -708,6 +750,7 @@ function PartidaActiva({
                 setHover(id === null ? null : { id, circulo });
               }}
               superposicion={superposicion}
+              enfoque3d={enfoque3d}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])

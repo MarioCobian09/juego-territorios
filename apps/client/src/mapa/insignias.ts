@@ -41,6 +41,8 @@ export interface CapaInsignias {
   actualizar(estado: EstadoMapa): void;
   /** Aplica la contra-escala (1 / escala de pantalla) a todas las insignias. */
   escalar(contra: number): void;
+  /** Gira las insignias (grados) para que se lean derechas cuando el mapa está girado. */
+  girar(grados: number): void;
 }
 
 /** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
@@ -52,11 +54,12 @@ export function crearCapaInsignias(
   raiz.appendChild(capa);
   const insignias = new Map<string, Insignia>();
   let contra = 1;
+  let giro = 0;
 
   const colocar = (id: string, i: Insignia) => {
     const a = anclas[id];
     if (!a) return;
-    i.g.setAttribute("transform", `translate(${a[0]} ${a[1]}) scale(${contra})`);
+    i.g.setAttribute("transform", `translate(${a[0]} ${a[1]}) rotate(${giro}) scale(${contra})`);
   };
 
   const crear = (id: string): Insignia => {
@@ -108,6 +111,10 @@ export function crearCapaInsignias(
         i.emblema.setAttribute("x", String(ancho / 2 - 1));
         i.emblema.textContent = e.emblema;
       }
+    },
+    girar(grados) {
+      giro = grados;
+      for (const [id, i] of insignias) colocar(id, i);
     },
     escalar(nueva) {
       contra = nueva;

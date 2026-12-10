@@ -1629,5 +1629,112 @@ button.hud-despues.listo {
 
 /* Ataque sin menú: solo la pista; «Atacar / Mover / Terminar» quedan para lectores y pruebas. */
 .pantalla.partida .oculto-en-mapa {
-  display: none;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Selector de dados: ◁ [cubos] ▷ (como en la imagen de referencia). */
+.selector-dados {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: auto;
+  padding: 6px 10px;
+  border: 2px solid rgb(255 255 255 / 0.5);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #8f99a3, #5c6670);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+}
+.selector-dados button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.selector-dados button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.dados-icono {
+  display: flex;
+  gap: 4px;
+  min-width: 96px;
+  justify-content: center;
+}
+.dado-cubo {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 30% 30%, #ffd36b 0 3px, transparent 3.5px),
+    radial-gradient(circle at 70% 70%, #ffd36b 0 3px, transparent 3.5px),
+    radial-gradient(circle at 50% 50%, #ffd36b 0 3px, transparent 3.5px),
+    linear-gradient(180deg, #8fbf4a, #4f7d23);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.35),
+    0 2px 3px rgb(0 0 0 / 0.5);
+  transform: rotate(-8deg);
+}
+.dado-cubo:nth-child(2) {
+  transform: rotate(6deg) translateY(-3px);
+}
+.boton-cancelar,
+.boton-hasta-ganar {
+  min-width: 44px;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+/* Tarjeta del rival en el ataque: arriba a la derecha, en espejo de la del jugador. */
+.hud-rival {
+  position: absolute;
+  top: 0;
+  right: 64px;
+  z-index: 10;
+  pointer-events: none;
+  animation: entra-rival 0.35s ease-out both;
+}
+.hud-jugador.derecha {
+  align-items: flex-end;
+  text-align: right;
+}
+.hud-jugador.derecha .hud-banda {
+  flex-direction: row-reverse;
+}
+.hud-jugador.derecha .hud-banda::before,
+.hud-jugador.derecha .hud-barra::before {
+  transform: skewX(12deg);
+}
+.hud-jugador.derecha .hud-banda::before {
+  left: 0;
+  right: -14px;
+}
+.hud-jugador.derecha .hud-barra {
+  align-self: flex-end;
+}
+@keyframes entra-rival {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@media (max-width: 640px) {
+  .hud-rival {
+    top: 64px;
+    right: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-rival {
+    animation: none;
+  }
 }

@@ -112,7 +112,7 @@ export const medidasPanelAtaque = (page: Page) =>
     const pr = panel.getBoundingClientRect();
     const visible = (nombre: RegExp): boolean => {
       const b = Array.from(document.querySelectorAll("button")).find((x) =>
-        nombre.test(x.textContent ?? ""),
+        nombre.test(x.getAttribute("aria-label") ?? x.textContent ?? ""),
       );
       if (!b) return false;
       const r = b.getBoundingClientRect();
