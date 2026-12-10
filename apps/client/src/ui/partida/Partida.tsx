@@ -573,12 +573,12 @@ function PartidaActiva({
           contenido: (
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              valor={valorRueda}
-              max={valorRueda + restoRueda}
-              puedeTodos={restoRueda > 0}
+              total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
+              pendiente={valorRueda > 0}
+              puedeSubir={restoRueda > 0}
+              puedeBajar={valorRueda > 0}
               onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
               onBajar={() => despachar({ tipo: "restar", id: idRueda })}
-              onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
             />
           ),
         }

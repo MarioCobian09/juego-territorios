@@ -4,7 +4,7 @@ import type { EtapaBarra } from "../../flujo/paso";
 const PASOS = ["Refuerzo", "Ataque", "Mover tropas"] as const;
 
 /** Nombres cortos para la tarjeta de fase (el texto completo va para lectores). */
-const CORTO: Record<string, string> = { "Mover tropas": "Mover", Preparación: "Inicio" };
+const CORTO: Record<string, string> = { "Mover tropas": "Mover" };
 
 export interface BarraFaseProps {
   etapa: EtapaBarra;

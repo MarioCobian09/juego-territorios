@@ -1544,10 +1544,83 @@ button.hud-despues.listo {
   }
 }
 
-/* Tarjeta de fase más discreta. */
+/* Tarjeta de fase de tamaño fijo: el texto largo («Turno de …») baja de línea, no la estira. */
 .hud-fase-actual {
-  min-width: 150px;
-  min-height: 40px;
-  font-size: clamp(0.95rem, 1.5vw, 1.2rem);
-  letter-spacing: 0.04em;
+  width: 260px;
+  min-width: 0;
+  max-width: 70vw;
+  box-sizing: border-box;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+@media (max-width: 640px) {
+  .hud-fase-actual {
+    width: 180px;
+  }
+}
+
+/* Botones «−» y «+» a los lados del círculo del territorio, que se agranda un poco. */
+.botones-circulo {
+  position: absolute;
+  left: -64px;
+  top: -20px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgb(10 20 34 / 0.92);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  user-select: none;
+  touch-action: manipulation;
+  animation: entra-selector 0.18s ease-out both;
+}
+.circulo-boton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.circulo-boton:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.15);
+}
+.circulo-boton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.circulo-grande {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 2px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+  animation: pulso-pasos 0.25s ease-out;
+}
+.circulo-grande.pendiente {
+  background: #f39a12;
+}
+@media (prefers-reduced-motion: reduce) {
+  .botones-circulo,
+  .circulo-grande {
+    animation: none;
+  }
 }
