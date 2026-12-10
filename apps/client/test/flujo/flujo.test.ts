@@ -466,7 +466,7 @@ describe("SPEC-UX-001 §4.5 defensa y conquista", () => {
       const { ui, paso } = correr(v, e);
       return cantidadActual(paso, ui, v);
     };
-    expect(cant([])).toBe(2);
+    expect(cant([])).toBe(5); // por defecto, todos menos 1 (ADR-0029)
     expect(cant([{ tipo: "moverMinimo" }])).toBe(2);
     expect(cant([{ tipo: "moverMitad" }])).toBe(3);
     expect(cant([{ tipo: "moverTodosMenosUno" }])).toBe(5);
@@ -477,12 +477,12 @@ describe("SPEC-UX-001 §4.5 defensa y conquista", () => {
     expect(r.enviadas[1]).toEqual([{ type: "MOVE_AFTER_CONQUEST", count: 4 }]);
   });
 
-  it("la cantidad por defecto de la conquista es la sugerida por el motor", () => {
+  it("la cantidad por defecto de la conquista es el máximo: pasan todos menos 1 (ADR-0029)", () => {
     const v = conquista(2, 7, 4);
     const { ui, paso } = correr(v, []);
-    expect(cantidadActual(paso, ui, v)).toBe(4);
+    expect(cantidadActual(paso, ui, v)).toBe(7);
     expect(correr(v, [{ tipo: "confirmarMover" }]).enviadas[0]).toEqual([
-      { type: "MOVE_AFTER_CONQUEST", count: 4 },
+      { type: "MOVE_AFTER_CONQUEST", count: 7 },
     ]);
     expect(correr(v, [{ tipo: "moverMinimo" }, { tipo: "confirmarMover" }]).enviadas[1]).toEqual([
       { type: "MOVE_AFTER_CONQUEST", count: 2 },

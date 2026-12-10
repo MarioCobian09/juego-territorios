@@ -62,37 +62,40 @@ export function PanelConquista({
         </div>
       )}
       {eliminacion && <AvisoEliminacion eliminacion={eliminacion} vista={vista} />}
-      <h2 className="panel-titulo">¿Cuántos ejércitos mueves?</h2>
+      <h2 className="panel-titulo oculto-en-mapa">¿Cuántos ejércitos mueves?</h2>
       {pendiente && (
-        <p>
+        <p className="oculto-en-mapa">
           Pasas tropas de {nombres.territorio(pendiente.from)} a {nombres.territorio(pendiente.to)}.
         </p>
       )}
-      <Stepper
-        etiqueta="Ejércitos a mover"
-        valor={cantidad}
-        min={lim.min}
-        max={lim.max}
-        onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidad - 1 })}
-        onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidad + 1 })}
-        auxiliares={[
-          {
-            texto: `Mínimo ${lim.min}`,
-            deshabilitado: fijo,
-            onClick: () => despachar({ tipo: "moverMinimo" }),
-          },
-          {
-            texto: "La mitad",
-            deshabilitado: fijo,
-            onClick: () => despachar({ tipo: "moverMitad" }),
-          },
-          {
-            texto: "Todos menos 1",
-            deshabilitado: fijo,
-            onClick: () => despachar({ tipo: "moverTodosMenosUno" }),
-          },
-        ]}
-      />
+      {/* El reparto se hace con − / + sobre el territorio conquistado; esto, para lectores. */}
+      <div className="oculto-en-mapa">
+        <Stepper
+          etiqueta="Ejércitos a mover"
+          valor={cantidad}
+          min={lim.min}
+          max={lim.max}
+          onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidad - 1 })}
+          onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidad + 1 })}
+          auxiliares={[
+            {
+              texto: `Mínimo ${lim.min}`,
+              deshabilitado: fijo,
+              onClick: () => despachar({ tipo: "moverMinimo" }),
+            },
+            {
+              texto: "La mitad",
+              deshabilitado: fijo,
+              onClick: () => despachar({ tipo: "moverMitad" }),
+            },
+            {
+              texto: "Todos menos 1",
+              deshabilitado: fijo,
+              onClick: () => despachar({ tipo: "moverTodosMenosUno" }),
+            },
+          ]}
+        />
+      </div>
       <div className="acciones-fila">
         <BotonPrincipal
           texto="Mover"

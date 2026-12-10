@@ -19,6 +19,7 @@ import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
 import type { CamaraControl, EstadoMapa } from "./tipos";
+import type { Camara } from "./camara";
 import "./mapa.css";
 
 export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
@@ -182,11 +183,19 @@ export function MapView({
   useLayoutEffect(() => {
     foco3d.current = enfoque3d;
   });
+  // Cámara de antes del primer enfoque: se recupera solo cuando ya no queda ninguno (de origen a
+  // ataque se encadenan enfoques y cancelar debe volver a la vista original, no a la intermedia).
+  const camaraBase = useRef<Camara | null>(null);
   useLayoutEffect(() => {
     const tres = tresRef.current;
     const e = foco3d.current;
-    if (!escena || !tres || clave3d === null || !e) return;
-    const antes = escena.camara();
+    if (!escena || !tres) return;
+    if (clave3d === null || !e) {
+      if (camaraBase.current) escena.irACamara(camaraBase.current, 1300);
+      camaraBase.current = null;
+      return;
+    }
+    camaraBase.current ??= escena.camara();
     const destino = escena.encuadrar(e.foco, 1300);
     let giro = 0;
     if (e.izquierda !== undefined && e.derecha !== undefined) {
@@ -195,14 +204,13 @@ export function MapView({
       if (a && b) giro = (-Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
     }
     tres.style.setProperty("--giro", `${giro}deg`);
-    tres.style.setProperty("--inclinacion", `${e.inclinacion ?? 34}deg`);
+    tres.style.setProperty("--inclinacion", `${e.inclinacion ?? 20}deg`);
     tres.classList.add("inclinado");
     escena.girarInsignias(-giro);
     return () => {
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);
-      escena.irACamara(antes, 1100);
     };
   }, [escena, clave3d]);
 

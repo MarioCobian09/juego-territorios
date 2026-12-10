@@ -1534,7 +1534,10 @@ button.hud-despues.listo {
 }
 @keyframes parpadeo-territorio {
   50% {
-    filter: brightness(1.75) saturate(0.6);
+    /* Blanco suave: se aclara hacia el blanco y el borde se vuelve blanco, sin deslumbrar. */
+    filter: brightness(1.9) saturate(0.35);
+    stroke: #fff;
+    stroke-width: 3px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1698,28 +1701,10 @@ button.hud-despues.listo {
 .hud-rival {
   position: absolute;
   top: 0;
-  right: 64px;
+  right: 0;
   z-index: 10;
   pointer-events: none;
   animation: entra-rival 0.35s ease-out both;
-}
-.hud-jugador.derecha {
-  align-items: flex-end;
-  text-align: right;
-}
-.hud-jugador.derecha .hud-banda {
-  flex-direction: row-reverse;
-}
-.hud-jugador.derecha .hud-banda::before,
-.hud-jugador.derecha .hud-barra::before {
-  transform: skewX(12deg);
-}
-.hud-jugador.derecha .hud-banda::before {
-  left: 0;
-  right: -14px;
-}
-.hud-jugador.derecha .hud-barra {
-  align-self: flex-end;
 }
 @keyframes entra-rival {
   from {
@@ -1727,12 +1712,7 @@ button.hud-despues.listo {
     transform: translateY(-12px);
   }
 }
-@media (max-width: 640px) {
-  .hud-rival {
-    top: 64px;
-    right: 28px;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .hud-rival {
     animation: none;
@@ -1788,5 +1768,209 @@ button.hud-despues.listo {
 @media (max-width: 640px) {
   .pantalla.partida .ficha {
     top: 104px;
+  }
+}
+
+/* La tarjeta del rival es la misma que la del jugador, en espejo (el texto se vuelve a girar). */
+.hud-rival .hud-jugador {
+  transform: scaleX(-1);
+}
+.hud-rival .hud-banda > *,
+.hud-rival .hud-barra > * {
+  transform: scaleX(-1);
+}
+
+/* Botones de información (jugadores, cartas, menú…): abajo a la derecha, para dejar libre arriba. */
+@media (min-width: 641px) {
+  .pantalla.partida .hud-botones {
+    top: auto;
+    bottom: var(--espacio-2);
+    flex-direction: column-reverse;
+  }
+}
+
+/* Al atacar, los controles van junto al territorio atacante (izquierda, a media pantalla), con aire
+   entre los dados del selector y los botones. */
+.pantalla.partida
+  .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+  inset: calc(50% + 56px) auto auto max(16px, calc(30% - 120px));
+}
+.panel-acciones[data-paso="ataque-opciones"] {
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .pantalla.partida
+    .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+    inset: calc(50% + 48px) auto auto 8px;
+  }
+}
+
+/* Etiquetas con el nombre de los territorios del ataque: origen ➜ objetivo. */
+.etiquetas-ataque {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.etiqueta-territorio {
+  min-width: 170px;
+  padding: 8px 26px;
+  border: 3px solid #0b0f14;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 75%, #fff) 0%, var(--c) 60%);
+  box-shadow:
+    inset 0 -4px 0 rgb(0 0 0 / 0.25),
+    0 4px 0 #0b0f14;
+  color: #0b0f14;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: entra-etiqueta 0.2s ease-out both;
+}
+.etiqueta-flecha {
+  position: relative;
+  width: 58px;
+  height: 14px;
+  margin-inline: -10px;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent, #0b0f14 70%);
+}
+.etiqueta-flecha::after {
+  content: "";
+  position: absolute;
+  right: -14px;
+  top: -9px;
+  border: 16px solid transparent;
+  border-left: 18px solid #0b0f14;
+  border-right: 0;
+}
+@keyframes entra-etiqueta {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 640px) {
+  .etiquetas-ataque {
+    bottom: 64px;
+  }
+  .etiqueta-territorio {
+    min-width: 0;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+  }
+  .etiqueta-flecha {
+    width: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .etiqueta-territorio {
+    animation: none;
+  }
+}
+/* En pantallas estrechas las etiquetas no se salen: nombres recortados con «…». */
+.etiquetas-ataque {
+  max-width: calc(100vw - 16px);
+}
+.etiqueta-territorio {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+.hud-rival {
+  max-width: 100vw;
+  overflow: hidden;
+}
+
+/* Etiquetas de territorio con el estilo de la tarjeta del jugador: banda inclinada del color del
+   dueño, texto blanco en mayúsculas con sombra. La flecha va entre ellas, sin taparlas. */
+.etiquetas-ataque {
+  gap: 10px;
+}
+.etiqueta-territorio {
+  min-width: 150px;
+  padding: 10px 22px;
+  border: 0;
+  border-bottom: 3px solid rgb(0 0 0 / 0.55);
+  border-radius: 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
+  box-shadow: none;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+  color: #fff;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  transform: skewX(-14deg);
+  text-shadow:
+    2px 2px 0 rgb(0 0 0 / 0.65),
+    -1px -1px 0 rgb(0 0 0 / 0.4);
+}
+.etiqueta-territorio > span {
+  display: inline-block;
+  transform: skewX(14deg);
+}
+.etiqueta-flecha {
+  width: 34px;
+  height: 10px;
+  margin: 0 14px 0 0;
+  background: linear-gradient(90deg, transparent, #fff 80%);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
+}
+.etiqueta-flecha::after {
+  right: -14px;
+  top: -8px;
+  border-width: 13px 0 13px 15px;
+  border-style: solid;
+  border-color: transparent transparent transparent #fff;
+}
+@media (max-width: 640px) {
+  .etiqueta-territorio {
+    min-width: 0;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+  .etiqueta-flecha {
+    width: 18px;
+  }
+}
+
+/* Móvil: arriba la fase; debajo, en una fila, la tarjeta del jugador (izquierda) y la del rival
+   (derecha), del mismo tamaño; los botones de información, en columna a la derecha bajo ellas. */
+@media (max-width: 640px) {
+  .pantalla.partida .hud-jugador {
+    width: 49vw;
+    margin-top: 134px;
+  }
+  .pantalla.partida .hud-nombre {
+    font-size: 1.05rem;
+  }
+  .pantalla.partida .hud-emblema {
+    font-size: 1.3rem;
+  }
+  .pantalla.partida .hud-banda {
+    min-height: 44px;
+    height: 44px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .pantalla.partida .hud-barra {
+    font-size: 0.7rem;
+  }
+  .hud-rival {
+    top: 0;
+    right: 0;
+  }
+  .pantalla.partida .hud-botones {
+    top: 236px;
+    bottom: auto;
+    right: 8px;
+  }
+  .etiquetas-ataque {
+    bottom: 118px;
   }
 }

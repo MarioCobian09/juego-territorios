@@ -176,7 +176,8 @@
   transition: transform 1.4s cubic-bezier(0.25, 0.6, 0.2, 1);
 }
 .mapa-3d.inclinado {
-  transform: perspective(1100px) rotateX(var(--inclinacion, 34deg)) rotateZ(var(--giro, 0deg));
+  /* Solo giro en 2D: la inclinación 3D (rotateX) hacía que el navegador pintara el mapa borroso. */
+  transform: rotate(var(--giro, 0deg));
 }
 @media (prefers-reduced-motion: reduce) {
   .mapa-3d {

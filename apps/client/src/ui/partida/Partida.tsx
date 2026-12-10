@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { GameEvent, PlayerColor, PlayerId } from "@territorios/shared";
 import {
   alinear,
@@ -549,6 +556,25 @@ function PartidaActiva({
   const rival =
     parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
 
+  // Etiquetas con el nombre de los territorios: el origen elegido y, a la derecha, el objetivo
+  // (el que está bajo el cursor mientras se elige; el elegido después).
+  const colorTerritorio = (id: string): string => {
+    const dueno = publico.territories[id]?.owner;
+    const j = dueno && dueno !== "neutral" ? publico.players[dueno] : undefined;
+    return j ? infoColor(j.color).css : "#7c8591";
+  };
+  // Tras conquistar el territorio ya es propio: ni etiquetas ni tarjeta del rival.
+  const parVisible = paso.tipo === "conquista" ? null : parAtaque;
+  const etiquetaOrigen =
+    parVisible?.origen ?? (paso.tipo === "ataque-destino" ? paso.origen : null);
+  const etiquetaDestino =
+    parVisible?.destino ??
+    (paso.tipo === "ataque-destino" &&
+    hover !== null &&
+    destinosAtaque(vista, paso.origen).includes(hover.id)
+      ? hover.id
+      : null);
+
   // En ataque y movimiento las preguntas y botones van arriba, bajo la tarjeta de fase.
   const accionesArriba = /^(ataque|mover)-/.test(paso.tipo);
 
@@ -616,8 +642,25 @@ function PartidaActiva({
   const valorRueda =
     idRueda === null ? 0 : ((esNeutralRueda ? ui.neutrales[idRueda] : ui.pendientes[idRueda]) ?? 0);
   const restoRueda = !enColocacion ? 0 : esNeutralRueda ? neutralesFaltan : paso.faltan;
-  const superposicion =
-    ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+  // Tras conquistar pasan todos menos 1 al territorio ganado; se reparte con − / + sobre él.
+  const conquista = paso.tipo === "conquista" ? publico.pendingConquestMove : null;
+  const cantidadConquista = conquista ? (cantidadActual(paso, ui, vista) ?? conquista.max) : 0;
+  const superposicion = conquista
+    ? {
+        territorio: conquista.to,
+        contenido: (
+          <RuedaPais
+            color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+            total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+            todoAqui={false}
+            puedeSubir={cantidadConquista < conquista.max}
+            puedeBajar={cantidadConquista > conquista.min}
+            onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
+            onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+          />
+        ),
+      }
+    : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
       ? {
           territorio: idRueda,
           contenido: (
@@ -662,7 +705,29 @@ function PartidaActiva({
           />
         )}
       </div>
-      {parAtaque && (
+      {etiquetaOrigen !== null && (
+        <div className="etiquetas-ataque" aria-hidden="true">
+          <span
+            className="etiqueta-territorio"
+            style={{ "--c": colorTerritorio(etiquetaOrigen) } as CSSProperties}
+          >
+            <span>{nombres.territorio(etiquetaOrigen)}</span>
+          </span>
+          {etiquetaDestino !== null && (
+            <>
+              <span className="etiqueta-flecha" />
+              <span
+                key={etiquetaDestino}
+                className="etiqueta-territorio"
+                style={{ "--c": colorTerritorio(etiquetaDestino) } as CSSProperties}
+              >
+                <span>{nombres.territorio(etiquetaDestino)}</span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      {parVisible && (
         <div className="hud-rival">
           <TarjetaJugador
             lado="derecha"
@@ -673,7 +738,7 @@ function PartidaActiva({
             }
             turno=""
             cartas={0}
-            detalle={`${nombres.territorio(parAtaque.destino)} · ${publico.territories[parAtaque.destino]?.armies ?? 0}`}
+            detalle={`${nombres.territorio(parVisible.destino)} · ${publico.territories[parVisible.destino]?.armies ?? 0}`}
           />
         </div>
       )}

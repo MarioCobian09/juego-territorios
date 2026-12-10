@@ -219,7 +219,8 @@ export function cantidadActual(paso: Paso, ui: EstadoUI, vista: Vista): number |
   const sugerida =
     paso.tipo === "mover-cantidad"
       ? (vista.ayudas.moverTropas(paso.origen) ?? lim.min)
-      : (vista.ayudas.minimoConquista()?.sugerido ?? lim.min);
+      : // Tras conquistar, por defecto pasan todos menos 1 (se reparte después con − / +).
+        lim.max;
   return acotar(u.cantidad ?? sugerida, lim.min, lim.max);
 }
 

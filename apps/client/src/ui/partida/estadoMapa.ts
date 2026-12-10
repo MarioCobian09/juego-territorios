@@ -4,6 +4,7 @@ import type { TerritoryId } from "@territorios/shared";
 import type { EstadoUI, Paso, Resaltado } from "../../flujo/tipos";
 import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
 import type { Vista } from "../../sesion/tipos";
+import { cantidadActual } from "../../flujo/paso";
 import { infoColor } from "../colores";
 
 /** Territorios neutrales y sin dueño (aún sin reclamar). */
@@ -46,6 +47,9 @@ export function estadoMapa(
     paso.tipo === "ataque-destino" ||
     paso.tipo === "ataque-opciones" ||
     paso.tipo === "conquista";
+  // Conquista: los números ya muestran el reparto elegido (origen − n, conquistado + n).
+  const mov = paso.tipo === "conquista" ? vista.publico.pendingConquestMove : null;
+  const n = mov ? (cantidadActual(paso, ui, vista) ?? 0) : 0;
   for (const [id, t] of Object.entries(vista.publico.territories)) {
     const dueno =
       t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
@@ -61,7 +65,7 @@ export function estadoMapa(
     } else if (sel === id && r !== undefined) r = "seleccionado";
     estado[id] = {
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
-      ejercitos: t.armies,
+      ejercitos: t.armies + (mov?.to === id ? n : mov?.from === id ? -n : 0),
       emblema: c ? c.emblema : t.owner === "neutral" ? "○" : "·",
       ...(r !== undefined ? { resaltado: r } : {}),
       ...(cambio > 0 ? { cambio } : {}),

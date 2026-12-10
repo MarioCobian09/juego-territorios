@@ -73,3 +73,8 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - El botón «Registro» va siempre abajo a la izquierda.
 - La ficha de un territorio ya no se abre mientras se coloca, ataca o mueve (tapaba la barra de arriba y no se entendía); en el resto de momentos aparece centrada bajo la barra.
 - La flecha al pasar el cursor es más opaca (80 %) y termina antes de la mira, sin tocar el círculo.
+- Causa real del pixelado: la inclinación 3D (`perspective` + `rotateX`) hace que el navegador pinte el mapa como imagen y la estire. Se quita: el mapa solo gira en 2D (atacante a la izquierda, defendido a la derecha), y así se ve nítido a cualquier zoom. Al cancelar o terminar, vuelve a la cámara de antes del primer enfoque y sin giro.
+- Tras conquistar no hay pregunta: pasan todos los ejércitos menos 1 al territorio ganado (el mapa ya muestra el reparto) y se ajusta con − / + sobre él, como en el refuerzo; «Mover» confirma. La tarjeta del rival y las etiquetas desaparecen al conquistar.
+- Etiquetas de territorio (origen ➜ objetivo) con el estilo de la tarjeta del jugador; la flecha va entre ellas sin taparlas. El objetivo cambia al pasar el cursor y queda fijo al elegirlo.
+- Botones de información abajo a la derecha (escritorio). En móvil: fase arriba, tarjetas del jugador y del rival en una fila debajo, botones en columna a la derecha.
+- Explicación del cálculo de refuerzos: el parpadeo es blanco (aclarado fuerte y borde blanco).
