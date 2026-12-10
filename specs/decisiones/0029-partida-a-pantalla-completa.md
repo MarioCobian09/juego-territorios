@@ -62,3 +62,7 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Arriba a la derecha aparece la tarjeta del rival (espejo de la del jugador: nombre, color y «Territorio · ejércitos»; «Neutral» en gris).
 - Controles del ataque arriba: selector de dados ◁ 🎲🎲🎲 ▷ (cubos ilustrados), «¡Atacar!» (= «Tirar una vez»), «⚔ ∞» (= «Hasta ganar») y «✕» (= «Cancelar»); el título, la probabilidad, los botones 1-2-3 y «Hasta quedarme con…» quedan solo para lectores.
 - Los dados 3D de la batalla se colocan midiendo el círculo en pantalla (`getBoundingClientRect`), para que caigan bien también con el mapa inclinado.
+- Oscurecer el resto del mapa solo al colocar ejércitos (colocación inicial y refuerzo) y cuando ya se está atacando (opciones de ataque, batalla y conquista). Al elegir origen ya no se oscurece nada.
+- Flechas de ataque dentro del SVG (se inclinan con el mapa): al elegir origen, flechas naranjas discontinuas y animadas hacia cada objetivo posible; al elegir destino, una flecha gruesa y una diana que gira sobre el territorio atacado.
+- Nitidez: el SVG ya no se amplía con `scale` sino con su ancho y alto reales (solo el desplazamiento va con `translate`), así se ve nítido también en la vista 3D. Animación de acercar/inclinar más lenta (1,3–1,4 s).
+- Al atacar, el selector de dados y los botones van a la izquierda, bajo la tarjeta del atacante; la tarjeta del rival, a la derecha.

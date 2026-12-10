@@ -522,6 +522,15 @@ function PartidaActiva({
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null;
+  const flechas = parAtaque
+    ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
+    : paso.tipo === "ataque-destino"
+      ? destinosAtaque(vista, paso.origen).map((d) => ({
+          desde: paso.origen,
+          hasta: d,
+          tipo: "posible" as const,
+        }))
+      : [];
   const duenoRival = parAtaque ? publico.territories[parAtaque.destino]?.owner : undefined;
   const rival =
     parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
@@ -751,6 +760,7 @@ function PartidaActiva({
               }}
               superposicion={superposicion}
               enfoque3d={enfoque3d}
+              flechas={flechas}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])

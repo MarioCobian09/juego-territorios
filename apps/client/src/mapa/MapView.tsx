@@ -16,6 +16,7 @@ import {
   type ToqueRegistrado,
 } from "./camara";
 import { crearEscena, type Escena } from "./escena";
+import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
 import type { CamaraControl, EstadoMapa } from "./tipos";
 import "./mapa.css";
@@ -50,6 +51,8 @@ export interface MapViewProps {
   margenMar?: number;
   /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
+  /** Flechas de ataque sobre el mapa. */
+  flechas?: readonly Flecha[];
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
   /**
@@ -98,6 +101,7 @@ export function MapView({
   superposicion = null,
   batalla = null,
   enfoque3d = null,
+  flechas,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -193,14 +197,14 @@ export function MapView({
     tres.style.setProperty("--giro", `${giro}deg`);
     tres.classList.add("inclinado");
     escena.girarInsignias(-giro);
-    const fin = setTimeout(() => vista.classList.remove("enfocando"), 800);
+    const fin = setTimeout(() => vista.classList.remove("enfocando"), 1400);
     return () => {
       clearTimeout(fin);
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);
       vista.classList.add("enfocando");
-      setTimeout(() => vista.classList.remove("enfocando"), 800);
+      setTimeout(() => vista.classList.remove("enfocando"), 1400);
       escena.fijarCamara(antes);
     };
   }, [escena, clave3d]);
@@ -233,6 +237,11 @@ export function MapView({
     const g = escena.geometria();
     return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
   };
+
+  const firmaFlechas = JSON.stringify(flechas ?? []);
+  useEffect(() => {
+    escena?.flechas(JSON.parse(firmaFlechas) as Flecha[]);
+  }, [escena, firmaFlechas]);
 
   const clavesParpadeo = (parpadeo ?? []).join(",");
   useEffect(() => {

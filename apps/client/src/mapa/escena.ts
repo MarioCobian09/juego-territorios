@@ -1,5 +1,6 @@
 // Escena del mapa: inserta el SVG una sola vez y, después, solo cambia atributos, clases y las
 // capas auxiliares (resaltes, selección, insignias). Sin React: MapView la maneja.
+import { dibujarFlechas, type Flecha } from "./flechas";
 import {
   detalleDe,
   PX_NOMBRE,
@@ -42,6 +43,8 @@ export interface Escena {
   /** Vuelve a medir la vista (cambio de tamaño de la ventana) y reajusta la cámara. */
   medir(): void;
   aplicarEstado(estado: EstadoMapa): void;
+  /** Dibuja las flechas de ataque (vacío: ninguna). */
+  flechas(lista: readonly Flecha[]): void;
   /** Gira las insignias para compensar un giro del mapa (grados). */
   girarInsignias(grados: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno). */
@@ -74,6 +77,8 @@ export function crearEscena(
   lienzo.innerHTML = recursos.svg;
   const raiz = lienzo.querySelector("svg");
   if (!raiz) throw new Error("El SVG del mapa no tiene elemento <svg>");
+  if (!raiz.hasAttribute("viewBox"))
+    raiz.setAttribute("viewBox", `0 0 ${recursos.ancho} ${recursos.alto}`);
 
   const caminos = new Map<string, SVGPathElement>();
   for (const p of raiz.querySelectorAll<SVGPathElement>("path.territorio[id]")) {
@@ -106,6 +111,7 @@ export function crearEscena(
   let claveRotulos = "";
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
+  const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
 
   let geometria: Geometria = {
@@ -146,8 +152,12 @@ export function crearEscena(
 
   const aplicarCamara = () => {
     const s = escalaPantalla(camara, geometria);
+    // El SVG se dibuja a su tamaño en pantalla (no con `scale`): así el vector se rasteriza nítido
+    // también cuando el mapa se inclina en 3D. El desplazamiento sí va con `translate`.
     raiz.style.transformOrigin = "0 0";
-    raiz.style.transform = `translate(${camara.x}px, ${camara.y}px) scale(${s})`;
+    raiz.style.width = `${recursos.ancho * s}px`;
+    raiz.style.height = `${recursos.alto * s}px`;
+    raiz.style.transform = `translate(${camara.x}px, ${camara.y}px)`;
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
     insignias.escalar(escalaContraria(camara, geometria));
@@ -305,6 +315,9 @@ export function crearEscena(
       }
 
       insignias.actualizar(estado);
+    },
+    flechas(lista) {
+      dibujarFlechas(capaFlechas, recursos.anclas, lista);
     },
     girarInsignias(grados) {
       insignias.girar(grados);

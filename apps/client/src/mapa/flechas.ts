@@ -1,0 +1,105 @@
+// Flechas de ataque sobre el mapa: curvas naranjas del atacante a sus objetivos («posible», finas y
+// con trazo animado) o al territorio atacado («ataque», gruesa, con una diana que gira encima).
+// Se dibujan dentro del SVG, así se inclinan y giran con el mapa en la vista 3D.
+const NS = "http://www.w3.org/2000/svg";
+
+export interface Flecha {
+  desde: string;
+  hasta: string;
+  tipo: "posible" | "ataque";
+}
+
+function el<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string>,
+): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+/** Dibuja `flechas` en `capa` (la vacía antes). `anclas` en coordenadas del mapa. */
+export function dibujarFlechas(
+  capa: SVGGElement,
+  anclas: Record<string, readonly [number, number]>,
+  flechas: readonly Flecha[],
+): void {
+  capa.replaceChildren();
+  if (flechas.length === 0) return;
+  const defs = el("defs", {});
+  const punta = el("marker", {
+    id: "punta-flecha",
+    viewBox: "0 0 10 10",
+    refX: "5",
+    refY: "5",
+    markerWidth: "3",
+    markerHeight: "3",
+    orient: "auto-start-reverse",
+  });
+  punta.appendChild(el("path", { d: "M0,0 L10,5 L0,10 z", fill: "#ff6a1a" }));
+  defs.appendChild(punta);
+  capa.appendChild(defs);
+
+  for (const f of flechas) {
+    const a = anclas[f.desde];
+    const b = anclas[f.hasta];
+    if (!a || !b) continue;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const largo = Math.hypot(dx, dy) || 1;
+    const ux = dx / largo;
+    const uy = dy / largo;
+    const ataque = f.tipo === "ataque";
+    const radio = Math.min(28, Math.max(9, largo * 0.16));
+    const ancho = ataque ? Math.min(9, Math.max(3, largo * 0.045)) : Math.min(3.5, Math.max(2, largo * 0.025));
+    // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
+    const x0 = a[0] + ux * radio * 0.7;
+    const y0 = a[1] + uy * radio * 0.7;
+    const x1 = b[0] - ux * radio * (ataque ? 1.15 : 0.9);
+    const y1 = b[1] - uy * radio * (ataque ? 1.15 : 0.9);
+    const curva = largo * 0.22;
+    const cx = (x0 + x1) / 2 + uy * curva * (ux >= 0 ? -1 : 1);
+    const cy = (y0 + y1) / 2 - Math.abs(ux) * curva;
+    const g = el("g", { class: `flecha flecha-${f.tipo}` });
+    g.appendChild(
+      el("path", {
+        class: "flecha-sombra",
+        d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+        "stroke-width": String(ancho * 1.8),
+      }),
+    );
+    g.appendChild(
+      el("path", {
+        class: "flecha-trazo",
+        d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+        "stroke-width": String(ancho),
+        "marker-end": "url(#punta-flecha)",
+      }),
+    );
+    capa.appendChild(g);
+    if (ataque) {
+      const diana = el("g", {
+        class: "diana",
+        transform: `translate(${b[0]} ${b[1]})`,
+      });
+      const giro = el("g", { class: "diana-giro" });
+      giro.appendChild(
+        el("circle", {
+          r: String(radio),
+          "stroke-width": String(radio * 0.22),
+          class: "diana-aro",
+        }),
+      );
+      for (let i = 0; i < 4; i++) {
+        const t = el("path", {
+          class: "diana-punta",
+          d: `M0,${-radio * 0.62} L${radio * 0.28},${-radio * 1.18} L${-radio * 0.28},${-radio * 1.18} z`,
+          transform: `rotate(${i * 90 + 45})`,
+        });
+        giro.appendChild(t);
+      }
+      diana.appendChild(giro);
+      capa.appendChild(diana);
+    }
+  }
+}

@@ -226,7 +226,7 @@ describe("MapView: insignias que crecen con √zoom", () => {
   it("SPEC-UX-004 CA-4: la insignia mide 1×, 1,5× y 2× su tamaño a zoom 1×, 2,25× y 4×", () => {
     const { container, camara } = montar();
     const medida = () => {
-      const s = escalaDe(container.querySelector("svg")!.style.transform);
+      const s = parseFloat(container.querySelector("svg")!.style.width) / 400;
       const k = escalaDe(
         container.querySelector(".insignia[data-territorio='a']")!.getAttribute("transform")!,
       );

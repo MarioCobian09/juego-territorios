@@ -1738,3 +1738,24 @@ button.hud-despues.listo {
     animation: none;
   }
 }
+
+/* Al atacar, dados y botones van a la izquierda, bajo la tarjeta del atacante (la del rival, a la derecha). */
+.pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+  inset: 112px auto auto 16px;
+  width: auto;
+}
+.partida-inferior.acciones-arriba .panel-acciones[data-paso="ataque-opciones"] {
+  align-items: flex-start;
+  margin: 0;
+}
+.panel-acciones[data-paso="ataque-opciones"] .selector-dados {
+  margin-inline: 0;
+}
+.panel-acciones[data-paso="ataque-opciones"] .acciones-fila {
+  justify-content: flex-start;
+}
+@media (max-width: 640px) {
+  .pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+    inset: 96px auto auto 8px;
+  }
+}

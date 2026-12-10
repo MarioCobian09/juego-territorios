@@ -40,12 +40,19 @@ export function estadoMapa(
       ? conPendientes[0]
       : undefined;
   const estado: EstadoMapa = {};
+  const atenuar =
+    paso.tipo === "colocar-inicial" ||
+    paso.tipo === "refuerzo" ||
+    paso.tipo === "ataque-opciones" ||
+    paso.tipo === "conquista";
   for (const [id, t] of Object.entries(vista.publico.territories)) {
     const dueno =
       t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
     const c = dueno ? infoColor(dueno.color) : null;
     const cambio = (ui.pendientes[id] ?? 0) + (ui.neutrales[id] ?? 0);
     let r: ResaltadoMapa | undefined = resaltado[id];
+    // Oscurecer el resto solo al colocar ejércitos o cuando ya se está atacando.
+    if (r === "atenuado" && !atenuar) r = undefined;
     if (sel === id && r !== undefined) r = "seleccionado";
     estado[id] = {
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
