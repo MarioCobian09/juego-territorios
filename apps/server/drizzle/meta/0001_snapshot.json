@@ -56,15 +56,22 @@
           "name": "acciones_partida_id_partidas_id_fk",
           "tableFrom": "acciones",
           "tableTo": "partidas",
-          "columnsFrom": ["partida_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "partida_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "acciones_partida_id_seq_pk": {
-          "columns": ["partida_id", "seq"],
+          "columns": [
+            "partida_id",
+            "seq"
+          ],
           "name": "acciones_partida_id_seq_pk"
         }
       },
@@ -116,15 +123,22 @@
           "name": "asientos_partida_id_partidas_id_fk",
           "tableFrom": "asientos",
           "tableTo": "partidas",
-          "columnsFrom": ["partida_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "partida_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "asientos_partida_id_player_id_pk": {
-          "columns": ["partida_id", "player_id"],
+          "columns": [
+            "partida_id",
+            "player_id"
+          ],
           "name": "asientos_partida_id_player_id_pk"
         }
       },
@@ -202,12 +216,16 @@
       "indexes": {
         "partidas_codigo_unique": {
           "name": "partidas_codigo_unique",
-          "columns": ["codigo"],
+          "columns": [
+            "codigo"
+          ],
           "isUnique": true
         },
         "partidas_actualizada": {
           "name": "partidas_actualizada",
-          "columns": ["actualizada"],
+          "columns": [
+            "actualizada"
+          ],
           "isUnique": false
         }
       },
