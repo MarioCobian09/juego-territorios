@@ -132,3 +132,4 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - La tarjeta de abajo al colocar solo sale al elegir un territorio, más compacta y adaptada a la pantalla; lo que queda por colocar va en la tarjeta del jugador («Preparación · 25 por colocar»).
 - Título de fase sin desbordarse (una línea, letra según el ancho, más pequeña en pantallas bajas).
 - Insignias (bolitas de ejércitos) al 80 % de su tamaño base (`TAMANO_INSIGNIA`); siguen creciendo con √zoom.
+- Neutrales en partidas de 2 (reglas §9: cada jugador reparte también ejércitos neutrales en los territorios grises): al elegir uno, la tarjeta y el selector van en gris, la tarjeta dice «… · neutral» y cuenta los neutrales pendientes; la tarjeta del jugador muestra los dos («26 por colocar · 13 neutrales»). Antes parecía que se ponían ejércitos propios en territorios ajenos.

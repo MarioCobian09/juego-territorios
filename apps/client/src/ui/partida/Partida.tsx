@@ -660,6 +660,10 @@ function PartidaActiva({
     ((faltan ?? 0) > 0 || neutralesFaltan > 0 || mostrandoCalculo);
   // Al colocar, la tarjeta sale al elegir (tocar o pasar el cursor) un territorio; lo que queda
   // por poner va en la tarjeta del jugador.
+  // Partidas de 2 (reglas §9): también se reparten ejércitos neutrales en los territorios grises.
+  // Elegido uno de esos, la tarjeta va en gris y cuenta los neutrales, no los propios.
+  const tarjetaNeutral =
+    neutralesFaltan > 0 && idTarjeta !== null && objetivosNeutrales(vista).includes(idTarjeta);
   const tarjetaAbajo: {
     color: PlayerColor | null;
     texto: string;
@@ -667,14 +671,20 @@ function PartidaActiva({
   } | null =
     colocando && (idTarjeta !== null || mostrandoCalculo)
       ? {
-          color: activo?.color ?? null,
+          color: tarjetaNeutral ? null : (activo?.color ?? null),
           texto:
             idTarjeta !== null
-              ? nombres.territorio(idTarjeta)
+              ? tarjetaNeutral
+                ? `${nombres.territorio(idTarjeta)} · neutral`
+                : nombres.territorio(idTarjeta)
               : (faltan ?? 0) > 0
                 ? "Coloca tus ejércitos"
                 : "Coloca los neutrales",
-          disponibles: (faltan ?? 0) > 0 || mostrandoCalculo ? faltan : neutralesFaltan,
+          disponibles: tarjetaNeutral
+            ? neutralesFaltan
+            : (faltan ?? 0) > 0 || mostrandoCalculo
+              ? faltan
+              : neutralesFaltan,
         }
       : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
         // de su dueño.
@@ -756,7 +766,9 @@ function PartidaActiva({
               territorio: idRueda,
               contenido: (
                 <RuedaPais
-                  color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                  color={
+                    esNeutralRueda ? "#8e98a3" : activo ? infoColor(activo.color).css : "#4aa3e8"
+                  }
                   total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
                   todoAqui={
                     restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
@@ -788,7 +800,7 @@ function PartidaActiva({
             cartas={activo.cardCount}
             detalle={
               colocando && !mostrandoCalculo && ((faltan ?? 0) > 0 || neutralesFaltan > 0)
-                ? `${enPreparacion ? "Preparación" : `Turno ${publico.turn}`} · ${(faltan ?? 0) > 0 ? `${faltan} por colocar` : `${neutralesFaltan} neutrales`}`
+                ? `${enPreparacion ? "Preparación" : `Turno ${publico.turn}`} · ${(faltan ?? 0) > 0 ? `${faltan} por colocar${neutralesFaltan > 0 ? ` · ${neutralesFaltan} neutrales` : ""}` : `${neutralesFaltan} neutrales por colocar`}`
                 : undefined
             }
             alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
