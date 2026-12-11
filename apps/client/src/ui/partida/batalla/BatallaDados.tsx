@@ -57,6 +57,25 @@ export function BatallaDados(p: BatallaDadosProps) {
     alTerminar.current = p.alTerminar;
   });
 
+  // El mapa escucha los toques en su contenedor (nativo, antes que React): sin esto se quedaba con
+  // el toque (arrastre) y «Saltar» no respondía. Tocar en cualquier parte de la batalla salta.
+  useEffect(() => {
+    const el = cont.current;
+    if (!el) return;
+    const parar = (e: Event) => e.stopPropagation();
+    const saltar = () => curso.current?.saltar();
+    for (const t of ["pointerdown", "pointerup", "mousedown", "touchstart", "wheel"]) {
+      el.addEventListener(t, parar);
+    }
+    el.addEventListener("click", saltar);
+    return () => {
+      for (const t of ["pointerdown", "pointerup", "mousedown", "touchstart", "wheel"]) {
+        el.removeEventListener(t, parar);
+      }
+      el.removeEventListener("click", saltar);
+    };
+  }, []);
+
   useEffect(() => {
     const el = cont.current;
     if (!el) return;
@@ -98,7 +117,7 @@ export function BatallaDados(p: BatallaDadosProps) {
 
   return (
     <div ref={cont} className="batalla-dados" aria-hidden="true">
-      <button type="button" className="batalla-saltar" onClick={() => curso.current?.saltar()}>
+      <button type="button" className="batalla-saltar">
         Saltar ▸▸
       </button>
     </div>

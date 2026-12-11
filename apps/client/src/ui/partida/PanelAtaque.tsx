@@ -186,29 +186,53 @@ export function PanelAtaque({
           {/* Dados con ilustración y flechas (ratón y táctil; los botones 1-2-3 son el respaldo),
               con «¡Atacar!» al lado. */}
           <div className="acciones-fila fila-ataque">
-            <div className="selector-dados" aria-hidden="true">
+            {/* Selector compacto: una pila de dados; el de delante muestra en su cara cuántos se
+                tiran (1, 2 o 3 puntos). Tocar la pila pasa al siguiente (1 → 2 → 3 → 1). */}
+            <div className="selector-pila" aria-hidden="true">
               <button
                 type="button"
+                className="flecha-dados"
+                tabIndex={-1}
                 disabled={dados === null || dados <= 1}
                 onClick={() =>
                   dados && despachar({ tipo: "elegirDados", dados: (dados - 1) as 1 | 2 | 3 })
                 }
               >
-                ◁
+                ◀
               </button>
-              <span className="dados-icono">
-                {Array.from({ length: dados ?? 0 }, (_, i) => (
-                  <span key={i} className="dado-cubo" />
-                ))}
-              </span>
               <button
                 type="button"
+                className="selector-dados pila-dados"
+                tabIndex={-1}
+                disabled={dados === null || maxDados <= 1}
+                data-n={dados ?? 0}
+                onClick={() =>
+                  dados &&
+                  despachar({
+                    tipo: "elegirDados",
+                    dados: (dados >= maxDados ? 1 : dados + 1) as 1 | 2 | 3,
+                  })
+                }
+              >
+                {Array.from({ length: dados ?? 0 }, (_, i) => (
+                  <span key={i} className="pila-dado" style={{ "--i": i } as React.CSSProperties}>
+                    {i === (dados ?? 1) - 1 &&
+                      Array.from({ length: dados ?? 0 }, (_, k) => (
+                        <span key={k} className="pip" />
+                      ))}
+                  </span>
+                ))}
+              </button>
+              <button
+                type="button"
+                className="flecha-dados"
+                tabIndex={-1}
                 disabled={dados === null || dados >= maxDados}
                 onClick={() =>
                   dados && despachar({ tipo: "elegirDados", dados: (dados + 1) as 1 | 2 | 3 })
                 }
               >
-                ▷
+                ▶
               </button>
             </div>
             <BotonPrincipal

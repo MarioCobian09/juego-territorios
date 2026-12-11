@@ -33,10 +33,13 @@ export function tramosFlecha(
   a: readonly [number, number],
   b: readonly [number, number],
   anchoMapa: number,
+  continuo = false,
 ): { a: readonly [number, number]; b: readonly [number, number]; punta: boolean }[] {
   const dx = b[0] - a[0];
   if (anchoMapa <= 0 || Math.abs(dx) <= anchoMapa / 2) return [{ a, b, punta: true }];
   const s = dx > 0 ? -1 : 1; // hacia dónde queda la copia de b
+  // Con la copia del mapa a la vista (ataque entre bordes) basta un tramo, hasta la copia.
+  if (continuo) return [{ a, b: [b[0] + s * anchoMapa, b[1]], punta: true }];
   return [
     { a, b: [b[0] + s * anchoMapa, b[1]], punta: false },
     { a: [a[0] - s * anchoMapa, a[1]], b, punta: true },
@@ -49,6 +52,7 @@ export function dibujarFlechas(
   anclas: Record<string, readonly [number, number]>,
   flechas: readonly Flecha[],
   anchoMapa = 0,
+  continuo = false,
 ): void {
   capa.replaceChildren();
   if (flechas.length === 0) return;
@@ -74,7 +78,7 @@ export function dibujarFlechas(
     const origen = anclas[f.desde];
     const destino = anclas[f.hasta];
     if (!origen || !destino) continue;
-    const tramos = tramosFlecha(origen, destino, anchoMapa);
+    const tramos = tramosFlecha(origen, destino, anchoMapa, continuo);
     tramos.forEach(({ a, b, punta }, n) => {
       const final = n === tramos.length - 1;
       const dx = b[0] - a[0];

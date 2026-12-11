@@ -53,6 +53,8 @@ export interface CapaInsignias {
   actualizar(estado: EstadoMapa): void;
   /** Aplica la contra-escala (1 / escala de pantalla) a todas las insignias. */
   escalar(contra: number): void;
+  /** Corre insignias en horizontal (unidades del mapa): las que se ven en la copia del mapa. */
+  desplazar(desplazamientos: ReadonlyMap<string, number>): void;
   /** Gira las insignias (grados) para que se lean derechas cuando el mapa está girado. */
   girar(grados: number): void;
   /** Pequeña explosión en la insignia (perdió ejércitos en una batalla). */
@@ -71,11 +73,15 @@ export function crearCapaInsignias(
   const insignias = new Map<string, Insignia>();
   let contra = 1;
   let giro = 0;
+  let corridas: ReadonlyMap<string, number> = new Map();
 
   const colocar = (id: string, i: Insignia) => {
     const a = anclas[id];
     if (!a) return;
-    i.g.setAttribute("transform", `translate(${a[0]} ${a[1]}) rotate(${giro}) scale(${contra})`);
+    i.g.setAttribute(
+      "transform",
+      `translate(${a[0] + (corridas.get(id) ?? 0)} ${a[1]}) rotate(${giro}) scale(${contra})`,
+    );
   };
 
   /** Escribe el número y ajusta el ancho de la píldora (y el emblema) a su largo. */
@@ -218,6 +224,10 @@ export function crearCapaInsignias(
         g.remove();
         texto.remove();
       }, ms + 50);
+    },
+    desplazar(d) {
+      corridas = d;
+      for (const [id, i] of insignias) colocar(id, i);
     },
     escalar(nueva) {
       contra = nueva;

@@ -38,6 +38,11 @@ export interface Geometria {
   cubrir?: boolean;
   /** Mar extra (fracción de la vista) que se puede recorrer más allá del borde del mapa. */
   margenMar?: number;
+  /**
+   * Mapa continuo (ataque entre bordes opuestos): hay una copia del mapa pegada a la izquierda (-1)
+   * o a la derecha (1) y la cámara puede recorrerla.
+   */
+  envolver?: -1 | 0 | 1;
 }
 
 /** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
@@ -74,14 +79,18 @@ function limitarEje(pos: number, contenido: number, vista: number, holgura = 0):
 export function limitar(c: Camara, g: Geometria, holgura = 0): Camara {
   const zoom = acotar(c.zoom, ZOOM_MIN, ZOOM_MAX);
   const s = escalaBase(g) * zoom;
+  const lado = g.envolver ?? 0;
+  // Con la copia, el contenido es el doble de ancho; a la izquierda empieza un mapa antes.
+  const antes = lado < 0 ? g.mapaAncho * s : 0;
   return {
     zoom,
-    x: limitarEje(
-      c.x,
-      g.mapaAncho * s,
-      g.vistaAncho,
-      (holgura + (g.margenMar ?? 0)) * g.vistaAncho,
-    ),
+    x:
+      limitarEje(
+        c.x - antes,
+        g.mapaAncho * s * (lado === 0 ? 1 : 2),
+        g.vistaAncho,
+        (holgura + (g.margenMar ?? 0)) * g.vistaAncho,
+      ) + antes,
     y: limitarEje(c.y, g.mapaAlto * s, g.vistaAlto, (holgura + (g.margenMar ?? 0)) * g.vistaAlto),
   };
 }

@@ -29,6 +29,8 @@ import { Relevo } from "../Relevo";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { BarraFase } from "./BarraFase";
 import { BotonVelocidad } from "./BotonVelocidad";
+import { dur } from "../../estado/velocidad";
+import { GirarTelefono } from "./GirarTelefono";
 import { ataqueBot } from "./ataqueBot";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
@@ -72,6 +74,9 @@ export interface PartidaProps {
  * los bots juegan sin pausa y aparece el botón «Auto (desarrollo)» que pasa al humano a bot.
  */
 const OPCIONES_AUTO: OpcionesJugarBots = { sinPausa: true };
+/** Reloj para los manejadores de eventos (fuera del componente: el compilador de React no lo confunde con render). */
+const ahora = () => Date.now();
+
 /** Pantalla de partida: conecta la sesión, el flujo del turno, el mapa y los paneles. */
 /** Pantalla ancha (PC): el mapa llena la pantalla y se puede «estirar» el borde. */
 function useEsAncha(): boolean {
@@ -187,6 +192,11 @@ function PartidaActiva({
   const [aviso, setAviso] = useState<string | null>(null);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
   // Batalla con dados 3D en curso (se omite sin WebGL o si se pide menos movimiento).
+  // Ataque automático tirada a tirada (ver despachar): el estado pinta «Detener»; la ref, la lógica.
+  const [ataqueAuto, setAuto] = useState<{ origen: string; destino: string; parar: number } | null>(
+    null,
+  );
+  const autoRef = useRef<{ origen: string; destino: string; parar: number } | null>(null);
   const [batalla, setBatalla] = useState<{
     clave: number;
     resumen: ResumenTirada;
@@ -278,12 +288,27 @@ function PartidaActiva({
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
   function despachar(evento: EventoUI): void {
     if (relevo || humano === null) return; // CA-2: nadie actúa durante el relevo ni en turno de un bot
+    // «Hasta ganar» / «Hasta quedarme con n» con dados 3D: tirada a tirada, cada una con su animación,
+    // y se puede detener (ADR-0029). Sin 3D (pruebas, equipos viejos) va de una vez (AUTO_ATTACK).
+    if ((evento.tipo === "hastaGanar" || evento.tipo === "hastaQuedarme") && hayWebGL()) {
+      const v0 = sesion.vista(visor);
+      const p0 = pasoActual(v0, alinear(uisRef.current[visor] ?? crearEstadoUI(), v0));
+      if (p0.tipo !== "ataque-opciones") return;
+      const parar = evento.tipo === "hastaGanar" ? 1 : evento.n;
+      if ((v0.publico.territories[p0.origen]?.armies ?? 0) <= parar) return;
+      const a = { origen: p0.origen, destino: p0.destino, parar };
+      autoRef.current = a;
+      setAuto(a);
+      despachar({ tipo: "tirarUnaVez" });
+      return;
+    }
+    if (evento.tipo !== "tirarUnaVez" && autoRef.current) detenerAuto();
     // Doble toque: un segundo «Tirar» / «Hasta…» a continuación del primero se ignora.
     const esTirada =
       evento.tipo === "tirarUnaVez" ||
       evento.tipo === "hastaGanar" ||
       evento.tipo === "hastaQuedarme";
-    if (esTirada && Date.now() - ultimaTirada.current < antiReboteMs) return;
+    if (esTirada && ahora() - ultimaTirada.current < antiReboteMs) return;
     const v = sesion.vista(visor);
     const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
     // Con bots en la partida, al terminar de colocar los propios los neutrales se reparten solos
@@ -317,7 +342,7 @@ function PartidaActiva({
       }
       nuevos.push(...res.eventos);
     }
-    if (esTirada && r.enviar.length > 0) ultimaTirada.current = Date.now();
+    if (esTirada && r.enviar.length > 0) ultimaTirada.current = ahora();
     if (r.enviar.length > 0) {
       const resumen = resumirTirada(nuevos);
       setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
@@ -336,6 +361,29 @@ function PartidaActiva({
       }
       if (robaCarta(nuevos, visor)) setRobo(visor);
     }
+  }
+
+  /** Tras la animación de una tirada automática: la siguiente, o se acaba (conquista, límite, otro paso). */
+  function seguirAuto(): void {
+    const a = autoRef.current;
+    if (!a) return;
+    const v = sesion.vista(visor);
+    const p = pasoActual(v, alinear(uisRef.current[visor] ?? crearEstadoUI(), v));
+    const quedan = v.publico.territories[a.origen]?.armies ?? 0;
+    if (
+      p.tipo === "ataque-opciones" &&
+      p.origen === a.origen &&
+      p.destino === a.destino &&
+      quedan > a.parar
+    ) {
+      window.setTimeout(() => {
+        if (autoRef.current === a) despachar({ tipo: "tirarUnaVez" });
+      }, dur(250));
+    } else detenerAuto();
+  }
+  function detenerAuto(): void {
+    autoRef.current = null;
+    setAuto(null);
   }
 
   function alToque(id: string | null): void {
@@ -693,6 +741,7 @@ function PartidaActiva({
               puedeBajar={cantidadMover > limMover.min}
               onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
               onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
+              onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
               onConfirmar={() => despachar({ tipo: "confirmarMover" })}
             />
           ),
@@ -709,6 +758,7 @@ function PartidaActiva({
                 puedeBajar={cantidadConquista > conquista.min}
                 onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
                 onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+                onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
                 onConfirmar={() => despachar({ tipo: "confirmarMover" })}
               />
             ),
@@ -727,6 +777,7 @@ function PartidaActiva({
                   puedeBajar={valorRueda > 0}
                   onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
                   onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                  onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
                 />
               ),
             }
@@ -735,6 +786,12 @@ function PartidaActiva({
   return (
     <main className="pantalla partida">
       <h1 className="solo-lector">Partida</h1>
+      <GirarTelefono />
+      {ataqueAuto && (
+        <button type="button" className="boton-detener" onClick={detenerAuto}>
+          <span aria-hidden="true">■</span> Detener
+        </button>
+      )}
       <div className="hud-superior">
         {activo && (
           <TarjetaJugador
@@ -914,7 +971,10 @@ function PartidaActiva({
                           dadosDefensor={batalla.resumen.dadosDefensor}
                           colorAtacante={batalla.colorAtacante}
                           colorDefensor={batalla.colorDefensor}
-                          alTerminar={() => setBatalla(null)}
+                          alTerminar={() => {
+                            setBatalla(null);
+                            seguirAuto();
+                          }}
                         />
                       ),
                     }

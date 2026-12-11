@@ -2372,3 +2372,236 @@ button.carta-juego:hover {
   width: 24px;
   height: 24px;
 }
+
+/* Bandeja del canje: centrada en la pantalla, más grande y sin recortes (ADR-0029). */
+.pantalla.partida .partida-inferior:has(.panel-acciones[data-paso="canje"]) {
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  max-height: none;
+  overflow: visible;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.bandeja-cartas {
+  padding: 18px 26px 40px;
+  gap: 14px;
+}
+.bandeja-titulo {
+  font-size: 1.2rem;
+}
+.bandeja-cartas .carta-juego {
+  width: 124px;
+  height: 176px;
+  grid-template-rows: 42px 1fr auto;
+}
+.bandeja-cartas .carta-unidad {
+  width: 42px;
+  height: 42px;
+}
+.bandeja-cartas .carta-unidad svg {
+  width: 28px;
+  height: 28px;
+}
+.bandeja-cartas .carta-figura svg {
+  width: 96px;
+  height: 76px;
+}
+.bandeja-cartas .carta-nombre {
+  font-size: 0.74rem;
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .pantalla.partida .partida-inferior:has(.panel-acciones[data-paso="canje"]) {
+    inset: 0;
+  }
+  .bandeja-cartas .carta-juego {
+    width: 92px;
+    height: 132px;
+    grid-template-rows: 32px 1fr auto;
+  }
+  .bandeja-cartas .carta-figura svg {
+    width: 70px;
+    height: 54px;
+  }
+}
+
+/* Teléfono en vertical: aviso para girarlo (la partida se juega en horizontal). */
+.girar-telefono {
+  display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 820px) {
+  .girar-telefono {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 18px;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 40%, #1d3a52, #0b1622);
+    color: #fff;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .girar-icono {
+    font-size: 4rem;
+    animation: girar-telefono 2.2s ease-in-out infinite;
+  }
+}
+@keyframes girar-telefono {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* Teléfono en horizontal (pantalla baja): el HUD se compacta para dejar ver el mapa (ADR-0029). */
+@media (max-height: 500px) {
+  .pantalla.partida .hud-superior,
+  .pantalla.partida .hud-botones,
+  .pantalla.partida .registro,
+  .pantalla.partida .etiquetas-ataque,
+  .pantalla.partida .partida-inferior {
+    zoom: 0.68;
+  }
+  .pantalla.partida .mapa-controles {
+    zoom: 0.75;
+  }
+  .pantalla.partida
+    .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+    inset: auto 0 118px 0;
+  }
+}
+
+/* Selector de dados compacto: pila de dados; el de delante muestra la cantidad en su cara. */
+.selector-dados.pila-dados {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 52px;
+  padding: 0;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.selector-dados.pila-dados:disabled {
+  cursor: default;
+}
+.pila-dado {
+  position: absolute;
+  left: calc(50% - 17px + (var(--i) - 1) * 12px);
+  top: calc(50% - 17px - (var(--i) - 1) * 2px);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8fbf4a, #4f7d23);
+  border: 1.5px solid rgb(0 0 0 / 0.35);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.35),
+    -2px 2px 5px rgb(0 0 0 / 0.55);
+  transform: rotate(calc(-10deg + var(--i) * 9deg));
+  transition:
+    transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1),
+    left 0.2s ease;
+}
+.pila-dados[data-n="1"] .pila-dado {
+  left: calc(50% - 17px);
+  top: calc(50% - 17px);
+  transform: rotate(-6deg);
+}
+.pila-dados[data-n="2"] .pila-dado {
+  left: calc(50% - 17px + (var(--i) - 0.5) * 14px);
+}
+/* Cara del dado de delante: 1, 2 o 3 puntos en diagonal. */
+.pila-dado .pip {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd36b;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+.pila-dado .pip:only-child {
+  left: 13.5px;
+  top: 13.5px;
+}
+.pila-dado .pip:first-child:nth-last-child(2) {
+  left: 6px;
+  top: 6px;
+}
+.pila-dado .pip:nth-child(2):last-child {
+  left: 21px;
+  top: 21px;
+}
+.pila-dado .pip:first-child:nth-last-child(3) {
+  left: 5px;
+  top: 5px;
+}
+.pila-dado .pip:nth-child(2):nth-last-child(2) {
+  left: 13.5px;
+  top: 13.5px;
+}
+.pila-dado .pip:nth-child(3):last-child {
+  left: 22px;
+  top: 22px;
+}
+.pila-dados:not(:disabled):active .pila-dado {
+  transform: rotate(8deg) scale(0.92);
+}
+
+/* «Detener» del ataque automático: abajo al centro, encima de la batalla. */
+.boton-detener {
+  position: fixed;
+  left: 50%;
+  bottom: 132px;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #d64545;
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  font-size: 1rem;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
+  cursor: pointer;
+}
+
+/* Flechitas a los lados de la pila de dados (también se puede tocar la pila). */
+.selector-pila {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+.flecha-dados {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 10px;
+  background: radial-gradient(120% 140% at 50% 0%, #a3adb7, #4d5761);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.45);
+}
+.flecha-dados:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.flecha-dados:not(:disabled):active {
+  transform: scale(0.9);
+}

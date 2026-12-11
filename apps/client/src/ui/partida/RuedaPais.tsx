@@ -13,6 +13,7 @@ export function RuedaPais({
   onSubir,
   onBajar,
   onConfirmar,
+  onTodos,
 }: {
   /** Color CSS del jugador. */
   color: string;
@@ -26,6 +27,8 @@ export function RuedaPais({
   onBajar(): void;
   /** Si se da, un botón ✓ junto al «+» confirma el reparto (tras conquistar). */
   onConfirmar?(): void;
+  /** Si se da, un botón «Todos» bajo el círculo pone el máximo de una vez (sin tocar «+» tantas veces). */
+  onTodos?(): void;
 }) {
   const detener = (e: React.PointerEvent) => e.stopPropagation();
   return (
@@ -59,6 +62,17 @@ export function RuedaPais({
       >
         +
       </button>
+      {onTodos && (
+        <button
+          type="button"
+          className="rueda-todos"
+          disabled={!puedeSubir}
+          onPointerDown={detener}
+          onClick={onTodos}
+        >
+          Todos
+        </button>
+      )}
       {onConfirmar && (
         <button
           type="button"

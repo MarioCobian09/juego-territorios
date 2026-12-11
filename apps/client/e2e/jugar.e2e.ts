@@ -22,7 +22,7 @@ import {
 
 const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
 const PANTALLAS = [
-  { nombre: "movil", width: 390, height: 844 },
+  { nombre: "movil", width: 844, height: 390 }, // en horizontal: en vertical se pide girar el teléfono
   { nombre: "escritorio", width: 1280, height: 800 },
 ] as const;
 const MAPAS = ["mundo", "clasico"] as const;

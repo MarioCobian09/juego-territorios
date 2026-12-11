@@ -61,11 +61,23 @@ export interface Escena {
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
-  encuadrar(ids: readonly string[], ms?: number): Camara;
+  encuadrar(ids: readonly string[], ms?: number, desplazados?: Record<string, number>): Camara;
+  /**
+   * Lado de la copia del mapa que pone a `b` junto a `a` cuando el camino corto cruza el borde
+   * (Alaska ↔ Kamchatka): -1 izquierda, 1 derecha, 0 si no hace falta.
+   */
+  ladoEnvolver(a: string, b: string): -1 | 0 | 1;
+  /** Muestra (lado ≠ 0) o quita la copia del mapa; `desplazados`: territorios que se ven en la copia. */
+  envolver(lado: -1 | 0 | 1, desplazados?: Record<string, number>): void;
+  /** Desplazamiento (unidades del mapa) con el que se ve un territorio ahora (0 si es el original). */
+  desplazamiento(id: string): number;
+  /** Ancho del mapa en unidades del SVG. */
+  anchoMapa(): number;
   /** Lleva la cámara a `c` con una animación suave de `ms`. */
   irACamara(c: Camara, ms: number): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
-  territorioEn(objetivo: EventTarget | null): string | null;
+  /** Territorio tocado; con la copia del mapa visible hace falta el punto (coordenadas de cliente). */
+  territorioEn(objetivo: EventTarget | null, punto?: { x: number; y: number }): string | null;
   destruir(): void;
 }
 
@@ -144,6 +156,11 @@ export function crearEscena(
     vistaAlto: 0,
   };
   let camara: Camara = { zoom: 1, x: 0, y: 0 };
+  // Copia del mapa para los ataques entre bordes opuestos (ver `envolver`).
+  let base: SVGGElement | null = null;
+  let copia: SVGUseElement | null = null;
+  let desplazamientos = new Map<string, number>();
+  let ultimasFlechas: Parameters<Escena["flechas"]>[0] = [];
   let animacion = 0;
   const oyentes = new Set<() => void>();
   let firmaResaltes = "";
@@ -242,7 +259,22 @@ export function crearEscena(
     }
   };
 
-  const territorioEn = (objetivo: EventTarget | null): string | null => {
+  const territorioEn = (
+    objetivo: EventTarget | null,
+    punto?: { x: number; y: number },
+  ): string | null => {
+    // Toque en la copia del mapa: se busca qué territorio original queda debajo, corrido un mapa.
+    if (copia && objetivo === copia && punto) {
+      const m = raiz.getScreenCTM?.();
+      if (!m) return null;
+      const q = new DOMPoint(punto.x, punto.y).matrixTransform(m.inverse());
+      const dx = Number(copia.getAttribute("x") ?? 0);
+      const enOriginal = new DOMPoint(q.x - dx, q.y);
+      for (const [id, camino] of caminos) {
+        if (camino.isPointInFill?.(enOriginal)) return id;
+      }
+      return null;
+    }
     if (!(objetivo instanceof Element)) return null;
     const p = objetivo.closest("path.territorio[id]");
     return p && caminos.has(p.id) ? p.id : null;
@@ -398,7 +430,14 @@ export function crearEscena(
       insignias.actualizar(estado);
     },
     flechas(lista) {
-      dibujarFlechas(capaFlechas, recursos.anclas, lista, recursos.ancho);
+      ultimasFlechas = lista;
+      dibujarFlechas(
+        capaFlechas,
+        recursos.anclas,
+        lista,
+        recursos.ancho,
+        (geometria.envolver ?? 0) !== 0,
+      );
     },
     estallar(id) {
       insignias.estallar(id);
@@ -409,7 +448,53 @@ export function crearEscena(
     girarInsignias(grados) {
       insignias.girar(grados);
     },
-    encuadrar(ids, ms = 0) {
+    ladoEnvolver(a, b) {
+      const pa = recursos.anclas[a];
+      const pb = recursos.anclas[b];
+      if (!pa || !pb) return 0;
+      const dx = pb[0] - pa[0];
+      if (Math.abs(dx) <= recursos.ancho / 2) return 0;
+      return dx > 0 ? -1 : 1;
+    },
+    envolver(lado, desplazados = {}) {
+      desplazamientos = new Map(Object.entries(desplazados));
+      if (lado !== 0) {
+        if (!base) {
+          // Solo el terreno (hasta la capa de pintura) en un grupo, para repetirlo con <use>. El mar ya
+          // cubre de sobra a los lados; nombres, insignias, selección y flechas quedan encima de la
+          // copia y son los de verdad (las insignias del otro lado se corren, ver `desplazar`).
+          base = document.createElementNS(NS, "g");
+          base.setAttribute("id", "mundo-base");
+          // Las capas propias (pintura, resaltes…) se dejan fuera: en la copia no les llegan sus estilos
+          // CSS y se verían en negro.
+          const tope = raiz.querySelector(":scope > #capa-pintura");
+          for (const hijo of [...raiz.childNodes]) {
+            if (hijo === tope) break;
+            if (hijo instanceof Element && ["defs", "title"].includes(hijo.tagName.toLowerCase()))
+              continue;
+            if (hijo instanceof Element && (hijo.id === "mar" || hijo.id === "oceanos")) continue;
+            base.appendChild(hijo);
+          }
+          raiz.insertBefore(base, tope);
+        }
+        if (!copia) {
+          copia = document.createElementNS(NS, "use");
+          copia.setAttribute("href", "#mundo-base");
+          copia.style.pointerEvents = "visiblePainted"; // se puede tocar (ver territorioEn)
+          raiz.insertBefore(copia, base.nextSibling);
+        }
+        copia.setAttribute("x", String(lado * recursos.ancho));
+      } else {
+        copia?.remove();
+        copia = null;
+      }
+      insignias.desplazar(desplazamientos);
+      geometria = { ...geometria, envolver: lado };
+      escena.flechas(ultimasFlechas); // con o sin copia, la flecha cambia de forma
+    },
+    desplazamiento: (id) => desplazamientos.get(id) ?? 0,
+    anchoMapa: () => recursos.ancho,
+    encuadrar(ids, ms = 0, desplazados = {}) {
       const cajas = ids.flatMap((id) => {
         const camino = caminos.get(id);
         const ancla = recursos.anclas[id];
@@ -422,6 +507,7 @@ export function crearEscena(
           // sin diseño (pruebas): se usa el ancla
         }
         if (!caja && ancla) caja = { x: ancla[0] - 20, y: ancla[1] - 20, ancho: 40, alto: 40 };
+        if (caja) caja = { ...caja, x: caja.x + (desplazados[id] ?? 0) };
         return caja ? [caja] : [];
       });
       const destino = limitar(encuadrar(cajas, geometria), geometria);

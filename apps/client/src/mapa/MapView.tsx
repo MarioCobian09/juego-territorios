@@ -210,15 +210,35 @@ export function MapView({
     const tres = tresRef.current;
     const e = foco3d.current;
     if (!escena || !tres) return;
+    // Ataque entre bordes opuestos (Alaska ↔ Kamchatka): una copia del mapa pegada al borde pone al
+    // objetivo junto al origen y la cámara se acerca a los dos, como si el mapa fuera continuo.
+    // Cada territorio del foco que está «al otro lado» del primero (el origen) se ve en la copia.
+    const primero = clave3d !== null ? e?.foco[0] : undefined;
+    let lado: -1 | 0 | 1 = 0;
+    const desplazados: Record<string, number> = {};
+    if (primero !== undefined && e) {
+      for (const id of e.foco.slice(1)) {
+        const l = escena.ladoEnvolver(primero, id);
+        if (l === 0 || (lado !== 0 && l !== lado)) continue;
+        lado = l;
+        desplazados[id] = l * escena.anchoMapa();
+      }
+    }
+    // La copia se quita cuando la cámara ya volvió (si no, se vería mar a mitad de camino).
+    let quitarCopia = 0;
+    if (lado === 0) quitarCopia = window.setTimeout(() => escena.envolver(0), dur(900));
     if (clave3d === null || !e) {
       if (camaraBase.current) escena.irACamara(camaraBase.current, dur(850));
       camaraBase.current = null;
-      return;
+      return () => window.clearTimeout(quitarCopia);
     }
     camaraBase.current ??= escena.camara();
-    const destino = escena.encuadrar(e.foco, dur(850));
+    if (lado !== 0) escena.envolver(lado, desplazados);
+    const destino = escena.encuadrar(e.foco, dur(850), desplazados);
+    // Giro para dejar origen y objetivo en horizontal (con la copia del mapa no se gira: las
+    // posiciones en la copia se calculan sin rotación).
     let giro = 0;
-    if (e.izquierda !== undefined && e.derecha !== undefined) {
+    if (lado === 0 && e.izquierda !== undefined && e.derecha !== undefined) {
       const a = escena.posicionPantalla(e.izquierda, destino);
       const b = escena.posicionPantalla(e.derecha, destino);
       if (a && b) giro = (-Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
@@ -228,6 +248,7 @@ export function MapView({
     tres.classList.add("inclinado");
     escena.girarInsignias(-giro);
     return () => {
+      window.clearTimeout(quitarCopia);
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);
@@ -353,7 +374,7 @@ export function MapView({
         gesto = {
           inicio: p,
           ultimo: p,
-          objetivo: escena.territorioEn(e.target),
+          objetivo: escena.territorioEn(e.target, { x: e.clientX, y: e.clientY }),
           arrastrando: false,
           multiple: false,
         };
@@ -503,6 +524,11 @@ function centroEnPantalla(escena: Escena, id: string): { x: number; y: number } 
   const ins = document.querySelector(`.mapa-vista .insignia[data-territorio="${CSS.escape(id)}"]`);
   const marco = ins?.closest(".mapa-vista")?.getBoundingClientRect();
   const r = ins?.getBoundingClientRect();
-  if (!r || !marco || r.width === 0) return escena.posicionPantalla(id);
+  // Visto en la copia del mapa (ataque entre bordes): la insignia ya está corrida; el ancla no.
+  const corrido = escena.desplazamiento(id) * escena.escala();
+  if (!r || !marco || r.width === 0) {
+    const p = escena.posicionPantalla(id);
+    return p && { x: p.x + corrido, y: p.y };
+  }
   return { x: r.left + r.width / 2 - marco.left, y: r.top + r.height / 2 - marco.top };
 }
