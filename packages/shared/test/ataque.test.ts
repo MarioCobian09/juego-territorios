@@ -191,7 +191,7 @@ describe("ATTACK: resolución", () => {
 });
 
 describe("conquista", () => {
-  it("SPEC-REG-001 CA-5: tras conquistar con 3 dados, mover 2 ejércitos se rechaza", () => {
+  it("SPEC-REG-001 CA-5 (ADR-0029): tras conquistar con 3 dados se puede mover desde 1", () => {
     const s = enAtaque({ ejercitos: { n1: 6, n2: 1 } });
     const r = aplicarOk(s, "p1", atacar("n1", "n2", 3), rngFijo([6, 5, 4, 1]));
     expect(r.events[2]).toEqual({
@@ -201,9 +201,9 @@ describe("conquista", () => {
       from: "p2",
     });
     expect(r.state.territories.n2).toEqual({ owner: "p1", armies: 0 });
-    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 3, max: 5 });
+    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 1, max: 5 });
     expect(r.state.conqueredThisTurn).toBe(true);
-    expect(error(r.state, "p1", mover(2))).toBe("INVALID_COUNT");
+    expect(error(r.state, "p1", mover(0))).toBe("INVALID_COUNT");
     expect(error(r.state, "p1", mover(6))).toBe("INVALID_COUNT");
     const m = aplicarOk(r.state, "p1", mover(3), rngProhibido());
     expect(m.events).toEqual([
@@ -214,14 +214,14 @@ describe("conquista", () => {
     expect(m.state.pendingConquestMove).toBeNull();
   });
 
-  it("SPEC-REG-001 CA-15: tras conquistar con 2 dados, el mínimo a mover es 2", () => {
+  it("SPEC-REG-001 CA-15 (ADR-0029): tras conquistar, el mínimo a mover es 1", () => {
     // Solo la fórmula: en una tirada que conquista el atacante nunca tiene bajas.
-    expect(conquestMinimum(3, 1)).toBe(2);
-    expect(conquestMinimum(3, 0)).toBe(3);
+    expect(conquestMinimum(3, 1)).toBe(1);
+    expect(conquestMinimum(3, 0)).toBe(1);
     expect(conquestMinimum(1, 1)).toBe(1);
     const s = enAtaque({ ejercitos: { n1: 3, n2: 1 } });
     const r = aplicarOk(s, "p1", atacar("n1", "n2", 2), rngFijo([6, 2, 1]));
-    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 2, max: 2 });
+    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 1, max: 2 });
   });
 
   it("con el movimiento pendiente, toda otra acción del atacante → PENDING_CONQUEST_MOVE", () => {
@@ -315,7 +315,7 @@ describe("defensor elige los dados (defender-chooses)", () => {
     const r = aplicarOk(s, "p1", atacar("n1", "n2", 2), rngProhibido());
     const d = aplicarOk(r.state, "p2", { type: "DEFEND", dice: 1 }, rngFijo([6, 6, 1]));
     expect(d.state.territories.n2?.owner).toBe("p1");
-    expect(d.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 2, max: 4 });
+    expect(d.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 1, max: 4 });
   });
 
   it("DEFEND sin defensa pendiente → WRONG_PHASE", () => {
@@ -387,7 +387,7 @@ describe("AUTO_ATTACK", () => {
     expect(tiradas).toHaveLength(2);
     expect(tiradas[1]).toMatchObject({ attackerDice: [6, 5], defenderDice: [1] });
     expect(r.state.territories.n2).toEqual({ owner: "p1", armies: 0 });
-    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 2, max: 2 });
+    expect(r.state.pendingConquestMove).toEqual({ from: "n1", to: "n2", min: 1, max: 2 });
     expect(r.state.conqueredThisTurn).toBe(true);
   });
 
@@ -514,11 +514,11 @@ describe("eliminación", () => {
     expect(r.state.status).toBe("GAME_OVER");
     // Antes de cerrar se mueve el mínimo: ningún territorio queda con 0 ejércitos.
     expect(r.events.slice(-2)).toEqual([
-      { type: "ARMIES_MOVED", from: "n1", to: "n2", count: 3, reason: "conquest" },
+      { type: "ARMIES_MOVED", from: "n1", to: "n2", count: 1, reason: "conquest" },
       { type: "GAME_OVER", winner: "p1", reason: "world-conquest" },
     ]);
-    expect(r.state.territories.n1).toEqual({ owner: "p1", armies: 1 });
-    expect(r.state.territories.n2).toEqual({ owner: "p1", armies: 3 });
+    expect(r.state.territories.n1).toEqual({ owner: "p1", armies: 3 });
+    expect(r.state.territories.n2).toEqual({ owner: "p1", armies: 1 });
     expect(Object.values(r.state.territories).every((t) => t.armies >= 1)).toBe(true);
     expect(r.state.pendingConquestMove).toBeNull();
     expect(r.state.pendingAttack).toBeNull();

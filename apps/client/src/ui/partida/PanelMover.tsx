@@ -29,27 +29,18 @@ export function PanelMover({
   registrarPrincipal,
 }: PanelMoverProps) {
   // Al mover no hace falta «Cancelar» en pantalla (tocar fuera o Esc deshacen la elección; queda para
-  // lectores); en su lugar, «Terminar turno» por si el jugador decide no mover.
+  // lectores). Para no mover: el botón de fase de arriba («Terminar turno»).
   const cancelar = (
-    <>
-      <button
-        type="button"
-        className="boton oculto-en-mapa"
-        onClick={() => despachar({ tipo: "cancelar" })}
-      >
-        Cancelar
-        <kbd className="pista" aria-hidden="true">
-          Esc
-        </kbd>
-      </button>
-      <button
-        type="button"
-        className="boton boton-terminar-turno"
-        onClick={() => despachar({ tipo: "terminarTurno" })}
-      >
-        Terminar turno
-      </button>
-    </>
+    <button
+      type="button"
+      className="boton oculto-en-mapa"
+      onClick={() => despachar({ tipo: "cancelar" })}
+    >
+      Cancelar
+      <kbd className="pista" aria-hidden="true">
+        Esc
+      </kbd>
+    </button>
   );
   switch (paso.tipo) {
     case "mover-pregunta":

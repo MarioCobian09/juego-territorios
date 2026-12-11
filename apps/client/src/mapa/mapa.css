@@ -173,8 +173,6 @@
 .mapa-3d {
   position: absolute;
   inset: 0;
-  /* Capa propia desde el principio: la primera inclinación no tiene que crearla a mitad de camino. */
-  will-change: transform;
   transform-origin: 50% 55%;
   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -280,4 +278,60 @@
 .pintura-conquista {
   stroke: none;
   pointer-events: none;
+}
+
+/* Explosión en la insignia al perder ejércitos en una batalla (sobre todo en turnos de bots). */
+.estallido-onda {
+  fill: none;
+  stroke: #fff4c2;
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: estallido-onda var(--dur, 750ms) ease-out forwards;
+}
+.estallido-chispa {
+  fill: #ffb43a;
+  stroke: #fff4c2;
+  stroke-width: 1;
+  animation: estallido-chispa var(--dur, 750ms) cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+@keyframes estallido-onda {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes estallido-chispa {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+    opacity: 0;
+  }
+}
+.insignia.golpe > rect,
+.insignia.golpe > .insignia-numero {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: insignia-golpe 0.35s ease-out;
+}
+@keyframes insignia-golpe {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.3);
+  }
+  60% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
 }

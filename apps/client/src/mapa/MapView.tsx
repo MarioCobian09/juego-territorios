@@ -1,6 +1,7 @@
 // MapView: dibuja el SVG del mapa, la cámara (zoom y arrastre) y las insignias. Solo recibe
 // datos y avisa con `onToque`; no conoce reglas ni acciones (SPEC-ARQ-005 §6).
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { dur } from "../estado/velocidad";
 import type { ReactNode, Ref } from "react";
 import type { TerritoryId } from "@territorios/shared";
 import {
@@ -54,6 +55,8 @@ export interface MapViewProps {
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
   /** Flechas de ataque sobre el mapa. */
   flechas?: readonly Flecha[];
+  /** Explosiones en insignias: cada `clave` nueva hace estallar las de `ids`. */
+  estallidos?: { clave: number; ids: readonly string[] } | null;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
   /**
@@ -105,6 +108,7 @@ export function MapView({
   batalla = null,
   enfoque3d = null,
   flechas,
+  estallidos,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -204,12 +208,12 @@ export function MapView({
     const e = foco3d.current;
     if (!escena || !tres) return;
     if (clave3d === null || !e) {
-      if (camaraBase.current) escena.irACamara(camaraBase.current, 850);
+      if (camaraBase.current) escena.irACamara(camaraBase.current, dur(850));
       camaraBase.current = null;
       return;
     }
     camaraBase.current ??= escena.camara();
-    const destino = escena.encuadrar(e.foco, 850);
+    const destino = escena.encuadrar(e.foco, dur(850));
     let giro = 0;
     if (e.izquierda !== undefined && e.derecha !== undefined) {
       const a = escena.posicionPantalla(e.izquierda, destino);
@@ -237,6 +241,13 @@ export function MapView({
     const g = escena.geometria();
     return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
   };
+
+  const claveEstallidos = estallidos?.clave ?? null;
+  const idsEstallidos = estallidos?.ids.join(",") ?? "";
+  useEffect(() => {
+    if (!escena || claveEstallidos === null || idsEstallidos === "") return;
+    for (const id of idsEstallidos.split(",")) escena.estallar(id);
+  }, [escena, claveEstallidos, idsEstallidos]);
 
   const firmaFlechas = JSON.stringify(flechas ?? []);
   useEffect(() => {

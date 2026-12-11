@@ -56,6 +56,8 @@ export interface Escena {
   flechas(lista: readonly Flecha[]): void;
   /** Gira las insignias para compensar un giro del mapa (grados). */
   girarInsignias(grados: number): void;
+  /** Explosión en la insignia de un territorio (perdió ejércitos en una batalla). */
+  estallar(id: string): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
   encuadrar(ids: readonly string[], ms?: number): Camara;
   /** Lleva la cámara a `c` con una animación suave de `ms`. */
@@ -395,6 +397,9 @@ export function crearEscena(
     },
     flechas(lista) {
       dibujarFlechas(capaFlechas, recursos.anclas, lista);
+    },
+    estallar(id) {
+      insignias.estallar(id);
     },
     girarInsignias(grados) {
       insignias.girar(grados);

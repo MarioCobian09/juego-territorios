@@ -2,6 +2,7 @@
 // ejércitos y el emblema. Se coloca en el ancla del territorio y se contra-escala con el zoom
 // con un tamaño en pantalla que crece con √zoom (SPEC-UX-004 §4, CA-4).
 import type { EstadoMapa, EstadoTerritorio } from "./tipos";
+import { dur } from "../estado/velocidad";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -33,6 +34,17 @@ interface Insignia {
   numero: SVGTextElement;
   cuerpoEmblema: SVGCircleElement;
   emblema: SVGTextElement;
+  /** Número al que va la insignia y el que se ve ahora (durante el conteo difieren). */
+  objetivo?: number;
+  mostrado?: number;
+  conteo?: number;
+}
+
+/** ¿Se pueden animar los números y las explosiones? (con movimiento reducido, no). */
+function puedeAnimar(): boolean {
+  // Sin matchMedia o rAF (entornos de prueba) los números cambian al instante.
+  if (typeof requestAnimationFrame !== "function" || typeof matchMedia !== "function") return false;
+  return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export interface CapaInsignias {
@@ -43,6 +55,8 @@ export interface CapaInsignias {
   escalar(contra: number): void;
   /** Gira las insignias (grados) para que se lean derechas cuando el mapa está girado. */
   girar(grados: number): void;
+  /** Pequeña explosión en la insignia (perdió ejércitos en una batalla). */
+  estallar(id: string): void;
 }
 
 /** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
@@ -60,6 +74,35 @@ export function crearCapaInsignias(
     const a = anclas[id];
     if (!a) return;
     i.g.setAttribute("transform", `translate(${a[0]} ${a[1]}) rotate(${giro}) scale(${contra})`);
+  };
+
+  /** Escribe el número y ajusta el ancho de la píldora (y el emblema) a su largo. */
+  const pintarNumero = (i: Insignia, texto: string) => {
+    const ancho = anchoInsignia(texto);
+    i.fondo.setAttribute("width", String(ancho));
+    i.fondo.setAttribute("x", String(-ancho / 2));
+    i.numero.textContent = texto;
+    i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
+    i.emblema.setAttribute("x", String(ancho / 2 - 1));
+  };
+
+  /**
+   * El número «corre» hasta el nuevo valor (refuerzos de un bot, bajas de una batalla) en vez de
+   * saltar: rápido, más cuanto mayor el cambio.
+   */
+  const contar = (i: Insignia, hasta: number) => {
+    if (i.conteo !== undefined) cancelAnimationFrame(i.conteo);
+    const desde = i.mostrado ?? hasta;
+    const ms = dur(Math.min(700, Math.max(260, Math.abs(hasta - desde) * 90)));
+    const t0 = performance.now();
+    const paso = (ahora: number) => {
+      const t = Math.min(1, Math.max(0, (ahora - t0) / ms));
+      const v = Math.round(desde + (hasta - desde) * (1 - (1 - t) ** 2));
+      i.mostrado = v;
+      pintarNumero(i, String(v));
+      i.conteo = t < 1 ? requestAnimationFrame(paso) : undefined;
+    };
+    i.conteo = requestAnimationFrame(paso);
   };
 
   const crear = (id: string): Insignia => {
@@ -92,11 +135,25 @@ export function crearCapaInsignias(
         if (!anclas[id]) continue;
         const i = insignias.get(id) ?? crear(id);
         const texto = textoInsignia(e);
-        const ancho = anchoInsignia(texto);
+        const valor = Number(texto);
         i.g.removeAttribute("display");
         i.g.setAttribute("opacity", "1");
-        i.fondo.setAttribute("width", String(ancho));
-        i.fondo.setAttribute("x", String(-ancho / 2));
+        // Cambio del estado (no una colocación sin confirmar): el número cuenta hasta el nuevo valor.
+        if (
+          (e.cambio ?? 0) === 0 &&
+          i.objetivo !== undefined &&
+          valor !== i.objetivo &&
+          puedeAnimar()
+        ) {
+          i.objetivo = valor;
+          contar(i, valor);
+        } else if (valor !== i.objetivo || i.conteo === undefined) {
+          if (i.conteo !== undefined) cancelAnimationFrame(i.conteo);
+          i.conteo = undefined;
+          i.objetivo = valor;
+          i.mostrado = valor;
+          pintarNumero(i, texto);
+        }
         const pendiente = (e.cambio ?? 0) > 0;
         i.g.classList.toggle("pendiente", pendiente);
         i.g.classList.toggle("todo-aqui", e.todoAqui === true);
@@ -106,18 +163,40 @@ export function crearCapaInsignias(
           : e.resaltado === "atenuado"
             ? `color-mix(in srgb, ${e.color} 45%, #000)`
             : e.color;
-        i.numero.textContent = texto;
         if (e.todoAqui) i.numero.style.fill = `color-mix(in srgb, ${e.color} 80%, #000)`;
         else i.numero.style.removeProperty("fill");
-        i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
         i.cuerpoEmblema.style.stroke = e.color;
-        i.emblema.setAttribute("x", String(ancho / 2 - 1));
         i.emblema.textContent = e.emblema;
       }
     },
     girar(grados) {
       giro = grados;
       for (const [id, i] of insignias) colocar(id, i);
+    },
+    estallar(id) {
+      const i = insignias.get(id);
+      if (!i || !puedeAnimar()) return;
+      const ms = dur(750);
+      const chispas = el("g", { class: "estallido" });
+      chispas.style.setProperty("--dur", `${ms}ms`);
+      chispas.appendChild(el("circle", { class: "estallido-onda", r: "14" }));
+      const n = 10;
+      for (let k = 0; k < n; k++) {
+        const ang = (k / n) * Math.PI * 2 + (k % 2) * 0.3;
+        const lejos = 26 + (k % 3) * 7;
+        const c = el("circle", { class: "estallido-chispa", r: String(2.2 + (k % 3)) });
+        c.style.setProperty("--dx", `${Math.cos(ang) * lejos}px`);
+        c.style.setProperty("--dy", `${Math.sin(ang) * lejos}px`);
+        chispas.appendChild(c);
+      }
+      i.g.insertBefore(chispas, i.fondo);
+      i.g.classList.remove("golpe");
+      void i.g.getBoundingClientRect(); // reinicia la sacudida si ya estaba
+      i.g.classList.add("golpe");
+      window.setTimeout(() => {
+        chispas.remove();
+        i.g.classList.remove("golpe");
+      }, ms + 50);
     },
     escalar(nueva) {
       contra = nueva;

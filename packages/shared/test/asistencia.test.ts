@@ -218,9 +218,9 @@ describe("sugerencias (SPEC-UX-003 §5)", () => {
     expect(suggestAttackDice(ataque, "zz")).toBeNull();
   });
 
-  it("movimiento tras conquista: todos menos 1 sin fronteras enemigas; si no, mínimo + mitad del resto", () => {
+  it("movimiento tras conquista: todos menos 1 sin fronteras enemigas; si no, el máximo menos un tercio del margen", () => {
     expect(suggestConquestMove(ataque)).toBeNull();
-    // n2 conquistó n3: n2 aún limita con n5 (p2) → 2 + ⌊(7 − 2) / 2⌋ = 4.
+    // n2 conquistó n3: n2 aún limita con n5 (p2) → 7 − ⌊(7 − 2) / 3⌋ = 6.
     const conFrontera = con(ataque, {
       territories: {
         ...ataque.territories,
@@ -229,7 +229,7 @@ describe("sugerencias (SPEC-UX-003 §5)", () => {
       },
       pendingConquestMove: { from: "n2", to: "n3", min: 2, max: 7 },
     });
-    expect(suggestConquestMove(conFrontera)).toBe(4);
+    expect(suggestConquestMove(conFrontera)).toBe(6);
     // n1 conquistó n2 y ya no tiene vecinos ajenos (n2 y n4 son suyos) → todos menos 1.
     const sinFrontera = con(ataque, {
       territories: {

@@ -273,8 +273,9 @@ function fijarCantidad(
 }
 
 function terminarTurno(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
-  // También a mitad de mover tropas: el jugador puede decidir no mover y terminar.
-  if (paso.tipo !== "ataque-menu" && !paso.tipo.startsWith("mover-")) return { ui, enviar: [] };
+  // Desde cualquier paso de ataque o de mover (el botón de fase de arriba siempre está activo).
+  if (!paso.tipo.startsWith("ataque-") && !paso.tipo.startsWith("mover-"))
+    return { ui, enviar: [] };
   if (accionesDe(vista, "END_PHASE").length === 0) return { ui, enviar: [] };
   // En ATTACK, END_PHASE pasa a FORTIFY y el siguiente termina el turno.
   const enviar: Action[] =
@@ -367,7 +368,9 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
         ? soloUI({ ...ui, ...SIN_SELECCION, modo: "atacar" })
         : nada;
     case "elegirMoverTropas":
-      return (paso.tipo === "ataque-menu" || paso.tipo === "mover-pregunta") && paso.puedeMover
+      // Desde el menú o a mitad de un ataque (el botón de fase de arriba): se deja la selección.
+      return (paso.tipo.startsWith("ataque-") || paso.tipo === "mover-pregunta") &&
+        origenesMover(vista).length > 0
         ? soloUI({ ...ui, ...SIN_SELECCION, modo: "mover" })
         : nada;
     case "terminarTurno":

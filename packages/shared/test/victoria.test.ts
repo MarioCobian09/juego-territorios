@@ -258,7 +258,7 @@ describe("misiones secretas: victoria", () => {
         type: "ARMIES_MOVED",
         from: "africa-occidental",
         to: "africa-central",
-        count: 3,
+        count: 1,
         reason: "conquest",
       },
       { type: "GAME_OVER", winner: "p1", reason: "mission", missions: s.missions },

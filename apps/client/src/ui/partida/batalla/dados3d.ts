@@ -25,6 +25,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { ritmo } from "../../../estado/velocidad";
 
 export interface Punto2D {
   x: number;
@@ -521,7 +522,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   };
 
   const bucle = () => {
-    const t = performance.now() - inicioReloj;
+    const t = (performance.now() - inicioReloj) * ritmo();
     pintar(t);
     if (t >= (op.sinMovimiento ? 1100 : FIN_MS)) terminar();
     else fotograma = requestAnimationFrame(bucle);

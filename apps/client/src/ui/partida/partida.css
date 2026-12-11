@@ -2103,14 +2103,48 @@ button.hud-despues.listo {
   }
 }
 
-/* Mover tropas: sin textos; «Terminar turno» (por si no se quiere mover) abajo al centro. */
-.pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso^="mover-"]) {
-  inset: auto 0 76px 0;
-  width: fit-content;
-  margin-inline: auto;
+/* Velocidad de las animaciones (×1 / ×2). */
+.boton-velocidad span {
+  font-weight: 900;
+  font-size: 0.85rem;
 }
-@media (max-width: 640px) {
-  .pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso^="mover-"]) {
-    inset: auto 0 118px 0;
+.boton-velocidad.activo {
+  background: #f39a12;
+  color: #1b1200;
+}
+
+/* Aviso grande de la batalla («¡Defensor gana!»). */
+.mensaje-batalla {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  padding: 14px 34px;
+  border-radius: 18px;
+  background: rgba(12, 20, 32, 0.82);
+  color: #fff;
+  font-size: clamp(1.8rem, 6vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: mensaje-batalla 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes mensaje-batalla {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mensaje-batalla {
+    animation: none;
   }
 }

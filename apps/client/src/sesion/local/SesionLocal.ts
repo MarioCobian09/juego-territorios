@@ -21,6 +21,7 @@ import {
 import type { MapId, ResultadoEnvio, Sesion, Vista } from "../tipos";
 import { accionDeBot, crearRngBots, proximoBot, restaurarRngBots } from "./bots";
 import { construirVista } from "../comun/vista";
+import { dur } from "../../estado/velocidad";
 
 /** Cuántos eventos públicos recientes conserva `eventos()`. */
 export const MAX_EVENTOS = 50;
@@ -148,12 +149,14 @@ export class SesionLocal implements Sesion {
     this.botsActivos = true;
     this.detenida = false;
     const limite = opciones.pasos ?? Number.POSITIVE_INFINITY;
-    const pausa = opciones.sinPausa ? 0 : (opciones.pausaMs ?? PAUSA_BOTS_MS);
+    const pausa = opciones.sinPausa ? 0 : opciones.pausaMs;
     let hechos = 0;
     try {
       while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
         if (proximoBot(this.state, (p) => this.esBot(p)) === null) break;
-        if (pausa > 0) await esperar(pausa);
+        // La pausa por defecto sigue la velocidad elegida (se lee en cada jugada: puede cambiar).
+        const ms = pausa ?? dur(PAUSA_BOTS_MS);
+        if (ms > 0) await esperar(ms);
         else if (hechos > 0 && hechos % JUGADAS_POR_CESION === 0) await esperar(0); // cede el hilo
         if (this.detenida) break;
         // Se recalcula tras la pausa: mientras tanto pudo cambiar a quién le toca.

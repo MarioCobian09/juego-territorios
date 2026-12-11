@@ -10,6 +10,7 @@ import {
   etapaDePaso,
   objetivosColocar,
   objetivosNeutrales,
+  origenesMover,
   pararActual,
   pasoActual,
 } from "../../flujo/paso";
@@ -27,6 +28,8 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { BarraFase } from "./BarraFase";
+import { BotonVelocidad } from "./BotonVelocidad";
+import { ataqueBot } from "./ataqueBot";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
@@ -527,37 +530,42 @@ function PartidaActiva({
         foco: [parAtaque.origen, parAtaque.destino],
         izquierda: parAtaque.origen,
         derecha: parAtaque.destino,
-        // Igual que la cámara de los dados (dados3d INCLINACION): se ven sobre el tablero.
-        inclinacion: 28,
+        // Sin inclinar el mapa (ADR-0029): la perspectiva CSS lo pintaba borroso con mucho zoom;
+        // solo los dados (su propia cámara) van inclinados.
+        inclinacion: 0,
       }
     : paso.tipo === "ataque-destino"
       ? {
           clave: `origen-${paso.origen}`,
-          inclinacion: 18,
+          inclinacion: 0,
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null; // al mover tropas no hay acercamiento: el mapa se queda como está
+  // Turno de un bot: la flecha con la mira de su ataque y explosiones donde se pierden ejércitos.
+  const deBot = ataqueBot(registro, (p) => jugadores.some((j) => j.id === p && j.bot));
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
-    : paso.tipo === "ataque-destino"
-      ? [
-          // Una mira en cada objetivo; la flecha solo hacia el que está bajo el cursor.
-          ...destinosAtaque(vista, paso.origen).map((d) => ({
-            desde: paso.origen,
-            hasta: d,
-            tipo: "mira" as const,
-          })),
-          ...(hover !== null && destinosAtaque(vista, paso.origen).includes(hover.id)
-            ? [{ desde: paso.origen, hasta: hover.id, tipo: "apunta" as const }]
-            : []),
-        ]
-      : paso.tipo === "mover-destino"
-        ? hover !== null && destinosMover(vista, paso.origen).includes(hover.id)
-          ? [{ desde: paso.origen, hasta: hover.id, tipo: "mueve" as const }]
-          : []
-        : paso.tipo === "mover-cantidad"
-          ? [{ desde: paso.origen, hasta: paso.destino, tipo: "movida" as const }]
-          : [];
+    : deBot.flecha && humano === null
+      ? [{ desde: deBot.flecha.desde, hasta: deBot.flecha.hasta, tipo: "ataque" as const }]
+      : paso.tipo === "ataque-destino"
+        ? [
+            // Una mira en cada objetivo; la flecha solo hacia el que está bajo el cursor.
+            ...destinosAtaque(vista, paso.origen).map((d) => ({
+              desde: paso.origen,
+              hasta: d,
+              tipo: "mira" as const,
+            })),
+            ...(hover !== null && destinosAtaque(vista, paso.origen).includes(hover.id)
+              ? [{ desde: paso.origen, hasta: hover.id, tipo: "apunta" as const }]
+              : []),
+          ]
+        : paso.tipo === "mover-destino"
+          ? hover !== null && destinosMover(vista, paso.origen).includes(hover.id)
+            ? [{ desde: paso.origen, hasta: hover.id, tipo: "mueve" as const }]
+            : []
+          : paso.tipo === "mover-cantidad"
+            ? [{ desde: paso.origen, hasta: paso.destino, tipo: "movida" as const }]
+            : [];
   const duenoRival = batalla
     ? batalla.defensor
     : parAtaque
@@ -589,16 +597,21 @@ function PartidaActiva({
   // En ataque y movimiento las preguntas y botones van arriba, bajo la tarjeta de fase.
   const accionesArriba = /^(ataque|mover)-/.test(paso.tipo);
 
+  const puedeMoverTropas = origenesMover(vista).length > 0;
   const modoAvance: "principal" | "off" | "mover" | "terminar" | undefined = enColocacion
     ? hayPrincipal
       ? "principal"
       : "off"
-    : paso.tipo === "ataque-menu" && paso.puedeMover
-      ? "mover"
-      : paso.tipo === "mover-pregunta" || (paso.tipo === "ataque-menu" && !paso.puedeMover)
+    : paso.tipo.startsWith("ataque-")
+      ? puedeMoverTropas
+        ? "mover"
+        : "terminar"
+      : paso.tipo.startsWith("mover-")
         ? "terminar"
         : undefined;
   function avanzar(modo: "principal" | "mover" | "terminar") {
+    // Siempre activo (también a mitad de un ataque): cierra la batalla si estaba abierta.
+    if (modo !== "principal") setBatalla(null);
     if (modo === "principal") principal.current?.();
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
   }
@@ -738,9 +751,7 @@ function PartidaActiva({
             {...(modoAvance !== undefined
               ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
               : {})}
-            {...(paso.tipo === "ataque-menu" && !paso.puedeMover
-              ? { textoBoton: "Siguiente: Fin del turno" }
-              : {})}
+            {...(modoAvance === "terminar" ? { textoBoton: "Siguiente: Fin del turno" } : {})}
           />
         )}
       </div>
@@ -822,6 +833,7 @@ function PartidaActiva({
         >
           <span aria-hidden="true">Aa</span>
         </button>
+        <BotonVelocidad />
         {remoto && <Plazo sesion={sesion} />}
         {auto && !remoto && humano !== null && (
           <button type="button" className="hud-boton" onClick={() => pasarABot(humano)}>
@@ -880,6 +892,7 @@ function PartidaActiva({
               superposicion={superposicion}
               enfoque3d={enfoque3d}
               flechas={flechas}
+              estallidos={deBot.estallidos}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])

@@ -31,7 +31,8 @@ export function suggestConquestMove(state: GameState): number | null {
   const pendiente = state.pendingConquestMove;
   if (!pendiente) return null;
   if (!tieneVecinoAjeno(state, pendiente.from)) return pendiente.max;
-  return pendiente.min + Math.floor((pendiente.max - pendiente.min) / 2);
+  // Avanza con la mayor parte (el mínimo es 1 desde ADR-0029): deja un tercio del margen atrás.
+  return pendiente.max - Math.floor((pendiente.max - pendiente.min) / 3);
 }
 
 /** Ejércitos a mover al fortificar desde `from`: todos menos 1, o null si no puede mover. */

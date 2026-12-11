@@ -62,9 +62,15 @@ export function resolveBattle(
   return { attackerLosses, defenderLosses };
 }
 
-/** Mínimo a mover tras conquistar (§5.5): los atacantes que sobrevivieron a la última tirada, al menos 1. */
+/**
+ * Mínimo a mover tras conquistar (§5.5): siempre 1 (ADR-0029). Antes eran los atacantes que
+ * sobrevivieron a la última tirada, pero el jugador quería poder dejar más tropas en el origen.
+ * Se conservan los parámetros para no cambiar la firma.
+ */
 export function conquestMinimum(dice: number, attackerLosses: number): number {
-  return Math.max(1, dice - attackerLosses);
+  void dice;
+  void attackerLosses;
+  return 1;
 }
 
 // --- Validación ---

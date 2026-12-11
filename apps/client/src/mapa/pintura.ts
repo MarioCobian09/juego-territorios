@@ -4,6 +4,7 @@
 
 const NS = "http://www.w3.org/2000/svg";
 /** Duración de la pintura (ms). */
+import { dur } from "../estado/velocidad";
 export const PINTURA_MS = 900;
 
 interface EnCurso {
@@ -64,7 +65,7 @@ export function crearPintura(
     const t0 = performance.now();
     const paso = (ahora: number) => {
       // El primer cuadro puede traer una marca anterior a t0: se acota a [0, 1].
-      const t = Math.min(1, Math.max(0, (ahora - t0) / PINTURA_MS));
+      const t = Math.min(1, Math.max(0, (ahora - t0) / dur(PINTURA_MS)));
       const e = 1 - Math.pow(1 - t, 2);
       circulo.setAttribute("r", String(radio * e));
       if (t < 1) {

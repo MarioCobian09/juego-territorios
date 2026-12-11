@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { dur } from "../../estado/velocidad";
 
 /**
  * Número que «corre» hasta su nuevo valor en vez de saltar (p. ej. los refuerzos que pasan a la
@@ -20,7 +21,7 @@ export function useContadorAnimado(objetivo: number, msFijo?: number): number {
       return () => clearTimeout(id);
     }
     // Cambios pequeños (un ejército) van rápidos; los grandes (el cálculo del turno) se ven correr.
-    const ms = msFijo ?? Math.min(900, Math.max(160, Math.abs(objetivo - desde) * 45));
+    const ms = dur(msFijo ?? Math.min(900, Math.max(160, Math.abs(objetivo - desde) * 45)));
     const inicio = performance.now();
     let id = 0;
     const paso = (ahora: number) => {
