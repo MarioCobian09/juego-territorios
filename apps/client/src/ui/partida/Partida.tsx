@@ -664,6 +664,10 @@ function PartidaActiva({
   // Elegido uno de esos, la tarjeta va en gris y cuenta los neutrales, no los propios.
   const tarjetaNeutral =
     neutralesFaltan > 0 && idTarjeta !== null && objetivosNeutrales(vista).includes(idTarjeta);
+  // Ya puso los suyos y quedan neutrales: elegido uno propio, la tarjeta no cuenta los neutrales en
+  // su color (parecía un número sin sentido) sino que dice, en gris, dónde van.
+  const soloNeutrales =
+    !tarjetaNeutral && (faltan ?? 0) === 0 && neutralesFaltan > 0 && !mostrandoCalculo;
   const tarjetaAbajo: {
     color: PlayerColor | null;
     texto: string;
@@ -671,15 +675,17 @@ function PartidaActiva({
   } | null =
     colocando && (idTarjeta !== null || mostrandoCalculo)
       ? {
-          color: tarjetaNeutral ? null : (activo?.color ?? null),
+          color: tarjetaNeutral || soloNeutrales ? null : (activo?.color ?? null),
           texto:
-            idTarjeta !== null
-              ? tarjetaNeutral
-                ? `${nombres.territorio(idTarjeta)} · neutral`
-                : nombres.territorio(idTarjeta)
-              : (faltan ?? 0) > 0
-                ? "Coloca tus ejércitos"
-                : "Coloca los neutrales",
+            idTarjeta !== null && soloNeutrales
+              ? "Neutrales: toca uno gris"
+              : idTarjeta !== null
+                ? tarjetaNeutral
+                  ? `${nombres.territorio(idTarjeta)} · neutral`
+                  : nombres.territorio(idTarjeta)
+                : (faltan ?? 0) > 0
+                  ? "Coloca tus ejércitos"
+                  : "Coloca los neutrales",
           disponibles: tarjetaNeutral
             ? neutralesFaltan
             : (faltan ?? 0) > 0 || mostrandoCalculo
