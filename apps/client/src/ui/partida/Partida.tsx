@@ -536,16 +536,7 @@ function PartidaActiva({
           inclinacion: 18,
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
-      : paso.tipo === "mover-destino" || paso.tipo === "mover-cantidad"
-        ? {
-            // Mover tropas: acerca al origen y sus destinos (misma clave: la cámara no se mueve al
-            // elegir el destino). Sin inclinar: los destinos pueden estar lejos y la perspectiva
-            // los sacaría de la pantalla.
-            clave: `mover-${paso.origen}`,
-            inclinacion: 0,
-            foco: [paso.origen, ...destinosMover(vista, paso.origen)],
-          }
-        : null;
+      : null; // al mover tropas no hay acercamiento: el mapa se queda como está
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
     : paso.tipo === "ataque-destino"

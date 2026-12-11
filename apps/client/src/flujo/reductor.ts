@@ -273,7 +273,8 @@ function fijarCantidad(
 }
 
 function terminarTurno(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
-  if (paso.tipo !== "ataque-menu" && paso.tipo !== "mover-pregunta") return { ui, enviar: [] };
+  // También a mitad de mover tropas: el jugador puede decidir no mover y terminar.
+  if (paso.tipo !== "ataque-menu" && !paso.tipo.startsWith("mover-")) return { ui, enviar: [] };
   if (accionesDe(vista, "END_PHASE").length === 0) return { ui, enviar: [] };
   // En ATTACK, END_PHASE pasa a FORTIFY y el siguiente termina el turno.
   const enviar: Action[] =

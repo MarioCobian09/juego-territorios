@@ -2102,3 +2102,15 @@ button.hud-despues.listo {
     gap: 8px;
   }
 }
+
+/* Mover tropas: sin textos; «Terminar turno» (por si no se quiere mover) abajo al centro. */
+.pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso^="mover-"]) {
+  inset: auto 0 76px 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .pantalla.partida .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso^="mover-"]) {
+    inset: auto 0 118px 0;
+  }
+}

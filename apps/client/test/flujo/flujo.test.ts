@@ -581,6 +581,17 @@ describe("SPEC-UX-001 §4.6 mover tropas y fin de turno", () => {
     );
   });
 
+  it("a mitad de mover tropas se puede terminar el turno sin mover", () => {
+    const v = mover("FORTIFY");
+    expect(
+      correr(v, [{ tipo: "elegirMoverTropas" }, { tipo: "terminarTurno" }]).enviadas[1],
+    ).toEqual([{ type: "END_PHASE" }]);
+    // Desde el menú de ataque (fase ATTACK): las dos fases.
+    expect(
+      correr(vistaAtaque(), [{ tipo: "elegirMoverTropas" }, { tipo: "terminarTurno" }]).enviadas[1],
+    ).toEqual([{ type: "END_PHASE" }, { type: "END_PHASE" }]);
+  });
+
   it("desde el menú de ataque, terminar el turno envía las dos fases", () => {
     expect(correr(vistaAtaque(), [{ tipo: "terminarTurno" }]).enviadas[0]).toEqual([
       { type: "END_PHASE" },
