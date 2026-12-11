@@ -7,6 +7,7 @@ import type { ResumenTirada } from "./resumen";
 import { Stepper } from "./Stepper";
 import type { Nombres } from "./textos";
 import type { EstadoUI } from "../../flujo/tipos";
+import { PilaDados } from "./PilaDados";
 
 export interface PanelAtaqueProps {
   paso: Extract<
@@ -205,7 +206,6 @@ export function PanelAtaque({
                 className="selector-dados pila-dados"
                 tabIndex={-1}
                 disabled={dados === null || maxDados <= 1}
-                data-n={dados ?? 0}
                 onClick={() =>
                   dados &&
                   despachar({
@@ -214,14 +214,7 @@ export function PanelAtaque({
                   })
                 }
               >
-                {Array.from({ length: dados ?? 0 }, (_, i) => (
-                  <span key={i} className="pila-dado" style={{ "--i": i } as React.CSSProperties}>
-                    {i === (dados ?? 1) - 1 &&
-                      Array.from({ length: dados ?? 0 }, (_, k) => (
-                        <span key={k} className="pip" />
-                      ))}
-                  </span>
-                ))}
+                <PilaDados n={dados ?? 0} />
               </button>
               <button
                 type="button"

@@ -27,3 +27,13 @@ export const UNGAVA = [[-80, 58], [-80, 62.7], [-71, 62.7], [-71, 61.4], [-55, 6
 
 // Papúa indonesia (mitad occidental de Nueva Guinea, con Raja Ampat, Kai y Aru; deja fuera Seram y Halmahera).
 export const PAPUA = [[129.5, 0.5], [141.1, 0.5], [141.1, -11], [132, -11], [132, -3], [131.2, -3], [131.2, -2.4], [129.5, -2.4]];
+
+// EE. UU. (ADR-0029): cortes por límites de estados en vez de meridianos rectos.
+// Oeste | Centro: Montana y Wyoming / Dakotas y Nebraska, Colorado / Kansas, Nuevo México / Oklahoma y Texas.
+export const EEUU_OESTE_CENTRO = [[-106.65, 20], [-106.65, 32], [-103.05, 32], [-103.05, 37], [-102.05, 37], [-102.05, 41], [-104.05, 41], [-104.05, 52]];
+// Centro | Este: el Misisipi (y el Pearl en el sur; al norte, por el lago Superior).
+export const MISISIPI = [[-89.6, 20], [-89.6, 30.2], [-89.75, 31], [-91.6, 31], [-91.15, 33], [-90.1, 35.1], [-89.5, 37], [-90.2, 38.6], [-91.4, 40.4], [-90.6, 42.5], [-91.2, 43.5], [-92.8, 45.5], [-92.1, 46.7], [-89.5, 48.5], [-89.5, 52]];
+export const OESTE_EEUU = [[-130, 20], [-130, 52]];
+export const ESTE_EEUU = [[-60, 20], [-60, 52]];
+// Amazonía brasileña (Acre, Amazonas, Roraima, Rondônia, Pará, Amapá), aproximada: contorno irregular, no una caja.
+export const AMAZONIA = [[-75, -12], [-69, -12], [-66, -13], [-63, -14.8], [-60.3, -14.8], [-60.2, -10.5], [-58, -9], [-56.5, -9.5], [-51, -8], [-50.2, -9.8], [-49.2, -7.5], [-48.5, -4.5], [-47.5, -1.5], [-46, -0.5], [-46, 6], [-75, 6]];

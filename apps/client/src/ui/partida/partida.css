@@ -2495,6 +2495,13 @@ button.carta-juego:hover {
 .selector-dados.pila-dados:disabled {
   cursor: default;
 }
+.pila-cubos {
+  position: relative;
+  display: inline-block;
+  width: 70px;
+  height: 46px;
+  flex: none;
+}
 .pila-dado {
   position: absolute;
   left: calc(50% - 17px + (var(--i) - 1) * 12px);
@@ -2512,12 +2519,12 @@ button.carta-juego:hover {
     transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1),
     left 0.2s ease;
 }
-.pila-dados[data-n="1"] .pila-dado {
+.pila-cubos[data-n="1"] .pila-dado {
   left: calc(50% - 17px);
   top: calc(50% - 17px);
   transform: rotate(-6deg);
 }
-.pila-dados[data-n="2"] .pila-dado {
+.pila-cubos[data-n="2"] .pila-dado {
   left: calc(50% - 17px + (var(--i) - 0.5) * 14px);
 }
 /* Cara del dado de delante: 1, 2 o 3 puntos en diagonal. */
@@ -2604,4 +2611,11 @@ button.carta-juego:hover {
 }
 .flecha-dados:not(:disabled):active {
   transform: scale(0.9);
+}
+
+/* Defensa: cada opción lleva su pila de dados. */
+.defensa-dados .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

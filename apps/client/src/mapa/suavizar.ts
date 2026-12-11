@@ -1,8 +1,10 @@
 // Contornos suaves: los territorios y la costa del SVG son polígonos (vértices cada pocas unidades)
 // y con mucho zoom, o con el mapa inclinado, cada esquina se ve como un pico (líneas en zigzag). Se
 // convierten en curvas que pasan por los mismos vértices (Catmull-Rom → Bézier cúbicas). Dos
-// territorios vecinos comparten los vértices de su frontera, así que sus curvas coinciden (solo
-// difieren un poco en los extremos de la frontera, bajo el trazo del borde).
+// territorios vecinos comparten los vértices de su frontera; en las uniones (donde se juntan tres
+// territorios, o una frontera con la costa) la curva hace esquina, así cada tramo depende solo de su
+// frontera y todos los contornos que pasan por él (los dos vecinos, la costa y la silueta del
+// continente) dibujan exactamente la misma curva: sin líneas dobles ni encimadas (ADR-0029).
 
 type Punto = [number, number];
 
@@ -38,8 +40,13 @@ function anillos(d: string): { puntos: Punto[]; cerrado: boolean }[] | null {
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
-/** Curva suave (Bézier cúbicas) que pasa por los vértices del `d` dado; el mismo `d` si no aplica. */
-export function suavizarD(d: string): string {
+const llave = (q: Punto) => `${q[0]},${q[1]}`;
+
+/**
+ * Curva suave (Bézier cúbicas) que pasa por los vértices del `d` dado; el mismo `d` si no aplica.
+ * En los vértices con `esquina` la curva no se dobla hacia los vecinos (tangente propia del tramo).
+ */
+export function suavizarD(d: string, esquina: (q: Punto) => boolean = () => false): string {
   const lista = anillos(d);
   if (!lista) return d;
   let out = "";
@@ -54,10 +61,10 @@ export function suavizarD(d: string): string {
     out += `M${r1(p[0]![0])},${r1(p[0]![1])}`;
     const tramos = cerrado ? n : n - 1;
     for (let i = 0; i < tramos; i++) {
-      const p0 = en(i - 1);
       const p1 = en(i);
       const p2 = en(i + 1);
-      const p3 = en(i + 2);
+      const p0 = esquina(p1) ? p1 : en(i - 1);
+      const p3 = esquina(p2) ? p2 : en(i + 2);
       const c1x = p1[0] + (p2[0] - p0[0]) / 6;
       const c1y = p1[1] + (p2[1] - p0[1]) / 6;
       const c2x = p2[0] - (p3[0] - p1[0]) / 6;
@@ -69,10 +76,53 @@ export function suavizarD(d: string): string {
   return out;
 }
 
-/** Suaviza los contornos de los territorios y de la costa de `raiz`. */
+/**
+ * Uniones de las fronteras: vértices donde cambia quién comparte el borde (el tramo de antes y el de
+ * después no son de los mismos territorios). Se calculan con los territorios; la costa y las siluetas
+ * pasan por los mismos vértices.
+ */
+export function uniones(caminos: readonly string[]): Set<string> {
+  const lados = new Map<string, Set<number>>();
+  const tramo = (a: Punto, b: Punto) => {
+    const ka = llave(a);
+    const kb = llave(b);
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  };
+  const listas = caminos.map((d) => anillos(d) ?? []);
+  listas.forEach((lista, t) => {
+    for (const { puntos } of lista) {
+      for (let i = 0; i < puntos.length; i++) {
+        const k = tramo(puntos[i] as Punto, puntos[(i + 1) % puntos.length] as Punto);
+        if (!lados.has(k)) lados.set(k, new Set());
+        lados.get(k)!.add(t);
+      }
+    }
+  });
+  const firma = (a: Punto, b: Punto) => [...(lados.get(tramo(a, b)) ?? [])].sort().join(",");
+  const res = new Set<string>();
+  for (const lista of listas) {
+    for (const { puntos } of lista) {
+      const n = puntos.length;
+      for (let i = 0; i < n; i++) {
+        const q = puntos[i] as Punto;
+        if (firma(puntos[(i - 1 + n) % n] as Punto, q) !== firma(q, puntos[(i + 1) % n] as Punto)) {
+          res.add(llave(q));
+        }
+      }
+    }
+  }
+  return res;
+}
+
+/** Suaviza los contornos de los territorios, la costa y las siluetas de continente de `raiz`. */
 export function suavizarContornos(raiz: SVGSVGElement): void {
-  for (const camino of raiz.querySelectorAll<SVGPathElement>("path.territorio, #costa path")) {
+  const territorios = [...raiz.querySelectorAll<SVGPathElement>("path.territorio")];
+  const esquinas = uniones(territorios.map((c) => c.getAttribute("d") ?? ""));
+  const esquina = (q: Punto) => esquinas.has(llave(q));
+  for (const camino of raiz.querySelectorAll<SVGPathElement>(
+    "path.territorio, #costa path, #continentes path",
+  )) {
     const d = camino.getAttribute("d");
-    if (d) camino.setAttribute("d", suavizarD(d));
+    if (d) camino.setAttribute("d", suavizarD(d, esquina));
   }
 }

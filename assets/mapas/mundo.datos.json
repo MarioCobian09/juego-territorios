@@ -98,8 +98,8 @@
    "name": "EE. UU. Occidental",
    "continent": "america-norte",
    "anchor": [
-    270.4,
-    282.5
+    270.5,
+    282.2
    ]
   },
   {
@@ -107,8 +107,8 @@
    "name": "EE. UU. Central",
    "continent": "america-norte",
    "anchor": [
-    339.8,
-    295.3
+    337.2,
+    296.5
    ]
   },
   {
@@ -116,8 +116,8 @@
    "name": "EE. UU. Oriental",
    "continent": "america-norte",
    "anchor": [
-    406,
-    296.6
+    403.9,
+    295.4
    ]
   },
   {
@@ -125,7 +125,7 @@
    "name": "Norte de México",
    "continent": "mesoamerica",
    "anchor": [
-    274.7,
+    274.8,
     358
    ]
   },
@@ -135,7 +135,7 @@
    "continent": "mesoamerica",
    "anchor": [
     312.7,
-    403
+    403.2
    ]
   },
   {
@@ -143,8 +143,8 @@
    "name": "Centroamérica",
    "continent": "mesoamerica",
    "anchor": [
-    364,
-    438.8
+    363.9,
+    438.6
    ]
   },
   {
@@ -170,8 +170,8 @@
    "name": "Amazonía",
    "continent": "sudamerica",
    "anchor": [
-    487.6,
-    529.9
+    484,
+    526.6
    ]
   },
   {
@@ -179,8 +179,8 @@
    "name": "Andes Centrales",
    "continent": "sudamerica",
    "anchor": [
-    436.2,
-    579.4
+    436.1,
+    579.5
    ]
   },
   {
@@ -188,8 +188,8 @@
    "name": "Brasil Atlántico",
    "continent": "sudamerica",
    "anchor": [
-    546.5,
-    596.9
+    544.8,
+    594.4
    ]
   },
   {
@@ -197,8 +197,8 @@
    "name": "Cono Sur",
    "continent": "sudamerica",
    "anchor": [
-    476.1,
-    707
+    476.3,
+    706.9
    ]
   },
   {
@@ -233,8 +233,8 @@
    "name": "Península Ibérica",
    "continent": "europa",
    "anchor": [
-    752.3,
-    284.2
+    753,
+    283.8
    ]
   },
   {
@@ -242,8 +242,8 @@
    "name": "Europa Occidental",
    "continent": "europa",
    "anchor": [
-    782.3,
-    246.2
+    782.7,
+    245.6
    ]
   },
   {
@@ -251,7 +251,7 @@
    "name": "Europa Central",
    "continent": "europa",
    "anchor": [
-    834.1,
+    833.9,
     227.9
    ]
   },
@@ -278,8 +278,8 @@
    "name": "Magreb",
    "continent": "africa",
    "anchor": [
-    772.3,
-    348.3
+    772.4,
+    348.8
    ]
   },
   {
@@ -287,8 +287,8 @@
    "name": "Egipto y Libia",
    "continent": "africa",
    "anchor": [
-    877.1,
-    358.5
+    876.9,
+    358.4
    ]
   },
   {
@@ -296,8 +296,8 @@
    "name": "Sahel y África Occ.",
    "continent": "africa",
    "anchor": [
-    780.7,
-    427.7
+    781.6,
+    428.4
    ]
   },
   {
@@ -305,8 +305,8 @@
    "name": "Cuenca del Congo",
    "continent": "africa",
    "anchor": [
-    868.3,
-    509.9
+    868.7,
+    511.2
    ]
   },
   {
@@ -314,8 +314,8 @@
    "name": "Cuerno y Grandes Lagos",
    "continent": "africa",
    "anchor": [
-    941.4,
-    469.4
+    941.5,
+    469.1
    ]
   },
   {
@@ -323,8 +323,8 @@
    "name": "África Austral",
    "continent": "africa",
    "anchor": [
-    887,
-    619.7
+    887.3,
+    619.6
    ]
   },
   {
@@ -350,8 +350,8 @@
    "name": "Asia Central",
    "continent": "asia",
    "anchor": [
-    1058.3,
-    262.9
+    1058.2,
+    262.8
    ]
   },
   {
@@ -377,8 +377,8 @@
    "name": "Mongolia",
    "continent": "asia",
    "anchor": [
-    1209,
-    246.8
+    1209.4,
+    247.1
    ]
   },
   {
@@ -404,8 +404,8 @@
    "name": "Subcontinente Indio",
    "continent": "asia",
    "anchor": [
-    1136.6,
-    376.5
+    1136.2,
+    376.8
    ]
   },
   {
@@ -413,7 +413,7 @@
    "name": "Sudeste Asiático",
    "continent": "asia",
    "anchor": [
-    1251.5,
+    1251.4,
     419.1
    ]
   },
@@ -431,8 +431,8 @@
    "name": "Australia Occidental",
    "continent": "oceania",
    "anchor": [
-    1370.3,
-    645.9
+    1369.7,
+    645.8
    ]
   },
   {
@@ -440,8 +440,8 @@
    "name": "Australia Oriental",
    "continent": "oceania",
    "anchor": [
-    1447.6,
-    660.8
+    1447.2,
+    660.7
    ]
   },
   {

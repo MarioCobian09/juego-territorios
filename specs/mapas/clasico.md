@@ -95,6 +95,7 @@ Las conexiones terrestres son las de las fronteras reales entre los grupos de pa
 - China–Japón (Corea);
 - China–Insulindia (Taiwán–Luzón);
 - Sudeste Asiático–Insulindia;
+- Insulindia–Nueva Guinea;
 - Insulindia–Australia Occidental (Timor);
 - Nueva Guinea–Australia Oriental (Torres);
 - Australia Oriental–Nueva Zelanda.

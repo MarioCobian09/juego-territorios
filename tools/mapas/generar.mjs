@@ -653,6 +653,92 @@ if (topoSimp.transform) throw new Error('La topología tiene transform: el suavi
     return out;
   });
 }
+// Fronteras internas más limpias (ADR-0029): los tramos entre dos territorios (no la costa) se simplifican más, con
+// Douglas-Peucker y los extremos (uniones) fijos, para quitar los picos de las fronteras políticas (Andes, África…).
+// Cada arco es compartido por los dos vecinos: la frontera sigue idéntica en ambos.
+const TOL_FRONTERA = 3.2; // px
+const ANCHO_TIERRA = 6; // px: margen frente al ancho mínimo de tierra (4,5 px) de las pruebas
+{
+  const duenos = new Map();
+  for (const g of topoSimp.objects.territorios.geometries) {
+    const recorrer = (x) => (Array.isArray(x) ? x.forEach(recorrer) : duenos.set(x < 0 ? ~x : x, (duenos.get(x < 0 ? ~x : x) ?? 0) + 1));
+    recorrer(g.arcs ?? []);
+  }
+  const dp = (pts, tol) => {
+    if (pts.length < 3) return pts;
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    let imax = 0, dmax = -1;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i];
+      const d = L === 0 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs(dy * p[0] - dx * p[1] + b[0] * a[1] - b[1] * a[0]) / L;
+      if (d > dmax) { dmax = d; imax = i; }
+    }
+    if (dmax <= tol) return [a, b];
+    return [...dp(pts.slice(0, imax + 1), tol).slice(0, -1), ...dp(pts.slice(imax), tol)];
+  };
+  // Un tramo simplificado no puede cruzar otra frontera ni dejar un ángulo agudo en una unión: si pasa, se deja como estaba.
+  const cruza = (p1, p2, p3, p4) => {
+    const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    return o(p1, p2, p3) * o(p1, p2, p4) < 0 && o(p3, p4, p1) * o(p3, p4, p2) < 0;
+  };
+  const original = topoSimp.arcs.map((a) => a.map((q) => [q[0], q[1]]));
+  const angulo = (v, a, b) => { // en v, entre las direcciones v→a y v→b (grados)
+    const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]];
+    return (Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180) / Math.PI;
+  };
+  const llaveP = (q) => q[0] + ',' + q[1];
+  // Direcciones que salen de cada unión por los arcos originales (para no dejar ángulos agudos).
+  const salidas = new Map();
+  original.forEach((a) => {
+    if (a.length < 2) return;
+    for (const [v, sig] of [[a[0], a[1]], [a[a.length - 1], a[a.length - 2]]]) {
+      const k = llaveP(v); if (!salidas.has(k)) salidas.set(k, []); salidas.get(k).push(sig);
+    }
+  });
+  topoSimp.arcs = topoSimp.arcs.map((arc, i) => {
+    if (duenos.get(i) !== 2 || arc.length < 3) return arc;
+    const cerrado = arc[0][0] === arc[arc.length - 1][0] && arc[0][1] === arc[arc.length - 1][1];
+    if (cerrado) return arc; // un anillo entero dentro de otro territorio: se deja
+    let r = dp(arc, TOL_FRONTERA);
+    // Un tramo recto de lado a lado quedaría sin curva: se conserva el punto medio para que Chaikin lo redondee.
+    if (r.length === 2 && arc.length > 4) r = [r[0], arc[Math.floor(arc.length / 2)], r[1]];
+    for (const [v, sig, viejo] of [[r[0], r[1], arc[1]], [r[r.length - 1], r[r.length - 2], arc[arc.length - 2]]]) {
+      for (const otra of salidas.get(llaveP(v)) ?? []) {
+        if (otra[0] === viejo[0] && otra[1] === viejo[1]) continue;
+        if (angulo(v, sig, otra) < 25) return arc;
+      }
+    }
+    const dSeg = (q, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0;
+      return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+    };
+    const dLinea = (q, l) => { let m = Infinity; for (let k = 1; k < l.length; k++) m = Math.min(m, dSeg(q, l[k - 1], l[k])); return m; };
+    const lejosDeUniones = (q) => Math.hypot(q[0] - r[0][0], q[1] - r[0][1]) > 2 && Math.hypot(q[0] - r[r.length - 1][0], q[1] - r[r.length - 1][1]) > 2;
+    // Ni contra sí mismo: una punta hecha por la propia frontera no puede quedar más fina que ANCHO_TIERRA.
+    {
+      const acum = [0];
+      for (let k = 1; k < r.length; k++) acum.push(acum[k - 1] + Math.hypot(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]));
+      for (let k = 0; k < r.length; k++) for (let m = 1; m < r.length; m++) {
+        if (Math.min(Math.abs(acum[m - 1] - acum[k]), Math.abs(acum[m] - acum[k])) < 15 || (m - 1 <= k && k <= m)) continue;
+        if (dSeg(r[k], r[m - 1], r[m]) < ANCHO_TIERRA) return arc;
+      }
+    }
+    for (let j = 0; j < original.length; j++) {
+      if (j === i) continue;
+      const o = original[j];
+      for (let a = 1; a < r.length; a++) for (let b = 1; b < o.length; b++) if (cruza(r[a - 1], r[a], o[b - 1], o[b])) return arc;
+      // Sin estrechar la tierra: ningún punto de otra frontera (o de la costa) puede quedar más cerca que ANCHO_TIERRA si antes no lo estaba.
+      for (const q of o) {
+        if (!lejosDeUniones(q)) continue;
+        const ahora = dLinea(q, r);
+        if (ahora < ANCHO_TIERRA && ahora < dLinea(q, arc) - 0.05) return arc;
+      }
+    }
+    return r;
+  });
+}
 const conteoExtremos = new Map();
 for (const a of topoSimp.arcs) if (a.length) for (const p of [a[0], a[a.length - 1]]) { const c = p[0] + ',' + p[1]; conteoExtremos.set(c, (conteoExtremos.get(c) ?? 0) + 1); }
 // Una iteración de Chaikin (corte 0,25); los extremos de cada arco (uniones entre territorios) quedan fijos y los arcos

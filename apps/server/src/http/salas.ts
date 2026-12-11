@@ -9,11 +9,12 @@ import type { PartidaGuardada, Repositorio } from "../persistence/repositorio";
 import type { GestorSalas } from "./app";
 
 /**
- * Configuración de una sala nueva: mapa `mundo`, preset recomendado, conquista mundial,
+ * Configuración de una sala nueva: mapa `mundo`, preset recomendado (con el defensor eligiendo sus
+ * dados, ADR-0029), conquista mundial,
  * 6 jugadores como máximo y espectadores permitidos. El anfitrión la cambia en el lobby.
  */
 export function configuracionPorDefecto(): GameConfig {
-  return applyPreset(
+  const base = applyPreset(
     {
       preset: "recommended",
       mapId: "mundo",
@@ -30,6 +31,9 @@ export function configuracionPorDefecto(): GameConfig {
     },
     "recommended",
   );
+  // En línea cada defensor elige sus dados; con menos de 2 humanos pasa a auto-max al empezar
+  // (rooms/defensa.ts).
+  return { ...base, defenderDice: "defender-chooses" };
 }
 
 export class GestorSalasColyseus implements GestorSalas {

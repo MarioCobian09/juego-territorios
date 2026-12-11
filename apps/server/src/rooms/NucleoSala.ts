@@ -3,6 +3,7 @@
 // solo traduce eventos de Colyseus a estas llamadas; las pruebas usan un `Reloj` falso y una
 // `Salida` espía.
 import { createHash, randomBytes } from "node:crypto";
+import { ajustarDefensa } from "./defensa";
 import {
   MAX_NOMBRE,
   MAX_PAYLOAD_BYTES,
@@ -747,8 +748,10 @@ export class NucleoSala {
     // 4. Motor, siempre dentro de try/catch y sobre una copia: si lanza, nada cambia.
     let r;
     try {
+      // Al empezar, los dados del defensor según cuántos humanos hay (ver defensa.ts).
+      const antes = m.action.type === "START_GAME" ? ajustarDefensa(this.#estado) : this.#estado;
       r = this.#motor.applyAction(
-        structuredClone(this.#estado),
+        structuredClone(antes),
         c.player,
         m.action,
         restoreRng(this.#estado.rngState),

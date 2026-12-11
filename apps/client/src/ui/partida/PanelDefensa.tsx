@@ -4,6 +4,7 @@ import type { Vista } from "../../sesion/tipos";
 import { BotonPrincipal } from "./BotonPrincipal";
 import type { AtaqueRecibido } from "./resumen";
 import type { Nombres } from "./textos";
+import { PilaDados } from "./PilaDados";
 
 export interface PanelDefensaProps {
   vista: Vista;
@@ -38,12 +39,20 @@ export function PanelDefensa({
       ) : (
         defendido !== null && <p>Atacan {nombres.territorio(defendido)}.</p>
       )}
-      <div className="acciones-fila">
-        {opciones.map((d) =>
-          d === maximo ? (
+      {/* Una pila de dados por opción (la misma del ataque); el máximo es la acción principal. */}
+      <div className="acciones-fila defensa-dados">
+        {opciones.map((d) => {
+          const contenido = (
+            <>
+              <PilaDados n={d} />
+              <span>{d === 1 ? "1 dado" : "2 dados"}</span>
+            </>
+          );
+          return d === maximo ? (
             <BotonPrincipal
               key={d}
-              texto={d === 1 ? "1 dado" : "2 dados"}
+              texto={contenido}
+              nombre={d === 1 ? "1 dado" : "2 dados"}
               onClick={() => despachar({ tipo: "defender", dados: d })}
               registrar={registrarPrincipal}
             />
@@ -54,10 +63,10 @@ export function PanelDefensa({
               className="boton"
               onClick={() => despachar({ tipo: "defender", dados: d })}
             >
-              {d === 1 ? "1 dado" : "2 dados"}
+              {contenido}
             </button>
-          ),
-        )}
+          );
+        })}
       </div>
     </>
   );

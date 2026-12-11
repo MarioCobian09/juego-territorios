@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { useEffect } from "react";
 
 export interface BotonPrincipalProps {
-  texto: string;
+  texto: ReactNode;
   /** Nombre accesible si difiere del texto visible (p. ej. «¡Atacar!» = «Tirar una vez»). */
   nombre?: string;
   onClick(): void;

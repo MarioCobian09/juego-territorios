@@ -101,8 +101,8 @@
    "name": "Oeste de EE. UU.",
    "continent": "america-norte",
    "anchor": [
-    279.8,
-    284.3
+    279.7,
+    284.2
    ]
   },
   {
@@ -110,8 +110,8 @@
    "name": "Este de EE. UU.",
    "continent": "america-norte",
    "anchor": [
-    380.3,
-    296.6
+    380.5,
+    296.5
    ]
   },
   {
@@ -138,7 +138,7 @@
    "continent": "sudamerica",
    "anchor": [
     436.2,
-    579.4
+    579.5
    ]
   },
   {
@@ -146,8 +146,8 @@
    "name": "Brasil",
    "continent": "sudamerica",
    "anchor": [
-    519.7,
-    569.7
+    519.8,
+    569.6
    ]
   },
   {
@@ -155,8 +155,8 @@
    "name": "Cono Sur",
    "continent": "sudamerica",
    "anchor": [
-    476.1,
-    707
+    476.3,
+    706.9
    ]
   },
   {
@@ -200,7 +200,7 @@
    "name": "Europa Central",
    "continent": "europa",
    "anchor": [
-    834.1,
+    833.9,
     227.9
    ]
   },
@@ -227,8 +227,8 @@
    "name": "Magreb",
    "continent": "africa",
    "anchor": [
-    772.3,
-    348.3
+    772.4,
+    348.8
    ]
   },
   {
@@ -236,8 +236,8 @@
    "name": "Egipto y Libia",
    "continent": "africa",
    "anchor": [
-    877.1,
-    358.5
+    876.9,
+    358.4
    ]
   },
   {
@@ -245,8 +245,8 @@
    "name": "África Occidental",
    "continent": "africa",
    "anchor": [
-    780.7,
-    427.7
+    780.9,
+    428
    ]
   },
   {
@@ -255,7 +255,7 @@
    "continent": "africa",
    "anchor": [
     868.3,
-    509.9
+    510.2
    ]
   },
   {
@@ -263,8 +263,8 @@
    "name": "África Oriental",
    "continent": "africa",
    "anchor": [
-    941.4,
-    469.4
+    941.5,
+    469.1
    ]
   },
   {
@@ -272,7 +272,7 @@
    "name": "África Austral",
    "continent": "africa",
    "anchor": [
-    887,
+    887.1,
     619.7
    ]
   },
@@ -299,8 +299,8 @@
    "name": "Asia Central",
    "continent": "asia",
    "anchor": [
-    1058.3,
-    263
+    1058.2,
+    262.9
    ]
   },
   {
@@ -344,8 +344,8 @@
    "name": "Mongolia",
    "continent": "asia",
    "anchor": [
-    1209,
-    246.8
+    1209.4,
+    247.1
    ]
   },
   {
@@ -371,8 +371,8 @@
    "name": "Subcontinente Indio",
    "continent": "asia",
    "anchor": [
-    1136.6,
-    376.5
+    1136.2,
+    376.8
    ]
   },
   {
@@ -380,7 +380,7 @@
    "name": "Sudeste Asiático",
    "continent": "asia",
    "anchor": [
-    1251.5,
+    1251.4,
     419.1
    ]
   },

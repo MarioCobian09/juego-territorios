@@ -39,10 +39,10 @@
 | ID | Nombre | Abarca | Vecinos |
 |---|---|---|---|
 | `alaska` | Alaska | Alaska | artico, canada-oeste, 🌊 siberia-oriental |
-| `artico` | Ártico Canadiense | Yukón, Territorios del Noroeste, Nunavut | alaska, canada-oeste, canada-este, 🌊 groenlandia |
+| `artico` | Ártico Canadiense | Yukón, Territorios del Noroeste, Nunavut | alaska, canada-oeste, 🌊 canada-este, 🌊 groenlandia |
 | `groenlandia` | Groenlandia | Groenlandia | 🌊 artico, 🌊 canada-este, 🌊 islandia |
 | `canada-oeste` | Canadá Occidental | Columbia Británica, Alberta, Saskatchewan, Manitoba | alaska, artico, canada-este, eeuu-oeste, eeuu-centro |
-| `canada-este` | Canadá Oriental | Ontario, Quebec, provincias atlánticas | artico, canada-oeste, eeuu-centro, eeuu-este, 🌊 groenlandia |
+| `canada-este` | Canadá Oriental | Ontario, Quebec, provincias atlánticas | 🌊 artico, canada-oeste, eeuu-centro, eeuu-este, 🌊 groenlandia |
 | `eeuu-oeste` | EE. UU. Occidental | Costa del Pacífico, Rocosas, suroeste | canada-oeste, eeuu-centro, mexico-norte |
 | `eeuu-centro` | EE. UU. Central | Grandes Llanuras, Medio Oeste, Texas | canada-oeste, canada-este, eeuu-oeste, eeuu-este, mexico-norte |
 | `eeuu-este` | EE. UU. Oriental | Costa Este, sureste, Florida | canada-este, eeuu-centro, 🌊 caribe |
@@ -132,6 +132,7 @@ graph LR
 | Estrecho de Bering | alaska ↔ siberia-oriental | Une América y Asia (cruza el borde del mapa) |
 | Atlántico Norte | artico ↔ groenlandia ↔ islandia ↔ escandinavia / islas-britanicas | El "puente de islas" entre América y Europa |
 | Mar de Labrador | groenlandia ↔ canada-este | Segunda entrada a Groenlandia |
+| Estrecho de Hudson | artico ↔ canada-este | Isla de Baffin – Ungava (no hay frontera por tierra) |
 | Golfo y Antillas | eeuu-este, mexico-sur, centroamerica, norte-andino ↔ caribe | Convierte al Caribe en un cruce de caminos |
 | Atlántico Sur | brasil ↔ sahel | Puente América del Sur–África |
 | Gibraltar | iberia ↔ magreb | Puerta Europa–África por el oeste |

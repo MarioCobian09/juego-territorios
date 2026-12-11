@@ -19,12 +19,12 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 
 ## Versiones fijadas (verificación previa de la Tarea 2)
 
-| Paquete | Versión | Nota |
-|---|---|---|
-| `@colyseus/core` | 0.18.30 | `Server`, `Room`, `matchMaker` |
-| `@colyseus/ws-transport` | 0.18.5 | `maxPayload` = `MAX_PAYLOAD_BYTES` (8 KB) |
-| `@colyseus/sdk` | 0.18.10 | Cliente para Node (pruebas) y navegador. **Sustituye a `colyseus.js`**: `colyseus.js` 0.16 es la línea del servidor 0.16 |
-| `express` | 5.3.0 | API HTTP |
+| Paquete                  | Versión | Nota                                                                                                                     |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `@colyseus/core`         | 0.18.30 | `Server`, `Room`, `matchMaker`                                                                                           |
+| `@colyseus/ws-transport` | 0.18.5  | `maxPayload` = `MAX_PAYLOAD_BYTES` (8 KB)                                                                                |
+| `@colyseus/sdk`          | 0.18.10 | Cliente para Node (pruebas) y navegador. **Sustituye a `colyseus.js`**: `colyseus.js` 0.16 es la línea del servidor 0.16 |
+| `express`                | 5.3.0   | API HTTP                                                                                                                 |
 
 `matchMaker.createRoom(nombre, opciones)` acepta opciones propias (llegan a `onCreate`); un cliente se une con `client.joinById(roomId, opciones)` (llegan a `onAuth` y `onJoin`). `msgpackr-extract` (aceleración opcional de Colyseus) tiene script de instalación: se deja bloqueado en `allowBuilds`.
 
@@ -54,9 +54,9 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 
 ## API HTTP
 
-| Ruta | Respuesta |
-|---|---|
-| `POST /api/salas` | `201 { codigo }`; `503` si se alcanzó `MAX_SALAS` |
+| Ruta                     | Respuesta                                                                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/salas`        | `201 { codigo }`; `503` si se alcanzó `MAX_SALAS`                                                                                                                                             |
 | `GET /api/salas/:codigo` | `200 { roomId, fase: "lobby" \| "en-curso" \| "terminada", jugadores, maxPlayers, admiteEspectadores }`; `404 { error }` si el código no existe o no tiene el formato de D5 (sin más detalle) |
 
 ## Protocolo sobre Colyseus

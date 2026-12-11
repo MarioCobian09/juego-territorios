@@ -285,6 +285,51 @@ function PartidaActiva({
     resalte,
   );
 
+  /** Animación 3D de una tirada (sin WebGL no hay): el mapa muestra `estadoAntes` hasta que acaba. */
+  function abrirBatalla(
+    resumen: ResumenTirada,
+    atacante: PlayerId,
+    defensor: PlayerId | "neutral" | null | undefined,
+    estadoAntes: EstadoMapa,
+  ): void {
+    if (!hayWebGL()) return;
+    const jugadores = sesion.vista(visor).publico.players;
+    const jugadorAt = jugadores[atacante];
+    const jugadorDef = defensor && defensor !== "neutral" ? jugadores[defensor] : undefined;
+    setBatalla({
+      clave: ++contadorBatalla.current,
+      resumen,
+      colorAtacante: jugadorAt ? infoColor(jugadorAt.color).css : "#4aa3e8",
+      colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
+      estadoAntes,
+      defensor: defensor ?? undefined,
+    });
+  }
+
+  // En línea, los eventos llegan del servidor después de enviar (y la tirada puede esperar a que el
+  // defensor elija sus dados): la batalla se abre al llegar, para quien ataca y para quien defiende.
+  // El mapa de antes es el del último render. En local, `despachar` ya tiene los eventos.
+  const estadoPrevio = useRef(estado);
+  const eventosBatalla = useRef(contadorEventos);
+  useEffect(() => {
+    if (contadorEventos === undefined) return;
+    const nuevos = contadorEventos - (eventosBatalla.current ?? contadorEventos);
+    eventosBatalla.current = contadorEventos;
+    if (nuevos <= 0) return;
+    const recientes = registro.slice(-nuevos);
+    const batallaMia = recientes.find(
+      (e) => e.type === "BATTLE_RESOLVED" && (e.attacker === visor || e.defender === visor),
+    );
+    const resumen = resumirTirada(recientes);
+    if (!resumen || batallaMia?.type !== "BATTLE_RESOLVED") return;
+    setTirada({ turno: vista.publico.turn, resumen });
+    abrirBatalla(resumen, batallaMia.attacker, batallaMia.defender, estadoPrevio.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contadorEventos]);
+  useEffect(() => {
+    estadoPrevio.current = estado;
+  });
+
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
   function despachar(evento: EventoUI): void {
     if (relevo || humano === null) return; // CA-2: nadie actúa durante el relevo ni en turno de un bot
@@ -346,18 +391,8 @@ function PartidaActiva({
     if (r.enviar.length > 0) {
       const resumen = resumirTirada(nuevos);
       setTirada(resumen ? { turno: v.publico.turn, resumen } : null);
-      if (resumen && hayWebGL()) {
-        const dueno = v.publico.territories[resumen.destino]?.owner;
-        const jugadorDef = dueno && dueno !== "neutral" ? v.publico.players[dueno] : undefined;
-        const yo = v.publico.players[visor];
-        setBatalla({
-          clave: ++contadorBatalla.current,
-          resumen,
-          colorAtacante: yo ? infoColor(yo.color).css : "#4aa3e8",
-          colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
-          estadoAntes: estado,
-          defensor: dueno ?? undefined,
-        });
+      if (resumen) {
+        abrirBatalla(resumen, visor, v.publico.territories[resumen.destino]?.owner, estado);
       }
       if (robaCarta(nuevos, visor)) setRobo(visor);
     }

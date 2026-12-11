@@ -2,7 +2,7 @@
 // Cada territorio se arma con países de Natural Earth (nombre en world-atlas), completos
 // o recortados con una caja [lonMin, latMin, lonMax, latMax]. Lo que queda fuera de todas
 // las cajas (Hawái, islas remotas del Pacífico, la Antártida, …) no se dibuja.
-import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA } from "./cortes.mjs";
+import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA, EEUU_OESTE_CENTRO, MISISIPI, OESTE_EEUU, ESTE_EEUU, AMAZONIA } from "./cortes.mjs";
 
 export const meta = { id: "mundo", name: "El Mundo", version: 1 };
 
@@ -16,6 +16,12 @@ export const continents = [
   { id: "oceania", name: "Oceanía", bonus: 2, color: "#9a7bbf" },
 ];
 
+// Cuenca del Congo sin picos (ADR-0029): la cola norte de Camerún va al Sahel, el saliente de Katanga a África Austral
+// y Cabinda (Angola) a la Cuenca del Congo, que rellena el corredor hacia el Atlántico.
+const CAMERUN_NORTE = [8, 8.2, 17, 14];
+const KATANGA_SUR = [26.5, -14, 31, -11.3];
+const CABINDA = [11, -6, 13.5, -4];
+
 const all = (...names) => names.map((c) => ({ c }));
 const cut = (c, box) => ({ c, box });
 
@@ -26,9 +32,9 @@ export const territories = [
   { id: "groenlandia", name: "Groenlandia", continent: "america-norte", src: all("Greenland") },
   { id: "canada-oeste", name: "Canadá Occidental", continent: "america-norte", src: [cut("Canada", [-141.1, 41, -97, 58]), cut("United States of America", [-141, 50, -129, 60.5])] },
   { id: "canada-este", name: "Canadá Oriental", continent: "america-norte", src: [cut("Canada", [-97, 41, -52, 58]), { c: "Canada", poly: UNGAVA }, ...all("St. Pierre and Miquelon")] },
-  { id: "eeuu-oeste", name: "EE. UU. Occidental", continent: "america-norte", src: [cut("United States of America", [-125, 24, -104, 50])] },
-  { id: "eeuu-centro", name: "EE. UU. Central", continent: "america-norte", src: [cut("United States of America", [-104, 24, -90, 50])] },
-  { id: "eeuu-este", name: "EE. UU. Oriental", continent: "america-norte", src: [cut("United States of America", [-90, 24, -66, 50])] },
+  { id: "eeuu-oeste", name: "EE. UU. Occidental", continent: "america-norte", src: [{ c: "United States of America", poly: entre(OESTE_EEUU, EEUU_OESTE_CENTRO), box: [-130, 20, -60, 50] }] },
+  { id: "eeuu-centro", name: "EE. UU. Central", continent: "america-norte", src: [{ c: "United States of America", poly: entre(EEUU_OESTE_CENTRO, MISISIPI), box: [-130, 20, -60, 50] }] },
+  { id: "eeuu-este", name: "EE. UU. Oriental", continent: "america-norte", src: [{ c: "United States of America", poly: entre(MISISIPI, ESTE_EEUU), box: [-130, 20, -60, 50] }] },
   // Mesoamérica y Caribe
   { id: "mexico-norte", name: "Norte de México", continent: "mesoamerica", src: [cut("Mexico", [-118, 22.5, -96, 33])] },
   { id: "mexico-sur", name: "Sur de México", continent: "mesoamerica", src: [cut("Mexico", [-118, 14, -86, 22.5])] },
@@ -39,9 +45,9 @@ export const territories = [
   },
   // América del Sur
   { id: "norte-andino", name: "Norte Andino", continent: "sudamerica", src: [...all("Colombia", "Venezuela"), cut("Ecuador", [-82, -6, -75, 2])] },
-  { id: "amazonia", name: "Amazonía", continent: "sudamerica", src: [...all("Guyana", "Suriname"), cut("France", [-55, 1, -51, 6.5]), cut("Brazil", [-75, -12, -48, 6])] },
+  { id: "amazonia", name: "Amazonía", continent: "sudamerica", src: [...all("Guyana", "Suriname"), cut("France", [-55, 1, -51, 6.5]), { c: "Brazil", poly: AMAZONIA }] },
   { id: "andes-centrales", name: "Andes Centrales", continent: "sudamerica", src: all("Peru", "Bolivia") },
-  { id: "brasil", name: "Brasil Atlántico", continent: "sudamerica", src: [{ c: "Brazil", minus: [-75, -12, -48, 6] }] },
+  { id: "brasil", name: "Brasil Atlántico", continent: "sudamerica", src: [{ c: "Brazil", minusPoly: AMAZONIA }] },
   { id: "cono-sur", name: "Cono Sur", continent: "sudamerica", src: [...all("Argentina", "Uruguay", "Paraguay", "Falkland Is."), cut("Chile", [-80, -56, -66, -17])] },
   // Europa
   { id: "islandia", name: "Islandia", continent: "europa", src: [{ c: "Iceland", escala: 1.45 }, ...all("Faeroe Is.")] },
@@ -55,10 +61,10 @@ export const territories = [
   // África
   { id: "magreb", name: "Magreb", continent: "africa", src: all("Morocco", "W. Sahara", "Algeria", "Tunisia") },
   { id: "egipto", name: "Egipto y Libia", continent: "africa", src: all("Egypt", "Libya") },
-  { id: "sahel", name: "Sahel y África Occ.", continent: "africa", src: all("Mauritania", "Mali", "Niger", "Chad", "Senegal", "Gambia", "Guinea-Bissau", "Guinea", "Sierra Leone", "Liberia", "Côte d'Ivoire", "Burkina Faso", "Ghana", "Togo", "Benin", "Nigeria") },
-  { id: "africa-central", name: "Cuenca del Congo", continent: "africa", src: all("Cameroon", "Central African Rep.", "Congo", "Dem. Rep. Congo", "Gabon", "Eq. Guinea", "São Tomé and Principe") },
+  { id: "sahel", name: "Sahel y África Occ.", continent: "africa", src: [...all("Mauritania", "Mali", "Niger", "Chad", "Senegal", "Gambia", "Guinea-Bissau", "Guinea", "Sierra Leone", "Liberia", "Côte d'Ivoire", "Burkina Faso", "Ghana", "Togo", "Benin", "Nigeria"), cut("Cameroon", CAMERUN_NORTE)] },
+  { id: "africa-central", name: "Cuenca del Congo", continent: "africa", src: [{ c: "Cameroon", minus: CAMERUN_NORTE }, ...all("Central African Rep.", "Congo", "Gabon", "Eq. Guinea", "São Tomé and Principe"), { c: "Dem. Rep. Congo", minus: KATANGA_SUR }, cut("Angola", CABINDA)] },
   { id: "africa-oriental", name: "Cuerno y Grandes Lagos", continent: "africa", src: all("Sudan", "S. Sudan", "Eritrea", "Djibouti", "Ethiopia", "Somalia", "Somaliland", "Kenya", "Uganda", "Rwanda", "Burundi", "Tanzania") },
-  { id: "africa-austral", name: "África Austral", continent: "africa", src: all("Angola", "Zambia", "Malawi", "Mozambique", "Zimbabwe", "Botswana", "Namibia", "South Africa", "Lesotho", "eSwatini") },
+  { id: "africa-austral", name: "África Austral", continent: "africa", src: [{ c: "Angola", minus: CABINDA }, ...all("Zambia", "Malawi", "Mozambique", "Zimbabwe", "Botswana", "Namibia", "South Africa", "Lesotho", "eSwatini"), cut("Dem. Rep. Congo", KATANGA_SUR)] },
   { id: "madagascar", name: "Madagascar", continent: "africa", src: [...all("Madagascar", "Comoros", "Mauritius"), cut("France", [44, -22, 56, -12])] },
   // Asia
   { id: "medio-oriente", name: "Oriente Medio", continent: "asia", src: all("Turkey", "Syria", "Lebanon", "Israel", "Palestine", "Jordan", "Iraq", "Iran", "Saudi Arabia", "Yemen", "Oman", "United Arab Emirates", "Qatar", "Bahrain", "Kuwait", "Cyprus", "N. Cyprus", "Georgia", "Armenia", "Azerbaijan") },
