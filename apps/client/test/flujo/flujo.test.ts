@@ -564,6 +564,14 @@ describe("SPEC-UX-001 §4.6 mover tropas y fin de turno", () => {
     expect(fin.enviadas[1]).toEqual([{ type: "FORTIFY", from: "A", to: "F", count: 4 }]);
   });
 
+  it("tocar otra vez el destino o el origen deshace la elección (ADR-0029)", () => {
+    const v = mover("FORTIFY");
+    const c = correr(v, [{ tipo: "elegirMoverTropas" }, tocar("A"), tocar("F")]);
+    expect(c.paso.tipo).toBe("mover-cantidad");
+    expect(correr(v, [tocar("F")], c.ui).paso).toEqual({ tipo: "mover-destino", origen: "A" });
+    expect(correr(v, [tocar("A")], c.ui).paso).toEqual({ tipo: "mover-origen" });
+  });
+
   it("cancelar y tocar el fondo retroceden; en ataque se vuelve al menú", () => {
     const v = mover("ATTACK");
     const c = correr(v, [{ tipo: "elegirMoverTropas" }, tocar("A"), tocar("F")]);

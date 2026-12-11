@@ -269,7 +269,7 @@ function Contenido({
     case "canje":
       return (
         <>
-          <h2 className="panel-titulo">Canje de cartas</h2>
+          <h2 className="panel-titulo oculto-en-mapa">Canje de cartas</h2>
           {paso.obligatorio && extras.eliminacion && (
             <AvisoEliminacion eliminacion={extras.eliminacion} vista={vista} />
           )}

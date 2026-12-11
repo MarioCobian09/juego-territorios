@@ -57,6 +57,8 @@ export interface CapaInsignias {
   girar(grados: number): void;
   /** Pequeña explosión en la insignia (perdió ejércitos en una batalla). */
   estallar(id: string): void;
+  /** «+n» que sube desde la insignia y se desvanece, con un destello del color del dueño. */
+  sumar(id: string, n: number): void;
 }
 
 /** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
@@ -196,6 +198,25 @@ export function crearCapaInsignias(
       window.setTimeout(() => {
         chispas.remove();
         i.g.classList.remove("golpe");
+      }, ms + 50);
+    },
+    sumar(id, n) {
+      const i = insignias.get(id);
+      if (!i || !puedeAnimar()) return;
+      const ms = dur(1100);
+      const g = el("g", { class: "suma" });
+      g.style.setProperty("--dur", `${ms}ms`);
+      const onda = el("circle", { class: "suma-onda", r: "15" });
+      onda.style.stroke = i.fondo.style.fill || "#fff";
+      const texto = el("text", { class: "suma-texto", "text-anchor": "middle", y: "-20" });
+      texto.textContent = `+${n}`;
+      texto.style.setProperty("--dur", `${ms}ms`);
+      g.append(onda, texto);
+      i.g.insertBefore(g, i.fondo);
+      i.g.appendChild(texto); // el número flotante va encima de la insignia
+      window.setTimeout(() => {
+        g.remove();
+        texto.remove();
       }, ms + 50);
     },
     escalar(nueva) {

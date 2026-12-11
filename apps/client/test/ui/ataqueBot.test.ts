@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "@territorios/shared";
 import { ataqueBot } from "../../src/ui/partida/ataqueBot";
-import { ganaDefensor } from "../../src/ui/partida/batalla/BatallaDados";
 
 const esBot = (p: string) => p === "bot";
 const tirada = (attacker: string, aL: number, dL: number): GameEvent => ({
@@ -34,13 +33,17 @@ describe("ataqueBot (ADR-0029)", () => {
   });
 
   it("nada si ataca un humano, tras cambiar de fase o tras mover lo conquistado", () => {
-    expect(ataqueBot([tirada("p1", 1, 0)], esBot)).toEqual({ flecha: null, estallidos: null });
+    expect(ataqueBot([tirada("p1", 1, 0)], esBot)).toEqual({
+      flecha: null,
+      estallidos: null,
+      colocacion: null,
+    });
     expect(
       ataqueBot(
         [tirada("bot", 1, 0), { type: "PHASE_CHANGED", phase: "FORTIFY", player: "bot" }],
         esBot,
       ),
-    ).toEqual({ flecha: null, estallidos: null });
+    ).toEqual({ flecha: null, estallidos: null, colocacion: null });
     const movido = ataqueBot(
       [
         tirada("bot", 0, 1),
@@ -49,14 +52,5 @@ describe("ataqueBot (ADR-0029)", () => {
       esBot,
     );
     expect(movido.flecha).toBeNull();
-  });
-});
-
-describe("ganaDefensor", () => {
-  it("los empates son del defensor; gana si el atacante pierde más", () => {
-    expect(ganaDefensor([4], [4])).toBe(true);
-    expect(ganaDefensor([6, 2], [5, 3])).toBe(false); // 1 y 1
-    expect(ganaDefensor([3, 3], [5, 3])).toBe(true);
-    expect(ganaDefensor([6], [2])).toBe(false);
   });
 });

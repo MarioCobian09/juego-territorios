@@ -2113,38 +2113,262 @@ button.hud-despues.listo {
   color: #1b1200;
 }
 
-/* Aviso grande de la batalla («¡Defensor gana!»). */
-.mensaje-batalla {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  padding: 14px 34px;
-  border-radius: 18px;
-  background: rgba(12, 20, 32, 0.82);
+/* ===== Cartas (ADR-0029): diseño propio a juego con las tarjetas del HUD ===== */
+.carta-juego {
+  --filo: #8fa3b8;
+  position: relative;
+  display: grid;
+  grid-template-rows: 30px 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+  height: 136px;
+  padding: 8px 6px 8px;
+  border: 2px solid color-mix(in srgb, var(--filo) 70%, #fff);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      120% 70% at 50% 0%,
+      color-mix(in srgb, var(--filo) 35%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #24364b, #121d2a);
+  box-shadow:
+    0 6px 14px rgb(0 0 0 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
   color: #fff;
-  font-size: clamp(1.8rem, 6vw, 3.4rem);
-  font-weight: 900;
+  font: inherit;
+  text-align: center;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.carta-infanteria {
+  --filo: #5fb3ff;
+}
+.carta-caballeria {
+  --filo: #ffb347;
+}
+.carta-artilleria {
+  --filo: #ff6b6b;
+}
+.carta-comodin {
+  --filo: #c78bff;
+}
+button.carta-juego {
+  cursor: pointer;
+}
+button.carta-juego:hover {
+  transform: translateY(-4px);
+}
+.carta-juego.elegida {
+  transform: translateY(-14px) rotate(-1.5deg);
+  border-color: #ffd166;
+  box-shadow:
+    0 0 0 3px rgb(255 209 102 / 45%),
+    0 14px 24px rgb(0 0 0 / 50%);
+}
+.carta-unidad {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--filo);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 35%);
+}
+.carta-unidad svg {
+  width: 20px;
+  height: 20px;
+  fill: #0e1824;
+}
+.carta-unidad .hueco {
+  fill: var(--filo);
+}
+.carta-figura {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.carta-figura svg {
+  width: 74px;
+  height: 58px;
+  overflow: visible;
+}
+.carta-figura path {
+  fill: #9aa8b7;
+  stroke: #0b1622;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.carta-figura .carta-figura-comodin path {
+  fill: var(--filo);
+}
+.carta-nombre {
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
   letter-spacing: 0.02em;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.carta-bono,
+.carta-bono-elegir {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.carta-bono {
+  background: #ffd166;
+  color: #1b1200;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+}
+.carta-bono-elegir {
+  border: 2px dashed #ffd166;
+  background: rgb(18 29 42 / 85%);
+  color: #ffd166;
+  cursor: pointer;
+  z-index: 1;
+}
+.cartas-canje > li,
+.mano-cartas > li {
+  position: relative;
+}
+
+/* Mis cartas: la mano en rejilla. */
+.mano-cartas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+/* Bandeja del canje: arriba, bajo la tarjeta de fase, con las cartas en abanico. */
+.pantalla.partida .partida-inferior:has(.panel-acciones[data-paso="canje"]) {
+  inset: 112px 0 auto 0;
+  width: fit-content;
+  max-width: calc(100vw - 16px);
+  margin-inline: auto;
+  transform: none;
+}
+.pantalla.partida .panel-acciones[data-paso="canje"] {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.bandeja-cartas {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 18px 22px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(13 22 34 / 92%), rgb(13 22 34 / 78%));
+  border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 45%);
+}
+.bandeja-titulo {
+  margin: 0;
+  padding-right: 34px;
+  font-weight: 800;
+  text-align: center;
+}
+.bandeja-titulo strong {
+  color: #ffd166;
+}
+.bandeja-cartas .cartas-canje {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 14px;
+}
+.bandeja-canjear {
+  position: absolute;
+  bottom: -26px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  border: 3px solid #fff;
+  border-radius: 26px;
+  background: #2fbf71;
+  color: #fff;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
+  cursor: pointer;
+  opacity: 0;
   pointer-events: none;
-  white-space: nowrap;
-  animation: mensaje-batalla 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transform: translateX(-50%) scale(0.5);
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
-@keyframes mensaje-batalla {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
+.bandeja-canjear.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) scale(1);
+}
+.bandeja-canjear-n {
+  font-size: 1.05rem;
+}
+.bandeja-cerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .carta-juego {
+    width: 78px;
+    height: 112px;
+    grid-template-rows: 26px 1fr auto;
   }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  .carta-figura svg {
+    width: 58px;
+    height: 44px;
+  }
+  .pantalla.partida .partida-inferior:has(.panel-acciones[data-paso="canje"]) {
+    inset: 150px 0 auto 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mensaje-batalla {
-    animation: none;
-  }
+.panel-cartas .mano-cartas {
+  flex-direction: row;
+}
+.carta-juego {
+  grid-template-rows: 34px 1fr auto;
+}
+.carta-unidad {
+  width: 34px;
+  height: 34px;
+}
+.carta-unidad svg {
+  width: 24px;
+  height: 24px;
 }

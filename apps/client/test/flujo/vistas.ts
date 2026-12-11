@@ -21,6 +21,7 @@ export const CONFIG: GameConfig = {
 export const AYUDAS_VACIAS: Ayudas = {
   refuerzos: () => null,
   canje: () => null,
+  valorCanje: (n: number) => 4 + 2 * n,
   dados: () => null,
   desgloseRefuerzos: () => null,
   minimoConquista: () => null,

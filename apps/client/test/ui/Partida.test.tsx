@@ -339,7 +339,7 @@ describe("Partida: canje de cartas", () => {
     expect(elegibles()).toHaveLength(0);
     const canjear = boton("Canjear");
     expect(canjear).toBeEnabled();
-    expect(document.querySelectorAll('[aria-pressed="true"].carta-boton')).toHaveLength(3);
+    expect(document.querySelectorAll('.carta-juego[aria-pressed="true"]')).toHaveLength(3);
     // El bono +2 viene sugerido en uno de los territorios de las cartas.
     expect(screen.getByRole("group", { name: /Territorio con \+2/ })).toBeInTheDocument();
     expect(document.querySelectorAll('input[name="bono"]:checked')).toHaveLength(1);
@@ -387,9 +387,9 @@ describe("Partida: canje de cartas", () => {
     const canjear = boton("Canjear");
     expect(canjear).toBeEnabled();
     await user.click(boton(/Caballería/)); // 3 infantería + 1: el cuarto no entra
-    expect(document.querySelectorAll('[aria-pressed="true"].carta-boton')).toHaveLength(3);
+    expect(document.querySelectorAll('.carta-juego[aria-pressed="true"]')).toHaveLength(3);
     await user.click(screen.getAllByRole("button", { name: /^Infantería/ })[0] as HTMLElement); // quita una → ahora 2 infantería, sin grupo válido
-    expect(document.querySelectorAll('[aria-pressed="true"].carta-boton')).toHaveLength(2);
+    expect(document.querySelectorAll('.carta-juego[aria-pressed="true"]')).toHaveLength(2);
     expect(canjear).toBeDisabled();
   });
 });
@@ -454,9 +454,9 @@ describe("Partida: información privada (CA-6, CA-2)", () => {
       const propio = PRIVADO[quien] as { carta: string; mision: string };
       // Quien tiene el mando ve SU carta y SU misión, y nada de las otras.
       await user.click(boton("Mis cartas"));
-      expect(screen.getByText(propio.carta)).toBeInTheDocument();
+      expect(screen.getByLabelText(propio.carta)).toBeInTheDocument();
       for (const [otro, d] of Object.entries(PRIVADO)) {
-        if (otro !== quien) expect(screen.queryByText(d.carta)).toBeNull();
+        if (otro !== quien) expect(screen.queryByLabelText(d.carta)).toBeNull();
       }
       await user.click(boton("Misión"));
       expect(screen.getByText(propio.mision)).toBeInTheDocument();
@@ -492,7 +492,7 @@ describe("Partida: información privada (CA-6, CA-2)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(hayBoton(/^Soy /)).toBeNull();
     await user.click(boton("Mis cartas"));
-    expect(screen.getByText("Infantería · Norte 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Infantería · Norte 1")).toBeInTheDocument();
   });
 
   it("con varios humanos, mientras juega un bot no se muestran cartas ni misión", async () => {

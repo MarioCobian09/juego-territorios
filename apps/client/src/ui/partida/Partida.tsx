@@ -541,11 +541,12 @@ function PartidaActiva({
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null; // al mover tropas no hay acercamiento: el mapa se queda como está
-  // Turno de un bot: la flecha con la mira de su ataque y explosiones donde se pierden ejércitos.
-  const deBot = ataqueBot(registro, (p) => jugadores.some((j) => j.id === p && j.bot));
+  // Lo que hacen los demás (bots; en línea, también los otros jugadores): la flecha con la mira de
+  // su ataque, explosiones donde se pierden ejércitos y «+n» donde colocan. Lo propio no: ya se ve.
+  const deBot = ataqueBot(registro, (p) => p !== humano);
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
-    : deBot.flecha && humano === null
+    : deBot.flecha
       ? [{ desde: deBot.flecha.desde, hasta: deBot.flecha.hasta, tipo: "ataque" as const }]
       : paso.tipo === "ataque-destino"
         ? [
@@ -893,6 +894,7 @@ function PartidaActiva({
               enfoque3d={enfoque3d}
               flechas={flechas}
               estallidos={deBot.estallidos}
+              colocacion={deBot.colocacion}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])

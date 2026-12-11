@@ -58,6 +58,8 @@ export interface Escena {
   girarInsignias(grados: number): void;
   /** Explosión en la insignia de un territorio (perdió ejércitos en una batalla). */
   estallar(id: string): void;
+  /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
+  sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
   encuadrar(ids: readonly string[], ms?: number): Camara;
   /** Lleva la cámara a `c` con una animación suave de `ms`. */
@@ -396,10 +398,13 @@ export function crearEscena(
       insignias.actualizar(estado);
     },
     flechas(lista) {
-      dibujarFlechas(capaFlechas, recursos.anclas, lista);
+      dibujarFlechas(capaFlechas, recursos.anclas, lista, recursos.ancho);
     },
     estallar(id) {
       insignias.estallar(id);
+    },
+    sumar(id, n) {
+      insignias.sumar(id, n);
     },
     girarInsignias(grados) {
       insignias.girar(grados);

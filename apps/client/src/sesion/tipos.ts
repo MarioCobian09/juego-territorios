@@ -22,6 +22,8 @@ export interface Ayudas {
   refuerzos(): Record<TerritoryId, number> | null;
   /** Grupo de cartas sugerido para canjear, con el territorio del bono si lo hay. */
   canje(): { cartas: [CardId, CardId, CardId]; territorioBono?: TerritoryId } | null;
+  /** Ejércitos que da un canje cuando ya se han hecho `canjes` (tradeValue). */
+  valorCanje(canjes: number): number;
   /** Dados sugeridos para atacar desde `origen`. */
   dados(origen: TerritoryId): 1 | 2 | 3 | null;
   /** Desglose de los refuerzos del turno (territorios + continentes + canjes). */

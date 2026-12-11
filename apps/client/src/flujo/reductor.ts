@@ -93,6 +93,13 @@ function tocarEnSecuencia(
     paso.tipo === "mover-cantidad"
       ? paso.origen
       : null;
+  // Tocar otra vez lo elegido lo deshace: el origen quita toda la elección; el destino, solo él.
+  if (origenActual !== null && id === origenActual) {
+    return { ...ui, origen: null, destino: null, cantidad: null, dados: null, parar: null };
+  }
+  if (origenActual !== null && id === ui.destino) {
+    return { ...ui, destino: null, cantidad: null, dados: null, parar: null };
+  }
   if (origenActual !== null && id !== origenActual && destinosDe(origenActual).includes(id)) {
     return { ...ui, destino: id, cantidad: null, dados: null, parar: null };
   }

@@ -24,11 +24,31 @@ function el<K extends keyof SVGElementTagNameMap>(
   return e;
 }
 
+/**
+ * Tramos de una flecha de `a` a `b`. Si el camino corto cruza el borde del mapa (Alaska ↔ Kamchatka:
+ * más de medio mapa de distancia en horizontal), son dos: sale por un borde hacia la copia de `b` y
+ * entra por el otro desde la copia de `a`; solo el segundo lleva punta.
+ */
+export function tramosFlecha(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  anchoMapa: number,
+): { a: readonly [number, number]; b: readonly [number, number]; punta: boolean }[] {
+  const dx = b[0] - a[0];
+  if (anchoMapa <= 0 || Math.abs(dx) <= anchoMapa / 2) return [{ a, b, punta: true }];
+  const s = dx > 0 ? -1 : 1; // hacia dónde queda la copia de b
+  return [
+    { a, b: [b[0] + s * anchoMapa, b[1]], punta: false },
+    { a: [a[0] - s * anchoMapa, a[1]], b, punta: true },
+  ];
+}
+
 /** Dibuja `flechas` en `capa` (la vacía antes). `anclas` en coordenadas del mapa. */
 export function dibujarFlechas(
   capa: SVGGElement,
   anclas: Record<string, readonly [number, number]>,
   flechas: readonly Flecha[],
+  anchoMapa = 0,
 ): void {
   capa.replaceChildren();
   if (flechas.length === 0) return;
@@ -51,82 +71,89 @@ export function dibujarFlechas(
   capa.appendChild(defs);
 
   for (const f of flechas) {
-    const a = anclas[f.desde];
-    const b = anclas[f.hasta];
-    if (!a || !b) continue;
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const largo = Math.hypot(dx, dy) || 1;
-    const ux = dx / largo;
-    const uy = dy / largo;
-    const ataque = f.tipo === "ataque";
-    const mira = f.tipo === "mira";
-    const gris = f.tipo === "mueve" || f.tipo === "movida";
-    const radio = Math.min(28, Math.max(9, largo * 0.16));
-    const ancho = ataque
-      ? Math.min(12, Math.max(5, largo * 0.07))
-      : Math.min(8, Math.max(4, largo * 0.05));
-    // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
-    const x0 = a[0] + ux * radio * 0.7;
-    const y0 = a[1] + uy * radio * 0.7;
-    // Termina antes de la mira: la punta (≈1,5 × el grosor) no llega al círculo. Sin mira (mover),
-    // llega cerca del número del territorio.
-    const corte = (gris ? radio * 0.8 : radio * 1.3) + ancho * 1.5;
-    const x1 = b[0] - ux * corte;
-    const y1 = b[1] - uy * corte;
-    // Curva cúbica: se arquea al salir y llega recta hacia el centro del objetivo (el segundo punto
-    // de control está sobre esa recta), así la punta apunta al territorio y no queda torcida.
-    const curva = largo * 0.08; // arco suave: casi recta
-    const c1x = x0 + (x1 - x0) * 0.35 + uy * curva * (ux >= 0 ? -1 : 1);
-    const c1y = y0 + (y1 - y0) * 0.35 - Math.abs(ux) * curva;
-    const c2x = x1 - ux * largo * 0.28;
-    const c2y = y1 - uy * largo * 0.28;
-    const trazo = `M${x0},${y0} C${c1x},${c1y} ${c2x},${c2y} ${x1},${y1}`;
-    if (!mira) {
-      const g = el("g", { class: `flecha flecha-${f.tipo}` });
-      g.appendChild(
-        el("path", {
-          class: "flecha-sombra",
-          d: trazo,
-          "stroke-width": String(ancho * 1.8),
-        }),
-      );
-      g.appendChild(
-        el("path", {
-          class: "flecha-trazo",
-          d: trazo,
-          "stroke-width": String(ancho),
-          "marker-end": gris ? "url(#punta-flecha-gris)" : "url(#punta-flecha)",
-        }),
-      );
-      capa.appendChild(g);
-    }
-    if (ataque || mira) {
-      const diana = el("g", {
-        class: `diana${mira ? " diana-mira" : ""}`,
-        transform: `translate(${b[0]} ${b[1]})`,
-      });
-      const giro = el("g", { class: "diana-giro" });
-      // El giro va sincronizado con el reloj: al redibujar (cada cambio de cursor) sigue donde iba
-      // en vez de volver a empezar.
-      giro.style.animationDelay = `-${Math.round(performance.now() % GIRO_DIANA_MS)}ms`;
-      giro.appendChild(
-        el("circle", {
-          r: String(radio),
-          "stroke-width": String(radio * 0.22),
-          class: "diana-aro",
-        }),
-      );
-      for (let i = 0; i < 4; i++) {
-        const t = el("path", {
-          class: "diana-punta",
-          d: `M0,${-radio * 0.62} L${radio * 0.28},${-radio * 1.18} L${-radio * 0.28},${-radio * 1.18} z`,
-          transform: `rotate(${i * 90 + 45})`,
-        });
-        giro.appendChild(t);
+    const origen = anclas[f.desde];
+    const destino = anclas[f.hasta];
+    if (!origen || !destino) continue;
+    const tramos = tramosFlecha(origen, destino, anchoMapa);
+    tramos.forEach(({ a, b, punta }, n) => {
+      const final = n === tramos.length - 1;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const largo = Math.hypot(dx, dy) || 1;
+      const ux = dx / largo;
+      const uy = dy / largo;
+      const ataque = f.tipo === "ataque";
+      const mira = f.tipo === "mira";
+      const gris = f.tipo === "mueve" || f.tipo === "movida";
+      const radio = Math.min(28, Math.max(9, largo * 0.16));
+      const ancho = ataque
+        ? Math.min(12, Math.max(5, largo * 0.07))
+        : Math.min(8, Math.max(4, largo * 0.05));
+      // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
+      const x0 = a[0] + ux * radio * 0.7;
+      const y0 = a[1] + uy * radio * 0.7;
+      // Termina antes de la mira: la punta (≈1,5 × el grosor) no llega al círculo. Sin mira (mover),
+      // llega cerca del número del territorio.
+      const corte = (gris ? radio * 0.8 : radio * 1.3) + ancho * 1.5;
+      // Un tramo que sale por el borde llega hasta la copia del destino (no se corta antes).
+      const x1 = punta ? b[0] - ux * corte : b[0];
+      const y1 = punta ? b[1] - uy * corte : b[1];
+      // Curva cúbica: se arquea al salir y llega recta hacia el centro del objetivo (el segundo punto
+      // de control está sobre esa recta), así la punta apunta al territorio y no queda torcida.
+      const curva = largo * 0.08; // arco suave: casi recta
+      const c1x = x0 + (x1 - x0) * 0.35 + uy * curva * (ux >= 0 ? -1 : 1);
+      const c1y = y0 + (y1 - y0) * 0.35 - Math.abs(ux) * curva;
+      const c2x = x1 - ux * largo * 0.28;
+      const c2y = y1 - uy * largo * 0.28;
+      const trazo = `M${x0},${y0} C${c1x},${c1y} ${c2x},${c2y} ${x1},${y1}`;
+      if (!mira) {
+        const g = el("g", { class: `flecha flecha-${f.tipo}` });
+        g.appendChild(
+          el("path", {
+            class: "flecha-sombra",
+            d: trazo,
+            "stroke-width": String(ancho * 1.8),
+          }),
+        );
+        g.appendChild(
+          el("path", {
+            class: "flecha-trazo",
+            d: trazo,
+            "stroke-width": String(ancho),
+            ...(punta
+              ? { "marker-end": gris ? "url(#punta-flecha-gris)" : "url(#punta-flecha)" }
+              : {}),
+          }),
+        );
+        capa.appendChild(g);
       }
-      diana.appendChild(giro);
-      capa.appendChild(diana);
-    }
+      if ((ataque || mira) && final) {
+        const diana = el("g", {
+          class: `diana${mira ? " diana-mira" : ""}`,
+          transform: `translate(${b[0]} ${b[1]})`,
+        });
+        const giro = el("g", { class: "diana-giro" });
+        // El giro va sincronizado con el reloj: al redibujar (cada cambio de cursor) sigue donde iba
+        // en vez de volver a empezar.
+        giro.style.animationDelay = `-${Math.round(performance.now() % GIRO_DIANA_MS)}ms`;
+        giro.appendChild(
+          el("circle", {
+            r: String(radio),
+            "stroke-width": String(radio * 0.22),
+            class: "diana-aro",
+          }),
+        );
+        for (let i = 0; i < 4; i++) {
+          const t = el("path", {
+            class: "diana-punta",
+            d: `M0,${-radio * 0.62} L${radio * 0.28},${-radio * 1.18} L${-radio * 0.28},${-radio * 1.18} z`,
+            transform: `rotate(${i * 90 + 45})`,
+          });
+          giro.appendChild(t);
+        }
+        diana.appendChild(giro);
+        capa.appendChild(diana);
+      }
+    });
   }
 }

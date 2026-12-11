@@ -1,6 +1,7 @@
-// Ataques de los bots en el mapa (ADR-0029): sin cámara ni dados, solo la flecha con la mira del
-// ataque en curso y una explosión en la insignia que pierde ejércitos (el número baja contando).
-// Todo se deduce del registro de eventos: es puro y no guarda estado.
+// Lo que hacen los demás (bots y, en línea, los otros jugadores), en el mapa (ADR-0029): sin cámara
+// ni dados, la flecha con la mira del ataque en curso, una explosión en la insignia que pierde
+// ejércitos (el número baja contando) y un «+n» donde colocan. Todo se deduce del registro de
+// eventos: es puro y no guarda estado.
 import type { GameEvent, PlayerId, TerritoryId } from "@territorios/shared";
 
 export interface AtaqueBot {
@@ -8,6 +9,8 @@ export interface AtaqueBot {
   flecha: { desde: TerritoryId; hasta: TerritoryId } | null;
   /** La última tirada de un bot: territorios que perdieron ejércitos y una clave única. */
   estallidos: { clave: number; ids: TerritoryId[] } | null;
+  /** La última colocación de otro jugador (si es el último evento): dónde y cuántos. */
+  colocacion: { clave: number; id: TerritoryId; n: number } | null;
 }
 
 const ids = new WeakMap<object, number>();
@@ -32,6 +35,11 @@ export function ataqueBot(
 ): AtaqueBot {
   let flecha: AtaqueBot["flecha"] = null;
   let estallidos: AtaqueBot["estallidos"] = null;
+  const ultimo = eventos[eventos.length - 1];
+  const colocacion =
+    ultimo?.type === "ARMIES_PLACED" && ultimo.player !== "neutral" && esBot(ultimo.player)
+      ? { clave: idDe(ultimo), id: ultimo.territory, n: ultimo.count }
+      : null;
   let cerrada = false; // tras una conquista ya movida no se muestra la flecha
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i] as GameEvent;
@@ -52,5 +60,5 @@ export function ataqueBot(
       break;
     }
   }
-  return { flecha, estallidos };
+  return { flecha, estallidos, colocacion };
 }

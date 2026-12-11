@@ -43,7 +43,7 @@ export function PanelAtaque({
   const cancelar = (
     <button
       type="button"
-      className="boton boton-cancelar"
+      className={`boton boton-cancelar${paso.tipo === "ataque-opciones" ? "" : " oculto-en-mapa"}`}
       aria-label="Cancelar"
       title="Cancelar"
       onClick={() => despachar({ tipo: "cancelar" })}

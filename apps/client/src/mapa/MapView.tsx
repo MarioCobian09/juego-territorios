@@ -57,6 +57,8 @@ export interface MapViewProps {
   flechas?: readonly Flecha[];
   /** Explosiones en insignias: cada `clave` nueva hace estallar las de `ids`. */
   estallidos?: { clave: number; ids: readonly string[] } | null;
+  /** «+n» flotante sobre una insignia: cada `clave` nueva lo muestra una vez. */
+  colocacion?: { clave: number; id: string; n: number } | null;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
   /**
@@ -109,6 +111,7 @@ export function MapView({
   enfoque3d = null,
   flechas,
   estallidos,
+  colocacion,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -248,6 +251,14 @@ export function MapView({
     if (!escena || claveEstallidos === null || idsEstallidos === "") return;
     for (const id of idsEstallidos.split(",")) escena.estallar(id);
   }, [escena, claveEstallidos, idsEstallidos]);
+
+  const claveColocacion = colocacion?.clave ?? null;
+  const idColocacion = colocacion?.id ?? "";
+  const nColocacion = colocacion?.n ?? 0;
+  useEffect(() => {
+    if (!escena || claveColocacion === null || nColocacion <= 0) return;
+    escena.sumar(idColocacion, nColocacion);
+  }, [escena, claveColocacion, idColocacion, nColocacion]);
 
   const firmaFlechas = JSON.stringify(flechas ?? []);
   useEffect(() => {

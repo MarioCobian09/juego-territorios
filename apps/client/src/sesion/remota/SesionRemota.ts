@@ -3,7 +3,7 @@
 // interfaz de partida no se entera: `vista()` reconstruye con el motor lo que el jugador puede
 // ver y `enviar` devuelve `{ ok: true }` al mandar; los rechazos llegan después como `error`
 // (D12) y se muestran en `AvisoRed`, fuera de `Partida`.
-import { estadoDeMirada, nextActors } from "@territorios/shared";
+import { estadoDeMirada, nextActors, tradeValue } from "@territorios/shared";
 import type {
   Action,
   ErrorCode,
@@ -28,6 +28,7 @@ import { Espejo } from "./espejo";
 const SIN_AYUDAS: Ayudas = {
   refuerzos: () => null,
   canje: () => null,
+  valorCanje: tradeValue,
   dados: () => null,
   desgloseRefuerzos: () => null,
   minimoConquista: () => null,

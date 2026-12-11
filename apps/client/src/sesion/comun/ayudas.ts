@@ -9,6 +9,7 @@ import {
   suggestFortifyCount,
   suggestReinforcements,
   suggestTrade,
+  tradeValue,
 } from "@territorios/shared";
 import type { GameState, PlayerId } from "@territorios/shared";
 import type { Ayudas } from "../tipos";
@@ -32,6 +33,7 @@ export function crearAyudas(state: GameState, p: PlayerId, canjeTurno: number): 
       const bono = suggestBonusTerritory(state, p, cartas);
       return bono === null ? { cartas } : { cartas, territorioBono: bono };
     },
+    valorCanje: tradeValue,
     dados(origen) {
       return suggestAttackDice(state, origen);
     },

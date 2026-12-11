@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { dur } from "../../../estado/velocidad";
+import { useEffect, useRef } from "react";
 import type { GeometriaBatalla } from "../../../mapa/MapView";
 import type { BatallaEnCurso } from "./dados3d";
 
@@ -22,22 +21,6 @@ function resolverColor(el: HTMLElement, css: string): string {
   prueba.remove();
   return rgb || "#4aa3e8";
 }
-
-/** ¿Gana el defensor la tirada? (pierde más el atacante: los empates son del defensor). */
-export function ganaDefensor(atacante: readonly number[], defensor: readonly number[]): boolean {
-  const a = [...atacante].sort((x, y) => y - x);
-  const d = [...defensor].sort((x, y) => y - x);
-  let pierdeA = 0;
-  let pierdeD = 0;
-  for (let i = 0; i < Math.min(a.length, d.length); i++) {
-    if ((a[i] as number) > (d[i] as number)) pierdeD++;
-    else pierdeA++;
-  }
-  return pierdeA > pierdeD;
-}
-
-/** Cuánto se queda a la vista «¡Defensor gana!» antes de cerrar la batalla (ms base). */
-const MENSAJE_MS = 1300;
 
 /** ¿Hay WebGL? (sin él —pruebas, equipos viejos— la batalla se omite y se ve el resultado). */
 export function hayWebGL(): boolean {
@@ -69,9 +52,6 @@ export function BatallaDados(p: BatallaDadosProps) {
   const cont = useRef<HTMLDivElement>(null);
   const curso = useRef<BatallaEnCurso | null>(null);
   const alTerminar = useRef(p.alTerminar);
-  const [mensaje, setMensaje] = useState(false);
-  const defensorGana = ganaDefensor(p.dadosAtacante, p.dadosDefensor);
-  const defensorGanaRef = useRef(defensorGana);
 
   useEffect(() => {
     alTerminar.current = p.alTerminar;
@@ -86,7 +66,6 @@ export function BatallaDados(p: BatallaDadosProps) {
       return;
     }
     let vigente = true;
-    let espera = 0;
     const sinMovimiento =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -104,19 +83,12 @@ export function BatallaDados(p: BatallaDadosProps) {
           colorAtacante: resolverColor(el, p.colorAtacante),
           colorDefensor: resolverColor(el, p.colorDefensor),
           sinMovimiento,
-          alTerminar: () => {
-            if (!vigente) return;
-            // Si gana el defensor, un aviso grande antes de cerrar.
-            if (!defensorGanaRef.current) return alTerminar.current();
-            setMensaje(true);
-            espera = window.setTimeout(() => alTerminar.current(), dur(MENSAJE_MS));
-          },
+          alTerminar: () => alTerminar.current(),
         });
       })
       .catch(() => alTerminar.current()); // sin 3D: se sigue con el resultado normal
     return () => {
       vigente = false;
-      window.clearTimeout(espera);
       curso.current?.destruir();
       curso.current = null;
     };
@@ -129,7 +101,6 @@ export function BatallaDados(p: BatallaDadosProps) {
       <button type="button" className="batalla-saltar" onClick={() => curso.current?.saltar()}>
         Saltar ▸▸
       </button>
-      {mensaje && <p className="mensaje-batalla">¡Defensor gana!</p>}
     </div>
   );
 }

@@ -1,28 +1,52 @@
-import { useState } from "react";
-import type { CardId, TerritoryId } from "@territorios/shared";
+import { useEffect, useState } from "react";
+import type { Card, CardId, TerritoryId } from "@territorios/shared";
 import { accionesDe, candidatosBono } from "../../flujo/paso";
 import type { EventoUI } from "../../flujo/tipos";
 import type { Vista } from "../../sesion/tipos";
-import { BotonPrincipal } from "./BotonPrincipal";
-import { nombreCarta, type Nombres } from "./textos";
+import { infoColor } from "../colores";
+import { Carta } from "./cartas/Carta";
+import { useSiluetasCartas } from "./cartas/siluetasCartas";
+import type { Nombres } from "./textos";
+
+/** Color del jugador que mira si el territorio de la carta es suyo (da +2 al canjear). */
+function colorSiEsMio(vista: Vista, c: Card): string | null {
+  if (c.territory === null || vista.publico.territories[c.territory]?.owner !== vista.yo)
+    return null;
+  const yo = vista.publico.players[vista.yo];
+  return yo ? infoColor(yo.color).css : null;
+}
 
 /** Las cartas del jugador que mira (nunca las de otro). */
 export function PanelCartas({ vista, nombres }: { vista: Vista; nombres: Nombres }) {
+  const siluetas = useSiluetasCartas(vista.publico.config.mapId);
+  const valor = vista.ayudas.valorCanje(vista.publico.tradesCount);
   return (
-    <section className="panel-lateral" aria-label="Mis cartas">
+    <section className="panel-lateral panel-cartas" aria-label="Mis cartas">
       <h2>Mis cartas</h2>
       {vista.mano.length === 0 ? (
         <p className="detalle">
           No tienes cartas. Se roba una al conquistar un territorio en tu turno.
         </p>
       ) : (
-        <ul className="lista-plana">
-          {vista.mano.map((c) => (
-            <li key={c.id} className="carta">
-              {nombreCarta(c, nombres)}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="lista-plana mano-cartas">
+            {vista.mano.map((c) => (
+              <li key={c.id}>
+                <Carta
+                  carta={c}
+                  nombreTerritorio={c.territory ? nombres.territorio(c.territory) : null}
+                  silueta={c.territory ? siluetas.get(c.territory) : undefined}
+                  colorPropio={colorSiEsMio(vista, c)}
+                />
+              </li>
+            ))}
+          </ul>
+          <p className="detalle">
+            Tres iguales o una de cada tipo (el comodín vale por cualquiera) se canjean por{" "}
+            <strong>{valor} ejércitos</strong>. Las de territorios tuyos (en color) dan +2 en ese
+            territorio.
+          </p>
+        </>
       )}
     </section>
   );
@@ -74,29 +98,68 @@ export function CanjeCartas({
     );
   };
 
+  // Intro canjea (si el grupo es válido).
+  useEffect(() => {
+    registrarPrincipal(valida ? canjear : null);
+    return () => registrarPrincipal(null);
+  });
+  const siluetas = useSiluetasCartas(vista.publico.config.mapId);
+  const valor = vista.ayudas.valorCanje(vista.publico.tradesCount);
+  // Si hay un grupo válido, el botón de canjear aparece con un pequeño salto.
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setListo(valida));
+    return () => cancelAnimationFrame(id);
+  }, [valida]);
+
   return (
-    <div className="canje">
-      <p>
-        {obligatorio
-          ? "Tienes demasiadas cartas: debes canjear un grupo antes de seguir."
-          : "Elige 3 cartas para canjearlas por ejércitos."}
+    <div className="canje bandeja-cartas">
+      <p className="bandeja-titulo">
+        {valida ? (
+          <>
+            Canjea por <strong>{valor} ejércitos</strong>
+            {bonoActual !== undefined && <> y +2 en {nombres.territorio(bonoActual)}</>}
+          </>
+        ) : obligatorio ? (
+          "Tienes demasiadas cartas: elige 3 para canjear"
+        ) : (
+          <>
+            Elige 3 cartas para canjear por <strong>{valor} ejércitos</strong>
+          </>
+        )}
       </p>
       <ul className="lista-plana cartas-canje">
         {vista.mano.map((c) => (
           <li key={c.id}>
-            <button
-              type="button"
-              className={`boton carta-boton${sel.includes(c.id) ? " elegida" : ""}`}
-              aria-pressed={sel.includes(c.id)}
+            <Carta
+              carta={c}
+              nombreTerritorio={c.territory ? nombres.territorio(c.territory) : null}
+              silueta={c.territory ? siluetas.get(c.territory) : undefined}
+              colorPropio={colorSiEsMio(vista, c)}
+              elegida={sel.includes(c.id)}
+              bono={c.territory !== null && c.territory === bonoActual}
               onClick={() => alternar(c.id)}
-            >
-              {nombreCarta(c, nombres)}
-            </button>
+            />
+            {/* Varias cartas propias elegidas: tocar su «+2» elige dónde va el bono. */}
+            {candidatos.length > 1 &&
+              c.territory !== null &&
+              c.territory !== bonoActual &&
+              candidatos.includes(c.territory) && (
+                <button
+                  type="button"
+                  className="carta-bono-elegir"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onClick={() => setBono(c.territory)}
+                >
+                  +2
+                </button>
+              )}
           </li>
         ))}
       </ul>
       {candidatos.length > 0 && (
-        <fieldset className="bono">
+        <fieldset className="bono solo-lector">
           <legend>Territorio con +2 ejércitos</legend>
           {candidatos.map((t) => (
             <label key={t} className="casilla">
@@ -111,19 +174,29 @@ export function CanjeCartas({
           ))}
         </fieldset>
       )}
-      <div className="acciones-fila">
-        <BotonPrincipal
-          texto="Canjear"
-          onClick={canjear}
-          deshabilitado={!valida}
-          registrar={registrarPrincipal}
-        />
-        {!obligatorio && (
-          <button type="button" className="boton" onClick={() => despachar({ tipo: "ahoraNo" })}>
-            Ahora no
-          </button>
-        )}
-      </div>
+      <button
+        type="button"
+        className={`bandeja-canjear${listo && valida ? " visible" : ""}`}
+        aria-label="Canjear"
+        disabled={!valida}
+        onClick={canjear}
+      >
+        <span aria-hidden="true">✓</span>
+        <span className="bandeja-canjear-n" aria-hidden="true">
+          +{valor}
+        </span>
+      </button>
+      {!obligatorio && (
+        <button
+          type="button"
+          className="bandeja-cerrar"
+          aria-label="Ahora no"
+          title="Ahora no"
+          onClick={() => despachar({ tipo: "ahoraNo" })}
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      )}
     </div>
   );
 }
