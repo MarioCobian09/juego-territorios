@@ -185,8 +185,6 @@ function PartidaActiva({
   const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
   const [hover, setHover] = useState<{ id: string; circulo: boolean } | null>(null);
-  /** Se usa ratón: el selector solo sale al pasar sobre el círculo y se oculta al salir. */
-  const [usaRaton, setUsaRaton] = useState(false);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
   const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -264,15 +262,7 @@ function PartidaActiva({
     if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
   }, []);
   const resalte = resaltados(paso, vista);
-  // Con ratón, al colocar no se marca el territorio «seleccionado» (el selector sigue al cursor).
-  const sinMarcaSeleccion =
-    usaRaton && (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo");
-  const estado = estadoMapa(
-    vista,
-    sinMarcaSeleccion ? { ...ui, seleccion: null } : ui,
-    paso,
-    resalte,
-  );
+  const estado = estadoMapa(vista, ui, paso, resalte);
 
   // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
   const { batalla, abrir: abrirBatalla, cerrar: cerrarBatalla } = useBatalla(sesion, visor);
@@ -664,36 +654,43 @@ function PartidaActiva({
     enColocacion && paso.faltan === 0 && neutralesFaltan === 0 && hayPrincipal && !mostrandoCalculo;
 
   // Tarjeta de abajo: solo al colocar (con el territorio bajo el cursor) o en el turno de otro.
-  const idTarjeta = hover?.id ?? (usaRaton ? null : ui.seleccion);
+  const idTarjeta = hover?.id ?? ui.seleccion;
   const colocando =
     (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo" || paso.tipo === "inicio-turno") &&
     ((faltan ?? 0) > 0 || neutralesFaltan > 0 || mostrandoCalculo);
+  // Al colocar, la tarjeta sale al elegir (tocar o pasar el cursor) un territorio; lo que queda
+  // por poner va en la tarjeta del jugador.
   const tarjetaAbajo: {
     color: PlayerColor | null;
     texto: string;
     disponibles: number | null;
-  } | null = colocando
-    ? {
-        color: activo?.color ?? null,
-        texto:
-          idTarjeta !== null
-            ? nombres.territorio(idTarjeta)
-            : (faltan ?? 0) > 0
-              ? "Coloca tus ejércitos"
-              : "Coloca los neutrales",
-        disponibles: (faltan ?? 0) > 0 || mostrandoCalculo ? faltan : neutralesFaltan,
-      }
-    : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
-      // de su dueño.
-      hover !== null && etiquetaOrigen === null && !batalla
-      ? { color: colorTerritorio(hover.id), texto: nombres.territorio(hover.id), disponibles: null }
-      : paso.tipo === "espera"
+  } | null =
+    colocando && (idTarjeta !== null || mostrandoCalculo)
+      ? {
+          color: activo?.color ?? null,
+          texto:
+            idTarjeta !== null
+              ? nombres.territorio(idTarjeta)
+              : (faltan ?? 0) > 0
+                ? "Coloca tus ejércitos"
+                : "Coloca los neutrales",
+          disponibles: (faltan ?? 0) > 0 || mostrandoCalculo ? faltan : neutralesFaltan,
+        }
+      : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
+        // de su dueño.
+        hover !== null && etiquetaOrigen === null && !batalla
         ? {
-            color: null,
-            texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+            color: colorTerritorio(hover.id),
+            texto: nombres.territorio(hover.id),
             disponibles: null,
           }
-        : null;
+        : paso.tipo === "espera"
+          ? {
+              color: null,
+              texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+              disponibles: null,
+            }
+          : null;
 
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosPropios = enColocacion ? objetivosColocar(vista) : [];
@@ -703,9 +700,8 @@ function PartidaActiva({
   ];
   const idHover =
     hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : null;
-  // Con ratón el selector va solo con el cursor (se oculta al salir, para abrir el siguiente);
-  // en táctil sigue al territorio tocado.
-  const idRueda = usaRaton ? idHover : (idHover ?? selRueda);
+  // El selector sigue al cursor y, si no, al territorio tocado o clicado (ratón o dedo).
+  const idRueda = idHover ?? selRueda;
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const esNeutralRueda = idRueda !== null && !objetivosPropios.includes(idRueda);
   const valorRueda =
@@ -790,6 +786,11 @@ function PartidaActiva({
             jugador={{ nombre: activo.name, color: activo.color }}
             turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
             cartas={activo.cardCount}
+            detalle={
+              colocando && !mostrandoCalculo && ((faltan ?? 0) > 0 || neutralesFaltan > 0)
+                ? `${enPreparacion ? "Preparación" : `Turno ${publico.turn}`} · ${(faltan ?? 0) > 0 ? `${faltan} por colocar` : `${neutralesFaltan} neutrales`}`
+                : undefined
+            }
             alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
           />
         )}
@@ -940,7 +941,6 @@ function PartidaActiva({
               llenar={ancha}
               margenMar={0.3}
               onHover={(id, circulo) => {
-                setUsaRaton(true);
                 setHover(id === null ? null : { id, circulo });
               }}
               superposicion={superposicion}

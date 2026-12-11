@@ -195,8 +195,11 @@ export function factorInsignia(zoom: number): number {
  * Escala que se aplica a una insignia (dibujada en píxeles) para que en pantalla mida
  * √zoom veces su tamaño base: el doble a 4× que a 1×.
  */
+/** Tamaño base de las insignias (ADR-0029: más pequeñas, tapaban el mapa). */
+export const TAMANO_INSIGNIA = 0.8;
+
 export function escalaContraria(c: Camara, g: Geometria): number {
-  return factorInsignia(c.zoom) / escalaPantalla(c, g);
+  return (TAMANO_INSIGNIA * factorInsignia(c.zoom)) / escalaPantalla(c, g);
 }
 
 /** Tamaño en pantalla (px) de los nombres de territorio, a cualquier zoom. */

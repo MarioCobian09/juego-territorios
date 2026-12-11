@@ -26,7 +26,9 @@ import "./mapa.css";
 export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
 
 /** Radio (px de pantalla) alrededor del círculo de ejércitos que cuenta como «sobre el círculo». */
-const RADIO_CIRCULO = 20;
+const RADIO_CIRCULO = 17;
+/** Con el dedo, un toque tiembla más que el ratón: hasta 14 px sigue siendo toque, no arrastre. */
+const UMBRAL_TACTIL = 14;
 
 /** Dónde quedan los dos territorios de una batalla (px de la vista) y el tamaño de la vista. */
 export interface GeometriaBatalla {
@@ -369,7 +371,11 @@ export function MapView({
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const p = local(e);
       punteros.set(e.pointerId, p);
-      vista.setPointerCapture?.(e.pointerId);
+      try {
+        vista.setPointerCapture?.(e.pointerId);
+      } catch {
+        // sin captura: el gesto sigue igual
+      }
       if (punteros.size === 1) {
         gesto = {
           inicio: p,
@@ -401,7 +407,14 @@ export function MapView({
         return;
       }
       if (gesto.multiple || punteros.size !== 1) return;
-      if (!gesto.arrastrando && superaUmbral(p.x - gesto.inicio.x, p.y - gesto.inicio.y)) {
+      if (
+        !gesto.arrastrando &&
+        superaUmbral(
+          p.x - gesto.inicio.x,
+          p.y - gesto.inicio.y,
+          e.pointerType === "mouse" ? undefined : UMBRAL_TACTIL,
+        )
+      ) {
         gesto.arrastrando = true;
         gesto.ultimo = gesto.inicio;
       }
@@ -423,7 +436,11 @@ export function MapView({
     const alSubir = (e: PointerEvent) => {
       if (!punteros.has(e.pointerId)) return;
       punteros.delete(e.pointerId);
-      vista.releasePointerCapture?.(e.pointerId);
+      try {
+        vista.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // ya no tenía la captura (el navegador la soltó): el toque cuenta igual
+      }
       if (punteros.size > 0 || !gesto) return;
       const g = gesto;
       gesto = null;

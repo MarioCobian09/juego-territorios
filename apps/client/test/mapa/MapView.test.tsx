@@ -2,6 +2,7 @@ import { createRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapView } from "../../src/mapa/MapView";
+import { TAMANO_INSIGNIA } from "../../src/mapa/camara";
 import type { CamaraControl, EstadoMapa } from "../../src/mapa/MapView";
 import { cargarRecursosMapa, type RecursosMapa } from "../../src/mapa/recursos";
 import { cargarMapa } from "../../src/mapa/datos";
@@ -236,17 +237,17 @@ describe("MapView: insignias que crecen con √zoom", () => {
     };
     const uno = medida();
     expect(uno.s).toBe(2); // 800/400
-    expect(uno.enPantalla).toBeCloseTo(1, 10);
+    expect(uno.enPantalla).toBeCloseTo(TAMANO_INSIGNIA, 10);
     for (let i = 0; i < 2; i++) act(() => camara.current?.acercar());
     const medio = medida();
     expect(medio.zoom).toBe(2.25);
     expect(medio.s).toBe(4.5);
-    expect(medio.enPantalla).toBeCloseTo(1.5, 10);
+    expect(medio.enPantalla).toBeCloseTo(1.5 * TAMANO_INSIGNIA, 10);
     for (let i = 0; i < 4; i++) act(() => camara.current?.acercar());
     const cuatro = medida();
     expect(cuatro.zoom).toBe(4);
     expect(cuatro.s).toBe(8);
-    expect(cuatro.enPantalla).toBeCloseTo(2, 10); // el doble que a 1×
+    expect(cuatro.enPantalla).toBeCloseTo(2 * TAMANO_INSIGNIA, 10); // el doble que a 1×
   });
 
   it("la insignia queda en el ancla del territorio", () => {

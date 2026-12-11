@@ -9,6 +9,7 @@ import {
   esDobleToque,
   escalaBase,
   escalaContraria,
+  TAMANO_INSIGNIA,
   limitar,
   pellizcar,
   superaUmbral,
@@ -130,12 +131,13 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
     expect(factorInsignia(1)).toBe(1);
     expect(factorInsignia(4)).toBe(2);
     // Escala de pantalla = 0.5 · zoom; la contra-escala deja la insignia en √zoom píxeles por píxel.
-    expect(escalaContraria(cam(1), g)).toBe(2); // 1 / 0.5
-    expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2, 12); // √2 / 1
-    expect(escalaContraria(cam(4), g)).toBe(1); // 2 / 2
+    const T = TAMANO_INSIGNIA; // tamaño base (ADR-0029)
+    expect(escalaContraria(cam(1), g)).toBeCloseTo(2 * T, 12); // 1 / 0.5
+    expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2 * T, 12); // √2 / 1
+    expect(escalaContraria(cam(4), g)).toBeCloseTo(T, 12); // 2 / 2
     for (const z of [1, 2, 4]) {
       const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
-      expect(enPantalla).toBeCloseTo(Math.sqrt(z), 12);
+      expect(enPantalla).toBeCloseTo(Math.sqrt(z) * T, 12);
     }
   });
 
