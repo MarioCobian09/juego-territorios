@@ -20,13 +20,13 @@ import { reducirUI } from "../../flujo/reductor";
 import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
 import { cargarMapa } from "../../mapa/datos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
-import type { EstadoMapa } from "../../mapa/tipos";
 import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
+import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
 import { BarraFase } from "./BarraFase";
 import { BotonVelocidad } from "./BotonVelocidad";
 import { dur } from "../../estado/velocidad";
@@ -197,17 +197,6 @@ function PartidaActiva({
     null,
   );
   const autoRef = useRef<{ origen: string; destino: string; parar: number } | null>(null);
-  const [batalla, setBatalla] = useState<{
-    clave: number;
-    resumen: ResumenTirada;
-    colorAtacante: string;
-    colorDefensor: string;
-    /** Mapa de antes de la tirada: se muestra hasta que acaba la animación (bajas y conquista, después). */
-    estadoAntes: EstadoMapa;
-    /** Dueño del territorio atacado antes de la tirada (tarjeta del rival y etiqueta, hasta el final). */
-    defensor: PlayerId | "neutral" | undefined;
-  } | null>(null);
-  const contadorBatalla = useRef(0);
   // Fila del cálculo que se está explicando (sus territorios parpadean).
   const [filaCalculo, setFilaCalculo] = useState<number | null>(null);
   const [tirada, setTirada] = useState<{ turno: number; resumen: ResumenTirada } | null>(null);
@@ -285,49 +274,17 @@ function PartidaActiva({
     resalte,
   );
 
-  /** Animación 3D de una tirada (sin WebGL no hay): el mapa muestra `estadoAntes` hasta que acaba. */
-  function abrirBatalla(
-    resumen: ResumenTirada,
-    atacante: PlayerId,
-    defensor: PlayerId | "neutral" | null | undefined,
-    estadoAntes: EstadoMapa,
-  ): void {
-    if (!hayWebGL()) return;
-    const jugadores = sesion.vista(visor).publico.players;
-    const jugadorAt = jugadores[atacante];
-    const jugadorDef = defensor && defensor !== "neutral" ? jugadores[defensor] : undefined;
-    setBatalla({
-      clave: ++contadorBatalla.current,
-      resumen,
-      colorAtacante: jugadorAt ? infoColor(jugadorAt.color).css : "#4aa3e8",
-      colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
-      estadoAntes,
-      defensor: defensor ?? undefined,
-    });
-  }
-
-  // En línea, los eventos llegan del servidor después de enviar (y la tirada puede esperar a que el
-  // defensor elija sus dados): la batalla se abre al llegar, para quien ataca y para quien defiende.
-  // El mapa de antes es el del último render. En local, `despachar` ya tiene los eventos.
-  const estadoPrevio = useRef(estado);
-  const eventosBatalla = useRef(contadorEventos);
-  useEffect(() => {
-    if (contadorEventos === undefined) return;
-    const nuevos = contadorEventos - (eventosBatalla.current ?? contadorEventos);
-    eventosBatalla.current = contadorEventos;
-    if (nuevos <= 0) return;
-    const recientes = registro.slice(-nuevos);
-    const batallaMia = recientes.find(
-      (e) => e.type === "BATTLE_RESOLVED" && (e.attacker === visor || e.defender === visor),
-    );
-    const resumen = resumirTirada(recientes);
-    if (!resumen || batallaMia?.type !== "BATTLE_RESOLVED") return;
-    setTirada({ turno: vista.publico.turn, resumen });
-    abrirBatalla(resumen, batallaMia.attacker, batallaMia.defender, estadoPrevio.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contadorEventos]);
-  useEffect(() => {
-    estadoPrevio.current = estado;
+  // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
+  const { batalla, abrir: abrirBatalla, cerrar: cerrarBatalla } = useBatalla(sesion, visor);
+  useBatallaRemota({
+    contadorEventos,
+    registro,
+    visor,
+    estado,
+    alLlegar: (resumen, atacante, defensor, estadoAntes) => {
+      setTirada({ turno: vista.publico.turn, resumen });
+      abrirBatalla(resumen, atacante, defensor, estadoAntes);
+    },
   });
 
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
@@ -695,7 +652,7 @@ function PartidaActiva({
         : undefined;
   function avanzar(modo: "principal" | "mover" | "terminar") {
     // Siempre activo (también a mitad de un ataque): cierra la batalla si estaba abierta.
-    if (modo !== "principal") setBatalla(null);
+    if (modo !== "principal") cerrarBatalla();
     if (modo === "principal") principal.current?.();
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
   }
@@ -944,6 +901,10 @@ function PartidaActiva({
         </button>
       </nav>
       <div className="partida-cuerpo">
+        {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
+        {panel !== null && (
+          <div className="velo-panel" aria-hidden="true" onClick={() => setPanel(null)} />
+        )}
         <aside className={`partida-lateral${panel !== null ? " abierto" : ""}`}>
           {panel !== null && (
             <button type="button" className="boton cerrar-lateral" onClick={() => setPanel(null)}>
@@ -1007,7 +968,7 @@ function PartidaActiva({
                           colorAtacante={batalla.colorAtacante}
                           colorDefensor={batalla.colorDefensor}
                           alTerminar={() => {
-                            setBatalla(null);
+                            cerrarBatalla();
                             seguirAuto();
                           }}
                         />

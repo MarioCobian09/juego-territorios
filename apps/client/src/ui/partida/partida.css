@@ -2619,3 +2619,85 @@ button.carta-juego:hover {
   align-items: center;
   gap: 8px;
 }
+
+/* Cartas, jugadores y misión: ventana grande centrada sobre un velo (ADR-0029). */
+.velo-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  background: rgb(4 14 24 / 0.6);
+  backdrop-filter: blur(2px);
+  animation: velo-aparece 0.2s ease-out;
+}
+.pantalla.partida .partida-lateral.abierto {
+  inset: 0;
+  z-index: 30;
+  width: min(860px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - 40px);
+  margin: auto;
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-4);
+  border: 2px solid rgb(255 255 255 / 0.18);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1c3346, #12222f);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+  font-size: 1.1rem;
+  animation: ventana-aparece 0.22s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.pantalla.partida .partida-lateral.abierto .panel-lateral h2 {
+  font-size: 1.5rem;
+  text-align: center;
+}
+/* ✕ arriba a la derecha (sin el texto «Cerrar»; queda su nombre para lectores). */
+.pantalla.partida .partida-lateral.abierto .cerrar-lateral {
+  display: grid;
+  place-items: center;
+  position: sticky;
+  top: 0;
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  margin: calc(-1 * var(--espacio-2)) calc(-1 * var(--espacio-2)) calc(-40px + var(--espacio-1)) 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+  z-index: 1;
+}
+.pantalla.partida .partida-lateral.abierto .cerrar-lateral::before {
+  content: "✕";
+  font-size: 1.1rem;
+}
+.pantalla.partida .partida-lateral.abierto .cerrar-lateral .pista {
+  display: none;
+}
+/* Cartas más grandes en la ventana. */
+.pantalla.partida .partida-lateral.abierto .mano-cartas {
+  justify-content: center;
+  gap: var(--espacio-3);
+}
+.pantalla.partida .partida-lateral.abierto .mano-cartas .carta-juego {
+  width: 132px;
+  height: 188px;
+}
+@keyframes velo-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ventana-aparece {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@media (max-height: 500px) {
+  .pantalla.partida .partida-lateral.abierto {
+    max-height: calc(100% - 16px);
+    padding: var(--espacio-3);
+  }
+  .pantalla.partida .partida-lateral.abierto .mano-cartas .carta-juego {
+    width: 96px;
+    height: 136px;
+  }
+}
