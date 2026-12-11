@@ -173,6 +173,8 @@
 .mapa-3d {
   position: absolute;
   inset: 0;
+  /* Capa propia desde el principio: la primera inclinación no tiene que crearla a mitad de camino. */
+  will-change: transform;
   transform-origin: 50% 55%;
   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -246,10 +248,8 @@
   }
 }
 
-/* Objetivo de ataque posible: más claro, sin contorno (la mira va en su círculo). */
-.mapa-lienzo path.territorio.res-objetivo {
-  filter: brightness(1.22) saturate(1.1);
-}
+/* Objetivo de ataque posible: más claro (por color, en escena.ts: un filter aquí se recalculaba en
+   cada cuadro del zoom), sin contorno (la mira va en su círculo). */
 .flecha-apunta .flecha-trazo {
   stroke-dasharray: none;
   opacity: 0.8;

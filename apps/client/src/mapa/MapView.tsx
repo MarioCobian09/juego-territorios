@@ -163,19 +163,32 @@ export function MapView({
     escena?.margenMar(margenMar);
   }, [escena, llenar, margenMar]);
 
-  // La superposición sigue al territorio mientras la cámara se mueve (sin pasar por React).
+  // La superposición sigue al territorio mientras la cámara se mueve (sin pasar por React). Se mide
+  // dónde quedó su círculo en pantalla: con el mapa girado o inclinado el ancla «plana» no sirve. Tras
+  // cada cambio sigue midiendo un momento, lo que dura la transición del giro (CSS).
   const idSuper = superposicion?.territorio ?? null;
+  const clave3dSuper = enfoque3d?.clave ?? null;
   useEffect(() => {
     if (!escena || idSuper === null) return;
     const poner = () => {
       const el = superRef.current;
-      const pos = escena.posicionPantalla(idSuper);
+      const pos = centroEnPantalla(escena, idSuper);
       if (!el || !pos) return;
       el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
     };
-    poner();
-    return escena.alCambiarCamara(poner);
-  }, [escena, idSuper]);
+    let marco = 0;
+    const hasta = performance.now() + 1100;
+    const seguir = () => {
+      poner();
+      marco = performance.now() < hasta ? requestAnimationFrame(seguir) : 0;
+    };
+    seguir();
+    const baja = escena.alCambiarCamara(poner);
+    return () => {
+      cancelAnimationFrame(marco);
+      baja();
+    };
+  }, [escena, idSuper, clave3dSuper]);
 
   // Vista 3D: encuadra, inclina y (si hay izquierda y derecha) gira; al salir todo vuelve.
   const clave3d = enfoque3d?.clave ?? null;
@@ -219,18 +232,8 @@ export function MapView({
   const destinoBatalla = batalla?.destino ?? null;
   const geoBatalla = (): GeometriaBatalla | null => {
     if (!escena || origenBatalla === null || destinoBatalla === null) return null;
-    // Con la vista en 3D el ancla «plana» no sirve: se mide dónde quedó el círculo en pantalla.
-    const centro = (id: string) => {
-      const ins = document.querySelector(
-        `.mapa-vista .insignia[data-territorio="${CSS.escape(id)}"]`,
-      );
-      const marco = ins?.closest(".mapa-vista")?.getBoundingClientRect();
-      const r = ins?.getBoundingClientRect();
-      if (!r || !marco || r.width === 0) return escena.posicionPantalla(id);
-      return { x: r.left + r.width / 2 - marco.left, y: r.top + r.height / 2 - marco.top };
-    };
-    const o = centro(origenBatalla);
-    const d = centro(destinoBatalla);
+    const o = centroEnPantalla(escena, origenBatalla);
+    const d = centroEnPantalla(escena, destinoBatalla);
     const g = escena.geometria();
     return o && d ? { origen: o, destino: d, ancho: g.vistaAncho, alto: g.vistaAlto } : null;
   };
@@ -468,4 +471,16 @@ export function MapView({
       </div>
     </div>
   );
+}
+
+/**
+ * Centro en pantalla (px de la vista) del círculo de un territorio, medido en el DOM: con la vista
+ * girada o inclinada el ancla «plana» no coincide. Sin diseño (pruebas), el ancla.
+ */
+function centroEnPantalla(escena: Escena, id: string): { x: number; y: number } | null {
+  const ins = document.querySelector(`.mapa-vista .insignia[data-territorio="${CSS.escape(id)}"]`);
+  const marco = ins?.closest(".mapa-vista")?.getBoundingClientRect();
+  const r = ins?.getBoundingClientRect();
+  if (!r || !marco || r.width === 0) return escena.posicionPantalla(id);
+  return { x: r.left + r.width / 2 - marco.left, y: r.top + r.height / 2 - marco.top };
 }

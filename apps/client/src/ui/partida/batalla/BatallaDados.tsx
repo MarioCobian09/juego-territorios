@@ -30,6 +30,21 @@ export function hayWebGL(): boolean {
 }
 
 /**
+ * Carga la escena de los dados (three.js, ~0,5 MB) cuando el navegador está libre, para que el primer
+ * ataque no la procese a mitad de la animación de la cámara.
+ */
+export function precargarDados(): () => void {
+  if (!hayWebGL()) return () => {};
+  const cargar = () => void import("./dados3d").catch(() => {});
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(cargar, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(cargar, 1500);
+  return () => window.clearTimeout(id);
+}
+
+/**
  * Capa sobre el mapa con los dados 3D de la batalla. Se pulsa «Saltar» (o en cualquier parte) para
  * ver ya el resultado. La escena se carga solo al primer ataque.
  */

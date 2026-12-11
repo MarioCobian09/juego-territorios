@@ -2006,8 +2006,8 @@ button.hud-despues.listo {
   }
 }
 
-/* Tarjeta de abajo (y etiquetas del ataque, la misma tarjeta): esquinas más redondeadas y el corte en
-   diagonal de las tarjetas de arriba; el fondo va en un ::before inclinado. */
+/* Tarjeta de abajo (y etiquetas del ataque, la misma tarjeta): rectángulo con esquinas redondeadas,
+   sin corte en diagonal; el fondo va en un ::before. */
 .tarjeta-inferior {
   isolation: isolate;
   background: none;
@@ -2019,10 +2019,9 @@ button.hud-despues.listo {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 18px;
+  border-radius: 16px;
   border-bottom: 3px solid rgb(0 0 0 / 0.5);
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
-  transform: skewX(-12deg);
 }
 .tarjeta-inferior.gris {
   background: none;

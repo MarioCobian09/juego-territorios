@@ -16,6 +16,7 @@ import {
   type Caja,
   type Geometria,
 } from "./camara";
+import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
 import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
 import type { EstadoMapa, ResaltadoMapa } from "./tipos";
@@ -90,6 +91,9 @@ export function crearEscena(
   if (!raiz) throw new Error("El SVG del mapa no tiene elemento <svg>");
   if (!raiz.hasAttribute("viewBox"))
     raiz.setAttribute("viewBox", `0 0 ${recursos.ancho} ${recursos.alto}`);
+
+  // El resplandor de la costa, pintado una vez (el filtro en vivo trababa el zoom).
+  const bajaCosta = aligerarCosta(raiz);
 
   const caminos = new Map<string, SVGPathElement>();
   for (const p of raiz.querySelectorAll<SVGPathElement>("path.territorio[id]")) {
@@ -242,7 +246,9 @@ export function crearEscena(
       ? undefined
       : e.resaltado === "atenuado"
         ? `color-mix(in srgb, ${e.color} 45%, #000)`
-        : e.color;
+        : e.resaltado === "objetivo"
+          ? `color-mix(in srgb, ${e.color} 78%, #fff)`
+          : e.color;
   // Al cambiar de dueño, el color nuevo se pinta poco a poco (ver pintura.ts).
   let ultimoEstado: EstadoMapa = {};
   const pintura = crearPintura(capaPintura, caminos, (id) => {
@@ -413,6 +419,7 @@ export function crearEscena(
     territorioEn,
     destruir() {
       pintura.destruir();
+      bajaCosta();
       lienzo.replaceChildren();
     },
   };

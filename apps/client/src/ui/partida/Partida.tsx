@@ -17,12 +17,13 @@ import { reducirUI } from "../../flujo/reductor";
 import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
 import { cargarMapa } from "../../mapa/datos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
+import type { EstadoMapa } from "../../mapa/tipos";
 import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
-import { BatallaDados, hayWebGL } from "./batalla/BatallaDados";
+import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { BarraFase } from "./BarraFase";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
@@ -186,6 +187,10 @@ function PartidaActiva({
     resumen: ResumenTirada;
     colorAtacante: string;
     colorDefensor: string;
+    /** Mapa de antes de la tirada: se muestra hasta que acaba la animación (bajas y conquista, después). */
+    estadoAntes: EstadoMapa;
+    /** Dueño del territorio atacado antes de la tirada (tarjeta del rival y etiqueta, hasta el final). */
+    defensor: PlayerId | "neutral" | undefined;
   } | null>(null);
   const contadorBatalla = useRef(0);
   // Fila del cálculo que se está explicando (sus territorios parpadean).
@@ -250,6 +255,7 @@ function PartidaActiva({
   const paso = pasoActual(vista, ui);
   // El aviso de recarga solo tiene sentido donde se coloca.
   const hayColocacion = paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial";
+  useEffect(() => precargarDados(), []);
   useEffect(() => {
     if (useApp.getState().restaurada) useApp.setState({ restaurada: false }); // se avisa una sola vez
   }, []);
@@ -319,6 +325,8 @@ function PartidaActiva({
           resumen,
           colorAtacante: yo ? infoColor(yo.color).css : "#4aa3e8",
           colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
+          estadoAntes: estado,
+          defensor: dueno ?? undefined,
         });
       }
       if (robaCarta(nuevos, visor)) setRobo(visor);
@@ -542,18 +550,24 @@ function PartidaActiva({
             : []),
         ]
       : [];
-  const duenoRival = parAtaque ? publico.territories[parAtaque.destino]?.owner : undefined;
+  const duenoRival = batalla
+    ? batalla.defensor
+    : parAtaque
+      ? publico.territories[parAtaque.destino]?.owner
+      : undefined;
   const rival =
     parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
 
   // Etiquetas con el nombre de los territorios: el origen elegido y, a la derecha, el objetivo
   // (el que está bajo el cursor mientras se elige; el elegido después).
   const colorTerritorio = (id: string): PlayerColor | null => {
-    const dueno = publico.territories[id]?.owner;
+    // Mientras se animan los dados, el atacado conserva su dueño de antes.
+    const dueno =
+      batalla && id === batalla.resumen.destino ? batalla.defensor : publico.territories[id]?.owner;
     return (dueno && dueno !== "neutral" ? publico.players[dueno]?.color : undefined) ?? null;
   };
   // Tras conquistar el territorio ya es propio: ni etiquetas ni tarjeta del rival.
-  const parVisible = paso.tipo === "conquista" ? null : parAtaque;
+  const parVisible = paso.tipo === "conquista" && !batalla ? null : parAtaque;
   const etiquetaOrigen =
     parVisible?.origen ?? (paso.tipo === "ataque-destino" ? paso.origen : null);
   const etiquetaDestino =
@@ -607,13 +621,17 @@ function PartidaActiva({
               : "Coloca los neutrales",
         disponibles: (faltan ?? 0) > 0 || mostrandoCalculo ? faltan : neutralesFaltan,
       }
-    : paso.tipo === "espera"
-      ? {
-          color: null,
-          texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
-          disponibles: null,
-        }
-      : null;
+    : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
+      // de su dueño.
+      hover !== null && etiquetaOrigen === null && !batalla
+      ? { color: colorTerritorio(hover.id), texto: nombres.territorio(hover.id), disponibles: null }
+      : paso.tipo === "espera"
+        ? {
+            color: null,
+            texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+            disponibles: null,
+          }
+        : null;
 
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosPropios = enColocacion ? objetivosColocar(vista) : [];
@@ -634,40 +652,43 @@ function PartidaActiva({
   // Tras conquistar pasan todos menos 1 al territorio ganado; se reparte con − / + sobre él.
   const conquista = paso.tipo === "conquista" ? publico.pendingConquestMove : null;
   const cantidadConquista = conquista ? (cantidadActual(paso, ui, vista) ?? conquista.max) : 0;
-  const superposicion = conquista
-    ? {
-        territorio: conquista.to,
-        contenido: (
-          <RuedaPais
-            color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-            total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
-            todoAqui={false}
-            puedeSubir={cantidadConquista < conquista.max}
-            puedeBajar={cantidadConquista > conquista.min}
-            onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
-            onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
-            onConfirmar={() => despachar({ tipo: "confirmarMover" })}
-          />
-        ),
-      }
-    : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+  // Durante la animación de los dados no hay selector: la conquista empieza cuando terminan.
+  const superposicion = batalla
+    ? null
+    : conquista
       ? {
-          territorio: idRueda,
+          territorio: conquista.to,
           contenido: (
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
-              todoAqui={
-                restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
-              }
-              puedeSubir={restoRueda > 0}
-              puedeBajar={valorRueda > 0}
-              onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
-              onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+              total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+              todoAqui={false}
+              puedeSubir={cantidadConquista < conquista.max}
+              puedeBajar={cantidadConquista > conquista.min}
+              onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
+              onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+              onConfirmar={() => despachar({ tipo: "confirmarMover" })}
             />
           ),
         }
-      : null;
+      : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+        ? {
+            territorio: idRueda,
+            contenido: (
+              <RuedaPais
+                color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
+                todoAqui={
+                  restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
+                }
+                puedeSubir={restoRueda > 0}
+                puedeBajar={valorRueda > 0}
+                onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+                onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+              />
+            ),
+          }
+        : null;
 
   return (
     <main className="pantalla partida">
@@ -817,7 +838,7 @@ function PartidaActiva({
           <div className="partida-mapa">
             <MapView
               mapaId={partida.mapa}
-              estado={estado}
+              estado={batalla?.estadoAntes ?? estado}
               onToque={alToque}
               camaraRef={camara}
               misTerritorios={misTerritorios}

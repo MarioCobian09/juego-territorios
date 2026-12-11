@@ -198,6 +198,22 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   };
   const origen = alPlano(op.origen);
   const destino = alPlano(op.destino);
+  // Distancia mínima entre los bandos (territorios pegados): se separan a lo largo de su recta.
+  {
+    const dx = destino.x - origen.x;
+    const dy = destino.y - origen.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const minimo = acotar(Math.min(ancho, alto) * 0.12, 34, 76) * 3.4;
+    if (dist < minimo) {
+      const falta = (minimo - dist) / 2;
+      const ux = dist > 1 ? dx / dist : 1;
+      const uy = dist > 1 ? dy / dist : 0;
+      origen.x -= ux * falta;
+      origen.y -= uy * falta;
+      destino.x += ux * falta;
+      destino.y += uy * falta;
+    }
+  }
   escena.add(new AmbientLight(0xffffff, 1.5));
   const sol = new DirectionalLight(0xffffff, 2.4);
   sol.position.set(ancho * 0.3, alto * 0.9, zCamara * 0.8);
@@ -243,9 +259,11 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       grupo.add(sombra, cuerpo);
       escena.add(grupo);
 
-      const separacion = lado * 1.3;
-      const x = ancla.x + (i - (valores.length - 1) / 2) * separacion + (Math.random() - 0.5) * 8;
-      const y = ancla.y + (Math.random() - 0.5) * lado * 0.5;
+      // En columna sobre su territorio (los bandos quedan a izquierda y derecha): así los de un bando
+      // no caen encima de los del otro.
+      const separacion = lado * 1.35;
+      const x = ancla.x + (Math.random() - 0.5) * lado * 0.3;
+      const y = ancla.y + (i - (valores.length - 1) / 2) * separacion + (Math.random() - 0.5) * 6;
       const fin = new Vector3(x, alto - y, lado / 2);
       const inicio = new Vector3(
         x + (Math.random() - 0.5) * lado * 3,
@@ -325,6 +343,8 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     flecha: Mesh;
     materialFlecha: MeshBasicMaterial;
     fragmentos: { malla: Mesh; v: Vector3; giro: Vector3 }[];
+    /** Ya sacudió la vista en su impacto. */
+    sacudio: boolean;
     materialFragmento: MeshStandardMaterial;
   }
   const duelos: Duelo[] = [];
@@ -361,7 +381,15 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         giro: new Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12),
       };
     });
-    duelos.push({ ganador, perdedor, flecha, materialFlecha, fragmentos, materialFragmento });
+    duelos.push({
+      ganador,
+      perdedor,
+      flecha,
+      materialFlecha,
+      fragmentos,
+      materialFragmento,
+      sacudio: false,
+    });
   }
   const FIN_MS = DUELO_EN_MS + Math.max(0, pares - 1) * DUELO_PASO_MS + EMBESTIDA_MS + ESTALLIDO_MS;
 
@@ -454,6 +482,10 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       // El perdedor estalla en el impacto (mitad de la embestida).
       const roto = quieto || q >= 0.5;
       d.perdedor.grupo.visible = d.perdedor.grupo.visible && !roto;
+      if (roto && !quieto && !d.sacudio) {
+        d.sacudio = true;
+        sacudir();
+      }
       const s = quieto ? 1 : acotar((t - t0 - EMBESTIDA_MS / 2) / ESTALLIDO_MS, 0, 1);
       const seg = (s * ESTALLIDO_MS) / 1000;
       d.materialFragmento.opacity = 1 - s;
@@ -465,6 +497,20 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       }
     });
     renderer.render(escena, camara);
+  };
+
+  // Sacudida corta del lienzo en cada impacto (solo transform: barata, en el compositor).
+  const sacudir = () => {
+    renderer.domElement.animate?.(
+      [
+        { transform: "translate(0, 0)" },
+        { transform: "translate(-5px, 3px)" },
+        { transform: "translate(4px, -3px)" },
+        { transform: "translate(-2px, 1px)" },
+        { transform: "translate(0, 0)" },
+      ],
+      { duration: 220, easing: "ease-out" },
+    );
   };
 
   const terminar = () => {
