@@ -46,9 +46,17 @@ export function estadoMapa(
     paso.tipo === "refuerzo" ||
     paso.tipo === "ataque-destino" ||
     paso.tipo === "ataque-opciones" ||
-    paso.tipo === "conquista";
+    paso.tipo === "conquista" ||
+    paso.tipo === "mover-destino" ||
+    paso.tipo === "mover-cantidad";
   // Conquista: los números ya muestran el reparto elegido (origen − n, conquistado + n).
-  const mov = paso.tipo === "conquista" ? vista.publico.pendingConquestMove : null;
+  // Mover tropas: igual, de origen a destino con la cantidad elegida.
+  const mov =
+    paso.tipo === "conquista"
+      ? vista.publico.pendingConquestMove
+      : paso.tipo === "mover-cantidad"
+        ? { from: paso.origen, to: paso.destino }
+        : null;
   const n = mov ? (cantidadActual(paso, ui, vista) ?? 0) : 0;
   for (const [id, t] of Object.entries(vista.publico.territories)) {
     const dueno =
@@ -58,8 +66,8 @@ export function estadoMapa(
     let r: ResaltadoMapa | undefined = resaltado[id];
     // Oscurecer el resto solo al colocar ejércitos o cuando ya se está atacando.
     if (r === "atenuado" && !atenuar) r = undefined;
-    if (paso.tipo === "ataque-destino") {
-      // Eligiendo a quién atacar: sin contornos blancos; los objetivos, más claros.
+    if (paso.tipo === "ataque-destino" || paso.tipo === "mover-destino") {
+      // Eligiendo a quién atacar o a dónde mover: sin contornos blancos; los destinos, más claros.
       if (r === "destino") r = "objetivo";
       else if (r === "elegible") r = undefined;
     } else if (sel === id && r !== undefined) r = "seleccionado";

@@ -261,6 +261,21 @@
 .diana-mira .diana-aro {
   fill: none;
 }
+/* Mover tropas: flechas grises, sin diana (`mueve` al pasar el cursor, `movida` la elegida). */
+.flecha-mueve .flecha-trazo,
+.flecha-movida .flecha-trazo {
+  stroke: #dfe4ea;
+}
+.flecha-mueve .flecha-trazo {
+  opacity: 0.75;
+}
+.flecha-mueve .flecha-sombra {
+  opacity: 0.35;
+}
+.flecha-movida {
+  animation: flecha-entra 0.4s ease-out both;
+}
+
 /* Copia del territorio con el color del conquistador, que lo cubre poco a poco (pintura.ts). */
 .pintura-conquista {
   stroke: none;

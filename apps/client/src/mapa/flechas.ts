@@ -8,8 +8,11 @@ const GIRO_DIANA_MS = 6000;
 export interface Flecha {
   desde: string;
   hasta: string;
-  /** `mira`: solo la diana; `apunta`: flecha translúcida (al pasar el cursor); `ataque`: gruesa con diana. */
-  tipo: "mira" | "apunta" | "ataque";
+  /**
+   * `mira`: solo la diana; `apunta`: flecha translúcida (al pasar el cursor); `ataque`: gruesa con
+   * diana. Al mover tropas, en gris y sin diana: `mueve` (al pasar el cursor) y `movida` (elegida).
+   */
+  tipo: "mira" | "apunta" | "ataque" | "mueve" | "movida";
 }
 
 function el<K extends keyof SVGElementTagNameMap>(
@@ -41,6 +44,10 @@ export function dibujarFlechas(
   });
   punta.appendChild(el("path", { d: "M0,0 L10,5 L0,10 z", fill: "#ff6a1a" }));
   defs.appendChild(punta);
+  const puntaGris = punta.cloneNode(true) as SVGMarkerElement;
+  puntaGris.setAttribute("id", "punta-flecha-gris");
+  puntaGris.firstElementChild?.setAttribute("fill", "#dfe4ea");
+  defs.appendChild(puntaGris);
   capa.appendChild(defs);
 
   for (const f of flechas) {
@@ -54,6 +61,7 @@ export function dibujarFlechas(
     const uy = dy / largo;
     const ataque = f.tipo === "ataque";
     const mira = f.tipo === "mira";
+    const gris = f.tipo === "mueve" || f.tipo === "movida";
     const radio = Math.min(28, Math.max(9, largo * 0.16));
     const ancho = ataque
       ? Math.min(12, Math.max(5, largo * 0.07))
@@ -61,13 +69,14 @@ export function dibujarFlechas(
     // Sale del borde del círculo del atacante y llega antes de la diana; se curva hacia arriba.
     const x0 = a[0] + ux * radio * 0.7;
     const y0 = a[1] + uy * radio * 0.7;
-    // Termina antes de la mira: la punta (≈1,5 × el grosor) no llega al círculo.
-    const corte = radio * 1.3 + ancho * 1.5;
+    // Termina antes de la mira: la punta (≈1,5 × el grosor) no llega al círculo. Sin mira (mover),
+    // llega cerca del número del territorio.
+    const corte = (gris ? radio * 0.8 : radio * 1.3) + ancho * 1.5;
     const x1 = b[0] - ux * corte;
     const y1 = b[1] - uy * corte;
     // Curva cúbica: se arquea al salir y llega recta hacia el centro del objetivo (el segundo punto
     // de control está sobre esa recta), así la punta apunta al territorio y no queda torcida.
-    const curva = largo * 0.22;
+    const curva = largo * 0.08; // arco suave: casi recta
     const c1x = x0 + (x1 - x0) * 0.35 + uy * curva * (ux >= 0 ? -1 : 1);
     const c1y = y0 + (y1 - y0) * 0.35 - Math.abs(ux) * curva;
     const c2x = x1 - ux * largo * 0.28;
@@ -87,7 +96,7 @@ export function dibujarFlechas(
           class: "flecha-trazo",
           d: trazo,
           "stroke-width": String(ancho),
-          "marker-end": "url(#punta-flecha)",
+          "marker-end": gris ? "url(#punta-flecha-gris)" : "url(#punta-flecha)",
         }),
       );
       capa.appendChild(g);

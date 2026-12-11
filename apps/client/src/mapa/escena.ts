@@ -18,6 +18,7 @@ import {
 } from "./camara";
 import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
+import { suavizarContornos } from "./suavizar";
 import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
 import type { EstadoMapa, ResaltadoMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
@@ -92,7 +93,9 @@ export function crearEscena(
   if (!raiz.hasAttribute("viewBox"))
     raiz.setAttribute("viewBox", `0 0 ${recursos.ancho} ${recursos.alto}`);
 
-  // El resplandor de la costa, pintado una vez (el filtro en vivo trababa el zoom).
+  // Contornos como curvas (los polígonos se veían en zigzag con mucho zoom) y el resplandor de la
+  // costa pintado una vez (el filtro en vivo trababa el zoom).
+  suavizarContornos(raiz);
   const bajaCosta = aligerarCosta(raiz);
 
   const caminos = new Map<string, SVGPathElement>();

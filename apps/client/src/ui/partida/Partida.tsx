@@ -5,6 +5,8 @@ import {
   cantidadActual,
   contextoDe,
   destinosAtaque,
+  destinosMover,
+  limitesCantidad,
   etapaDePaso,
   objetivosColocar,
   objetivosNeutrales,
@@ -534,7 +536,16 @@ function PartidaActiva({
           inclinacion: 18,
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
-      : null;
+      : paso.tipo === "mover-destino" || paso.tipo === "mover-cantidad"
+        ? {
+            // Mover tropas: acerca al origen y sus destinos (misma clave: la cámara no se mueve al
+            // elegir el destino). Sin inclinar: los destinos pueden estar lejos y la perspectiva
+            // los sacaría de la pantalla.
+            clave: `mover-${paso.origen}`,
+            inclinacion: 0,
+            foco: [paso.origen, ...destinosMover(vista, paso.origen)],
+          }
+        : null;
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
     : paso.tipo === "ataque-destino"
@@ -549,7 +560,13 @@ function PartidaActiva({
             ? [{ desde: paso.origen, hasta: hover.id, tipo: "apunta" as const }]
             : []),
         ]
-      : [];
+      : paso.tipo === "mover-destino"
+        ? hover !== null && destinosMover(vista, paso.origen).includes(hover.id)
+          ? [{ desde: paso.origen, hasta: hover.id, tipo: "mueve" as const }]
+          : []
+        : paso.tipo === "mover-cantidad"
+          ? [{ desde: paso.origen, hasta: paso.destino, tipo: "movida" as const }]
+          : [];
   const duenoRival = batalla
     ? batalla.defensor
     : parAtaque
@@ -652,43 +669,63 @@ function PartidaActiva({
   // Tras conquistar pasan todos menos 1 al territorio ganado; se reparte con − / + sobre él.
   const conquista = paso.tipo === "conquista" ? publico.pendingConquestMove : null;
   const cantidadConquista = conquista ? (cantidadActual(paso, ui, vista) ?? conquista.max) : 0;
+  // Mover tropas: el − / + / ✓ va sobre el destino (la cantidad que llega).
+  const movimiento = paso.tipo === "mover-cantidad" ? paso : null;
+  const limMover = movimiento ? limitesCantidad(movimiento, vista) : null;
+  const cantidadMover = movimiento ? (cantidadActual(movimiento, ui, vista) ?? 0) : 0;
   // Durante la animación de los dados no hay selector: la conquista empieza cuando terminan.
   const superposicion = batalla
     ? null
-    : conquista
+    : movimiento && limMover
       ? {
-          territorio: conquista.to,
+          territorio: movimiento.destino,
           contenido: (
             <RuedaPais
               color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+              total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
               todoAqui={false}
-              puedeSubir={cantidadConquista < conquista.max}
-              puedeBajar={cantidadConquista > conquista.min}
-              onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
-              onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+              puedeSubir={cantidadMover < limMover.max}
+              puedeBajar={cantidadMover > limMover.min}
+              onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
+              onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
               onConfirmar={() => despachar({ tipo: "confirmarMover" })}
             />
           ),
         }
-      : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+      : conquista
         ? {
-            territorio: idRueda,
+            territorio: conquista.to,
             contenido: (
               <RuedaPais
                 color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
-                todoAqui={
-                  restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
-                }
-                puedeSubir={restoRueda > 0}
-                puedeBajar={valorRueda > 0}
-                onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
-                onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                todoAqui={false}
+                puedeSubir={cantidadConquista < conquista.max}
+                puedeBajar={cantidadConquista > conquista.min}
+                onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
+                onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+                onConfirmar={() => despachar({ tipo: "confirmarMover" })}
               />
             ),
           }
-        : null;
+        : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+          ? {
+              territorio: idRueda,
+              contenido: (
+                <RuedaPais
+                  color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                  total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
+                  todoAqui={
+                    restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
+                  }
+                  puedeSubir={restoRueda > 0}
+                  puedeBajar={valorRueda > 0}
+                  onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+                  onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                />
+              ),
+            }
+          : null;
 
   return (
     <main className="pantalla partida">

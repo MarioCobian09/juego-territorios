@@ -2058,3 +2058,47 @@ button.hud-despues.listo {
     animation: none;
   }
 }
+
+/* Sin círculo de ejércitos, la tarjeta no reserva su hueco: texto centrado, márgenes iguales. */
+.tarjeta-inferior.sin-numero {
+  padding-left: var(--espacio-6);
+  padding-right: var(--espacio-6);
+}
+.tarjeta-inferior.en-fila.sin-numero {
+  padding-left: var(--espacio-5);
+  padding-right: var(--espacio-5);
+}
+
+/* Controles del ataque (dados y botones): abajo al centro, sobre las etiquetas de los territorios,
+   para no tapar los territorios del ataque, que la cámara deja en el centro. */
+.pantalla.partida
+  .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+  /* Centrado sin transform: con transform, el Registro (fixed, dentro) se colocaba respecto a esto. */
+  inset: auto 0 136px 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+.partida-inferior.acciones-arriba .panel-acciones[data-paso="ataque-opciones"] {
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .pantalla.partida
+    .partida-inferior.acciones-arriba:has(.panel-acciones[data-paso="ataque-opciones"]) {
+    inset: auto 0 166px 0;
+  }
+}
+/* La fila del ataque nunca se parte: el ✕ no baja a otra línea. */
+.pantalla.partida .panel-acciones[data-paso="ataque-opciones"] .acciones-fila.fila-ataque {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+@media (max-width: 640px) {
+  /* En móvil no cabe en una línea: se parte en dos, centradas. */
+  .pantalla.partida .panel-acciones[data-paso="ataque-opciones"] .acciones-fila.fila-ataque {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    max-width: calc(100vw - 16px);
+    gap: 8px;
+  }
+}

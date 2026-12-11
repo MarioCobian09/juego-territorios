@@ -72,16 +72,17 @@ export function PanelMover({
     case "mover-origen":
       return (
         <>
-          <h2 className="panel-titulo">¿De dónde salen las tropas?</h2>
-          <p>Toca uno de tus territorios resaltados.</p>
+          {/* Sin textos en pantalla (el mapa ya lo dice): quedan para lectores. */}
+          <h2 className="panel-titulo oculto-en-mapa">¿De dónde salen las tropas?</h2>
+          <p className="oculto-en-mapa">Toca uno de tus territorios resaltados.</p>
           <div className="acciones-fila">{cancelar}</div>
         </>
       );
     case "mover-destino":
       return (
         <>
-          <h2 className="panel-titulo">¿A dónde van?</h2>
-          <p>
+          <h2 className="panel-titulo oculto-en-mapa">¿A dónde van?</h2>
+          <p className="oculto-en-mapa">
             Salen de {nombres.territorio(paso.origen)} ({ejercitosDe(vista, paso.origen)}). Toca un
             territorio tuyo conectado.
           </p>
@@ -94,37 +95,42 @@ export function PanelMover({
       const fijo = lim.min === lim.max;
       return (
         <>
-          <h2 className="panel-titulo">¿Cuántos ejércitos mueves?</h2>
-          <p>
+          {/* La cantidad se elige con − / + / ✓ sobre el destino; esto, para lectores y teclado. */}
+          <h2 className="panel-titulo oculto-en-mapa">¿Cuántos ejércitos mueves?</h2>
+          <p className="oculto-en-mapa">
             De {nombres.territorio(paso.origen)} ({ejercitosDe(vista, paso.origen)}) a{" "}
             {nombres.territorio(paso.destino)} ({ejercitosDe(vista, paso.destino)}).
           </p>
-          <Stepper
-            etiqueta="Ejércitos a mover"
-            valor={cantidad}
-            min={lim.min}
-            max={lim.max}
-            onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidad - 1 })}
-            onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidad + 1 })}
-            auxiliares={[
-              {
-                texto: "La mitad",
-                deshabilitado: fijo,
-                onClick: () => despachar({ tipo: "moverMitad" }),
-              },
-              {
-                texto: "Todos menos 1",
-                deshabilitado: fijo,
-                onClick: () => despachar({ tipo: "moverTodosMenosUno" }),
-              },
-            ]}
-          />
-          <div className="acciones-fila">
-            <BotonPrincipal
-              texto="Mover"
-              onClick={() => despachar({ tipo: "confirmarMover" })}
-              registrar={registrarPrincipal}
+          <div className="oculto-en-mapa">
+            <Stepper
+              etiqueta="Ejércitos a mover"
+              valor={cantidad}
+              min={lim.min}
+              max={lim.max}
+              onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidad - 1 })}
+              onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidad + 1 })}
+              auxiliares={[
+                {
+                  texto: "La mitad",
+                  deshabilitado: fijo,
+                  onClick: () => despachar({ tipo: "moverMitad" }),
+                },
+                {
+                  texto: "Todos menos 1",
+                  deshabilitado: fijo,
+                  onClick: () => despachar({ tipo: "moverTodosMenosUno" }),
+                },
+              ]}
             />
+          </div>
+          <div className="acciones-fila">
+            <span className="oculto-en-mapa">
+              <BotonPrincipal
+                texto="Mover"
+                onClick={() => despachar({ tipo: "confirmarMover" })}
+                registrar={registrarPrincipal}
+              />
+            </span>
             {cancelar}
           </div>
         </>

@@ -239,7 +239,7 @@ describe("Partida II: un turno completo de un humano", () => {
       expect(pasoEnPantalla()).toBe("mover-origen");
       await user.click(resaltados("elegible")[0] as HTMLElement);
       expect(pasoEnPantalla()).toBe("mover-destino");
-      await user.click(resaltados("destino")[0] as HTMLElement);
+      await user.click(resaltados("objetivo")[0] as HTMLElement);
       expect(pasoEnPantalla()).toBe("mover-cantidad");
       await user.click(boton("Mover"));
     });
@@ -630,13 +630,13 @@ describe("Partida II: atajos de teclado = botones (SPEC-UX-001 §5.1)", () => {
     const foto3 = fotografiar(sesion);
     await user.click(boton("Mover tropas"));
     await user.click(resaltados("elegible")[0] as HTMLElement);
-    await user.click(resaltados("destino")[0] as HTMLElement);
+    await user.click(resaltados("objetivo")[0] as HTMLElement);
     const fort1 = await enviadas(sesion, () => user.click(boton("Mover")));
     restaurar(sesion, foto3);
     remontar();
     await user.click(boton("Mover tropas"));
     await user.click(resaltados("elegible")[0] as HTMLElement);
-    await user.click(resaltados("destino")[0] as HTMLElement);
+    await user.click(resaltados("objetivo")[0] as HTMLElement);
     sinFoco();
     const fort2 = await enviadas(sesion, () => user.keyboard("{Enter}"));
     expect(fort2).toEqual(fort1);

@@ -21,10 +21,19 @@ export const resaltados = (page: Page, como: "elegible" | "destino"): Promise<st
   );
 
 /** Objetivos de ataque posibles (más claros, sin contorno) mientras se elige a quién atacar. */
+/** Territorios marcados como objetivo (ataque o mover); primero los que se ven en pantalla. */
 export const objetivos = (page: Page): Promise<string[]> =>
-  page.evaluate(() =>
-    Array.from(document.querySelectorAll("path.territorio.res-objetivo")).map((e) => e.id),
-  );
+  page.evaluate(() => {
+    const visible = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      return x > 0 && y > 0 && x < innerWidth && y < innerHeight ? 0 : 1;
+    };
+    return Array.from(document.querySelectorAll("path.territorio.res-objetivo"))
+      .sort((a, b) => visible(a) - visible(b))
+      .map((e) => e.id);
+  });
 
 export const hayBoton = async (page: Page, nombre: string | RegExp): Promise<boolean> =>
   (await page.getByRole("button", { name: nombre }).count()) > 0;
@@ -179,7 +188,9 @@ export async function jugarUnPaso(
   const [primero] = await resaltados(page, "elegible");
   // La interfaz aún se está repintando (p. ej. esperando a otro humano): se vuelve a mirar.
   const [destinoRes] =
-    paso === "ataque-destino" ? await objetivos(page) : await resaltados(page, "destino");
+    paso === "ataque-destino" || paso === "mover-destino"
+      ? await objetivos(page)
+      : await resaltados(page, "destino");
   const sinPrimero = ["reclamar", "elegir-cuartel", "colocar-inicial", "refuerzo", "mover-origen"];
   if (
     (paso && sinPrimero.includes(paso) && !primero) ||
@@ -267,13 +278,14 @@ export async function jugarUnPaso(
       await tocarTerritorio(page, primero as string);
       break;
     case "mover-destino": {
-      const [destino] = await resaltados(page, "destino");
+      const [destino] = await objetivos(page);
       await tocarTerritorio(page, destino as string);
       break;
     }
     case "mover-cantidad":
       est.terminados++; // mover tropas cierra el turno
-      await pulsar(page, "Mover");
+      // El ✓ junto al − / + del destino confirma el movimiento.
+      await page.locator(".circulo-confirmar").click({ timeout: 15_000 });
       break;
     default:
       await page.waitForTimeout(60);

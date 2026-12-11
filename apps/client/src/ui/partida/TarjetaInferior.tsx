@@ -29,7 +29,7 @@ export function TarjetaInferior({
   const estilo = { "--c": color ? infoColor(color).css : "#aab3bd" } as React.CSSProperties;
   return (
     <div
-      className={`tarjeta-inferior${color ? "" : " gris"}${enFila ? " en-fila" : ""}`}
+      className={`tarjeta-inferior${color ? "" : " gris"}${enFila ? " en-fila" : ""}${disponibles === null ? " sin-numero" : ""}`}
       style={estilo}
     >
       {disponibles !== null && (

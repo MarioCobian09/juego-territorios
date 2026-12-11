@@ -151,7 +151,7 @@ export async function jugarUnPaso(
       await user.click(primero as HTMLElement);
       break;
     case "mover-destino": {
-      const [destino] = resaltados("destino");
+      const [destino] = resaltados("objetivo");
       await user.click(destino as HTMLElement);
       break;
     }
