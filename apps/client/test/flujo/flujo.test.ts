@@ -798,6 +798,12 @@ describe("SPEC-UX-001 CA-5 y pureza del reductor", () => {
       actual: "Mover tropas",
       siguiente: "Fin del turno",
     });
+    // Mientras juega otro, la barra muestra su fase real (no «Turno de otro jugador»).
+    const espera = { tipo: "espera" } as const;
+    expect(etapaDePaso(espera, null).actual).toBe("Preparación");
+    expect(etapaDePaso(espera, "REINFORCE").actual).toBe("Refuerzo");
+    expect(etapaDePaso(espera, "ATTACK").actual).toBe("Ataque");
+    expect(etapaDePaso(espera, "FORTIFY").actual).toBe("Mover tropas");
   });
 
   it("el reductor no modifica sus argumentos y el EstadoUI es JSON puro", () => {

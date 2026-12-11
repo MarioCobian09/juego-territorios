@@ -100,12 +100,15 @@ export function crearCapaInsignias(
         const pendiente = (e.cambio ?? 0) > 0;
         i.g.classList.toggle("pendiente", pendiente);
         i.g.classList.toggle("todo-aqui", e.todoAqui === true);
+        // «Todo aquí»: fondo blanco con el número del color del jugador (el amarillo no gustaba).
         i.fondo.style.fill = e.todoAqui
-          ? "#ffd400"
+          ? "#fff"
           : e.resaltado === "atenuado"
             ? `color-mix(in srgb, ${e.color} 45%, #000)`
             : e.color;
         i.numero.textContent = texto;
+        if (e.todoAqui) i.numero.style.fill = `color-mix(in srgb, ${e.color} 80%, #000)`;
+        else i.numero.style.removeProperty("fill");
         i.cuerpoEmblema.setAttribute("cx", String(ancho / 2 - 1));
         i.cuerpoEmblema.style.stroke = e.color;
         i.emblema.setAttribute("x", String(ancho / 2 - 1));

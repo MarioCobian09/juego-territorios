@@ -90,3 +90,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Cámara: animaciones de 850 ms que arrancan rápido y frenan suave (la curva simétrica de 1,3 s parecía costarle al empezar).
 - Número dorado («todo aquí»): blanco con contorno oscuro sobre dorado degradado.
 - Tarjeta inferior más redondeada y con el corte en diagonal de las de arriba. Es el mismo componente que las etiquetas del ataque (`TarjetaInferior` con `enFila`).
+- «Todo aquí» (todos los refuerzos en un territorio): ya no es amarillo; el círculo y la insignia del mapa son blancos con el número del color del jugador.
+- Barra de fase durante el turno de otro (bot u otro humano): muestra su fase real (Preparación, Refuerzo, Ataque, Mover tropas) en vez de «Turno de otro jugador», que además se desbordaba.

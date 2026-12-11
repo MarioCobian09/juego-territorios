@@ -1,7 +1,7 @@
 // Qué toca hacer ahora (SPEC-ARQ-005 §4, SPEC-UX-001 §4): `pasoActual` y las consultas sobre
 // la Vista que comparten el paso, el reductor y los resaltados. Todo es puro: solo lee la
 // Vista (sus `acciones` ya traen lo que el motor acepta) y el EstadoUI.
-import type { Action, CardId, TerritoryId } from "@territorios/shared";
+import type { Action, CardId, Phase, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
 import { acotar, ejercitos } from "./numeros";
 import { crearEstadoUI, type EstadoUI, type Paso } from "./tipos";
@@ -249,8 +249,11 @@ export interface EtapaBarra {
   siguiente: string;
 }
 
-/** Etapa de la barra de fase para un paso: dónde estás y cuál viene después. */
-export function etapaDePaso(paso: Paso): EtapaBarra {
+/**
+ * Etapa de la barra de fase para un paso: dónde estás y cuál viene después. Mientras juega otro
+ * (`espera`), con `fase` (la del turno en curso, `null` en la preparación) muestra su fase real.
+ */
+export function etapaDePaso(paso: Paso, fase?: Phase | null): EtapaBarra {
   switch (paso.tipo) {
     case "reclamar":
     case "colocar-inicial":
@@ -273,7 +276,18 @@ export function etapaDePaso(paso: Paso): EtapaBarra {
     case "mover-cantidad":
       return { actual: "Mover tropas", siguiente: "Fin del turno" };
     case "espera":
-      return { actual: "Turno de otro jugador", siguiente: "Tu turno" };
+      switch (fase) {
+        case null:
+          return { actual: "Preparación", siguiente: "Primer turno" };
+        case "REINFORCE":
+          return { actual: "Refuerzo", siguiente: "Ataque" };
+        case "ATTACK":
+          return { actual: "Ataque", siguiente: "Mover tropas" };
+        case "FORTIFY":
+          return { actual: "Mover tropas", siguiente: "Fin del turno" };
+        default:
+          return { actual: "Turno de otro jugador", siguiente: "Tu turno" };
+      }
     case "fin":
       return { actual: "Fin de la partida", siguiente: "Resultados" };
   }

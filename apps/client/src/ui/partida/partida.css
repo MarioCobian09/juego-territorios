@@ -1618,17 +1618,13 @@ button.hud-despues.listo {
   pointer-events: none;
   animation: pulso-pasos 0.25s ease-out;
 }
-/* Todos los refuerzos aquí: dorado, con el número blanco contorneado (el texto oscuro se veía mal). */
+/* Todos los refuerzos aquí: blanco, con el número en el color del jugador (el amarillo no gustaba). */
 .circulo-grande.todo-aqui {
-  background: radial-gradient(circle at 35% 30%, #fff2a0, #ffcc00 45%, #e09a00);
-  color: #fff;
+  background: #fff;
+  border-color: var(--c);
+  color: color-mix(in srgb, var(--c) 80%, #000);
   font-variant-numeric: tabular-nums;
-  text-shadow:
-    0 0 2px #6b3d00,
-    0 1px 0 #6b3d00,
-    0 -1px 0 #6b3d00,
-    1px 0 0 #6b3d00,
-    -1px 0 0 #6b3d00;
+  text-shadow: none;
 }
 /* ✓ de la conquista, a la derecha del «+»: confirma el reparto. */
 .circulo-confirmar {

@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GameEvent, PlayerColor, PlayerId } from "@territorios/shared";
 import {
   alinear,
@@ -689,7 +683,7 @@ function PartidaActiva({
         )}
         {activo && (
           <BarraFase
-            etapa={etapaDePaso(paso)}
+            etapa={etapaDePaso(paso, publico.phase)}
             estado={lineaEstado(paso, vista, esperaA)}
             listo={listoParaContinuar}
             {...(modoAvance !== undefined

@@ -299,7 +299,8 @@ describe("Partida: barra de fase (CA-5)", () => {
     crearPartida({ humanos: 1 });
     render(<Partida opcionesBots={{ sinPausa: true, pasos: 0 }} />);
     await colocarInicial(user);
-    expect(screen.getByText(/Ahora:/).textContent).toBe("Ahora: Turno de otro jugador");
+    // Mientras los demás colocan, la barra muestra su fase (la preparación), no un texto aparte.
+    expect(screen.getByText(/Ahora:/).textContent).toBe("Ahora: Preparación");
     expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Confirmar|Empezar/ })).toBeNull();
   });

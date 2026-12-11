@@ -165,7 +165,8 @@
   z-index: 20;
 }
 .mapa-lienzo .insignia.todo-aqui .insignia-numero {
-  fill: #1b1200;
+  stroke: none;
+  text-shadow: none;
 }
 
 /* Vista 3D del ataque: el mapa se inclina (y gira) con una transición suave. */
