@@ -96,7 +96,8 @@ export function PanelConquista({
           ]}
         />
       </div>
-      <div className="acciones-fila">
+      {/* Se confirma con el ✓ junto al − / + del territorio; este botón queda para teclado y lectores. */}
+      <div className="acciones-fila oculto-en-mapa">
         <BotonPrincipal
           texto="Mover"
           onClick={() => despachar({ tipo: "confirmarMover" })}

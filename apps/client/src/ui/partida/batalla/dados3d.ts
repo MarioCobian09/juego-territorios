@@ -35,7 +35,7 @@ export interface OpcionesBatalla {
   contenedor: HTMLElement;
   ancho: number;
   alto: number;
-  /** Dónde cae cada bando (px de la vista). */
+  /** Dónde cae cada bando (px de la vista, ya con el mapa inclinado). */
   origen: Punto2D;
   destino: Punto2D;
   dadosAtacante: readonly number[];
@@ -65,6 +65,8 @@ const NORMALES = [
   new Vector3(0, 0, -1),
 ];
 const FOV = 38;
+/** Inclinación de la cámara (grados): los dados se ven sobre el tablero, como el mapa inclinado. */
+const INCLINACION = 28;
 const ESCALONADO_MS = 140;
 /** Caída y rebotes (ms): bajada y tres botes cada vez más cortos. */
 const TRAMOS = [520, 300, 170, 90] as const;
@@ -182,8 +184,20 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   // 1 unidad del mundo = 1 px en el plano z = 0.
   const zCamara = alto / 2 / Math.tan((FOV * Math.PI) / 360);
   const camara = new PerspectiveCamera(FOV, ancho / alto, 10, zCamara * 3);
-  camara.position.set(ancho / 2, alto / 2, zCamara);
+  const rad = (INCLINACION * Math.PI) / 180;
+  camara.position.set(ancho / 2, alto / 2 - zCamara * Math.sin(rad), zCamara * Math.cos(rad));
   camara.lookAt(ancho / 2, alto / 2, 0);
+  camara.updateMatrixWorld();
+  // Punto de la vista (px) → punto del plano z = 0 que se ve ahí, en las mismas coordenadas «de
+  // pantalla» que usa el resto (x, y hacia abajo): así cada bando cae sobre su territorio.
+  const alPlano = (p: Punto2D): Punto2D => {
+    const v = new Vector3((p.x / ancho) * 2 - 1, -((p.y / alto) * 2 - 1), 0.5).unproject(camara);
+    const dir = v.sub(camara.position);
+    const t = -camara.position.z / dir.z;
+    return { x: camara.position.x + dir.x * t, y: alto - (camara.position.y + dir.y * t) };
+  };
+  const origen = alPlano(op.origen);
+  const destino = alPlano(op.destino);
   escena.add(new AmbientLight(0xffffff, 1.5));
   const sol = new DirectionalLight(0xffffff, 2.4);
   sol.position.set(ancho * 0.3, alto * 0.9, zCamara * 0.8);
@@ -274,14 +288,14 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     });
   };
   // Cada bando se coloca en el orden de sus dados (de mayor a menor) para que los pares se lean.
-  crear(a, op.origen, op.colorAtacante, "a");
-  crear(d, op.destino, op.colorDefensor, "d");
+  crear(a, origen, op.colorAtacante, "a");
+  crear(d, destino, op.colorDefensor, "d");
 
   // Al alinearse: cada pareja en una fila entre los dos territorios, frente a frente.
-  const sentido = op.destino.x >= op.origen.x ? 1 : -1;
-  const medioX = (op.origen.x + op.destino.x) / 2;
-  const medioY = (op.origen.y + op.destino.y) / 2;
-  const mitad = Math.max(lado * 1.4, Math.abs(op.destino.x - op.origen.x) * 0.3);
+  const sentido = destino.x >= origen.x ? 1 : -1;
+  const medioX = (origen.x + destino.x) / 2;
+  const medioY = (origen.y + destino.y) / 2;
+  const mitad = Math.max(lado * 1.4, Math.abs(destino.x - origen.x) * 0.3);
   for (const x of dados) {
     const signo = x.lado === "a" ? -sentido : sentido;
     if (x.resultado === "sin-par") {

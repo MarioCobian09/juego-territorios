@@ -53,7 +53,11 @@ function esObjeto(x: unknown): x is Objeto {
 }
 
 /** ¿Tiene `o` exactamente estas claves propias (las opcionales pueden faltar)? */
-function clavesExactas(o: Objeto, requeridas: readonly string[], opcionales: readonly string[] = []) {
+function clavesExactas(
+  o: Objeto,
+  requeridas: readonly string[],
+  opcionales: readonly string[] = [],
+) {
   const claves = Object.keys(o);
   if (claves.some((k) => CLAVES_PROHIBIDAS.includes(k))) return false;
   if (!requeridas.every((k) => Object.hasOwn(o, k))) return false;

@@ -71,7 +71,10 @@ describe("SesionLocal", () => {
       const sesion = crear(3, true, {}, semilla);
       await sesion.jugarBots({ sinPausa: true });
       const fin = sesion.estadoParaGuardar();
-      const ref = playGame(config(), 3, semilla, 600, { tiempoAgotadoCada: null });
+      const ref = playGame(config(), 3, semilla, 600, {
+        tiempoAgotadoCada: null,
+        repartir: true,
+      });
       expect(fin.status).toBe("GAME_OVER");
       expect(ref.state.status).toBe("GAME_OVER");
       expect(fin.lastWinner?.winner).toBe(ref.winner);

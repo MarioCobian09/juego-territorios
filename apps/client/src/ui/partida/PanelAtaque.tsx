@@ -183,33 +183,34 @@ export function PanelAtaque({
               </button>
             ))}
           </div>
-          {/* Dados con ilustración y flechas (ratón y táctil; los botones 1-2-3 son el respaldo). */}
-          <div className="selector-dados" aria-hidden="true">
-            <button
-              type="button"
-              disabled={dados === null || dados <= 1}
-              onClick={() =>
-                dados && despachar({ tipo: "elegirDados", dados: (dados - 1) as 1 | 2 | 3 })
-              }
-            >
-              ◁
-            </button>
-            <span className="dados-icono">
-              {Array.from({ length: dados ?? 0 }, (_, i) => (
-                <span key={i} className="dado-cubo" />
-              ))}
-            </span>
-            <button
-              type="button"
-              disabled={dados === null || dados >= maxDados}
-              onClick={() =>
-                dados && despachar({ tipo: "elegirDados", dados: (dados + 1) as 1 | 2 | 3 })
-              }
-            >
-              ▷
-            </button>
-          </div>
-          <div className="acciones-fila">
+          {/* Dados con ilustración y flechas (ratón y táctil; los botones 1-2-3 son el respaldo),
+              con «¡Atacar!» al lado. */}
+          <div className="acciones-fila fila-ataque">
+            <div className="selector-dados" aria-hidden="true">
+              <button
+                type="button"
+                disabled={dados === null || dados <= 1}
+                onClick={() =>
+                  dados && despachar({ tipo: "elegirDados", dados: (dados - 1) as 1 | 2 | 3 })
+                }
+              >
+                ◁
+              </button>
+              <span className="dados-icono">
+                {Array.from({ length: dados ?? 0 }, (_, i) => (
+                  <span key={i} className="dado-cubo" />
+                ))}
+              </span>
+              <button
+                type="button"
+                disabled={dados === null || dados >= maxDados}
+                onClick={() =>
+                  dados && despachar({ tipo: "elegirDados", dados: (dados + 1) as 1 | 2 | 3 })
+                }
+              >
+                ▷
+              </button>
+            </div>
             <BotonPrincipal
               texto="¡Atacar!"
               nombre="Tirar una vez"

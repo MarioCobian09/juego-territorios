@@ -16,6 +16,7 @@ import {
   type Caja,
   type Geometria,
 } from "./camara";
+import { crearPintura } from "./pintura";
 import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
 import type { EstadoMapa, ResaltadoMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
@@ -119,6 +120,7 @@ export function crearEscena(
     }
   }
   let claveRotulos = "";
+  const capaPintura = crearCapa(raiz, "capa-pintura", nombres);
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
@@ -235,6 +237,19 @@ export function crearEscena(
     return p && caminos.has(p.id) ? p.id : null;
   };
 
+  const rellenoDe = (e: EstadoMapa[string] | undefined): string | undefined =>
+    e === undefined
+      ? undefined
+      : e.resaltado === "atenuado"
+        ? `color-mix(in srgb, ${e.color} 45%, #000)`
+        : e.color;
+  // Al cambiar de dueño, el color nuevo se pinta poco a poco (ver pintura.ts).
+  let ultimoEstado: EstadoMapa = {};
+  const pintura = crearPintura(capaPintura, caminos, (id) => {
+    const relleno = rellenoDe(ultimoEstado[id]);
+    if (relleno !== undefined) caminos.get(id)?.style.setProperty("fill", relleno);
+  });
+
   const escena: Escena = {
     camara: () => camara,
     geometria: () => geometria,
@@ -299,7 +314,8 @@ export function crearEscena(
       const t0 = performance.now();
       const paso = (ahora: number) => {
         const t = Math.min(1, (ahora - t0) / ms);
-        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        // Arranca rápido y frena suave (la curva simétrica parecía «costarle» al empezar).
+        const e = 1 - Math.pow(1 - t, 3);
         const zoom = desde.zoom * Math.pow(destino.zoom / desde.zoom, e);
         const s = s0 * Math.pow(s1 / s0, e);
         const mx = m0.x + (m1.x - m0.x) * e;
@@ -316,13 +332,11 @@ export function crearEscena(
     },
     medir,
     aplicarEstado(estado) {
+      ultimoEstado = estado;
       for (const [id, camino] of caminos) {
         const e = estado[id];
-        if (e)
-          camino.style.setProperty(
-            "fill",
-            e.resaltado === "atenuado" ? `color-mix(in srgb, ${e.color} 45%, #000)` : e.color,
-          );
+        const relleno = pintura.relleno(id, e?.color, rellenoDe(e));
+        if (relleno !== undefined) camino.style.setProperty("fill", relleno);
         else camino.style.removeProperty("fill");
         for (const r of CLASES_RESALTADO) {
           camino.classList.toggle(`res-${r}`, e?.resaltado === r);
@@ -398,6 +412,7 @@ export function crearEscena(
     },
     territorioEn,
     destruir() {
+      pintura.destruir();
       lienzo.replaceChildren();
     },
   };

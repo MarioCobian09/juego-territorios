@@ -1,13 +1,7 @@
 // Ayudantes de la sala en el lobby (Fase 2, SPEC-ARQ-002 §2): entrar, salir, bots, conexión
 // y espectadores. Son funciones puras que usa el servidor; las acciones ADD_BOT y
 // REMOVE_PLAYER las despacha `applyAction`.
-import type {
-  ApplyResult,
-  ErrorCode,
-  GameState,
-  PlayerColor,
-  PlayerId,
-} from "../protocol/tipos";
+import type { ApplyResult, ErrorCode, GameState, PlayerColor, PlayerId } from "../protocol/tipos";
 import { normalizarNombre } from "../protocol/validar";
 import type { Manejador } from "./aplicar";
 import { FORMATO_ID_JUGADOR, IDS_RESERVADOS, ORDEN_COLORES } from "./partida";
@@ -144,7 +138,11 @@ export const removePlayer: Manejador<"REMOVE_PLAYER"> = (state, playerId, action
   if (state.status !== "LOBBY") return { ok: false, error: "WRONG_PHASE" };
   if (!state.players[playerId]?.isHost) return { ok: false, error: "NOT_HOST" };
   const objetivo: unknown = action.player;
-  if (typeof objetivo !== "string" || objetivo === playerId || !Object.hasOwn(state.players, objetivo)) {
+  if (
+    typeof objetivo !== "string" ||
+    objetivo === playerId ||
+    !Object.hasOwn(state.players, objetivo)
+  ) {
     return { ok: false, error: "INVALID_ACTION" };
   }
   return aceptada(leaveLobby(state, objetivo));

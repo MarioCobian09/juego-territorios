@@ -2,6 +2,8 @@
 // con trazo animado) o al territorio atacado («ataque», gruesa, con una diana que gira encima).
 // Se dibujan dentro del SVG, así se inclinan y giran con el mapa en la vista 3D.
 const NS = "http://www.w3.org/2000/svg";
+/** Una vuelta de la diana (igual que `diana-gira` en mapa.css). */
+const GIRO_DIANA_MS = 6000;
 
 export interface Flecha {
   desde: string;
@@ -31,7 +33,7 @@ export function dibujarFlechas(
   const punta = el("marker", {
     id: "punta-flecha",
     viewBox: "0 0 10 10",
-    refX: "5",
+    refX: "3",
     refY: "5",
     markerWidth: "3",
     markerHeight: "3",
@@ -63,22 +65,27 @@ export function dibujarFlechas(
     const corte = radio * 1.3 + ancho * 1.5;
     const x1 = b[0] - ux * corte;
     const y1 = b[1] - uy * corte;
+    // Curva cúbica: se arquea al salir y llega recta hacia el centro del objetivo (el segundo punto
+    // de control está sobre esa recta), así la punta apunta al territorio y no queda torcida.
     const curva = largo * 0.22;
-    const cx = (x0 + x1) / 2 + uy * curva * (ux >= 0 ? -1 : 1);
-    const cy = (y0 + y1) / 2 - Math.abs(ux) * curva;
+    const c1x = x0 + (x1 - x0) * 0.35 + uy * curva * (ux >= 0 ? -1 : 1);
+    const c1y = y0 + (y1 - y0) * 0.35 - Math.abs(ux) * curva;
+    const c2x = x1 - ux * largo * 0.28;
+    const c2y = y1 - uy * largo * 0.28;
+    const trazo = `M${x0},${y0} C${c1x},${c1y} ${c2x},${c2y} ${x1},${y1}`;
     if (!mira) {
       const g = el("g", { class: `flecha flecha-${f.tipo}` });
       g.appendChild(
         el("path", {
           class: "flecha-sombra",
-          d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+          d: trazo,
           "stroke-width": String(ancho * 1.8),
         }),
       );
       g.appendChild(
         el("path", {
           class: "flecha-trazo",
-          d: `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`,
+          d: trazo,
           "stroke-width": String(ancho),
           "marker-end": "url(#punta-flecha)",
         }),
@@ -91,6 +98,9 @@ export function dibujarFlechas(
         transform: `translate(${b[0]} ${b[1]})`,
       });
       const giro = el("g", { class: "diana-giro" });
+      // El giro va sincronizado con el reloj: al redibujar (cada cambio de cursor) sigue donde iba
+      // en vez de volver a empezar.
+      giro.style.animationDelay = `-${Math.round(performance.now() % GIRO_DIANA_MS)}ms`;
       giro.appendChild(
         el("circle", {
           r: String(radio),

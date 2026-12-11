@@ -12,6 +12,7 @@ export function RuedaPais({
   puedeBajar,
   onSubir,
   onBajar,
+  onConfirmar,
 }: {
   /** Color CSS del jugador. */
   color: string;
@@ -23,6 +24,8 @@ export function RuedaPais({
   puedeBajar: boolean;
   onSubir(): void;
   onBajar(): void;
+  /** Si se da, un botón ✓ junto al «+» confirma el reparto (tras conquistar). */
+  onConfirmar?(): void;
 }) {
   const detener = (e: React.PointerEvent) => e.stopPropagation();
   return (
@@ -56,6 +59,17 @@ export function RuedaPais({
       >
         +
       </button>
+      {onConfirmar && (
+        <button
+          type="button"
+          className="circulo-boton circulo-confirmar"
+          title="Mover"
+          onPointerDown={detener}
+          onClick={onConfirmar}
+        >
+          ✓
+        </button>
+      )}
     </div>
   );
 }

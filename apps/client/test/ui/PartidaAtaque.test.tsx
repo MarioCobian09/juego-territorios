@@ -249,7 +249,12 @@ describe("Partida II: un turno completo de un humano", () => {
     expect(tipos).toContain("MOVE_AFTER_CONQUEST");
     expect(tipos.indexOf("AUTO_ATTACK")).toBeLessThan(tipos.indexOf("MOVE_AFTER_CONQUEST"));
     expect(tipos.indexOf("MOVE_AFTER_CONQUEST")).toBeLessThan(tipos.indexOf("FORTIFY"));
-    expect(estado(sesion).territories[b]!.owner).toBe("j1");
+    // Conquistado por j1 (después los bots, que reparten por sus fronteras, pueden recuperarlo).
+    expect(
+      sesion
+        .eventos()
+        .some((e) => e.type === "TERRITORY_CONQUERED" && e.territory === b && e.by === "j1"),
+    ).toBe(true);
     // El turno pasó a otro (los bots juegan); nadie queda esperando al humano sin motivo.
     await tick();
     expect(sesion.eventos().some((e) => e.type === "TURN_STARTED" && e.player !== "j1")).toBe(true);
@@ -727,7 +732,7 @@ describe("Partida II: partidas completas con la interfaz", () => {
     await jugarHastaElFin(user, { ataquesPorTurno: 2, mover: true, traza });
     expect(useApp.getState().pantalla).toBe("resultados");
     expect(estado(sesion).status).toBe("GAME_OVER");
-  });
+  }, 60_000); // con bots que reparten por fronteras hay más jugadas: más margen bajo carga
 });
 
 describe("Partida II: registro y avisos", () => {

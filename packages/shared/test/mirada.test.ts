@@ -31,10 +31,7 @@ const MODOS: GameMode[] = [
 ];
 
 function configDe(preset: Preset, modo: GameMode, n: number): GameConfig {
-  return applyPreset(
-    configBase({ mode: modo, maxPlayers: n as GameConfig["maxPlayers"] }),
-    preset,
-  );
+  return applyPreset(configBase({ mode: modo, maxPlayers: n as GameConfig["maxPlayers"] }), preset);
 }
 
 /** Todos los territorios del mapa de prueba (para las sugerencias que reciben uno). */
@@ -218,7 +215,16 @@ describe("privacidad: lo público y lo privado no filtran datos de otros", () =>
     playGame(configDe(preset, modo, n), n, 17, 600, {
       alAplicar: (s) => {
         const pubJson = JSON.stringify(toPublicState(s));
-        for (const clave of ["deck", "seed", "rngState", "hidden", "pendingHqChoices", "hands", "missions", "setup"]) {
+        for (const clave of [
+          "deck",
+          "seed",
+          "rngState",
+          "hidden",
+          "pendingHqChoices",
+          "hands",
+          "missions",
+          "setup",
+        ]) {
           expect(pubJson, `público contiene «${clave}»`).not.toContain(`"${clave}"`);
         }
         // Ninguna carta (ni del mazo ni de las manos) ni misión aparece en lo público.
@@ -226,7 +232,15 @@ describe("privacidad: lo público y lo privado no filtran datos de otros", () =>
         for (const yo of ids(s)) {
           const snap = snapshotPrivado(s, yo);
           const snapJson = JSON.stringify(snap);
-          for (const clave of ["deck", "seed", "rngState", "hidden", "pendingHqChoices", "hands", "missions"]) {
+          for (const clave of [
+            "deck",
+            "seed",
+            "rngState",
+            "hidden",
+            "pendingHqChoices",
+            "hands",
+            "missions",
+          ]) {
             expect(snapJson, `snapshot de ${yo} contiene «${clave}»`).not.toContain(`"${clave}"`);
           }
           for (const otro of ids(s).filter((x) => x !== yo)) {
@@ -264,12 +278,16 @@ describe("privacidad: lo público y lo privado no filtran datos de otros", () =>
     let misiones = 0;
     let ocultas = 0;
     let cuarteles = 0;
-    for (const modo of [{ type: "secret-missions" }, { type: "headquarters", short: false }] as GameMode[]) {
+    for (const modo of [
+      { type: "secret-missions" },
+      { type: "headquarters", short: false },
+    ] as GameMode[]) {
       playGame(configDe("recommended", modo, 4), 4, 17, 600, {
         alAplicar: (s) => {
           if (Object.values(s.hands).some((h) => h.length > 0)) manos++;
           if (s.missions) misiones++;
-          if (Object.values(s.setup?.hidden ?? {}).some((h) => Object.keys(h).length > 0)) ocultas++;
+          if (Object.values(s.setup?.hidden ?? {}).some((h) => Object.keys(h).length > 0))
+            ocultas++;
           if (Object.keys(s.pendingHqChoices).length > 0) cuarteles++;
         },
       });

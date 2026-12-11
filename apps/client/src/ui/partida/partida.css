@@ -1618,10 +1618,29 @@ button.hud-despues.listo {
   pointer-events: none;
   animation: pulso-pasos 0.25s ease-out;
 }
+/* Todos los refuerzos aquí: dorado, con el número blanco contorneado (el texto oscuro se veía mal). */
 .circulo-grande.todo-aqui {
-  background: #ffd400;
-  color: #1b1200;
-  text-shadow: none;
+  background: radial-gradient(circle at 35% 30%, #fff2a0, #ffcc00 45%, #e09a00);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 2px #6b3d00,
+    0 1px 0 #6b3d00,
+    0 -1px 0 #6b3d00,
+    1px 0 0 #6b3d00,
+    -1px 0 0 #6b3d00;
+}
+/* ✓ de la conquista, a la derecha del «+»: confirma el reparto. */
+.circulo-confirmar {
+  margin-left: 4px;
+  background: linear-gradient(180deg, #4fd36b, #1f9a3b);
+  font-size: 1.2rem;
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.3),
+    0 2px 6px rgb(0 0 0 / 0.5);
+}
+.circulo-confirmar:hover:not(:disabled) {
+  background: linear-gradient(180deg, #62e27d, #24ad44);
 }
 @media (prefers-reduced-motion: reduce) {
   .botones-circulo,
@@ -1643,29 +1662,45 @@ button.hud-despues.listo {
   border: 0 !important;
 }
 
-/* Selector de dados: ◁ [cubos] ▷ (como en la imagen de referencia). */
+/* Selector de dados: píldora redondeada ◁ [cubos] ▷, con «¡Atacar!» al lado (fila-ataque). */
 .selector-dados {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-inline: auto;
-  padding: 6px 10px;
-  border: 2px solid rgb(255 255 255 / 0.5);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #8f99a3, #5c6670);
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 999px;
+  background: radial-gradient(120% 140% at 50% 0%, #a3adb7, #4d5761);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    0 4px 10px rgb(0 0 0 / 0.5);
   pointer-events: auto;
 }
 .selector-dados button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.25);
   color: #fff;
-  font-size: 1.3rem;
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
+  transition: background 0.15s;
+}
+.selector-dados button:not(:disabled):hover {
+  background: rgb(0 0 0 / 0.45);
 }
 .selector-dados button:disabled {
   opacity: 0.3;
   cursor: default;
+}
+.fila-ataque {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
 }
 .dados-icono {
   display: flex;
@@ -1972,5 +2007,59 @@ button.hud-despues.listo {
   }
   .etiquetas-ataque {
     bottom: 118px;
+  }
+}
+
+/* Tarjeta de abajo (y etiquetas del ataque, la misma tarjeta): esquinas más redondeadas y el corte en
+   diagonal de las tarjetas de arriba; el fondo va en un ::before inclinado. */
+.tarjeta-inferior {
+  isolation: isolate;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.tarjeta-inferior::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 18px;
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
+  transform: skewX(-12deg);
+}
+.tarjeta-inferior.gris {
+  background: none;
+}
+.tarjeta-inferior.gris::before {
+  background: linear-gradient(180deg, #e9ecef, #aeb6bf);
+}
+.tarjeta-inferior.en-fila {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  min-width: 150px;
+  max-width: 42vw;
+  min-height: 48px;
+  padding: 0 var(--espacio-5);
+  transform: none;
+  animation: entra-etiqueta 0.2s ease-out both;
+}
+.tarjeta-inferior.en-fila .tarjeta-inferior-texto {
+  font-size: 1.05rem;
+}
+@media (max-width: 640px) {
+  .tarjeta-inferior.en-fila {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 var(--espacio-3);
+  }
+  .tarjeta-inferior.en-fila .tarjeta-inferior-texto {
+    font-size: 0.78rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-inferior.en-fila {
+    animation: none;
   }
 }

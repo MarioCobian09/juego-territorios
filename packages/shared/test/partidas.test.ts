@@ -162,6 +162,27 @@ describe("nextActors y botAction", () => {
     expect(visto).toBe(true);
   });
 
+  it("con repartir, los bots colocan los refuerzos en varias PLACE y la partida termina", () => {
+    const config = configDe("prueba", "recommended", { type: "world-conquest" }, 3);
+    let parciales = 0;
+    let antes: GameState | null = null;
+    const r = playGame(config, 3, 7, 600, {
+      tiempoAgotadoCada: null,
+      repartir: true,
+      alAplicar: (s) => {
+        const p = s.currentPlayer;
+        const previo =
+          p && antes?.status === "IN_TURN" ? antes.players[p]?.armiesToPlace : undefined;
+        const ahora = p ? s.players[p]?.armiesToPlace : undefined;
+        // Bajó lo que quedaba por colocar sin llegar a 0: se colocó solo una parte.
+        if (previo !== undefined && ahora !== undefined && ahora > 0 && ahora < previo) parciales++;
+        antes = s;
+      },
+    });
+    expect(r.state.status).toBe("GAME_OVER");
+    expect(parciales).toBeGreaterThan(0);
+  });
+
   it("playGame es determinista: misma semilla, mismo resultado", () => {
     const config = configDe("prueba", "official-2016", { type: "secret-missions" }, 4);
     const a = playGame(config, 4, 11);

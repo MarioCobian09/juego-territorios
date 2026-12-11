@@ -191,12 +191,12 @@ export function MapView({
     const e = foco3d.current;
     if (!escena || !tres) return;
     if (clave3d === null || !e) {
-      if (camaraBase.current) escena.irACamara(camaraBase.current, 1300);
+      if (camaraBase.current) escena.irACamara(camaraBase.current, 850);
       camaraBase.current = null;
       return;
     }
     camaraBase.current ??= escena.camara();
-    const destino = escena.encuadrar(e.foco, 1300);
+    const destino = escena.encuadrar(e.foco, 850);
     let giro = 0;
     if (e.izquierda !== undefined && e.derecha !== undefined) {
       const a = escena.posicionPantalla(e.izquierda, destino);

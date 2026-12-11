@@ -59,17 +59,27 @@ function delTipo<T extends Action["type"]>(
 }
 
 /**
- * PLACE concentrado: todo lo que se puede colocar (el representante máximo de `validActions`)
- * en el territorio al que el reparto sugerido (`repartirRefuerzos`, el de
- * `suggestReinforcements`) le asigna más ejércitos. Si no está en la lista, la primera PLACE.
+ * PLACE repartido: del reparto sugerido (`repartirRefuerzos`) de todo lo que se puede colocar,
+ * coloca la parte del territorio que más recibe. Si no está en la lista, la primera PLACE.
  */
-function colocar(state: GameState, p: PlayerId, colocaciones: readonly Action[]): Action {
+function colocar(
+  state: GameState,
+  p: PlayerId,
+  colocaciones: readonly Action[],
+  repartir: boolean,
+): Action {
   const places = delTipo(colocaciones, "PLACE");
   const maximo = Math.max(...places.map((a) => a.count));
   let destino: { territory: string; count: number } | undefined;
   for (const x of repartirRefuerzos(state, p, maximo)) {
     if (destino === undefined || x.count > destino.count) destino = x;
   }
+  // Reparte: coloca solo la parte del reparto que le toca al territorio elegido; la siguiente
+  // llamada recalcula con lo que queda, así el despliegue se extiende por las fronteras.
+  if (repartir && destino && places.some((a) => a.territory === destino.territory)) {
+    return { type: "PLACE", territory: destino.territory, count: Math.min(destino.count, maximo) };
+  }
+  // Sin repartir: todo en una PLACE (simulaciones con tiempo agotado frecuente).
   const elegida = places.find((a) => a.territory === destino?.territory && a.count === maximo);
   return elegida ?? (places[0] as Action);
 }
@@ -88,7 +98,18 @@ function colocar(state: GameState, p: PlayerId, colocaciones: readonly Action[])
  * - En la preparación usa las sugerencias; DEFEND con el máximo de dados.
  * Lanza si `p` no tiene acciones válidas.
  */
-export function botAction(state: GameState, p: PlayerId, rng: Rng): Action {
+export interface OpcionesBot {
+  /** Reparte los refuerzos por las fronteras en varias PLACE (juego local); si no, concentra. */
+  repartir?: boolean;
+}
+
+export function botAction(
+  state: GameState,
+  p: PlayerId,
+  rng: Rng,
+  opciones: OpcionesBot = {},
+): Action {
+  const repartir = opciones.repartir === true;
   const acciones = validActions(state, p);
   if (acciones.length === 0) {
     throw new Error(`botAction: ${p} no tiene acciones en ${state.status}/${state.phase}`);
@@ -106,7 +127,7 @@ export function botAction(state: GameState, p: PlayerId, rng: Rng): Action {
     return t !== null ? { type: "CHOOSE_HQ", territory: t } : (acciones[0] as Action);
   }
   if (state.status === "SETUP_PLACE") {
-    if (hay("PLACE")) return colocar(state, p, acciones);
+    if (hay("PLACE")) return colocar(state, p, acciones, repartir);
     if (hay("PLACE_NEUTRAL")) return alAzar(delTipo(acciones, "PLACE_NEUTRAL"), rng);
     return acciones[0] as Action; // CONFIRM_PLACEMENT
   }
@@ -129,7 +150,7 @@ export function botAction(state: GameState, p: PlayerId, rng: Rng): Action {
       if (obligatorio) return delTipo(acciones, "TRADE_CARDS")[0] as Action;
     }
   }
-  if (hay("PLACE")) return colocar(state, p, acciones);
+  if (hay("PLACE")) return colocar(state, p, acciones, repartir);
 
   if (state.phase === "ATTACK") {
     const ataque = mejorAtaque(state, acciones);
@@ -208,6 +229,8 @@ export interface OpcionesPartida {
    * (por defecto 20). Con `null` nunca se aplica (calibración, Ruling J).
    */
   tiempoAgotadoCada?: number | null;
+  /** Los bots reparten los refuerzos (como en el juego local, `OpcionesBot.repartir`). */
+  repartir?: boolean;
 }
 
 /** Resumen corto del estado para los mensajes de error. */
@@ -280,7 +303,7 @@ export function playGame(
     }
     const actor = nextActors(state)[0];
     if (actor === undefined) throw new Error(`playGame: nadie puede actuar en ${resumir(state)}`);
-    aplicar(actor, botAction(state, actor, rngBot));
+    aplicar(actor, botAction(state, actor, rngBot, { repartir: opciones.repartir === true }));
     aceptadas++;
   }
 

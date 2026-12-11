@@ -253,7 +253,8 @@ export async function jugarUnPaso(
       if ((await pasoEnPantalla(page)) === "ataque-opciones") await pulsar(page, "Cancelar");
       break;
     case "conquista":
-      await pulsar(page, "Mover");
+      // Se confirma con el ✓ junto al − / + del territorio conquistado (espera a que acaben los dados).
+      await page.locator(".circulo-confirmar").click({ timeout: 15_000 });
       break;
     case "defensa":
       await pulsar(page, (await hayBoton(page, "2 dados")) ? "2 dados" : "1 dado");

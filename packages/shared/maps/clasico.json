@@ -6,453 +6,313 @@
     "min": 2,
     "max": 6
   },
-  "viewBox": [
-    0,
-    0,
-    1600,
-    937
-  ],
+  "viewBox": [0, 0, 1600, 937],
   "territories": [
     {
       "id": "alaska",
       "name": "Alaska",
       "continent": "america-norte",
-      "labelPos": [
-        190.9,
-        158.5
-      ],
+      "labelPos": [190.9, 158.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "artico",
       "name": "Ártico Canadiense",
       "continent": "america-norte",
-      "labelPos": [
-        377.1,
-        148.7
-      ],
+      "labelPos": [377.1, 148.7],
       "cardSymbol": "cavalry"
     },
     {
       "id": "groenlandia",
       "name": "Groenlandia",
       "continent": "america-norte",
-      "labelPos": [
-        627.1,
-        115.8
-      ],
+      "labelPos": [627.1, 115.8],
       "cardSymbol": "artillery"
     },
     {
       "id": "canada-oeste",
       "name": "Canadá Occidental",
       "continent": "america-norte",
-      "labelPos": [
-        301.5,
-        204.3
-      ],
+      "labelPos": [301.5, 204.3],
       "cardSymbol": "infantry"
     },
     {
       "id": "ontario",
       "name": "Ontario",
       "continent": "america-norte",
-      "labelPos": [
-        410.9,
-        225.6
-      ],
+      "labelPos": [410.9, 225.6],
       "cardSymbol": "cavalry"
     },
     {
       "id": "canada-este",
       "name": "Canadá Oriental",
       "continent": "america-norte",
-      "labelPos": [
-        479.8,
-        220.2
-      ],
+      "labelPos": [479.8, 220.2],
       "cardSymbol": "artillery"
     },
     {
       "id": "eeuu-oeste",
       "name": "Oeste de EE. UU.",
       "continent": "america-norte",
-      "labelPos": [
-        279.8,
-        284.3
-      ],
+      "labelPos": [279.8, 284.3],
       "cardSymbol": "infantry"
     },
     {
       "id": "eeuu-este",
       "name": "Este de EE. UU.",
       "continent": "america-norte",
-      "labelPos": [
-        380.3,
-        296.6
-      ],
+      "labelPos": [380.3, 296.6],
       "cardSymbol": "cavalry"
     },
     {
       "id": "mexico",
       "name": "México y Centroamérica",
       "continent": "america-norte",
-      "labelPos": [
-        292.6,
-        381
-      ],
+      "labelPos": [292.6, 381],
       "cardSymbol": "artillery"
     },
     {
       "id": "norte-andino",
       "name": "Norte Andino",
       "continent": "sudamerica",
-      "labelPos": [
-        444.5,
-        481.5
-      ],
+      "labelPos": [444.5, 481.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "andes-centrales",
       "name": "Andes Centrales",
       "continent": "sudamerica",
-      "labelPos": [
-        436.2,
-        579.4
-      ],
+      "labelPos": [436.2, 579.4],
       "cardSymbol": "cavalry"
     },
     {
       "id": "brasil",
       "name": "Brasil",
       "continent": "sudamerica",
-      "labelPos": [
-        519.7,
-        569.7
-      ],
+      "labelPos": [519.7, 569.7],
       "cardSymbol": "artillery"
     },
     {
       "id": "cono-sur",
       "name": "Cono Sur",
       "continent": "sudamerica",
-      "labelPos": [
-        476.1,
-        707
-      ],
+      "labelPos": [476.1, 707],
       "cardSymbol": "infantry"
     },
     {
       "id": "islandia",
       "name": "Islandia",
       "continent": "europa",
-      "labelPos": [
-        700,
-        153.1
-      ],
+      "labelPos": [700, 153.1],
       "cardSymbol": "cavalry"
     },
     {
       "id": "islas-britanicas",
       "name": "Islas Británicas",
       "continent": "europa",
-      "labelPos": [
-        761.1,
-        212.2
-      ],
+      "labelPos": [761.1, 212.2],
       "cardSymbol": "artillery"
     },
     {
       "id": "escandinavia",
       "name": "Escandinavia",
       "continent": "europa",
-      "labelPos": [
-        832.6,
-        158.5
-      ],
+      "labelPos": [832.6, 158.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "europa-occidental",
       "name": "Europa Occidental",
       "continent": "europa",
-      "labelPos": [
-        775.8,
-        258.2
-      ],
+      "labelPos": [775.8, 258.2],
       "cardSymbol": "cavalry"
     },
     {
       "id": "europa-central",
       "name": "Europa Central",
       "continent": "europa",
-      "labelPos": [
-        834.1,
-        227.9
-      ],
+      "labelPos": [834.1, 227.9],
       "cardSymbol": "artillery"
     },
     {
       "id": "europa-sur",
       "name": "Italia y Balcanes",
       "continent": "europa",
-      "labelPos": [
-        854.5,
-        266.4
-      ],
+      "labelPos": [854.5, 266.4],
       "cardSymbol": "infantry"
     },
     {
       "id": "europa-oriental",
       "name": "Europa Oriental",
       "continent": "europa",
-      "labelPos": [
-        918.5,
-        204.3
-      ],
+      "labelPos": [918.5, 204.3],
       "cardSymbol": "cavalry"
     },
     {
       "id": "magreb",
       "name": "Magreb",
       "continent": "africa",
-      "labelPos": [
-        772.3,
-        348.3
-      ],
+      "labelPos": [772.3, 348.3],
       "cardSymbol": "artillery"
     },
     {
       "id": "egipto",
       "name": "Egipto y Libia",
       "continent": "africa",
-      "labelPos": [
-        877.1,
-        358.5
-      ],
+      "labelPos": [877.1, 358.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "africa-occidental",
       "name": "África Occidental",
       "continent": "africa",
-      "labelPos": [
-        780.7,
-        427.7
-      ],
+      "labelPos": [780.7, 427.7],
       "cardSymbol": "cavalry"
     },
     {
       "id": "africa-central",
       "name": "Cuenca del Congo",
       "continent": "africa",
-      "labelPos": [
-        868.3,
-        509.9
-      ],
+      "labelPos": [868.3, 509.9],
       "cardSymbol": "artillery"
     },
     {
       "id": "africa-oriental",
       "name": "África Oriental",
       "continent": "africa",
-      "labelPos": [
-        941.4,
-        469.4
-      ],
+      "labelPos": [941.4, 469.4],
       "cardSymbol": "infantry"
     },
     {
       "id": "africa-austral",
       "name": "África Austral",
       "continent": "africa",
-      "labelPos": [
-        887,
-        619.7
-      ],
+      "labelPos": [887, 619.7],
       "cardSymbol": "cavalry"
     },
     {
       "id": "madagascar",
       "name": "Madagascar",
       "continent": "africa",
-      "labelPos": [
-        992.4,
-        616.7
-      ],
+      "labelPos": [992.4, 616.7],
       "cardSymbol": "artillery"
     },
     {
       "id": "medio-oriente",
       "name": "Oriente Medio",
       "continent": "asia",
-      "labelPos": [
-        979.4,
-        347.4
-      ],
+      "labelPos": [979.4, 347.4],
       "cardSymbol": "infantry"
     },
     {
       "id": "asia-central",
       "name": "Asia Central",
       "continent": "asia",
-      "labelPos": [
-        1058.3,
-        263
-      ],
+      "labelPos": [1058.3, 263],
       "cardSymbol": "cavalry"
     },
     {
       "id": "urales",
       "name": "Urales",
       "continent": "asia",
-      "labelPos": [
-        1033.5,
-        173.4
-      ],
+      "labelPos": [1033.5, 173.4],
       "cardSymbol": "artillery"
     },
     {
       "id": "siberia",
       "name": "Siberia",
       "continent": "asia",
-      "labelPos": [
-        1113,
-        168.4
-      ],
+      "labelPos": [1113, 168.4],
       "cardSymbol": "infantry"
     },
     {
       "id": "siberia-oriental",
       "name": "Siberia Oriental",
       "continent": "asia",
-      "labelPos": [
-        1225.8,
-        163.4
-      ],
+      "labelPos": [1225.8, 163.4],
       "cardSymbol": "cavalry"
     },
     {
       "id": "lejano-oriente",
       "name": "Lejano Oriente Ruso",
       "continent": "asia",
-      "labelPos": [
-        1374.9,
-        158.5
-      ],
+      "labelPos": [1374.9, 158.5],
       "cardSymbol": "artillery"
     },
     {
       "id": "mongolia",
       "name": "Mongolia",
       "continent": "asia",
-      "labelPos": [
-        1209,
-        246.8
-      ],
+      "labelPos": [1209, 246.8],
       "cardSymbol": "infantry"
     },
     {
       "id": "china",
       "name": "China y Corea",
       "continent": "asia",
-      "labelPos": [
-        1246,
-        324.9
-      ],
+      "labelPos": [1246, 324.9],
       "cardSymbol": "cavalry"
     },
     {
       "id": "japon",
       "name": "Japón",
       "continent": "asia",
-      "labelPos": [
-        1395.4,
-        305.3
-      ],
+      "labelPos": [1395.4, 305.3],
       "cardSymbol": "artillery"
     },
     {
       "id": "india",
       "name": "Subcontinente Indio",
       "continent": "asia",
-      "labelPos": [
-        1136.6,
-        376.5
-      ],
+      "labelPos": [1136.6, 376.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "sudeste-asiatico",
       "name": "Sudeste Asiático",
       "continent": "asia",
-      "labelPos": [
-        1251.5,
-        419.1
-      ],
+      "labelPos": [1251.5, 419.1],
       "cardSymbol": "cavalry"
     },
     {
       "id": "insulindia",
       "name": "Insulindia",
       "continent": "oceania",
-      "labelPos": [
-        1320.2,
-        509.4
-      ],
+      "labelPos": [1320.2, 509.4],
       "cardSymbol": "artillery"
     },
     {
       "id": "nueva-guinea",
       "name": "Nueva Guinea",
       "continent": "oceania",
-      "labelPos": [
-        1447.8,
-        539.2
-      ],
+      "labelPos": [1447.8, 539.2],
       "cardSymbol": "infantry"
     },
     {
       "id": "australia-occidental",
       "name": "Australia Occidental",
       "continent": "oceania",
-      "labelPos": [
-        1336.8,
-        648.9
-      ],
+      "labelPos": [1336.8, 648.9],
       "cardSymbol": "cavalry"
     },
     {
       "id": "australia-oriental",
       "name": "Australia Oriental",
       "continent": "oceania",
-      "labelPos": [
-        1425.5,
-        648.9
-      ],
+      "labelPos": [1425.5, 648.9],
       "cardSymbol": "artillery"
     },
     {
       "id": "nueva-zelanda",
       "name": "Nueva Zelanda",
       "continent": "oceania",
-      "labelPos": [
-        1528.3,
-        744
-      ],
+      "labelPos": [1528.3, 744],
       "cardSymbol": "infantry"
     }
   ],
   "adjacency": [
-    [
-      "alaska",
-      "artico"
-    ],
-    [
-      "alaska",
-      "canada-oeste"
-    ],
+    ["alaska", "artico"],
+    ["alaska", "canada-oeste"],
     [
       "alaska",
       "lejano-oriente",
@@ -460,14 +320,8 @@
         "sea": true
       }
     ],
-    [
-      "artico",
-      "canada-oeste"
-    ],
-    [
-      "artico",
-      "ontario"
-    ],
+    ["artico", "canada-oeste"],
+    ["artico", "ontario"],
     [
       "artico",
       "canada-este",
@@ -496,66 +350,21 @@
         "sea": true
       }
     ],
-    [
-      "canada-oeste",
-      "ontario"
-    ],
-    [
-      "canada-oeste",
-      "eeuu-oeste"
-    ],
-    [
-      "canada-oeste",
-      "eeuu-este"
-    ],
-    [
-      "ontario",
-      "canada-este"
-    ],
-    [
-      "ontario",
-      "eeuu-este"
-    ],
-    [
-      "canada-este",
-      "eeuu-este"
-    ],
-    [
-      "eeuu-oeste",
-      "eeuu-este"
-    ],
-    [
-      "eeuu-oeste",
-      "mexico"
-    ],
-    [
-      "eeuu-este",
-      "mexico"
-    ],
-    [
-      "mexico",
-      "norte-andino"
-    ],
-    [
-      "norte-andino",
-      "andes-centrales"
-    ],
-    [
-      "norte-andino",
-      "brasil"
-    ],
-    [
-      "andes-centrales",
-      "brasil"
-    ],
-    [
-      "andes-centrales",
-      "cono-sur"
-    ],
-    [
-      "brasil",
-      "cono-sur"
-    ],
+    ["canada-oeste", "ontario"],
+    ["canada-oeste", "eeuu-oeste"],
+    ["canada-oeste", "eeuu-este"],
+    ["ontario", "canada-este"],
+    ["ontario", "eeuu-este"],
+    ["canada-este", "eeuu-este"],
+    ["eeuu-oeste", "eeuu-este"],
+    ["eeuu-oeste", "mexico"],
+    ["eeuu-este", "mexico"],
+    ["mexico", "norte-andino"],
+    ["norte-andino", "andes-centrales"],
+    ["norte-andino", "brasil"],
+    ["andes-centrales", "brasil"],
+    ["andes-centrales", "cono-sur"],
+    ["brasil", "cono-sur"],
     [
       "brasil",
       "africa-occidental",
@@ -598,22 +407,10 @@
         "sea": true
       }
     ],
-    [
-      "escandinavia",
-      "europa-central"
-    ],
-    [
-      "escandinavia",
-      "europa-oriental"
-    ],
-    [
-      "europa-occidental",
-      "europa-central"
-    ],
-    [
-      "europa-occidental",
-      "europa-sur"
-    ],
+    ["escandinavia", "europa-central"],
+    ["escandinavia", "europa-oriental"],
+    ["europa-occidental", "europa-central"],
+    ["europa-occidental", "europa-sur"],
     [
       "europa-occidental",
       "magreb",
@@ -621,22 +418,10 @@
         "sea": true
       }
     ],
-    [
-      "europa-central",
-      "europa-sur"
-    ],
-    [
-      "europa-central",
-      "europa-oriental"
-    ],
-    [
-      "europa-sur",
-      "europa-oriental"
-    ],
-    [
-      "europa-sur",
-      "medio-oriente"
-    ],
+    ["europa-central", "europa-sur"],
+    ["europa-central", "europa-oriental"],
+    ["europa-sur", "europa-oriental"],
+    ["europa-sur", "medio-oriente"],
     [
       "europa-sur",
       "magreb",
@@ -644,58 +429,19 @@
         "sea": true
       }
     ],
-    [
-      "europa-oriental",
-      "urales"
-    ],
-    [
-      "europa-oriental",
-      "asia-central"
-    ],
-    [
-      "europa-oriental",
-      "medio-oriente"
-    ],
-    [
-      "magreb",
-      "africa-occidental"
-    ],
-    [
-      "magreb",
-      "egipto"
-    ],
-    [
-      "egipto",
-      "africa-occidental"
-    ],
-    [
-      "egipto",
-      "africa-oriental"
-    ],
-    [
-      "egipto",
-      "medio-oriente"
-    ],
-    [
-      "africa-occidental",
-      "africa-central"
-    ],
-    [
-      "africa-occidental",
-      "africa-oriental"
-    ],
-    [
-      "africa-central",
-      "africa-oriental"
-    ],
-    [
-      "africa-central",
-      "africa-austral"
-    ],
-    [
-      "africa-oriental",
-      "africa-austral"
-    ],
+    ["europa-oriental", "urales"],
+    ["europa-oriental", "asia-central"],
+    ["europa-oriental", "medio-oriente"],
+    ["magreb", "africa-occidental"],
+    ["magreb", "egipto"],
+    ["egipto", "africa-occidental"],
+    ["egipto", "africa-oriental"],
+    ["egipto", "medio-oriente"],
+    ["africa-occidental", "africa-central"],
+    ["africa-occidental", "africa-oriental"],
+    ["africa-central", "africa-oriental"],
+    ["africa-central", "africa-austral"],
+    ["africa-oriental", "africa-austral"],
     [
       "africa-oriental",
       "madagascar",
@@ -717,58 +463,19 @@
         "sea": true
       }
     ],
-    [
-      "medio-oriente",
-      "asia-central"
-    ],
-    [
-      "medio-oriente",
-      "india"
-    ],
-    [
-      "asia-central",
-      "urales"
-    ],
-    [
-      "asia-central",
-      "siberia"
-    ],
-    [
-      "asia-central",
-      "mongolia"
-    ],
-    [
-      "asia-central",
-      "china"
-    ],
-    [
-      "asia-central",
-      "india"
-    ],
-    [
-      "urales",
-      "siberia"
-    ],
-    [
-      "siberia",
-      "mongolia"
-    ],
-    [
-      "siberia",
-      "siberia-oriental"
-    ],
-    [
-      "siberia-oriental",
-      "lejano-oriente"
-    ],
-    [
-      "siberia-oriental",
-      "mongolia"
-    ],
-    [
-      "siberia-oriental",
-      "china"
-    ],
+    ["medio-oriente", "asia-central"],
+    ["medio-oriente", "india"],
+    ["asia-central", "urales"],
+    ["asia-central", "siberia"],
+    ["asia-central", "mongolia"],
+    ["asia-central", "china"],
+    ["asia-central", "india"],
+    ["urales", "siberia"],
+    ["siberia", "mongolia"],
+    ["siberia", "siberia-oriental"],
+    ["siberia-oriental", "lejano-oriente"],
+    ["siberia-oriental", "mongolia"],
+    ["siberia-oriental", "china"],
     [
       "lejano-oriente",
       "japon",
@@ -776,10 +483,7 @@
         "sea": true
       }
     ],
-    [
-      "mongolia",
-      "china"
-    ],
+    ["mongolia", "china"],
     [
       "china",
       "japon",
@@ -787,14 +491,8 @@
         "sea": true
       }
     ],
-    [
-      "china",
-      "india"
-    ],
-    [
-      "china",
-      "sudeste-asiatico"
-    ],
+    ["china", "india"],
+    ["china", "sudeste-asiatico"],
     [
       "china",
       "insulindia",
@@ -802,10 +500,7 @@
         "sea": true
       }
     ],
-    [
-      "india",
-      "sudeste-asiatico"
-    ],
+    ["india", "sudeste-asiatico"],
     [
       "sudeste-asiatico",
       "insulindia",
@@ -834,10 +529,7 @@
         "sea": true
       }
     ],
-    [
-      "australia-occidental",
-      "australia-oriental"
-    ],
+    ["australia-occidental", "australia-oriental"],
     [
       "australia-oriental",
       "nueva-zelanda",
@@ -888,51 +580,33 @@
     {
       "id": "c-an-af",
       "type": "conquer-continents",
-      "continents": [
-        "america-norte",
-        "africa"
-      ]
+      "continents": ["america-norte", "africa"]
     },
     {
       "id": "c-an-oc",
       "type": "conquer-continents",
-      "continents": [
-        "america-norte",
-        "oceania"
-      ]
+      "continents": ["america-norte", "oceania"]
     },
     {
       "id": "c-as-sa",
       "type": "conquer-continents",
-      "continents": [
-        "asia",
-        "sudamerica"
-      ]
+      "continents": ["asia", "sudamerica"]
     },
     {
       "id": "c-as-oc",
       "type": "conquer-continents",
-      "continents": [
-        "asia",
-        "oceania"
-      ]
+      "continents": ["asia", "oceania"]
     },
     {
       "id": "c-eu-sa-1",
       "type": "conquer-continents",
-      "continents": [
-        "europa",
-        "sudamerica"
-      ],
+      "continents": ["europa", "sudamerica"],
       "plusAny": 1
     },
     {
       "id": "c-eu-af",
       "type": "conquer-continents",
-      "continents": [
-        "europa",
-        "africa"
-      ]
+      "continents": ["europa", "africa"]
     },
     {
       "id": "c-ocupar-24",

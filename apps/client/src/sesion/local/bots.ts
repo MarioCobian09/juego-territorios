@@ -18,5 +18,5 @@ export function proximoBot(state: GameState, esBot: (p: PlayerId) => boolean): P
 
 /** Acción del bot `p` en el estado actual. */
 export function accionDeBot(state: GameState, p: PlayerId, rng: Rng): Action {
-  return botAction(state, p, rng);
+  return botAction(state, p, rng, { repartir: true });
 }

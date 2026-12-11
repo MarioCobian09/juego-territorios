@@ -127,11 +127,17 @@ describe("validarMensaje: rechaza con INVALID_ACTION", () => {
     ["ATTACK con 4 dados", accion({ type: "ATTACK", from: "a", to: "b", dice: 4 })],
     ["ATTACK con 0 dados", accion({ type: "ATTACK", from: "a", to: "b", dice: 0 })],
     ["ATTACK sin to", accion({ type: "ATTACK", from: "a", dice: 1 })],
-    ["AUTO_ATTACK con stopAt decimal", accion({ type: "AUTO_ATTACK", from: "a", to: "b", stopAt: 0.5 })],
+    [
+      "AUTO_ATTACK con stopAt decimal",
+      accion({ type: "AUTO_ATTACK", from: "a", to: "b", stopAt: 0.5 }),
+    ],
     ["TRADE_CARDS con 2 cartas", accion({ type: "TRADE_CARDS", cardIds: ["a", "b"] })],
     ["TRADE_CARDS con 4 cartas", accion({ type: "TRADE_CARDS", cardIds: ["a", "b", "c", "d"] })],
     ["TRADE_CARDS con carta numérica", accion({ type: "TRADE_CARDS", cardIds: ["a", "b", 3] })],
-    ["TRADE_CARDS con bonus largo", accion({ type: "TRADE_CARDS", cardIds: ["a", "b", "c"], bonusTerritory: "x".repeat(65) })],
+    [
+      "TRADE_CARDS con bonus largo",
+      accion({ type: "TRADE_CARDS", cardIds: ["a", "b", "c"], bonusTerritory: "x".repeat(65) }),
+    ],
     ["END_PHASE con claves", accion({ type: "END_PHASE", extra: 1 })],
     ["REMOVE_PLAYER sin player", accion({ type: "REMOVE_PLAYER" })],
     ["MOVE_AFTER_CONQUEST sin count", accion({ type: "MOVE_AFTER_CONQUEST" })],
@@ -139,19 +145,54 @@ describe("validarMensaje: rechaza con INVALID_ACTION", () => {
     ["UPDATE_CONFIG con config arreglo", accion({ type: "UPDATE_CONFIG", config: [] })],
     ["UPDATE_CONFIG con config null", accion({ type: "UPDATE_CONFIG", config: null })],
     ["config con clave desconocida", accion({ type: "UPDATE_CONFIG", config: { admin: true } })],
-    ["config con __proto__", accion({ type: "UPDATE_CONFIG", config: JSON.parse('{"__proto__":{"x":1}}') })],
-    ["config con __proto__ vacío", accion({ type: "UPDATE_CONFIG", config: JSON.parse('{"__proto__":1}') })],
+    [
+      "config con __proto__",
+      accion({ type: "UPDATE_CONFIG", config: JSON.parse('{"__proto__":{"x":1}}') }),
+    ],
+    [
+      "config con __proto__ vacío",
+      accion({ type: "UPDATE_CONFIG", config: JSON.parse('{"__proto__":1}') }),
+    ],
     ["config con constructor", accion({ type: "UPDATE_CONFIG", config: { constructor: 1 } })],
-    ["mode con __proto__", accion({ type: "UPDATE_CONFIG", config: { mode: JSON.parse('{"__proto__":1,"type":"world-conquest"}') } })],
-    ["mode con constructor", accion({ type: "UPDATE_CONFIG", config: { mode: { type: "x", constructor: 1 } } })],
-    ["mode con clave desconocida", accion({ type: "UPDATE_CONFIG", config: { mode: { type: "world-conquest", x: 1 } } })],
-    ["mode anidado de más (profundidad 4)", accion({ type: "UPDATE_CONFIG", config: { mode: { type: { a: 1 } } } })],
+    [
+      "mode con __proto__",
+      accion({
+        type: "UPDATE_CONFIG",
+        config: { mode: JSON.parse('{"__proto__":1,"type":"world-conquest"}') },
+      }),
+    ],
+    [
+      "mode con constructor",
+      accion({ type: "UPDATE_CONFIG", config: { mode: { type: "x", constructor: 1 } } }),
+    ],
+    [
+      "mode con clave desconocida",
+      accion({ type: "UPDATE_CONFIG", config: { mode: { type: "world-conquest", x: 1 } } }),
+    ],
+    [
+      "mode anidado de más (profundidad 4)",
+      accion({ type: "UPDATE_CONFIG", config: { mode: { type: { a: 1 } } } }),
+    ],
     ["config con valor arreglo", accion({ type: "UPDATE_CONFIG", config: { maxPlayers: [3] } })],
-    ["config con cadena larga", accion({ type: "UPDATE_CONFIG", config: { mapId: "m".repeat(65) } })],
-    ["config con número NaN", accion({ type: "UPDATE_CONFIG", config: { maxPlayers: Number.NaN } })],
-    ["__proto__ en el mensaje", JSON.parse('{"type":"action","ref":0,"action":{"type":"END_PHASE"},"__proto__":{"a":1}}')],
+    [
+      "config con cadena larga",
+      accion({ type: "UPDATE_CONFIG", config: { mapId: "m".repeat(65) } }),
+    ],
+    [
+      "config con número NaN",
+      accion({ type: "UPDATE_CONFIG", config: { maxPlayers: Number.NaN } }),
+    ],
+    [
+      "__proto__ en el mensaje",
+      JSON.parse('{"type":"action","ref":0,"action":{"type":"END_PHASE"},"__proto__":{"a":1}}'),
+    ],
     ["__proto__ en la acción", accion(JSON.parse('{"type":"END_PHASE","__proto__":1}'))],
-    ["objeto de clase", new (class Mensaje { type = "resync"; })()],
+    [
+      "objeto de clase",
+      new (class Mensaje {
+        type = "resync";
+      })(),
+    ],
   ];
 
   it.each(rechazados)("%s", (_nombre, entrada) => {
@@ -206,9 +247,19 @@ describe("validarMensaje: propiedades", () => {
 
   it("con cualquier valor (no solo JSON) nunca lanza", () => {
     fc.assert(
-      fc.property(fc.anything({ withBigInt: true, withDate: true, withMap: true, withSet: true, withNullPrototype: true, withTypedArray: true }), (x) => {
-        expect(() => validarMensaje(x)).not.toThrow();
-      }),
+      fc.property(
+        fc.anything({
+          withBigInt: true,
+          withDate: true,
+          withMap: true,
+          withSet: true,
+          withNullPrototype: true,
+          withTypedArray: true,
+        }),
+        (x) => {
+          expect(() => validarMensaje(x)).not.toThrow();
+        },
+      ),
       { numRuns: 1000 },
     );
   });
@@ -216,24 +267,39 @@ describe("validarMensaje: propiedades", () => {
   it("con mensajes casi válidos (mutaciones de uno bueno) nunca lanza", () => {
     const tipos = fc.constantFrom("PLACE", "ATTACK", "UPDATE_CONFIG", "TRADE_CARDS", "x");
     fc.assert(
-      fc.property(
-        tipos,
-        fc.jsonValue(),
-        fc.jsonValue(),
-        fc.jsonValue(),
-        (type, ref, a, b) => {
-          const r = validarMensaje({ type: "action", ref, action: { type, territory: a, count: b, config: a, cardIds: b } });
-          if (r.ok) expect(r.mensaje.type).toBe("action");
-        },
-      ),
+      fc.property(tipos, fc.jsonValue(), fc.jsonValue(), fc.jsonValue(), (type, ref, a, b) => {
+        const r = validarMensaje({
+          type: "action",
+          ref,
+          action: { type, territory: a, count: b, config: a, cardIds: b },
+        });
+        if (r.ok) expect(r.mensaje.type).toBe("action");
+      }),
       { numRuns: 1000 },
     );
   });
 
   it("todo mensaje aceptado reproduce exactamente la entrada (sin claves añadidas ni perdidas)", () => {
     const valido = fc.oneof(
-      fc.record({ type: fc.constant("action"), ref: fc.integer({ min: 0, max: 2 ** 31 }), action: fc.record({ type: fc.constant("PLACE"), territory: fc.string({ maxLength: 64 }), count: fc.integer() }) }),
-      fc.record({ type: fc.constant("action"), ref: fc.integer({ min: 0, max: 2 ** 31 }), action: fc.record({ type: fc.constant("FORTIFY"), from: fc.string({ maxLength: 64 }), to: fc.string({ maxLength: 64 }), count: fc.integer({ min: -1000, max: 1000 }) }) }),
+      fc.record({
+        type: fc.constant("action"),
+        ref: fc.integer({ min: 0, max: 2 ** 31 }),
+        action: fc.record({
+          type: fc.constant("PLACE"),
+          territory: fc.string({ maxLength: 64 }),
+          count: fc.integer(),
+        }),
+      }),
+      fc.record({
+        type: fc.constant("action"),
+        ref: fc.integer({ min: 0, max: 2 ** 31 }),
+        action: fc.record({
+          type: fc.constant("FORTIFY"),
+          from: fc.string({ maxLength: 64 }),
+          to: fc.string({ maxLength: 64 }),
+          count: fc.integer({ min: -1000, max: 1000 }),
+        }),
+      }),
     );
     fc.assert(
       fc.property(valido, (m) => {

@@ -1,5 +1,4 @@
 import {
-  type CSSProperties,
   useEffect,
   useMemo,
   useRef,
@@ -255,11 +254,6 @@ function PartidaActiva({
   const [pasoAlCargar] = useState(() => pasoActual(sesion.vista(visor), crearEstadoUI()).tipo);
   const ui = alinear(uis[visor] ?? crearEstadoUI(), vista);
   const paso = pasoActual(vista, ui);
-  // El paso de ahora, para callbacks que terminan después (la batalla acaba tras la tirada).
-  const tipoPasoRef = useRef(paso.tipo);
-  useEffect(() => {
-    tipoPasoRef.current = paso.tipo;
-  });
   // El aviso de recarga solo tiene sentido donde se coloca.
   const hayColocacion = paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial";
   useEffect(() => {
@@ -529,11 +523,13 @@ function PartidaActiva({
         foco: [parAtaque.origen, parAtaque.destino],
         izquierda: parAtaque.origen,
         derecha: parAtaque.destino,
+        // Igual que la cámara de los dados (dados3d INCLINACION): se ven sobre el tablero.
+        inclinacion: 28,
       }
     : paso.tipo === "ataque-destino"
       ? {
           clave: `origen-${paso.origen}`,
-          inclinacion: 16,
+          inclinacion: 18,
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null;
@@ -558,10 +554,9 @@ function PartidaActiva({
 
   // Etiquetas con el nombre de los territorios: el origen elegido y, a la derecha, el objetivo
   // (el que está bajo el cursor mientras se elige; el elegido después).
-  const colorTerritorio = (id: string): string => {
+  const colorTerritorio = (id: string): PlayerColor | null => {
     const dueno = publico.territories[id]?.owner;
-    const j = dueno && dueno !== "neutral" ? publico.players[dueno] : undefined;
-    return j ? infoColor(j.color).css : "#7c8591";
+    return (dueno && dueno !== "neutral" ? publico.players[dueno]?.color : undefined) ?? null;
   };
   // Tras conquistar el territorio ya es propio: ni etiquetas ni tarjeta del rival.
   const parVisible = paso.tipo === "conquista" ? null : parAtaque;
@@ -657,6 +652,7 @@ function PartidaActiva({
             puedeBajar={cantidadConquista > conquista.min}
             onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
             onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+            onConfirmar={() => despachar({ tipo: "confirmarMover" })}
           />
         ),
       }
@@ -707,22 +703,23 @@ function PartidaActiva({
       </div>
       {etiquetaOrigen !== null && (
         <div className="etiquetas-ataque" aria-hidden="true">
-          <span
-            className="etiqueta-territorio"
-            style={{ "--c": colorTerritorio(etiquetaOrigen) } as CSSProperties}
-          >
-            <span>{nombres.territorio(etiquetaOrigen)}</span>
-          </span>
+          {/* La misma tarjeta que la de abajo al colocar (TarjetaInferior), en fila. */}
+          <TarjetaInferior
+            enFila
+            color={colorTerritorio(etiquetaOrigen)}
+            texto={nombres.territorio(etiquetaOrigen)}
+            disponibles={null}
+          />
           {etiquetaDestino !== null && (
             <>
               <span className="etiqueta-flecha" />
-              <span
+              <TarjetaInferior
                 key={etiquetaDestino}
-                className="etiqueta-territorio"
-                style={{ "--c": colorTerritorio(etiquetaDestino) } as CSSProperties}
-              >
-                <span>{nombres.territorio(etiquetaDestino)}</span>
-              </span>
+                enFila
+                color={colorTerritorio(etiquetaDestino)}
+                texto={nombres.territorio(etiquetaDestino)}
+                disponibles={null}
+              />
             </>
           )}
         </div>
@@ -859,12 +856,7 @@ function PartidaActiva({
                           dadosDefensor={batalla.resumen.dadosDefensor}
                           colorAtacante={batalla.colorAtacante}
                           colorDefensor={batalla.colorDefensor}
-                          alTerminar={() => {
-                            setBatalla(null);
-                            // Sin conquista, el mapa vuelve a la vista de antes del ataque.
-                            if (tipoPasoRef.current === "ataque-opciones")
-                              despachar({ tipo: "cancelar" });
-                          }}
+                          alTerminar={() => setBatalla(null)}
                         />
                       ),
                     }

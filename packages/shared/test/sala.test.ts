@@ -44,7 +44,12 @@ describe("joinLobby", () => {
 
   it("SPEC-ARQ-002 §5: el cuarto jugador en una partida de 3 → GAME_FULL", () => {
     let s = sala(3);
-    for (const [id, n] of [["j1", "A"], ["j2", "B"], ["j3", "C"]] as const) s = entra(s, id, n);
+    for (const [id, n] of [
+      ["j1", "A"],
+      ["j2", "B"],
+      ["j3", "C"],
+    ] as const)
+      s = entra(s, id, n);
     expect(joinLobby(s, "j4", "D")).toEqual({ ok: false, error: "GAME_FULL" });
   });
 
@@ -291,11 +296,13 @@ describe("REMOVE_PLAYER", () => {
 
   it("un jugador inexistente o un id raro → INVALID_ACTION", () => {
     for (const player of ["zz", "", "__proto__", "constructor"]) {
-      expect(rechazo(base(), "j1", { type: "REMOVE_PLAYER", player }), player).toBe("INVALID_ACTION");
+      expect(rechazo(base(), "j1", { type: "REMOVE_PLAYER", player }), player).toBe(
+        "INVALID_ACTION",
+      );
     }
-    expect(
-      rechazo(base(), "j1", { type: "REMOVE_PLAYER", player: 5 as unknown as string }),
-    ).toBe("INVALID_ACTION");
+    expect(rechazo(base(), "j1", { type: "REMOVE_PLAYER", player: 5 as unknown as string })).toBe(
+      "INVALID_ACTION",
+    );
   });
 
   it("un no anfitrión → NOT_HOST", () => {
@@ -316,7 +323,12 @@ describe("UPDATE_CONFIG con la sala llena", () => {
     const r = applyAction(s, "j1", a, rngProhibido());
     expect(r).toEqual({ ok: false, error: "INVALID_CONFIG" });
     // Con 3 sí
-    const ok = applyAction(s, "j1", { type: "UPDATE_CONFIG", config: { maxPlayers: 3 } }, rngFijo([]));
+    const ok = applyAction(
+      s,
+      "j1",
+      { type: "UPDATE_CONFIG", config: { maxPlayers: 3 } },
+      rngFijo([]),
+    );
     expect(ok.ok).toBe(true);
   });
 });

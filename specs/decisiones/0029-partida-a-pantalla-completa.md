@@ -78,3 +78,15 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - Etiquetas de territorio (origen ➜ objetivo) con el estilo de la tarjeta del jugador; la flecha va entre ellas sin taparlas. El objetivo cambia al pasar el cursor y queda fijo al elegirlo.
 - Botones de información abajo a la derecha (escritorio). En móvil: fase arriba, tarjetas del jugador y del rival en una fila debajo, botones en columna a la derecha.
 - Explicación del cálculo de refuerzos: el parpadeo es blanco (aclarado fuerte y borde blanco).
+
+### Ajustes tras jugar una partida (2026-12-10)
+
+- Bots: en el juego local reparten los refuerzos por sus fronteras (`botAction(..., { repartir: true })`: coloca la parte que el reparto sugerido da a cada territorio, una PLACE por vez). Las simulaciones del motor (`playGame`) siguen concentrando salvo que se pida `repartir`, porque con tiempo agotado cada 20 acciones repartir corta turnos y algunas partidas no terminan.
+- Batalla: tras cada tirada la batalla sigue abierta (mismo par, mismos controles) hasta que el jugador cancela, vuelve a tirar o conquista.
+- Selector de dados en píldora redondeada con flechas circulares, y «¡Atacar!», «Hasta ganar» y cancelar en la misma fila, al lado.
+- Conquista: el territorio se pinta poco a poco del color del ganador (círculo que crece desde su centro, `mapa/pintura.ts`, 900 ms; sin animación con movimiento reducido). El ✓ que confirma el reparto va junto al − / + del territorio conquistado; «Mover» del panel queda para teclado y lectores.
+- Flechas: curva cúbica que llega recta al centro del objetivo, así la punta apunta al territorio. La mira gira sincronizada con el reloj y no se reinicia al redibujar.
+- Vuelve la inclinación 3D, pero solo en la cámara de ataque (18° al elegir objetivo, 28° en la batalla) y con la cámara por viewBox, que pinta a la resolución de la pantalla. La cámara de los dados se inclina igual (28°) y proyecta los puntos de pantalla al tablero para que cada bando caiga sobre su territorio.
+- Cámara: animaciones de 850 ms que arrancan rápido y frenan suave (la curva simétrica de 1,3 s parecía costarle al empezar).
+- Número dorado («todo aquí»): blanco con contorno oscuro sobre dorado degradado.
+- Tarjeta inferior más redondeada y con el corte en diagonal de las de arriba. Es el mismo componente que las etiquetas del ataque (`TarjetaInferior` con `enFila`).

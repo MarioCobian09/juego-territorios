@@ -172,12 +172,14 @@
 .mapa-3d {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 50%;
-  transition: transform 1.4s cubic-bezier(0.25, 0.6, 0.2, 1);
+  transform-origin: 50% 55%;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+/* Cámara de ataque: el tablero se inclina (rotateX con perspectiva) y gira. El SVG se pinta a la
+   resolución de la pantalla (cámara por viewBox) y la inclinación es moderada, así no se emborrona
+   como cuando además se escalaba con CSS. */
 .mapa-3d.inclinado {
-  /* Solo giro en 2D: la inclinación 3D (rotateX) hacía que el navegador pintara el mapa borroso. */
-  transform: rotate(var(--giro, 0deg));
+  transform: perspective(1600px) rotateX(var(--inclinacion, 0deg)) rotate(var(--giro, 0deg));
 }
 @media (prefers-reduced-motion: reduce) {
   .mapa-3d {
@@ -257,4 +259,9 @@
 }
 .diana-mira .diana-aro {
   fill: none;
+}
+/* Copia del territorio con el color del conquistador, que lo cubre poco a poco (pintura.ts). */
+.pintura-conquista {
+  stroke: none;
+  pointer-events: none;
 }

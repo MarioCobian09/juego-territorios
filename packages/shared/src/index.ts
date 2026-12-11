@@ -40,4 +40,4 @@ export { estadoDeMirada, snapshotPrivado } from "./engine/mirada";
 export { colocacionPendiente } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
-export type { OpcionesPartida, ResultadoPartida } from "./bots/bot";
+export type { OpcionesBot, OpcionesPartida, ResultadoPartida } from "./bots/bot";
