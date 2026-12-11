@@ -2754,3 +2754,17 @@ button.carta-juego:hover {
     font-size: 0.85rem;
   }
 }
+
+/* «Todos» discreto (ADR-0029): pequeño, separado del círculo y sin el alto mínimo táctil de los
+   botones, para que no tape el mapa ni se toque sin querer. */
+.botones-circulo .rueda-todos {
+  bottom: -30px;
+  min-width: 0;
+  min-height: 0;
+  height: 22px;
+  padding: 0 10px;
+  border-width: 1.5px;
+  font-size: 0.68rem;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}

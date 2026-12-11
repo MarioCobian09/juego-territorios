@@ -177,7 +177,7 @@ export function MapView({
   // cada cambio sigue midiendo un momento, lo que dura la transición del giro (CSS).
   const idSuper = superposicion?.territorio ?? null;
   const clave3dSuper = enfoque3d?.clave ?? null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!escena || idSuper === null) return;
     const poner = () => {
       const el = superRef.current;
@@ -510,7 +510,9 @@ export function MapView({
         </p>
       )}
       {superposicion && (
-        <div ref={superRef} className="mapa-superposicion">
+        // Con key: al pasar a otro territorio el contenido se monta de nuevo (empieza su animación
+        // y su espera contra el toque fantasma).
+        <div ref={superRef} className="mapa-superposicion" key={superposicion.territorio}>
           {superposicion.contenido}
         </div>
       )}

@@ -1,3 +1,8 @@
+import { useEffect, useRef } from "react";
+
+/** Tras aparecer el selector, cuánto se ignoran los clics (el del propio toque que lo abrió). */
+const ESPERA_FANTASMA_MS = 350;
+
 /**
  * Botones de refuerzo pegados al círculo del territorio: «−» a la izquierda, «+» a la derecha y, en
  * medio, el círculo agrandado con el total que quedará (amarillo si todos los refuerzos van aquí). La
@@ -31,6 +36,15 @@ export function RuedaPais({
   onTodos?(): void;
 }) {
   const detener = (e: React.PointerEvent) => e.stopPropagation();
+  // Toque fantasma: el selector aparece bajo el dedo y el clic que el teléfono emite tras ese toque
+  // caería en un botón (sobre todo «Todos»). Los primeros ms tras aparecer no cuentan.
+  const aparecio = useRef(0);
+  useEffect(() => {
+    aparecio.current = performance.now();
+  }, []);
+  const tras = (accion: () => void) => () => {
+    if (performance.now() - aparecio.current >= ESPERA_FANTASMA_MS) accion();
+  };
   return (
     <div
       className="botones-circulo"
@@ -46,7 +60,7 @@ export function RuedaPais({
         className="circulo-boton"
         disabled={!puedeBajar}
         onPointerDown={detener}
-        onClick={onBajar}
+        onClick={tras(onBajar)}
       >
         −
       </button>
@@ -58,7 +72,7 @@ export function RuedaPais({
         className="circulo-boton"
         disabled={!puedeSubir}
         onPointerDown={detener}
-        onClick={onSubir}
+        onClick={tras(onSubir)}
       >
         +
       </button>
@@ -68,7 +82,7 @@ export function RuedaPais({
           className="rueda-todos"
           disabled={!puedeSubir}
           onPointerDown={detener}
-          onClick={onTodos}
+          onClick={tras(onTodos)}
         >
           Todos
         </button>
@@ -79,7 +93,7 @@ export function RuedaPais({
           className="circulo-boton circulo-confirmar"
           title="Mover"
           onPointerDown={detener}
-          onClick={onConfirmar}
+          onClick={tras(onConfirmar)}
         >
           ✓
         </button>
