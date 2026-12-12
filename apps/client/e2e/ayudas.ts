@@ -294,7 +294,10 @@ export async function jugarUnPaso(
         await page.waitForTimeout(700);
         if ((await page.locator(".batalla-lienzo").count()) === 0) break;
       }
-      if ((await pasoEnPantalla(page)) === "ataque-opciones") await pulsar(page, "Cancelar");
+      if ((await pasoEnPantalla(page)) === "ataque-opciones") {
+        // El lienzo de dados puede reaparecer encima: se pulsa por evento, sin esperar a que quede libre.
+        await page.getByRole("button", { name: "Cancelar" }).first().dispatchEvent("click");
+      }
       break;
     case "conquista":
       // Se confirma con el ✓ junto al − / + del territorio conquistado (espera a que acaben los dados).

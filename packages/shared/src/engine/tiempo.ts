@@ -60,13 +60,6 @@ class Sintesis {
   }
 }
 
-/** Territorio sugerido para 1 ejército propio de `p`: el primero del reparto de refuerzos. */
-function propioMasAmenazado(state: GameState, p: PlayerId): TerritoryId {
-  const t = repartirRefuerzos(state, p, 1)[0]?.territory;
-  if (t === undefined) throw new Error(`applyTimeout: ${p} no tiene territorios`);
-  return t;
-}
-
 /** Territorio neutral más amenazado (desempate: menos ejércitos, luego id). */
 function neutralMasAmenazado(state: GameState): TerritoryId {
   const t = masAmenazado(state, ownedBy(state, "neutral"));
@@ -101,14 +94,21 @@ function resolverTurno(s: Sintesis, p: PlayerId): void {
   }
 }
 
-/** Uno por uno: completa la ronda del jugador en turno (propios y, con 2 jugadores, el neutral). */
+/** Uno por uno: completa el turno de colocación de `p` (todos sus propios y, con 2 jugadores, sus neutrales). */
 function resolverRondaUnoPorUno(s: Sintesis, p: PlayerId): void {
-  const { propios, neutrales } = colocacionPendiente(s.state, p);
-  for (let i = 0; i < propios && s.state.status === "SETUP_PLACE"; i++) {
-    s.aplicar(p, { type: "PLACE", territory: propioMasAmenazado(s.state, p), count: 1 });
-  }
-  if (neutrales > 0 && s.state.status === "SETUP_PLACE") {
-    s.aplicar(p, { type: "PLACE_NEUTRAL", territory: neutralMasAmenazado(s.state) });
+  for (let guarda = 0; guarda < MAX_PASOS; guarda++) {
+    if (s.state.status !== "SETUP_PLACE" || s.state.currentPlayer !== p) return;
+    const { propios, neutrales } = colocacionPendiente(s.state, p);
+    if (propios > 0) {
+      for (const x of repartirRefuerzos(s.state, p, propios)) {
+        if (s.state.status !== "SETUP_PLACE" || s.state.currentPlayer !== p) return;
+        s.aplicar(p, { type: "PLACE", territory: x.territory, count: x.count });
+      }
+    } else if (neutrales > 0) {
+      s.aplicar(p, { type: "PLACE_NEUTRAL", territory: neutralMasAmenazado(s.state) });
+    } else {
+      return;
+    }
   }
 }
 

@@ -752,6 +752,14 @@ export class NucleoSala {
       return;
     }
 
+    // El anfitrión termina por la fuerza el turno de quien esté bloqueando la partida.
+    if (m.action.type === "SKIP_TURN") {
+      if (!this.#estado.players[c.player]?.isHost) this.#error(conn, "NOT_HOST", m.ref);
+      else if (this.#estado.status === "LOBBY") this.#error(conn, "WRONG_PHASE", m.ref);
+      else this.#aplicarTimeout(null);
+      return;
+    }
+
     // 4. Motor, siempre dentro de try/catch y sobre una copia: si lanza, nada cambia.
     let r;
     try {

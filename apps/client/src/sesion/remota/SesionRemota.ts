@@ -311,7 +311,8 @@ export class SesionRemota implements Sesion {
 
     if (!this.enLote) {
       const lobby = e.publico.status === "LOBBY" && ACCIONES_LOBBY.has(accion.type);
-      if (!lobby) {
+      // SKIP_TURN (anfitrión) no está en `validActions`: el servidor decide.
+      if (!lobby && accion.type !== "SKIP_TURN") {
         const acciones = this.vista(jugador).acciones;
         if (!admitida(acciones, accion)) {
           return { ok: false, error: acciones.length === 0 ? "NOT_YOUR_TURN" : "INVALID_ACTION" };

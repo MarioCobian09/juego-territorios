@@ -110,6 +110,7 @@ function accionValida(a: unknown): a is Action {
     case "START_GAME":
     case "ADD_BOT":
     case "CONFIRM_PLACEMENT":
+    case "SKIP_TURN":
     case "END_PHASE":
       return clavesExactas(a, ["type"]);
     case "MOVE_AFTER_CONQUEST":

@@ -153,3 +153,5 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - **Colocación inicial configurable en el lobby** (`initialPlacement`): `automatic` (el motor reparte y la partida empieza colocada), `one-by-one` (por turnos, cada colocación se envía a los 450 ms y todos la ven en tiempo real) y `simultaneous` (todos a la vez, oculta hasta que todos confirmen).
 - **Lo enviado se sigue viendo** (`enviadoHuella`) hasta que el servidor aplica la colocación, para que el número suba al instante.
 - **Ventana de jugadores**: más compacta (460 px), centrada, sin tinte ni desenfoque del mapa.
+- **Colocación por turnos de una sola vez**: en `one-by-one` cada jugador coloca de golpe todos sus ejércitos propios (y, con 2 jugadores, su parte de neutrales) en su turno; ya no hay rondas de «2 propios + 1 neutral». El plazo de turno sigue sin existir por defecto.
+- **Terminar el turno de otro (anfitrión)**: acción `SKIP_TURN`, solo del anfitrión y fuera del lobby; el servidor resuelve lo pendiente como si venciera el plazo (`applyTimeout`). Botón «Terminar su turno» en la ventana de jugadores.

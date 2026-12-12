@@ -198,78 +198,76 @@ describe("2 jugadores con neutral", () => {
     comprobarFinal(state);
   });
 
-  it("uno por uno: PLACE acepta 2 de una vez, pero no más de min(2, pendientes) en la ronda", () => {
+  it("uno por uno: coloca todos sus propios y su parte de neutrales de una vez; luego pasa el turno", () => {
     const s = iniciar(2, { mapId: "clasico", initialPlacement: "one-by-one" }).state;
     const [p1, p2] = s.turnOrder as [PlayerId, PlayerId];
+    const n = s.players[p1]?.armiesToPlace as number;
+    const parte = s.setup?.neutralShare[p1] as number;
     expect(s.currentPlayer).toBe(p1);
-    expect(error(s, p1, { type: "PLACE", territory: primero(s, p1), count: 3 })).toBe(
+    expect(error(s, p1, { type: "PLACE", territory: primero(s, p1), count: n + 1 })).toBe(
       "INVALID_COUNT",
     );
-    const a = aplicarOk(s, p1, { type: "PLACE", territory: primero(s, p1), count: 1 }, rngFijo([]));
-    expect(error(a.state, p1, { type: "PLACE", territory: primero(s, p1), count: 2 })).toBe(
+    const a = aplicarOk(s, p1, { type: "PLACE", territory: primero(s, p1), count: n }, rngFijo([]));
+    // faltan sus neutrales: sigue siendo su turno y no puede colocar más propios
+    expect(a.state.currentPlayer).toBe(p1);
+    expect(error(a.state, p1, { type: "PLACE", territory: primero(s, p1), count: 1 })).toBe(
       "INVALID_COUNT",
     );
-    const b = aplicarOk(
-      a.state,
-      p1,
-      { type: "PLACE", territory: primero(s, p1), count: 1 },
-      rngFijo([]),
-    );
-    // falta el neutral: sigue siendo su ronda y no puede colocar más propios
-    expect(b.state.currentPlayer).toBe(p1);
-    expect(error(b.state, p1, { type: "PLACE", territory: primero(s, p1), count: 1 })).toBe(
-      "INVALID_COUNT",
-    );
-    expect(error(b.state, p2, { type: "PLACE", territory: primero(s, p2), count: 1 })).toBe(
+    expect(error(a.state, p2, { type: "PLACE", territory: primero(s, p2), count: 1 })).toBe(
       "NOT_YOUR_TURN",
     );
-    const c = aplicarOk(
-      b.state,
-      p1,
-      { type: "PLACE_NEUTRAL", territory: primero(s, "neutral") },
-      rngFijo([]),
-    );
-    expect(c.state.currentPlayer).toBe(p2);
-    expect(c.state.territories[primero(s, p1)]?.armies).toBe(3);
-    expect(c.state.territories[primero(s, "neutral")]?.armies).toBe(2);
-    expect(c.state.setup?.neutralToPlace).toBe(24);
-    expect(c.events).toEqual([
-      { type: "ARMIES_PLACED", player: "neutral", territory: primero(s, "neutral"), count: 1 },
-    ]);
+    let r = a;
+    for (let k = 0; k < parte; k++) {
+      expect(r.state.currentPlayer).toBe(p1);
+      r = aplicarOk(
+        r.state,
+        p1,
+        { type: "PLACE_NEUTRAL", territory: primero(s, "neutral") },
+        rngFijo([]),
+      );
+    }
+    expect(r.state.currentPlayer).toBe(p2);
+    expect(r.state.territories[primero(s, p1)]?.armies).toBe(1 + n);
+    expect(r.state.territories[primero(s, "neutral")]?.armies).toBe(1 + parte);
   });
 
-  it("uno por uno: el neutral puede ir antes que los propios; un segundo neutral se rechaza", () => {
+  it("uno por uno: el neutral puede ir antes que los propios; uno de más se rechaza", () => {
     const s = iniciar(2, { mapId: "clasico", initialPlacement: "one-by-one" }).state;
     const [p1, p2] = s.turnOrder as [PlayerId, PlayerId];
     const n = primero(s, "neutral");
+    const parte = s.setup?.neutralShare[p1] as number;
     expect(error(s, p2, { type: "PLACE_NEUTRAL", territory: n })).toBe("NOT_YOUR_TURN");
     expect(error(s, p1, { type: "PLACE_NEUTRAL", territory: primero(s, p1) })).toBe("NOT_OWNER");
     expect(error(s, p1, { type: "PLACE_NEUTRAL", territory: "no-existe" })).toBe(
       "INVALID_TERRITORY",
     );
-    const a = aplicarOk(s, p1, { type: "PLACE_NEUTRAL", territory: n }, rngFijo([]));
-    expect(a.state.currentPlayer).toBe(p1);
-    expect(error(a.state, p1, { type: "PLACE_NEUTRAL", territory: n })).toBe("WRONG_PHASE");
+    let r = aplicarOk(s, p1, { type: "PLACE_NEUTRAL", territory: n }, rngFijo([]));
+    for (let k = 1; k < parte; k++) {
+      r = aplicarOk(r.state, p1, { type: "PLACE_NEUTRAL", territory: n }, rngFijo([]));
+    }
+    expect(r.state.currentPlayer).toBe(p1);
+    expect(error(r.state, p1, { type: "PLACE_NEUTRAL", territory: n })).toBe("WRONG_PHASE");
+    const todos = s.players[p1]?.armiesToPlace as number;
     const b = aplicarOk(
-      a.state,
+      r.state,
       p1,
-      { type: "PLACE", territory: primero(s, p1), count: 2 },
+      { type: "PLACE", territory: primero(s, p1), count: todos },
       rngFijo([]),
     );
     expect(b.state.currentPlayer).toBe(p2);
-    expect(b.events).toEqual([
-      { type: "ARMIES_PLACED", player: p1, territory: primero(s, p1), count: 2 },
-    ]);
   });
 
   it("uno por uno: si los jugadores terminan y quedan neutrales, el sistema los reparte en orden de id", () => {
     const base = iniciar(2, { mapId: "prueba", initialPlacement: "one-by-one" }).state;
     const [p1, p2] = base.turnOrder as [PlayerId, PlayerId];
-    // Estado ajustado: a cada jugador le queda 1 propio y al neutral 5.
+    // Estado ajustado: a cada jugador le queda 1 propio y 1 neutral por colocar; al neutral, 5 en total.
     const s = structuredClone(base);
     (s.players[p1] as { armiesToPlace: number }).armiesToPlace = 1;
     (s.players[p2] as { armiesToPlace: number }).armiesToPlace = 1;
-    if (s.setup) s.setup.neutralToPlace = 5;
+    if (s.setup) {
+      s.setup.neutralToPlace = 5;
+      s.setup.neutralShare = { [p1]: 1, [p2]: 1 };
+    }
     const neutrales = ownedBy(s, "neutral").sort();
     const n0 = neutrales[0] as TerritoryId;
 
@@ -371,11 +369,12 @@ describe("draft", () => {
 describe("colocación uno por uno (más de 2 jugadores)", () => {
   const cfg: Partial<GameConfig> = { initialPlacement: "one-by-one" };
 
-  it("PLACE con count 2 → INVALID_COUNT; fuera de turno → NOT_YOUR_TURN", () => {
+  it("coloca todos sus ejércitos de una vez (más es INVALID_COUNT); fuera de turno → NOT_YOUR_TURN", () => {
     const s = iniciar(3, cfg).state;
     const [p1, p2] = s.turnOrder as [PlayerId, PlayerId];
+    const n = s.players[p1]?.armiesToPlace as number;
     expect(s.currentPlayer).toBe(p1);
-    expect(error(s, p1, { type: "PLACE", territory: primero(s, p1), count: 2 })).toBe(
+    expect(error(s, p1, { type: "PLACE", territory: primero(s, p1), count: n + 1 })).toBe(
       "INVALID_COUNT",
     );
     expect(error(s, p2, { type: "PLACE", territory: primero(s, p2), count: 1 })).toBe(
@@ -383,12 +382,17 @@ describe("colocación uno por uno (más de 2 jugadores)", () => {
     );
     expect(error(s, p1, { type: "PLACE_NEUTRAL", territory: primero(s, p1) })).toBe("WRONG_PHASE");
     expect(error(s, p1, { type: "CONFIRM_PLACEMENT" })).toBe("WRONG_PHASE");
+    // En varias veces: el turno pasa solo al colocar el último.
     const a = aplicarOk(s, p1, { type: "PLACE", territory: primero(s, p1), count: 1 }, rngFijo([]));
-    expect(a.state.currentPlayer).toBe(p2);
-    expect(a.state.territories[primero(s, p1)]?.armies).toBe(2);
-    expect(a.events).toEqual([
-      { type: "ARMIES_PLACED", player: p1, territory: primero(s, p1), count: 1 },
-    ]);
+    expect(a.state.currentPlayer).toBe(p1);
+    const b = aplicarOk(
+      a.state,
+      p1,
+      { type: "PLACE", territory: primero(s, p1), count: n - 1 },
+      rngFijo([]),
+    );
+    expect(b.state.currentPlayer).toBe(p2);
+    expect(b.state.territories[primero(s, p1)]?.armies).toBe(1 + n);
   });
 
   it("se salta a quien ya no tiene ejércitos pendientes", () => {
@@ -396,7 +400,8 @@ describe("colocación uno por uno (más de 2 jugadores)", () => {
     const [p1, p2, p3] = base.turnOrder as [PlayerId, PlayerId, PlayerId];
     const s = structuredClone(base);
     (s.players[p2] as { armiesToPlace: number }).armiesToPlace = 0;
-    const a = aplicarOk(s, p1, { type: "PLACE", territory: primero(s, p1), count: 1 }, rngFijo([]));
+    const n = s.players[p1]?.armiesToPlace as number;
+    const a = aplicarOk(s, p1, { type: "PLACE", territory: primero(s, p1), count: n }, rngFijo([]));
     expect(a.state.currentPlayer).toBe(p3);
   });
 });

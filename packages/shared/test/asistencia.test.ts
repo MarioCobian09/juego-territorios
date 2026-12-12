@@ -490,7 +490,11 @@ describe("validActions (SPEC-UX-003 §2, ADR-0014)", () => {
     const dos = iniciar(2, { initialPlacement: "one-by-one" });
     const p = dos.currentPlayer as PlayerId;
     const acciones = validActions(dos, p);
-    expect(acciones).toContainEqual({ type: "PLACE", territory: ownedBy(dos, p)[0], count: 2 });
+    expect(acciones).toContainEqual({
+      type: "PLACE",
+      territory: ownedBy(dos, p)[0],
+      count: dos.players[p]?.armiesToPlace,
+    });
     expect(acciones.some((a) => a.type === "PLACE_NEUTRAL")).toBe(true);
     todasAceptadas(dos);
 
@@ -720,26 +724,32 @@ describe("applyTimeout (SPEC-REG-001 §7, Rulings H e I)", () => {
     siguienteAceptada(r.state);
   });
 
-  it("uno por uno con 3 jugadores: coloca 1 en el más amenazado y pasa el turno", () => {
+  it("uno por uno con 3 jugadores: coloca todo lo suyo y pasa el turno", () => {
     const s = iniciar(3, { initialPlacement: "one-by-one" });
     const p = s.currentPlayer as PlayerId;
     const r = timeoutOk(s);
     expect(r.events[0]).toEqual({ type: "TURN_TIMED_OUT", player: p, phase: null });
-    const colocados = r.events.filter((e) => e.type === "ARMIES_PLACED");
-    expect(colocados).toHaveLength(1);
+    const colocados = r.events.filter(
+      (e): e is Extract<GameEvent, { type: "ARMIES_PLACED" }> => e.type === "ARMIES_PLACED",
+    );
+    expect(colocados.reduce((n, e) => n + e.count, 0)).toBe(s.players[p]?.armiesToPlace);
     expect(r.state.currentPlayer).not.toBe(p);
     siguienteAceptada(r.state);
   });
 
-  it("uno por uno con 2 jugadores: completa la ronda con 2 propios y 1 neutral", () => {
+  it("uno por uno con 2 jugadores: completa su turno con todos sus propios y sus neutrales", () => {
     const s = iniciar(2, { initialPlacement: "one-by-one" });
     const p = s.currentPlayer as PlayerId;
     const r = timeoutOk(s);
     const colocados = r.events.filter(
       (e): e is Extract<GameEvent, { type: "ARMIES_PLACED" }> => e.type === "ARMIES_PLACED",
     );
-    expect(colocados.filter((e) => e.player === p).reduce((n, e) => n + e.count, 0)).toBe(2);
-    expect(colocados.filter((e) => e.player === "neutral")).toHaveLength(1);
+    expect(colocados.filter((e) => e.player === p).reduce((n, e) => n + e.count, 0)).toBe(
+      s.players[p]?.armiesToPlace,
+    );
+    expect(colocados.filter((e) => e.player === "neutral")).toHaveLength(
+      s.setup?.neutralShare[p] as number,
+    );
     expect(r.state.currentPlayer).not.toBe(p);
     siguienteAceptada(r.state);
   });

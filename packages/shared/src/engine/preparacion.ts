@@ -281,11 +281,6 @@ function cerrar(r: { state: GameState; events: GameEvent[] }, rng: Rng, now: num
   return aceptada({ state: fin.state, events: [...r.events, ...fin.events] }, fin.privateEvents);
 }
 
-/** Uno por uno con 2 jugadores: propios que debe colocar en la ronda, `min(2, pendientes al inicio)`. */
-function objetivoRonda(state: GameState, setup: Setup, p: PlayerId): number {
-  return Math.min(2, pendientes(state, p) + setup.roundOwnPlaced);
-}
-
 /**
  * Lo que `p` aún puede colocar ahora en `SETUP_PLACE`: propios y neutrales. En la simultánea,
  * lo que le falta (propios y su parte de neutrales) si no confirmó; uno por uno, lo que le
@@ -308,11 +303,10 @@ export function colocacionPendiente(
     };
   }
   if (state.currentPlayer !== p) return nada;
+  // Por turnos coloca todo de una vez: todos sus propios y, con 2 jugadores, su parte de neutrales.
   return {
-    propios: dos
-      ? objetivoRonda(state, setup, p) - setup.roundOwnPlaced
-      : Math.min(1, pendientes(state, p)),
-    neutrales: dos && setup.roundNeutralPlaced < 1 && setup.neutralToPlace > 0 ? 1 : 0,
+    propios: pendientes(state, p),
+    neutrales: dos ? Math.min(setup.neutralShare[p] ?? 0, setup.neutralToPlace) : 0,
   };
 }
 
@@ -320,11 +314,8 @@ export function colocacionPendiente(
 function quizaPasarTurno(state: GameState): { state: GameState; events: GameEvent[] } {
   const setup = state.setup as Setup;
   const p = state.currentPlayer as PlayerId;
-  if (esDosJugadores(state)) {
-    const propiosHechos = setup.roundOwnPlaced >= objetivoRonda(state, setup, p);
-    const neutralHecho = setup.roundNeutralPlaced >= 1 || setup.neutralToPlace === 0;
-    if (!propiosHechos || !neutralHecho) return { state, events: [] };
-  }
+  const { propios, neutrales } = colocacionPendiente(state, p);
+  if (propios > 0 || neutrales > 0) return { state, events: [] };
   return pasarTurnoColocacion(state, setup.placeIndex + 1);
 }
 
@@ -392,7 +383,12 @@ export const placeNeutral: Manejador<"PLACE_NEUTRAL"> = (state, playerId, action
   const s: GameState = {
     ...state,
     territories: { ...state.territories, [t]: { ...actual, armies: actual.armies + 1 } },
-    setup: { ...setup, roundNeutralPlaced: 1, neutralToPlace: setup.neutralToPlace - 1 },
+    setup: {
+      ...setup,
+      roundNeutralPlaced: setup.roundNeutralPlaced + 1,
+      neutralToPlace: setup.neutralToPlace - 1,
+      neutralShare: { ...setup.neutralShare, [playerId]: (setup.neutralShare[playerId] ?? 0) - 1 },
+    },
   };
   const evento: GameEvent = { type: "ARMIES_PLACED", player: NEUTRAL, territory: t, count: 1 };
   const r = quizaPasarTurno(s);

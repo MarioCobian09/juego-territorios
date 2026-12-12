@@ -72,6 +72,8 @@ export type Action =
   | { type: "START_GAME" } // solo el anfitrión
   | { type: "ADD_BOT" } // solo el anfitrión, solo en LOBBY (Fase 2)
   | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo
+  // Anfitrión, en partida
+  | { type: "SKIP_TURN" } // solo el anfitrión: el servidor resuelve lo pendiente como si venciera el plazo
   // Preparación
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }

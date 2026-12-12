@@ -1014,7 +1014,19 @@ function PartidaActiva({
               </kbd>
             </button>
           )}
-          {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
+          {tipoPanel === "jugadores" && (
+            <PanelJugadores
+              vista={vista}
+              actual={actorAhora}
+              alTerminarTurno={
+                remoto && vista.publico.players[visor]?.isHost === true
+                  ? () => {
+                      sesion.enviar(visor, { type: "SKIP_TURN" });
+                    }
+                  : undefined
+              }
+            />
+          )}
           {tipoPanel === "cartas" &&
             (verPrivado ? (
               <PanelCartas vista={vista} nombres={nombres} />

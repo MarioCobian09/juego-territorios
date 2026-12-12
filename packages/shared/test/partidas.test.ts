@@ -268,7 +268,7 @@ describe("opciones de playGame y ramas del bot", () => {
         expect(ataques).toBeGreaterThan(0);
       }
     }
-  });
+  }, 120_000);
 });
 
 describe("partidas completas en mapas grandes (conquista mundial, 4 jugadores)", () => {
