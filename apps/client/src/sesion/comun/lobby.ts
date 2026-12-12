@@ -52,6 +52,8 @@ export interface AjustesSala {
   espectadores: boolean;
   /** Cómo se colocan los ejércitos iniciales: sola, por turnos o todos a la vez. */
   colocacion: GameConfig["initialPlacement"];
+  /** Si el defensor elige 1 o 2 dados, o siempre tira el máximo. */
+  dadosDefensor: GameConfig["defenderDice"];
 }
 
 export const RONDAS_POR_DEFECTO = 20;
@@ -72,6 +74,7 @@ export function ajustesDeSala(c: GameConfig): AjustesSala {
     temporizador: c.turnTimerSeconds,
     espectadores: c.allowSpectators,
     colocacion: c.initialPlacement,
+    dadosDefensor: c.defenderDice,
   };
 }
 
@@ -135,6 +138,7 @@ export function accionDeCambio(
   if (cambio.temporizador !== undefined) config.turnTimerSeconds = cambio.temporizador;
   if (cambio.espectadores !== undefined) config.allowSpectators = cambio.espectadores;
   if (cambio.colocacion !== undefined) config.initialPlacement = cambio.colocacion;
+  if (cambio.dadosDefensor !== undefined) config.defenderDice = cambio.dadosDefensor;
   return Object.keys(config).length === 0 ? null : { type: "UPDATE_CONFIG", config };
 }
 

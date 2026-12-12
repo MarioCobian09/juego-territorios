@@ -665,7 +665,7 @@ function PartidaActiva({
           foco: [parAtaque.origen, parAtaque.destino],
           izquierda: parAtaque.origen,
           derecha: parAtaque.destino,
-          inclinacion: 18,
+          inclinacion: 0,
           margen: { x: 14, ...aire },
         }
       : {
@@ -736,7 +736,8 @@ function PartidaActiva({
       : null);
 
   // En ataque y movimiento las preguntas y botones van arriba, bajo la tarjeta de fase.
-  const accionesArriba = /^(ataque|mover)-/.test(paso.tipo);
+  // En colocación el menú (Deshacer, Sugerir…) también va arriba: abajo tapaba los controles de zoom.
+  const accionesArriba = /^(ataque|mover)-/.test(paso.tipo) || enColocacion;
 
   const puedeMoverTropas = origenesMover(vista).length > 0;
   const modoAvance: "principal" | "off" | "mover" | "terminar" | undefined = enColocacion
@@ -957,6 +958,16 @@ function PartidaActiva({
           )}
         </div>
       )}
+      {/* Le toca decidir al defensor: la pantalla se oscurece y se dice a quién se espera. */}
+      {publico.pendingDefense !== null && paso.tipo !== "defensa" && (
+        <div className="espera-defensor" role="status">
+          <p>
+            Esperando la decisión de <strong>{esperaA ?? "el defensor"}</strong>
+            <br />
+            <span>¿Defenderá con 1 o con 2 dados?</span>
+          </p>
+        </div>
+      )}
       {parVisible && (
         <div className="hud-rival">
           <TarjetaJugador
@@ -1149,7 +1160,7 @@ function PartidaActiva({
           </div>
           <div className="partida-pie">
             <div
-              className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}${accionesArriba ? " acciones-arriba" : ""}${batalla ? " batalla-activa" : ""}`}
+              className={`partida-inferior${menuEscondido ? " menu-oculto" : ""}${accionesArriba ? " acciones-arriba" : ""}${batalla ? " batalla-activa" : ""}${paso.tipo === "defensa" ? " defensa-frente" : ""}`}
             >
               {falloBots && (
                 <div className="aviso error" role="alert">

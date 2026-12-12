@@ -123,7 +123,7 @@ function Contenido({
       const puedeCanjear = !inicial && accionesDe(vista, "TRADE_CARDS").length > 0;
       const reforzando = enFaseRefuerzo(vista);
       return (
-        <>
+        <div className="panel-colocar">
           <h2 className="panel-titulo">
             {inicial ? "Coloca tus ejércitos iniciales" : "Refuerza tus territorios"}
           </h2>
@@ -212,7 +212,7 @@ function Contenido({
               />
             )}
           </div>
-        </>
+        </div>
       );
     }
     case "inicio-turno": {

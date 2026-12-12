@@ -71,6 +71,11 @@ const TEXTO_COLOCACION: Record<AjustesSala["colocacion"], string> = {
   simultaneous: "Todos a la vez (oculta hasta que todos confirmen)",
 };
 
+const TEXTO_DADOS_DEFENSOR: Record<AjustesSala["dadosDefensor"], string> = {
+  "defender-chooses": "El defensor elige (1 o 2 dados)",
+  "auto-max": "Siempre el máximo (2 dados si puede)",
+};
+
 export function ConfiguracionPartida({
   ajustes,
   alCambiar,
@@ -110,6 +115,8 @@ export function ConfiguracionPartida({
               <dd>{textoTemporizador(sala.ajustes.temporizador)}</dd>
               <dt>Colocación inicial</dt>
               <dd>{TEXTO_COLOCACION[sala.ajustes.colocacion]}</dd>
+              <dt>Dados del defensor</dt>
+              <dd>{TEXTO_DADOS_DEFENSOR[sala.ajustes.dadosDefensor]}</dd>
               <dt>Espectadores</dt>
               <dd>{sala.ajustes.espectadores ? "Permitidos" : "No permitidos"}</dd>
             </>
@@ -299,6 +306,21 @@ export function ConfiguracionPartida({
               {(Object.keys(TEXTO_COLOCACION) as AjustesSala["colocacion"][]).map((k) => (
                 <option key={k} value={k}>
                   {TEXTO_COLOCACION[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>Dados del defensor</span>
+            <select
+              value={sala.ajustes.dadosDefensor}
+              onChange={(e) =>
+                sala.alCambiar({ dadosDefensor: e.target.value as AjustesSala["dadosDefensor"] })
+              }
+            >
+              {(Object.keys(TEXTO_DADOS_DEFENSOR) as AjustesSala["dadosDefensor"][]).map((k) => (
+                <option key={k} value={k}>
+                  {TEXTO_DADOS_DEFENSOR[k]}
                 </option>
               ))}
             </select>

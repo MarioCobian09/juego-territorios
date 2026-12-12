@@ -104,6 +104,7 @@ describe("ajustes y UPDATE_CONFIG", () => {
       temporizador: 60,
       espectadores: true,
       colocacion: lim.initialPlacement,
+      dadosDefensor: lim.defenderDice,
     });
   });
 

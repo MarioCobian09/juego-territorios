@@ -40,7 +40,7 @@ export function BarraFase({ etapa, estado, alAvanzar, textoBoton, listo }: Barra
           {textoBoton ?? "Finalizar"} <span aria-hidden="true">▸</span>
         </button>
       ) : null}
-      <ol className="hud-pestanas" aria-label="Pasos del turno">
+      <ol className={`hud-pestanas${indice < 0 ? " sin-pasos" : ""}`} aria-label="Pasos del turno">
         {PASOS.map((p, i) => (
           <li
             key={p}
