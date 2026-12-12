@@ -14,6 +14,7 @@ import {
   dadosMaximos,
   destinosAtaque,
   destinosMover,
+  ejercitosTotales,
   enFaseRefuerzo,
   limitesCantidad,
   objetivosColocar,
@@ -121,7 +122,10 @@ function tocar(ui: EstadoUI, vista: Vista, paso: Paso, id: TerritoryId): Resulta
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
     case "colocar-inicial":
-      return objetivosColocar(vista).includes(id) || objetivosNeutrales(vista).includes(id)
+      // Se puede tocar lo que toca colocar ahora, o lo ya colocado en esta ronda (para quitarlo).
+      return (paso.faltan > 0 ? objetivosColocar(vista) : objetivosNeutrales(vista)).includes(id) ||
+        (ui.pendientes[id] ?? 0) > 0 ||
+        (ui.neutrales[id] ?? 0) > 0
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
     case "refuerzo":
@@ -191,7 +195,8 @@ function colocar(
         ? conPendientes(ui, ui.pendientes, id, { ...ui.neutrales, [id]: hay - 1 })
         : ui;
     }
-    if (paso.neutrales <= 0) return { ...ui, seleccion: id };
+    if (paso.neutrales <= 0) return ui;
+    if (paso.tipo === "colocar-inicial" && paso.faltan > 0) return ui; // primero los propios
     const mas = evento.tipo === "sumar" ? 1 : paso.neutrales;
     return conPendientes(ui, ui.pendientes, id, { ...ui.neutrales, [id]: hay + mas });
   }
@@ -200,7 +205,7 @@ function colocar(
   if (evento.tipo === "restar") {
     return actual > 0 ? conPendientes(ui, { ...ui.pendientes, [id]: actual - 1 }, id) : ui;
   }
-  if (paso.faltan <= 0) return { ...ui, seleccion: id };
+  if (paso.faltan <= 0) return ui; // ya no quedan propios por colocar
   const suma = evento.tipo === "sumar" ? 1 : paso.faltan;
   return conPendientes(ui, { ...ui.pendientes, [id]: actual + suma }, id);
 }
@@ -337,6 +342,13 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
     }
     case "confirmar":
       return confirmar(ui, paso, vista);
+    case "volcar": {
+      if (paso.tipo !== "colocar-inicial" || ui.enviadoHuella !== undefined) return nada;
+      const enviar = [...colocaciones(ui, vista), ...colocacionesNeutrales(ui, vista)];
+      if (enviar.length === 0) return nada;
+      // Lo enviado se sigue viendo hasta que el servidor lo aplique (ver `alinear`).
+      return { ui: { ...ui, enviadoHuella: ejercitosTotales(vista) }, enviar };
+    }
 
     case "empezarTurno":
       return paso.tipo === "inicio-turno" ? soloUI({ ...ui, inicioVisto: true }) : nada;

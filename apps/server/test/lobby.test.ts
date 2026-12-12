@@ -201,7 +201,7 @@ describe("Lobby: arranque", () => {
   });
 
   it("`plazoPreparacion` (D8): sin plazo en el lobby; al empezar, 3× el plazo en la colocación simultánea", () => {
-    const m = sala(3);
+    const m = sala(3, { turnTimerSeconds: 120 });
     expect(m.nucleo.plazoPreparacion).toBeNull();
     marcarListos(m, "c2", "c3");
     const t0 = m.reloj.ahora();

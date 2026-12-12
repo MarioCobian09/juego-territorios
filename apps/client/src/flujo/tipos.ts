@@ -61,6 +61,11 @@ export interface EstadoUI {
   dados: 1 | 2 | 3 | null;
   /** «Hasta quedarme con n»; null = el valor por defecto. */
   parar: number | null;
+  /**
+   * En línea: lo colocado ya se envió pero el servidor aún no lo aplicó. Se sigue mostrando (así el
+   * número sube al instante) hasta que los ejércitos totales cambian. Valor: total al enviar.
+   */
+  enviadoHuella?: number;
 }
 
 export type EventoUI =
@@ -73,6 +78,8 @@ export type EventoUI =
   /** Reparte al azar los ejércitos neutrales que falten (partidas con bots). */
   | { tipo: "autoNeutrales" }
   | { tipo: "confirmar" }
+  /** En línea: envía ya lo colocado de la colocación inicial, aunque la ronda no esté completa. */
+  | { tipo: "volcar" }
   | { tipo: "empezarTurno" }
   | { tipo: "elegirAtacar" }
   | { tipo: "elegirMoverTropas" }

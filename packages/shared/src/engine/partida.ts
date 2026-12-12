@@ -53,7 +53,9 @@ export const PRESETS: Readonly<Record<NombrePreset, (mode: GameMode) => Opciones
     territoryDistribution: "random",
     initialPlacement: "one-by-one",
     defenderDice: "auto-max",
-    turnTimerSeconds: 120,
+    // Sin límite de tiempo por defecto (ADR-0029): una mala conexión no debe costar la jugada. El
+    // anfitrión puede activar un plazo en el lobby.
+    turnTimerSeconds: null,
     allowAutoAttack: true,
     showOdds: true,
   }),
@@ -76,7 +78,7 @@ export function applyPreset(config: GameConfig, preset: NombrePreset): GameConfi
 
 const PRESETS_VALIDOS: readonly unknown[] = ["recommended", "official-2016", "custom"];
 const REPARTOS: readonly unknown[] = ["random", "draft"];
-const COLOCACIONES: readonly unknown[] = ["simultaneous", "one-by-one"];
+const COLOCACIONES: readonly unknown[] = ["simultaneous", "one-by-one", "automatic"];
 const DADOS_DEFENSOR: readonly unknown[] = ["auto-max", "defender-chooses"];
 
 /** Tope de `turnTimerSeconds` (SPEC-REG-001 §7): una hora. */

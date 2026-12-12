@@ -23,7 +23,7 @@ export function configuracionPorDefecto(): GameConfig {
       territoryDistribution: "random",
       initialPlacement: "one-by-one",
       defenderDice: "auto-max",
-      turnTimerSeconds: 120,
+      turnTimerSeconds: null,
       allowAutoAttack: true,
       showOdds: true,
       allowSpectators: true,

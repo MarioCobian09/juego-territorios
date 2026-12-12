@@ -3,12 +3,21 @@
 // `rngState` solo cuando la acción se acepta.
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { pickColor, setReady, startGame, updateConfig } from "./partida";
-import { chooseHq, claim, confirmPlacement, placeNeutral, placeSetup } from "./preparacion";
+import {
+  chooseHq,
+  claim,
+  colocacionPendiente,
+  confirmPlacement,
+  placeNeutral,
+  placeSetup,
+} from "./preparacion";
 import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
-import { endPhase, placeReinforcement, tradeCards } from "./refuerzo";
+import { endPhase, masAmenazado, placeReinforcement, tradeCards } from "./refuerzo";
 import { endFortify, fortify } from "./fortificacion";
 import { checkVictory } from "./victoria";
 import { addBot, removePlayer } from "./sala";
+import { ownedBy } from "./consultas";
+import { repartirRefuerzos } from "./sugerencias";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -27,8 +36,55 @@ function rechazo(error: ErrorCode): ApplyResult {
   return { ok: false, error };
 }
 
-/** Aplica una acción del jugador. Ver SPEC-ARQ-002 §2 y §5. */
+/**
+ * Aplica una acción del jugador. Ver SPEC-ARQ-002 §2 y §5. Con la colocación inicial `automatic`
+ * el motor reparte solo, ronda a ronda, los ejércitos de todos hasta terminar la preparación.
+ */
 export function applyAction(
+  state: GameState,
+  playerId: PlayerId,
+  action: Action,
+  rng: Rng,
+  now = 0,
+): ApplyResult {
+  let r = aplicarUna(state, playerId, action, rng, now);
+  if (!r.ok || r.state.config.initialPlacement !== "automatic") return r;
+  const events = [...r.events];
+  const privateEvents = [...r.privateEvents];
+  for (let guarda = 0; guarda < 10_000; guarda++) {
+    const s = r.state;
+    const p = s.currentPlayer;
+    if (s.status !== "SETUP_PLACE" || p === null) break;
+    const { propios, neutrales } = colocacionPendiente(s, p);
+    const acciones: Action[] = repartirRefuerzos(s, p, propios).map((x) => ({
+      type: "PLACE",
+      territory: x.territory,
+      count: x.count,
+    }));
+    for (let i = 0; i < neutrales; i++) acciones.push({ type: "PLACE_NEUTRAL", territory: "" });
+    if (acciones.length === 0) break;
+    let siguiente: ApplyResult = r;
+    for (const a of acciones) {
+      const actual = siguiente.ok ? siguiente.state : s;
+      const accion: Action =
+        a.type === "PLACE_NEUTRAL"
+          ? {
+              type: "PLACE_NEUTRAL",
+              territory: masAmenazado(actual, ownedBy(actual, "neutral")) ?? "",
+            }
+          : a;
+      siguiente = aplicarUna(actual, p, accion, rng, now);
+      if (!siguiente.ok) return r.ok ? { ...r, events, privateEvents } : r;
+      events.push(...siguiente.events);
+      privateEvents.push(...siguiente.privateEvents);
+      if (siguiente.state.status !== "SETUP_PLACE") break;
+    }
+    r = siguiente;
+  }
+  return r.ok ? { ...r, events, privateEvents } : r;
+}
+
+function aplicarUna(
   state: GameState,
   playerId: PlayerId,
   action: Action,

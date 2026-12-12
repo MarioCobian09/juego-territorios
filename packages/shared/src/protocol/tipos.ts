@@ -46,7 +46,7 @@ export interface GameConfig {
   mode: GameMode; // SPEC-REG-003
   // Comodidades en línea (no cambian las reglas)
   territoryDistribution: "random" | "draft"; // SPEC-REG-001 §3.2
-  initialPlacement: "simultaneous" | "one-by-one"; // §3.4
+  initialPlacement: "simultaneous" | "one-by-one" | "automatic"; // §3.4 (automatic: el motor reparte)
   defenderDice: "auto-max" | "defender-chooses"; // §5.2
   turnTimerSeconds: number | null; // §7 (null = sin límite)
   allowAutoAttack: boolean; // §5.4

@@ -107,7 +107,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
     const retardo = op.retardo ?? retardoPorDefecto;
     const maxIniciales = op.intentosIniciales ?? 4;
     const estableMs = op.estableMs ?? 5000;
-    const maxNoDisponible = op.intentosSalaNoDisponible ?? 12;
+    const maxNoDisponible = op.intentosSalaNoDisponible ?? 60;
     const cliente = new Client(base);
     let room: Room | null = null;
     let cerrada = false;

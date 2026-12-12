@@ -79,16 +79,14 @@ function crearPartida({ humanos, total = 3, semilla = 11, modo, config }: Opcion
     modo: modo ?? { type: "world-conquest" },
     jugadores: total,
   });
-  useApp
-    .getState()
-    .empezar(
-      {
-        mapa: "prueba",
-        jugadores,
-        config: { ...base, initialPlacement: "simultaneous", ...config },
-      },
-      semilla,
-    );
+  useApp.getState().empezar(
+    {
+      mapa: "prueba",
+      jugadores,
+      config: { ...base, initialPlacement: "simultaneous", ...config },
+    },
+    semilla,
+  );
   return useApp.getState().sesion as SesionLocal;
 }
 

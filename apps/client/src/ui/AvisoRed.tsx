@@ -53,6 +53,9 @@ export function AvisoRed({ sesion }: { sesion: Sesion | null }) {
       {conexion === "caida" && (
         <p className="aviso error banda" role="alert">
           {caida?.mensaje ?? "Se cerró la conexión con el servidor."}{" "}
+          <button type="button" className="boton primario" onClick={() => window.location.reload()}>
+            Reintentar
+          </button>{" "}
           <button type="button" className="boton" onClick={irAInicio}>
             Volver al inicio
           </button>

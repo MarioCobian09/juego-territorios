@@ -285,10 +285,15 @@ export async function jugarUnPaso(
     case "ataque-opciones":
       await pulsar(page, (await hayBoton(page, "Hasta ganar")) ? "Hasta ganar" : "Tirar una vez");
       // La animación de dados tapa el panel: se espera a que acabe antes de decidir si hay que cancelar.
-      await page
-        .locator(".batalla-lienzo")
-        .waitFor({ state: "detached", timeout: 20_000 })
-        .catch(() => undefined);
+      // Con «Hasta ganar» pueden encadenarse varias animaciones: se espera a que no reaparezca.
+      for (let i = 0; i < 4; i++) {
+        await page
+          .locator(".batalla-lienzo")
+          .waitFor({ state: "detached", timeout: 20_000 })
+          .catch(() => undefined);
+        await page.waitForTimeout(700);
+        if ((await page.locator(".batalla-lienzo").count()) === 0) break;
+      }
       if ((await pasoEnPantalla(page)) === "ataque-opciones") await pulsar(page, "Cancelar");
       break;
     case "conquista":

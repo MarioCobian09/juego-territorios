@@ -25,7 +25,7 @@ export function plazoPreparacion(estado: Pick<GameState, "status" | "config">): 
     case "SETUP_CLAIM":
       return base;
     case "SETUP_PLACE":
-      return estado.config.initialPlacement === "one-by-one" ? base : base * FACTOR_SIMULTANEO;
+      return estado.config.initialPlacement !== "simultaneous" ? base : base * FACTOR_SIMULTANEO;
     case "SETUP_HQ":
       return base * FACTOR_SIMULTANEO;
     default:

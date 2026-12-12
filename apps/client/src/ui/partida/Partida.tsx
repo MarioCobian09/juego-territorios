@@ -211,6 +211,9 @@ function PartidaActiva({
   /** Instante del último envío de tirada (para el doble toque). */
   const ultimaTirada = useRef(0);
   const principal = useRef<(() => void) | null>(null);
+  /** Envío diferido de lo colocado en línea (ver `despachar`) y el despachador vigente. */
+  const volcado = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const despacharRef = useRef<((e: EventoUI) => void) | null>(null);
   /** ¿Hay acción principal disponible? (habilita «Siguiente» de la barra de fases). */
   const [hayPrincipal, setHayPrincipal] = useState(false);
   const camara = useRef<CamaraControl>(null);
@@ -337,7 +340,18 @@ function PartidaActiva({
       evento.tipo === "hastaQuedarme";
     if (esTirada && ahora() - ultimaTirada.current < antiReboteMs) return;
     const v = sesion.vista(visor);
-    let r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
+    const antes = alinear(uisRef.current[visor] ?? crearEstadoUI(), v);
+    // Mientras se espera que el servidor aplique lo enviado no se acepta colocar más (unos ms).
+    if (
+      antes.enviadoHuella !== undefined &&
+      (evento.tipo === "sumar" ||
+        evento.tipo === "restar" ||
+        evento.tipo === "todosAqui" ||
+        evento.tipo === "autoNeutrales")
+    ) {
+      return;
+    }
+    const r = reducirUI(antes, evento, v);
     // Con bots en la partida, al terminar de colocar los propios los neutrales se reparten solos
     // (al azar, como un bot); sigue haciendo falta confirmar, y «Deshacer» lo quita.
     if (jugadores.some((j) => j.bot) && r.enviar.length === 0 && evento.tipo !== "deshacer") {
@@ -346,24 +360,23 @@ function PartidaActiva({
         r.ui = reducirUI(r.ui, { tipo: "autoNeutrales" }, v).ui;
       }
     }
-    // En línea, la colocación inicial por turnos se envía sola al completar la ronda: así los demás
-    // la ven al instante y no hay que acordarse de pulsar «Siguiente» antes de que venza el plazo.
+    guardarUI(visor, r.ui);
+    // En línea cada colocación se envía casi al instante (se agrupan los toques seguidos): los demás
+    // ven subir el número en tiempo real. Sin deshacer una vez enviado.
     if (
       remoto &&
-      r.enviar.length === 0 &&
-      v.publico.config.initialPlacement === "one-by-one" &&
+      v.publico.status === "SETUP_PLACE" &&
       (evento.tipo === "sumar" ||
+        evento.tipo === "restar" ||
         evento.tipo === "todosAqui" ||
-        evento.tipo === "autoNeutrales" ||
-        evento.tipo === "tocarTerritorio" ||
-        evento.tipo === "sugerir")
+        evento.tipo === "autoNeutrales")
     ) {
-      const p3 = pasoActual(v, r.ui);
-      if (p3.tipo === "colocar-inicial" && p3.faltan === 0 && p3.neutrales === 0) {
-        r = reducirUI(r.ui, { tipo: "confirmar" }, v);
-      }
+      if (volcado.current !== null) clearTimeout(volcado.current);
+      volcado.current = setTimeout(() => {
+        volcado.current = null;
+        despacharRef.current?.({ tipo: "volcar" });
+      }, 450);
     }
-    guardarUI(visor, r.ui);
     setAviso(null);
     setRobo(null);
     if (
@@ -396,6 +409,13 @@ function PartidaActiva({
       if (robaCarta(nuevos, visor)) setRobo(visor);
     }
   }
+
+  useEffect(() => {
+    despacharRef.current = despachar;
+    return () => {
+      if (volcado.current !== null) clearTimeout(volcado.current);
+    };
+  });
 
   /** Tras la animación de una tirada automática: la siguiente, o se acaba (conquista, límite, otro paso). */
   function seguirAuto(): void {
@@ -973,9 +993,15 @@ function PartidaActiva({
       <div className="partida-cuerpo">
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
         {panel !== null && (
-          <div className="velo-panel" aria-hidden="true" onClick={() => setPanel(null)} />
+          <div
+            className={`velo-panel${panel === "jugadores" ? " sin-tinte" : ""}`}
+            aria-hidden="true"
+            onClick={() => setPanel(null)}
+          />
         )}
-        <aside className={`partida-lateral${panel !== null ? " abierto" : ""}`}>
+        <aside
+          className={`partida-lateral${panel !== null ? " abierto" : ""}${panel === "jugadores" ? " ventana-jugadores" : ""}`}
+        >
           {panel !== null && (
             <button type="button" className="boton cerrar-lateral" onClick={() => setPanel(null)}>
               Cerrar

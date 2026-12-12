@@ -25,7 +25,19 @@ export function contextoDe(vista: Vista): string {
 /** El EstadoUI si pertenece a este contexto; si no, uno limpio (lo pendiente de otro turno no vale). */
 export function alinear(ui: EstadoUI, vista: Vista): EstadoUI {
   const contexto = contextoDe(vista);
-  return ui.contexto === contexto ? ui : crearEstadoUI(contexto);
+  if (ui.contexto !== contexto) return crearEstadoUI(contexto);
+  // Lo enviado y aún sin aplicar deja de mostrarse cuando llega el cambio al estado.
+  if (ui.enviadoHuella !== undefined && ui.enviadoHuella !== ejercitosTotales(vista)) {
+    return crearEstadoUI(contexto);
+  }
+  return ui;
+}
+
+/** Suma de ejércitos de todo el mapa: cambia cuando el servidor aplica una colocación. */
+export function ejercitosTotales(vista: Vista): number {
+  let n = 0;
+  for (const t of Object.values(vista.publico.territories)) n += t.armies;
+  return n;
 }
 
 // --- Consultas sobre las acciones válidas ---

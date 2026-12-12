@@ -148,3 +148,8 @@ Pruebas de BarraFase ajustadas a 3 pasos; la lógica de flujo no cambia.
 - **Plazos**: al vencer el plazo de alguien el servidor juega por él y todos ven el aviso «Se acabó el plazo de X: el sistema jugó por él».
 - **Latido de conexión**: si en 12 s no llega nada y la página está visible, el cliente pide `resync`; si no hay respuesta en 4 s reconecta con su token. Un WebSocket muerto sin avisar (túnel, cambio de red) dejaba al teléfono con datos viejos.
 - Pendiente conocido: `e2e:multi` busca `.barra-jugador`, que ya no existe desde el rediseño del HUD; hay que actualizarla.
+- **Sin plazo por defecto**: el preset recomendado ya no fija tiempo por turno (`null`); el anfitrión puede activarlo en el lobby. Si se cae la conexión hay botón «Reintentar» y el cliente insiste hasta 60 veces.
+- **Solo se resalta y habilita lo que toca colocar**: primero los propios (naranjas), luego los neutrales (grises); el otro grupo queda deshabilitado.
+- **Colocación inicial configurable en el lobby** (`initialPlacement`): `automatic` (el motor reparte y la partida empieza colocada), `one-by-one` (por turnos, cada colocación se envía a los 450 ms y todos la ven en tiempo real) y `simultaneous` (todos a la vez, oculta hasta que todos confirmen).
+- **Lo enviado se sigue viendo** (`enviadoHuella`) hasta que el servidor aplica la colocación, para que el número suba al instante.
+- **Ventana de jugadores**: más compacta (460 px), centrada, sin tinte ni desenfoque del mapa.

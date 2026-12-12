@@ -50,6 +50,8 @@ export interface AjustesSala {
   /** Segundos por turno; `null` = sin límite. */
   temporizador: number | null;
   espectadores: boolean;
+  /** Cómo se colocan los ejércitos iniciales: sola, por turnos o todos a la vez. */
+  colocacion: GameConfig["initialPlacement"];
 }
 
 export const RONDAS_POR_DEFECTO = 20;
@@ -69,6 +71,7 @@ export function ajustesDeSala(c: GameConfig): AjustesSala {
     cupo: c.maxPlayers,
     temporizador: c.turnTimerSeconds,
     espectadores: c.allowSpectators,
+    colocacion: c.initialPlacement,
   };
 }
 
@@ -131,6 +134,7 @@ export function accionDeCambio(
   if (cambio.cupo !== undefined) config.maxPlayers = cambio.cupo as GameConfig["maxPlayers"];
   if (cambio.temporizador !== undefined) config.turnTimerSeconds = cambio.temporizador;
   if (cambio.espectadores !== undefined) config.allowSpectators = cambio.espectadores;
+  if (cambio.colocacion !== undefined) config.initialPlacement = cambio.colocacion;
   return Object.keys(config).length === 0 ? null : { type: "UPDATE_CONFIG", config };
 }
 

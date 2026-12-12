@@ -109,12 +109,12 @@ describe("presets", () => {
       "recommended",
     );
     // Colocación inicial por turnos en todos los presets (ADR-0029).
-    expect(c).toEqual(configBase({ initialPlacement: "one-by-one" }));
+    expect(c).toEqual(configBase({ initialPlacement: "one-by-one", turnTimerSeconds: null }));
     expect(PRESETS.recommended({ type: "world-conquest" })).toEqual({
       territoryDistribution: "random",
       initialPlacement: "one-by-one",
       defenderDice: "auto-max",
-      turnTimerSeconds: 120,
+      turnTimerSeconds: null, // sin plazo por defecto (ADR-0029)
       allowAutoAttack: true,
       showOdds: true,
     });

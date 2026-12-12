@@ -103,6 +103,7 @@ describe("ajustes y UPDATE_CONFIG", () => {
       cupo: 4,
       temporizador: 60,
       espectadores: true,
+      colocacion: lim.initialPlacement,
     });
   });
 

@@ -183,7 +183,7 @@ export function applyTimeout(state: GameState, rng: Rng, now = 0): ApplyResult {
       return s.resultado();
     }
     case "SETUP_PLACE": {
-      if (state.config.initialPlacement === "one-by-one") {
+      if (state.config.initialPlacement !== "simultaneous") {
         const p = state.currentPlayer;
         if (p === null) return { ok: false, error: "WRONG_PHASE" };
         s.events.push(agotado(p));

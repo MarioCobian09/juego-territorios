@@ -65,6 +65,12 @@ export interface ConfiguracionPartidaProps {
   solo?: "mapa" | "reglas" | "modo";
 }
 
+const TEXTO_COLOCACION: Record<AjustesSala["colocacion"], string> = {
+  automatic: "Automática (empiezan colocados)",
+  "one-by-one": "Por turnos (todos lo ven al instante)",
+  simultaneous: "Todos a la vez (oculta hasta que todos confirmen)",
+};
+
 export function ConfiguracionPartida({
   ajustes,
   alCambiar,
@@ -102,6 +108,8 @@ export function ConfiguracionPartida({
               <dd>{sala.ajustes.cupo}</dd>
               <dt>Tiempo por turno</dt>
               <dd>{textoTemporizador(sala.ajustes.temporizador)}</dd>
+              <dt>Colocación inicial</dt>
+              <dd>{TEXTO_COLOCACION[sala.ajustes.colocacion]}</dd>
               <dt>Espectadores</dt>
               <dd>{sala.ajustes.espectadores ? "Permitidos" : "No permitidos"}</dd>
             </>
@@ -276,6 +284,21 @@ export function ConfiguracionPartida({
               {cupos.map((n) => (
                 <option key={n} value={n}>
                   {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>Colocación inicial</span>
+            <select
+              value={sala.ajustes.colocacion}
+              onChange={(e) =>
+                sala.alCambiar({ colocacion: e.target.value as AjustesSala["colocacion"] })
+              }
+            >
+              {(Object.keys(TEXTO_COLOCACION) as AjustesSala["colocacion"][]).map((k) => (
+                <option key={k} value={k}>
+                  {TEXTO_COLOCACION[k]}
                 </option>
               ))}
             </select>

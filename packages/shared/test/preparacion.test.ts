@@ -516,3 +516,25 @@ describe("entradas inválidas en PLACE", () => {
     expect(error(s, "a", { type: "CONFIRM_PLACEMENT" })).toBe("WRONG_PHASE");
   });
 });
+
+describe("colocación inicial automática (ADR-0029)", () => {
+  for (const n of [2, 3, 4]) {
+    it(`con ${n} jugadores START_GAME deja los iniciales colocados y la partida en juego`, () => {
+      const turnos = iniciar(n, { initialPlacement: "one-by-one" }).state;
+      const auto = iniciar(n, { initialPlacement: "automatic" });
+      expect(auto.state.status).toBe("IN_TURN");
+      expect(auto.events.some((e) => e.type === "ARMIES_PLACED")).toBe(true);
+      for (const p of turnos.turnOrder) {
+        // Lo que por turnos habría que colocar (ejércitos en el mapa + pendientes) queda ya en el mapa.
+        const esperado =
+          ownedBy(turnos, p).reduce((a, t) => a + (turnos.territories[t]?.armies ?? 0), 0) +
+          (turnos.players[p]?.armiesToPlace ?? 0);
+        const puesto = ownedBy(auto.state, p).reduce(
+          (a, t) => a + (auto.state.territories[t]?.armies ?? 0),
+          0,
+        );
+        expect(puesto).toBe(esperado);
+      }
+    });
+  }
+});
