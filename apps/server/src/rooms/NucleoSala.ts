@@ -89,6 +89,13 @@ export const MENSAJES_ERROR: Readonly<Record<ErrorCode, string>> = {
 /** D14: un lobby sin jugadores conectados se elimina a los 30 minutos. */
 export const ESPERA_LOBBY_VACIO_MS = 30 * 60 * 1000;
 
+/**
+ * Una partida en curso sin ningún humano conectado se da por abandonada a los 10 min: la sala sale
+ * de memoria y su fila pasa a `abandonada` (no se recupera al reiniciar el servidor). Antes se
+ * pausaba y volvía a jugarse sola tras cada reinicio, acumulando salas fantasma (ADR-0029).
+ */
+export const ESPERA_PARTIDA_SIN_HUMANOS_MS = 10 * 60 * 1000;
+
 export { plazoPreparacion };
 
 /** D9: segundos de reconexión por defecto (`RECONNECT_SECONDS`). */
@@ -791,7 +798,8 @@ export class NucleoSala {
       return;
     }
     if (this.#cancelarEliminacion) return;
-    this.#cancelarEliminacion = this.#reloj.programar(ESPERA_LOBBY_VACIO_MS, () => {
+    const espera = this.#enCurso() ? ESPERA_PARTIDA_SIN_HUMANOS_MS : ESPERA_LOBBY_VACIO_MS;
+    this.#cancelarEliminacion = this.#reloj.programar(espera, () => {
       this.#cancelarEliminacion = null;
       this.#cuandoLibre(() => {
         if (!this.#sinNadie()) return;
@@ -829,6 +837,22 @@ export class NucleoSala {
    */
   #borrarYEliminar(): void {
     const fin = (): void => this.#alEliminar?.();
+    if (this.#enCurso()) {
+      // Abandonada: se marca en la base para que no se recupere (si falla, se elimina igual).
+      try {
+        const r = this.#repo?.abandonar?.();
+        if (r)
+          r.then(fin, (e: unknown) => {
+            this.#registro("no se pudo marcar la partida como abandonada", e);
+            fin();
+          });
+        else fin();
+      } catch (e) {
+        this.#registro("no se pudo marcar la partida como abandonada", e);
+        fin();
+      }
+      return;
+    }
     if (this.#estado.status !== "LOBBY") {
       fin();
       return;
@@ -844,6 +868,11 @@ export class NucleoSala {
     } catch (e) {
       falla(e);
     }
+  }
+
+  #enCurso(): boolean {
+    const s = this.#estado.status;
+    return s !== "LOBBY" && s !== "GAME_OVER";
   }
 
   #hayJugadoresConectados(): boolean {

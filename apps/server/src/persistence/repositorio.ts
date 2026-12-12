@@ -125,6 +125,8 @@ export interface Repositorio {
   /** La partida en `lobby` o `curso` con ese código (para recuperar una sala pausada), o `null`. */
   cargarActiva(codigo: string): Promise<PartidaGuardada | null>;
   marcarTerminada(id: string): Promise<void>;
+  /** Marca una partida en curso como abandonada: `cargarActivas` y `cargarActiva` ya no la devuelven. */
+  marcarAbandonada(id: string): Promise<void>;
   /** Borra la partida (sus asientos y su registro incluidos). */
   borrar(id: string): Promise<void>;
   /**
@@ -306,6 +308,10 @@ class RepositorioSqlite implements Repositorio {
     await this.#db.update(partidas).set({ estado: "terminada" }).where(eq(partidas.id, id));
   }
 
+  async marcarAbandonada(id: string): Promise<void> {
+    await this.#db.update(partidas).set({ estado: "abandonada" }).where(eq(partidas.id, id));
+  }
+
   async borrar(id: string): Promise<void> {
     await this.#db.batch([
       this.#db.delete(acciones).where(eq(acciones.partidaId, id)),
@@ -378,6 +384,7 @@ function sinDatosEnErrores(repo: Repositorio): Repositorio {
     "cargarActivas",
     "cargarActiva",
     "marcarTerminada",
+    "marcarAbandonada",
     "borrar",
     "consultarPartida",
     "existeCodigo",
@@ -418,5 +425,6 @@ export function repositorioDeSala(repo: Repositorio, id: string): RepositorioSal
       );
     },
     borrar: () => repo.borrar(id),
+    abandonar: () => repo.marcarAbandonada(id),
   };
 }

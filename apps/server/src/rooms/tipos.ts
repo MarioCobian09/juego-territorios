@@ -79,6 +79,8 @@ export interface RepositorioSala {
   guardar(i: Instantanea): void | Promise<void>;
   /** Borra la partida de la base (sala eliminada: lobby vacío o partida terminada). */
   borrar?(): void | Promise<void>;
+  /** Marca la partida como abandonada: sigue en la base unos días pero ya no se recupera (D14). */
+  abandonar?(): void | Promise<void>;
 }
 
 export interface OpcionesUnirse {

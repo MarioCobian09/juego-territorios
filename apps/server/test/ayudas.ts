@@ -138,6 +138,10 @@ export class RepoEspia implements RepositorioSala {
   constructor(orden?: string[]) {
     this.orden = orden;
   }
+  abandonadas = 0;
+  abandonar(): void {
+    this.abandonadas++;
+  }
   guardar(i: Instantanea): void {
     this.orden?.push("guardar");
     this.guardados.push(structuredClone(i));

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MensajeServidor, PublicGameState } from "@territorios/shared";
 import { crearApp, type GestorSalas } from "../src/http/app";
 import { salasVivas } from "../src/rooms/GameRoom";
-import { ESPERA_LOBBY_VACIO_MS, NucleoSala } from "../src/rooms/NucleoSala";
+import { ESPERA_PARTIDA_SIN_HUMANOS_MS, NucleoSala } from "../src/rooms/NucleoSala";
 import { LIMITE_MENSAJES } from "../src/rooms/limite";
 import { iniciarServidor, type ServidorEnMarcha } from "../src/servidor";
 import {
@@ -25,16 +25,16 @@ import {
   montar,
 } from "./ayudas";
 
-const MIN30 = ESPERA_LOBBY_VACIO_MS;
+const MIN30 = ESPERA_PARTIDA_SIN_HUMANOS_MS; // 10 min (nombre histórico de la constante local)
 
-describe("I1: partida en curso sin ningún humano conectado durante 30 min", () => {
+describe("I1: partida en curso sin ningún humano conectado durante 10 min", () => {
   function enCurso(alEliminar: () => void) {
     const m = montar({ limite: SIN_LIMITE, alEliminar, config: { turnTimerSeconds: 30 } });
     const tokens = arrancar(m, 2, 1);
     return { m, tokens };
   }
 
-  it("se pausa a los 30 min, ni antes: sin plazos, ausentes ni bots y sin escribir en la base", () => {
+  it("se cierra a los 10 min, ni antes: sin plazos, ausentes ni bots y sin escribir en la base", () => {
     const alEliminar = vi.fn();
     const { m } = enCurso(alEliminar);
     m.nucleo.salir("c1", true);
@@ -51,7 +51,17 @@ describe("I1: partida en curso sin ningún humano conectado durante 30 min", () 
     expect(m.reloj.pendientes).toBe(0);
   });
 
-  it("un humano que vuelve antes de los 30 min cancela la pausa", () => {
+  it("a los 10 min la partida queda marcada como abandonada (no se recupera al reiniciar)", () => {
+    const { m } = enCurso(vi.fn());
+    m.nucleo.salir("c1", true);
+    m.nucleo.salir("c2", true);
+    m.reloj.avanzar(MIN30 - 1);
+    expect(m.repo.abandonadas).toBe(0);
+    m.reloj.avanzar(1);
+    expect(m.repo.abandonadas).toBe(1);
+  });
+
+  it("un humano que vuelve antes de los 10 min cancela el cierre", () => {
     const alEliminar = vi.fn();
     const { m, tokens } = enCurso(alEliminar);
     m.nucleo.salir("c1", true);
