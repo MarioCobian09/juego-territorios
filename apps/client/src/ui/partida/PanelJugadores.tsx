@@ -2,16 +2,7 @@ import type { Vista } from "../../sesion/tipos";
 import { infoColor } from "../colores";
 
 /** Estado público de cada jugador: territorios, ejércitos y cartas (solo cuántas). Eliminados atenuados. */
-export function PanelJugadores({
-  vista,
-  actual,
-  alTerminarTurno,
-}: {
-  vista: Vista;
-  actual?: string;
-  /** Solo para el anfitrión en línea: termina por la fuerza el turno del jugador actual. */
-  alTerminarTurno?: () => void;
-}) {
+export function PanelJugadores({ vista, actual }: { vista: Vista; actual?: string }) {
   const { players, turnOrder, territories, currentPlayer } = vista.publico;
   const enTurno = actual ?? currentPlayer;
   const resumen = (id: string) => {
@@ -49,11 +40,6 @@ export function PanelJugadores({
                 <span className="detalle">
                   {t} territorios · {e} ejércitos · {p.cardCount} cartas
                 </span>
-              )}
-              {alTerminarTurno && id === enTurno && !p.eliminated && (
-                <button type="button" className="boton boton-secundario" onClick={alTerminarTurno}>
-                  Terminar su turno
-                </button>
               )}
             </li>
           );

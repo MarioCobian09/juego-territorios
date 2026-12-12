@@ -43,6 +43,7 @@ import { FichaTerritorio } from "./FichaTerritorio";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
+import { PanelAnfitrion } from "./PanelAnfitrion";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
@@ -58,7 +59,7 @@ import { lineaEstado, type Nombres } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
-type PanelLateral = "jugadores" | "cartas" | "mision";
+type PanelLateral = "jugadores" | "cartas" | "mision" | "anfitrion";
 
 /** La sesión local, si es capaz de mover a los bots (la de pruebas puede no serlo). */
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
@@ -230,6 +231,8 @@ function PartidaActiva({
     partida.local ?? humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
+  /** Anfitrión de una partida en línea ya empezada: tiene el panel de ayuda. */
+  const esAnfitrion = remoto && vista.publico.players[visor]?.isHost === true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const registro = useMemo(() => sesion.eventos(), [sesion, version]);
   const fin = vista.publico.status === "GAME_OVER";
@@ -957,6 +960,7 @@ function PartidaActiva({
             ["jugadores", "Jugadores", "👥"],
             ...(espectador ? [] : ([["cartas", "Mis cartas", "🃏"]] as const)),
             ...(hayMisiones && !espectador ? ([["mision", "Misión", "🎯"]] as const) : []),
+            ...(esAnfitrion ? ([["anfitrion", "Panel del anfitrión", "🛠"]] as const) : []),
           ] as const
         ).map(([id, texto, icono]) => (
           <button
@@ -1028,17 +1032,14 @@ function PartidaActiva({
               </kbd>
             </button>
           )}
-          {tipoPanel === "jugadores" && (
-            <PanelJugadores
+          {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
+          {tipoPanel === "anfitrion" && esAnfitrion && (
+            <PanelAnfitrion
               vista={vista}
               actual={actorAhora}
-              alTerminarTurno={
-                remoto && vista.publico.players[visor]?.isHost === true
-                  ? () => {
-                      sesion.enviar(visor, { type: "SKIP_TURN" });
-                    }
-                  : undefined
-              }
+              alTerminarTurno={() => {
+                sesion.enviar(visor, { type: "SKIP_TURN" });
+              }}
             />
           )}
           {tipoPanel === "cartas" &&
