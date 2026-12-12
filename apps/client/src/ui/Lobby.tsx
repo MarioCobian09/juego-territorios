@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Action } from "@territorios/shared";
 import { useApp } from "../estado/app";
 import { enlaceDeSala } from "../net/enlace";
+import { copiarTexto } from "./copiar";
 import { borrarAsiento } from "../net/identidad";
 import {
   accionDeCambio,
@@ -131,12 +132,8 @@ export function Lobby() {
   }
 
   async function copiar() {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      setCopiado("Enlace copiado");
-    } catch {
-      setCopiado("No se pudo copiar: selecciona el enlace y cópialo a mano.");
-    }
+    const ok = await copiarTexto(enlace);
+    setCopiado(ok ? "Enlace copiado" : "No se pudo copiar: selecciona el enlace y cópialo a mano.");
   }
 
   async function compartir() {
