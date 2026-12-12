@@ -27,8 +27,12 @@ export function alinear(ui: EstadoUI, vista: Vista): EstadoUI {
   const contexto = contextoDe(vista);
   if (ui.contexto !== contexto) return crearEstadoUI(contexto);
   // Lo enviado y aún sin aplicar deja de mostrarse cuando llega el cambio al estado.
-  if (ui.enviadoHuella !== undefined && ui.enviadoHuella !== ejercitosTotales(vista)) {
-    return crearEstadoUI(contexto);
+  if (
+    ui.enviadoHuella !== undefined &&
+    (ui.enviadoHuella !== ejercitosTotales(vista) || Date.now() - (ui.enviadoEn ?? 0) > 6000)
+  ) {
+    // Se conserva el territorio elegido: así se puede seguir sumando sin volver a tocarlo.
+    return { ...crearEstadoUI(contexto), seleccion: ui.seleccion, inicioVisto: ui.inicioVisto };
   }
   return ui;
 }

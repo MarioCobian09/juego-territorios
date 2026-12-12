@@ -347,7 +347,10 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       const enviar = [...colocaciones(ui, vista), ...colocacionesNeutrales(ui, vista)];
       if (enviar.length === 0) return nada;
       // Lo enviado se sigue viendo hasta que el servidor lo aplique (ver `alinear`).
-      return { ui: { ...ui, enviadoHuella: ejercitosTotales(vista) }, enviar };
+      return {
+        ui: { ...ui, enviadoHuella: ejercitosTotales(vista), enviadoEn: Date.now() },
+        enviar,
+      };
     }
 
     case "empezarTurno":

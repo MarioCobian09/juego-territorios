@@ -66,6 +66,8 @@ export interface EstadoUI {
    * número sube al instante) hasta que los ejércitos totales cambian. Valor: total al enviar.
    */
   enviadoHuella?: number;
+  /** Cuándo se envió (ms): si el servidor no responde en unos segundos se olvida lo mostrado. */
+  enviadoEn?: number;
 }
 
 export type EventoUI =

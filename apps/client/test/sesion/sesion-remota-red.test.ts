@@ -108,7 +108,7 @@ describe("SesionRemota: cerrojo contra el doble envío (D12)", () => {
     const a = colocar(sesion);
     expect(sesion.enviar("j1", a)).toEqual({ ok: true, eventos: [] });
     await tick();
-    expect(sesion.enviar("j1", a)).toEqual({ ok: true, eventos: [] }); // descartado
+    expect(sesion.enviar("j1", a)).toEqual({ ok: true, eventos: [], descartada: true }); // descartado
     expect(acciones(cliente)).toHaveLength(1);
     expect(acciones(cliente)[0]).toEqual({ type: "action", ref: 1, action: a });
     const seqAntes = sesion.seq();

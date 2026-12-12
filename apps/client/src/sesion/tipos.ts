@@ -54,7 +54,9 @@ export interface Vista {
   ayudas: Ayudas;
 }
 
-export type ResultadoEnvio = { ok: true; eventos: GameEvent[] } | { ok: false; error: ErrorCode };
+/** `descartada`: la sesión remota tenía otra jugada en vuelo y NO envió esta (hay que reintentar). */
+export type ResultadoEnvio =
+  { ok: true; eventos: GameEvent[]; descartada?: true } | { ok: false; error: ErrorCode };
 
 export interface Sesion {
   vista(para: PlayerId): Vista;

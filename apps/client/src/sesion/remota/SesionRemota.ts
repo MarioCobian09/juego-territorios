@@ -307,7 +307,7 @@ export class SesionRemota implements Sesion {
     ) {
       return { ok: false, error: "NOT_HOST" };
     }
-    if (this.cerrojo !== null && !this.enLote) return { ok: true, eventos: [] };
+    if (this.cerrojo !== null && !this.enLote) return { ok: true, eventos: [], descartada: true };
 
     if (!this.enLote) {
       const lobby = e.publico.status === "LOBBY" && ACCIONES_LOBBY.has(accion.type);

@@ -213,7 +213,7 @@ function PartidaActiva({
   const principal = useRef<(() => void) | null>(null);
   /** Envío diferido de lo colocado en línea (ver `despachar`) y el despachador vigente. */
   const volcado = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const despacharRef = useRef<((e: EventoUI) => void) | null>(null);
+  const despacharRef = useRef<((e: EventoUI, reintento?: number) => void) | null>(null);
   /** ¿Hay acción principal disponible? (habilita «Siguiente» de la barra de fases). */
   const [hayPrincipal, setHayPrincipal] = useState(false);
   const camara = useRef<CamaraControl>(null);
@@ -316,7 +316,7 @@ function PartidaActiva({
   });
 
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
-  function despachar(evento: EventoUI): void {
+  function despachar(evento: EventoUI, reintento = 0): void {
     if (relevo || humano === null) return; // CA-2: nadie actúa durante el relevo ni en turno de un bot
     // «Hasta ganar» / «Hasta quedarme con n» con dados 3D: tirada a tirada, cada una con su animación,
     // y se puede detener (ADR-0029). Sin 3D (pruebas, equipos viejos) va de una vez (AUTO_ATTACK).
@@ -349,6 +349,8 @@ function PartidaActiva({
         evento.tipo === "todosAqui" ||
         evento.tipo === "autoNeutrales")
     ) {
+      // El toque no se pierde: se repite en cuanto el servidor aplique lo anterior (o a los 3 s).
+      if (reintento < 20) setTimeout(() => despacharRef.current?.(evento, reintento + 1), 150);
       return;
     }
     const r = reducirUI(antes, evento, v);
@@ -390,6 +392,18 @@ function PartidaActiva({
     const nuevos: GameEvent[] = [];
     for (const accion of r.enviar) {
       const res = sesion.enviar(visor, accion);
+      if (res.ok && res.descartada) {
+        // Había otra jugada en vuelo: no salió. Se deja la pantalla como estaba y, si era el envío
+        // de lo colocado, se reintenta enseguida (si no, lo mostrado nunca llegaría al servidor).
+        guardarUI(visor, antes);
+        if (evento.tipo === "volcar") {
+          volcado.current = setTimeout(() => {
+            volcado.current = null;
+            despacharRef.current?.({ tipo: "volcar" });
+          }, 400);
+        }
+        return;
+      }
       if (!res.ok) {
         guardarUI(visor, crearEstadoUI(contextoDe(sesion.vista(visor))));
         setAviso(
