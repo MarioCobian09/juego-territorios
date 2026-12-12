@@ -412,10 +412,14 @@ function PartidaActiva({
 
   useEffect(() => {
     despacharRef.current = despachar;
-    return () => {
-      if (volcado.current !== null) clearTimeout(volcado.current);
-    };
   });
+  // El envío diferido solo se cancela al salir de la partida (no en cada render).
+  useEffect(
+    () => () => {
+      if (volcado.current !== null) clearTimeout(volcado.current);
+    },
+    [],
+  );
 
   /** Tras la animación de una tirada automática: la siguiente, o se acaba (conquista, límite, otro paso). */
   function seguirAuto(): void {
