@@ -8,7 +8,7 @@ import { ServidorFalso } from "./servidor-falso";
 const tick = () => Promise.resolve();
 const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const CONFIG: GameConfig = applyPreset(
+const BASE_CONFIG: GameConfig = applyPreset(
   {
     preset: "recommended",
     mapId: "prueba",
@@ -25,6 +25,8 @@ const CONFIG: GameConfig = applyPreset(
   },
   "recommended",
 );
+// Estas pruebas cubren la colocación simultánea, que el motor conserva aunque ningún preset la use (ADR-0029).
+const CONFIG: GameConfig = { ...BASE_CONFIG, initialPlacement: "simultaneous" };
 
 /** Servidor de 3 jugadores en la colocación inicial, una sesión de j1 y la de un espectador. */
 function montar(

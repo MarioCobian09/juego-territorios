@@ -31,7 +31,13 @@ const MODOS: GameMode[] = [
 ];
 
 function configDe(preset: Preset, modo: GameMode, n: number): GameConfig {
-  return applyPreset(configBase({ mode: modo, maxPlayers: n as GameConfig["maxPlayers"] }), preset);
+  // «recommended» ya coloca por turnos; estas pruebas lo siguen usando para cubrir también la colocación
+  // simultánea, que el motor conserva (ADR-0029).
+  const c = applyPreset(
+    configBase({ mode: modo, maxPlayers: n as GameConfig["maxPlayers"] }),
+    preset,
+  );
+  return preset === "recommended" ? { ...c, initialPlacement: "simultaneous" } : c;
 }
 
 /** Todos los territorios del mapa de prueba (para las sugerencias que reciben uno). */

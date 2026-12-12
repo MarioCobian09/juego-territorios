@@ -173,6 +173,10 @@ export interface EstadoJugador {
  * Hace UNA cosa con la interfaz (solo clics y toques). Port de `jugarUnPaso` de las pruebas de
  * componentes. `alVer(paso)` deja comprobar la pantalla justo cuando aparece cada paso.
  */
+let esperasCalculo = 0;
+const textoTarjeta = (page: Page): Promise<string> =>
+  page.evaluate(() => document.querySelector(".tarjeta-inferior")?.textContent ?? "0");
+
 export async function jugarUnPaso(
   page: Page,
   est: EstadoJugador,
@@ -209,12 +213,31 @@ export async function jugarUnPaso(
       await tocarTerritorio(page, primero as string);
       await pulsar(page, "Elegir cuartel");
       break;
-    case "colocar-inicial":
+    case "colocar-inicial": {
+      // Mientras se muestra el cálculo de ejércitos iniciales el contador marca 0 y aún no son elegibles
+      // los propios: se vuelve a mirar unos segundos (si no cambia, se sigue como antes).
+      if (esperasCalculo < 40 && /^0(?!.*eutral)/.test(await textoTarjeta(page))) {
+        esperasCalculo++;
+        return void (await page.waitForTimeout(150));
+      }
+      esperasCalculo = 0;
       await tocarTerritorio(page, primero as string);
-      await pulsar(page, "Menú de acciones"); // el menú va oculto al colocar: se abre para usar «Todos aquí»
-      await pulsar(page, "Todos aquí");
+      // Por turnos (ADR-0029) se coloca por rondas; el selector junto al territorio trae «Todos».
+      // Con un solo ejército por colocar el selector no ofrece «Todos»: basta «+».
+      await page.waitForTimeout(450); // el selector ignora toques recién abierto (toque fantasma)
+      // El selector va con aria-hidden (no es para lectores de pantalla): se busca por clase. «Todos»
+      // queda bajo la tarjeta inferior en pantallas bajas, así que se activa sin clic de ratón.
+      const rueda = page.locator(".botones-circulo");
+      await rueda.first().waitFor({ timeout: 8000 });
+      const todos = rueda.locator(".rueda-todos:not([disabled])");
+      await (
+        (await todos.count())
+          ? todos.first()
+          : rueda.locator(".circulo-boton:not(.circulo-confirmar)").nth(1)
+      ).dispatchEvent("click");
       await pulsar(page, /^Siguiente:/); // «Siguiente» de la barra de fases confirma lo colocado
       break;
+    }
     case "inicio-turno":
       est.ataques = ataquesPorTurno;
       est.movio = false;
@@ -261,6 +284,11 @@ export async function jugarUnPaso(
     }
     case "ataque-opciones":
       await pulsar(page, (await hayBoton(page, "Hasta ganar")) ? "Hasta ganar" : "Tirar una vez");
+      // La animación de dados tapa el panel: se espera a que acabe antes de decidir si hay que cancelar.
+      await page
+        .locator(".batalla-lienzo")
+        .waitFor({ state: "detached", timeout: 20_000 })
+        .catch(() => undefined);
       if ((await pasoEnPantalla(page)) === "ataque-opciones") await pulsar(page, "Cancelar");
       break;
     case "conquista":

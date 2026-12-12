@@ -14,7 +14,13 @@ const PROHIBIDAS = new Set(["deck", "seed", "rngState", "hands", "missions", "pe
 function crear(semilla: number): Montaje {
   const m = montar({
     semilla,
-    config: { mapId: "mundo", mode: { type: "secret-missions" }, maxPlayers: 6 },
+    // La prueba cubre la colocación oculta (simultánea), que el motor conserva aunque ningún preset la use.
+    config: {
+      mapId: "mundo",
+      mode: { type: "secret-missions" },
+      maxPlayers: 6,
+      initialPlacement: "simultaneous",
+    },
   });
   for (const [c, i] of Object.keys(CONNS).map((c, i) => [c, i] as const)) {
     entrar(m, c, `Jugador${i + 1}`);

@@ -51,7 +51,7 @@ export function presets(): OpcionPreset[] {
     {
       id: "recommended",
       nombre: "Recomendado",
-      descripcion: "Reparto al azar, colocación simultánea y dados del defensor automáticos.",
+      descripcion: "Reparto al azar, colocación por turnos y dados del defensor automáticos.",
     },
     {
       id: "official-2016",
@@ -80,7 +80,7 @@ export function construirConfig(a: AjustesPreparacion): GameConfig {
     maxPlayers: Math.min(6, Math.max(2, a.jugadores)) as GameConfig["maxPlayers"],
     mode: a.modo,
     territoryDistribution: "random",
-    initialPlacement: "simultaneous",
+    initialPlacement: "one-by-one",
     defenderDice: "auto-max",
     turnTimerSeconds: null,
     allowAutoAttack: true,

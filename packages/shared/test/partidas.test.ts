@@ -149,7 +149,10 @@ describe("nextActors y botAction", () => {
   });
 
   it("en la colocación simultánea actúan todos los que no confirmaron", () => {
-    const config = configDe("prueba", "recommended", { type: "world-conquest" }, 4);
+    const config = {
+      ...configDe("prueba", "recommended", { type: "world-conquest" }, 4),
+      initialPlacement: "simultaneous" as const,
+    };
     let visto = false;
     playGame(config, 4, 3, 0, {
       alAplicar: (s) => {

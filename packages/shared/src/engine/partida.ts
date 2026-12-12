@@ -47,9 +47,11 @@ export const OPCIONES_PRESET: readonly (keyof OpcionesPreset)[] = [
  * es aleatorio en el modo misiones y por turnos (draft) en los demás.
  */
 export const PRESETS: Readonly<Record<NombrePreset, (mode: GameMode) => OpcionesPreset>> = {
+  // Colocación inicial siempre por turnos (ADR-0029): cada colocación se ve y se guarda al instante;
+  // la simultánea (oculta hasta que todos confirman) queda en el motor pero ningún preset la usa.
   recommended: () => ({
     territoryDistribution: "random",
-    initialPlacement: "simultaneous",
+    initialPlacement: "one-by-one",
     defenderDice: "auto-max",
     turnTimerSeconds: 120,
     allowAutoAttack: true,

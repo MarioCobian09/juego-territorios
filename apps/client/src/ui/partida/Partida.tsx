@@ -190,7 +190,9 @@ function PartidaActiva({
   /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
   const [hover, setHover] = useState<{ id: string; circulo: boolean } | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
-  const [calculoHecho, setCalculoHecho] = useState<string | null>(null);
+  // Un conjunto: en la colocación por turnos con varios humanos el visor se alterna y cada uno ve
+  // su cálculo una sola vez, no en cada ronda.
+  const [calculoHecho, setCalculoHecho] = useState<ReadonlySet<string>>(() => new Set());
   const [aviso, setAviso] = useState<string | null>(null);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
   // Batalla con dados 3D en curso (se omite sin WebGL o si se pide menos movimiento).
@@ -524,7 +526,7 @@ function PartidaActiva({
       : paso.tipo === "colocar-inicial" && paso.faltan > 0
         ? `i-${visor}`
         : null;
-  const mostrandoCalculo = claveCalculo !== null && calculoHecho !== claveCalculo;
+  const mostrandoCalculo = claveCalculo !== null && !calculoHecho.has(claveCalculo);
   let filasCalculo: FilaCalculo[] = [];
   let totalCalculo = 0;
   if (paso.tipo === "inicio-turno") {
@@ -1028,7 +1030,7 @@ function PartidaActiva({
                 color={activo.color}
                 alFila={setFilaCalculo}
                 alTerminar={() => {
-                  setCalculoHecho(claveCalculo);
+                  if (claveCalculo !== null) setCalculoHecho((h) => new Set(h).add(claveCalculo));
                   // Tras explicar de dónde salen los refuerzos se pasa directo a colocarlos.
                   if (paso.tipo === "inicio-turno") despachar({ tipo: "empezarTurno" });
                 }}

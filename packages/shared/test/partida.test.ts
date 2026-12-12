@@ -108,10 +108,11 @@ describe("presets", () => {
       configBase({ preset: "custom", initialPlacement: "one-by-one", turnTimerSeconds: null }),
       "recommended",
     );
-    expect(c).toEqual(configBase());
+    // Colocación inicial por turnos en todos los presets (ADR-0029).
+    expect(c).toEqual(configBase({ initialPlacement: "one-by-one" }));
     expect(PRESETS.recommended({ type: "world-conquest" })).toEqual({
       territoryDistribution: "random",
-      initialPlacement: "simultaneous",
+      initialPlacement: "one-by-one",
       defenderDice: "auto-max",
       turnTimerSeconds: 120,
       allowAutoAttack: true,

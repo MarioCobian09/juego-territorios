@@ -102,10 +102,14 @@ const CADA = 5;
 function jugar(e: Escenario, visitar: (s: GameState) => void): GameState {
   const rng = createRng(e.semilla);
   const ids = Array.from({ length: e.jugadores }, (_, i) => `j${i + 1}`);
-  const config: GameConfig = applyPreset(
+  // «recommended» ya coloca por turnos; estas pruebas lo siguen usando para cubrir también la colocación
+  // simultánea, que el motor conserva (ADR-0029).
+  const base: GameConfig = applyPreset(
     configBase({ mode: e.modo, maxPlayers: e.jugadores as GameConfig["maxPlayers"] }),
     e.preset,
   );
+  const config: GameConfig =
+    e.preset === "recommended" ? { ...base, initialPlacement: "simultaneous" } : base;
   let s = createGame(
     config,
     ids.map((id) => ({ id, name: id })),

@@ -21,7 +21,7 @@ export function configuracionPorDefecto(): GameConfig {
       maxPlayers: 6,
       mode: { type: "world-conquest" },
       territoryDistribution: "random",
-      initialPlacement: "simultaneous",
+      initialPlacement: "one-by-one",
       defenderDice: "auto-max",
       turnTimerSeconds: 120,
       allowAutoAttack: true,

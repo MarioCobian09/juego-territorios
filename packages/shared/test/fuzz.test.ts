@@ -42,10 +42,14 @@ const POR_PARTIDA = 14;
 function recolectarEstados(): GameState[] {
   const estados: GameState[] = [];
   for (const p of PARTIDAS) {
-    const config: GameConfig = applyPreset(
+    // «recommended» ya coloca por turnos; estas pruebas lo siguen usando para cubrir también la colocación
+    // simultánea, que el motor conserva (ADR-0029).
+    const base: GameConfig = applyPreset(
       configBase({ mode: p.modo, maxPlayers: p.jugadores as GameConfig["maxPlayers"] }),
       p.preset,
     );
+    const config: GameConfig =
+      p.preset === "recommended" ? { ...base, initialPlacement: "simultaneous" } : base;
     const ids = Array.from({ length: p.jugadores }, (_, i) => `p${i + 1}`);
     estados.push(
       createGame(
