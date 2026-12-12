@@ -2768,3 +2768,19 @@ button.carta-juego:hover {
   line-height: 1;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
 }
+
+/* Título de fase en pantallas pequeñas: más grande y siempre dentro de su tarjeta (ADR-0029).
+   La letra sigue al ancho de la pantalla; la tarjeta crece con el texto en vez de cortarlo. */
+@media (max-width: 640px), (max-height: 500px) {
+  .hud-fase-actual {
+    width: auto;
+    max-width: calc(100vw - 2 * 36vw);
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 26px;
+    font-size: clamp(1.05rem, 3.4vw + 0.35rem, 1.5rem);
+  }
+  .hud-despues {
+    font-size: clamp(0.72rem, 1.6vw + 0.35rem, 0.9rem);
+  }
+}

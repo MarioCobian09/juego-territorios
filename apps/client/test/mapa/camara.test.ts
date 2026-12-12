@@ -10,6 +10,7 @@ import {
   escalaBase,
   escalaContraria,
   TAMANO_INSIGNIA,
+  tamanoInsignia,
   limitar,
   pellizcar,
   superaUmbral,
@@ -131,7 +132,7 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
     expect(factorInsignia(1)).toBe(1);
     expect(factorInsignia(4)).toBe(2);
     // Escala de pantalla = 0.5 · zoom; la contra-escala deja la insignia en √zoom píxeles por píxel.
-    const T = TAMANO_INSIGNIA; // tamaño base (ADR-0029)
+    const T = tamanoInsignia(g); // tamaño base según la pantalla (ADR-0029)
     expect(escalaContraria(cam(1), g)).toBeCloseTo(2 * T, 12); // 1 / 0.5
     expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2 * T, 12); // √2 / 1
     expect(escalaContraria(cam(4), g)).toBeCloseTo(T, 12); // 2 / 2
@@ -139,6 +140,13 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
       const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
       expect(enPantalla).toBeCloseTo(Math.sqrt(z) * T, 12);
     }
+  });
+
+  it("el tamaño base de las insignias baja en pantallas pequeñas (teléfono)", () => {
+    const v = (a: number, b: number) => ({ ...g, vistaAncho: a, vistaAlto: b });
+    expect(tamanoInsignia(v(1280, 800))).toBe(TAMANO_INSIGNIA);
+    expect(tamanoInsignia(v(844, 390))).toBeLessThan(tamanoInsignia(v(800, 600)));
+    expect(tamanoInsignia(v(800, 600))).toBeLessThan(TAMANO_INSIGNIA);
   });
 
   it("SPEC-UX-004 CA-4: las píldoras de continente se contra-escalan y nunca quedan enormes", () => {

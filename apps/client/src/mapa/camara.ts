@@ -198,8 +198,19 @@ export function factorInsignia(zoom: number): number {
 /** Tamaño base de las insignias (ADR-0029: más pequeñas, tapaban el mapa). */
 export const TAMANO_INSIGNIA = 0.8;
 
+/**
+ * Tamaño base según la pantalla: en teléfonos (lado corto de la vista pequeño) las bolitas van más
+ * chicas, porque con el mapa entero a la vista se pisan (sobre todo en Europa).
+ */
+export function tamanoInsignia(g: Geometria): number {
+  const lado = Math.min(g.vistaAncho, g.vistaAlto);
+  if (lado < 420) return TAMANO_INSIGNIA * 0.72;
+  if (lado < 620) return TAMANO_INSIGNIA * 0.86;
+  return TAMANO_INSIGNIA;
+}
+
 export function escalaContraria(c: Camara, g: Geometria): number {
-  return (TAMANO_INSIGNIA * factorInsignia(c.zoom)) / escalaPantalla(c, g);
+  return (tamanoInsignia(g) * factorInsignia(c.zoom)) / escalaPantalla(c, g);
 }
 
 /** Tamaño en pantalla (px) de los nombres de territorio, a cualquier zoom. */

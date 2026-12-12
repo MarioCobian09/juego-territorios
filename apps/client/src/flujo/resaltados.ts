@@ -30,7 +30,11 @@ export function resaltados(paso: Paso, vista: Vista): Record<TerritoryId, Resalt
       elegibles.push(...accionesDe(vista, "CHOOSE_HQ").map((a) => a.territory));
       break;
     case "colocar-inicial":
-      elegibles.push(...objetivosColocar(vista), ...objetivosNeutrales(vista));
+      // Primero los propios; los neutrales (partidas de 2) solo cuando ya no quedan propios.
+      elegibles.push(
+        ...objetivosColocar(vista),
+        ...(paso.faltan === 0 ? objetivosNeutrales(vista) : []),
+      );
       break;
     case "refuerzo":
       elegibles.push(...objetivosColocar(vista));

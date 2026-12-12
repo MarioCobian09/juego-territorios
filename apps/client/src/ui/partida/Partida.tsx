@@ -27,6 +27,7 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Relevo } from "../Relevo";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
+import { guardarUIs, leerUIs } from "./persistirUI";
 import { BarraFase } from "./BarraFase";
 import { BotonVelocidad } from "./BotonVelocidad";
 import { dur } from "../../estado/velocidad";
@@ -166,12 +167,15 @@ function PartidaActiva({
   const version = useSyncExternalStore(almacen.suscribir, almacen.version);
 
   // Un EstadoUI por jugador (lo pendiente de uno no pasa a otro).
-  const [uis, setUis] = useState<Record<PlayerId, EstadoUI>>({});
+  // En línea se guarda por sala: recargar o volver de otra app no pierde lo colocado sin confirmar.
+  const codigoSala = useApp((s) => s.sala?.codigo ?? null);
+  const [uis, setUis] = useState<Record<PlayerId, EstadoUI>>(() => leerUIs(codigoSala));
   /** Copia al día de `uis` para los manejadores (dos toques seguidos ven lo que dejó el primero). */
   const uisRef = useRef(uis);
   const guardarUI = (id: PlayerId, nuevo: EstadoUI): void => {
     uisRef.current = { ...uisRef.current, [id]: nuevo };
     setUis(uisRef.current);
+    guardarUIs(codigoSala, uisRef.current);
   };
   /** La partida viene de «Continuar»: lo pendiente de confirmar no se guardó. */
   const [avisoRecarga, setAvisoRecarga] = useState(() => useApp.getState().restaurada);
@@ -663,56 +667,57 @@ function PartidaActiva({
   // Partidas de 2 (reglas §9): también se reparten ejércitos neutrales en los territorios grises.
   // Elegido uno de esos, la tarjeta va en gris y cuenta los neutrales, no los propios.
   const tarjetaNeutral =
-    neutralesFaltan > 0 && idTarjeta !== null && objetivosNeutrales(vista).includes(idTarjeta);
-  // Ya puso los suyos y quedan neutrales: elegido uno propio, la tarjeta no cuenta los neutrales en
-  // su color (parecía un número sin sentido) sino que dice, en gris, dónde van.
+    neutralesFaltan > 0 &&
+    (faltan ?? 0) === 0 &&
+    idTarjeta !== null &&
+    objetivosNeutrales(vista).includes(idTarjeta);
+  // Ya puso los suyos y quedan neutrales (con o sin territorio elegido): la tarjeta, en gris, dice que
+  // toca un neutral y cuántos faltan; nunca una cuenta suelta en el color del jugador.
   const soloNeutrales =
     !tarjetaNeutral && (faltan ?? 0) === 0 && neutralesFaltan > 0 && !mostrandoCalculo;
   const tarjetaAbajo: {
     color: PlayerColor | null;
     texto: string;
     disponibles: number | null;
-  } | null =
-    colocando && (idTarjeta !== null || mostrandoCalculo)
+  } | null = colocando
+    ? {
+        color: tarjetaNeutral || soloNeutrales ? null : (activo?.color ?? null),
+        texto: soloNeutrales
+          ? "Neutrales: toca uno gris"
+          : idTarjeta !== null
+            ? tarjetaNeutral
+              ? `${nombres.territorio(idTarjeta)} · neutral`
+              : nombres.territorio(idTarjeta)
+            : (faltan ?? 0) > 0
+              ? "Coloca tus ejércitos"
+              : "Coloca los neutrales",
+        disponibles: tarjetaNeutral
+          ? neutralesFaltan
+          : (faltan ?? 0) > 0 || mostrandoCalculo
+            ? faltan
+            : neutralesFaltan,
+      }
+    : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
+      // de su dueño.
+      hover !== null && etiquetaOrigen === null && !batalla
       ? {
-          color: tarjetaNeutral || soloNeutrales ? null : (activo?.color ?? null),
-          texto:
-            idTarjeta !== null && soloNeutrales
-              ? "Neutrales: toca uno gris"
-              : idTarjeta !== null
-                ? tarjetaNeutral
-                  ? `${nombres.territorio(idTarjeta)} · neutral`
-                  : nombres.territorio(idTarjeta)
-                : (faltan ?? 0) > 0
-                  ? "Coloca tus ejércitos"
-                  : "Coloca los neutrales",
-          disponibles: tarjetaNeutral
-            ? neutralesFaltan
-            : (faltan ?? 0) > 0 || mostrandoCalculo
-              ? faltan
-              : neutralesFaltan,
+          color: colorTerritorio(hover.id),
+          texto: nombres.territorio(hover.id),
+          disponibles: null,
         }
-      : // Con el cursor sobre cualquier territorio (y sin etiquetas de ataque): su nombre, del color
-        // de su dueño.
-        hover !== null && etiquetaOrigen === null && !batalla
+      : paso.tipo === "espera"
         ? {
-            color: colorTerritorio(hover.id),
-            texto: nombres.territorio(hover.id),
+            color: null,
+            texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
             disponibles: null,
           }
-        : paso.tipo === "espera"
-          ? {
-              color: null,
-              texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
-              disponibles: null,
-            }
-          : null;
+        : null;
 
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosPropios = enColocacion ? objetivosColocar(vista) : [];
   const objetivosRueda = [
     ...objetivosPropios,
-    ...(neutralesFaltan > 0 ? objetivosNeutrales(vista) : []),
+    ...(neutralesFaltan > 0 && (faltan ?? 0) === 0 ? objetivosNeutrales(vista) : []),
   ];
   const idHover =
     hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : null;
