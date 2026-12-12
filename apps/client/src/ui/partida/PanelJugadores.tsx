@@ -2,8 +2,9 @@ import type { Vista } from "../../sesion/tipos";
 import { infoColor } from "../colores";
 
 /** Estado público de cada jugador: territorios, ejércitos y cartas (solo cuántas). Eliminados atenuados. */
-export function PanelJugadores({ vista }: { vista: Vista }) {
+export function PanelJugadores({ vista, actual }: { vista: Vista; actual?: string }) {
   const { players, turnOrder, territories, currentPlayer } = vista.publico;
+  const enTurno = actual ?? currentPlayer;
   const resumen = (id: string) => {
     let t = 0;
     let e = 0;
@@ -28,7 +29,7 @@ export function PanelJugadores({ vista }: { vista: Vista }) {
             <li
               key={id}
               className={`jugador-fila${p.eliminated ? " eliminado" : ""}`}
-              aria-current={id === currentPlayer && !p.eliminated ? "true" : undefined}
+              aria-current={id === enTurno && !p.eliminated ? "true" : undefined}
             >
               <span className="jugador-etiqueta" style={{ color: c.css }}>
                 <span aria-hidden="true">{c.emblema}</span> {p.name}

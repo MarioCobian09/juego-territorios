@@ -152,6 +152,14 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       }
       esperandoSync = setTimeout(muerta, esperaSyncMs);
     };
+    // Latido: un WebSocket puede morir sin avisar (túnel, wifi↔datos, celular dormido). Si en 12 s no
+    // llega nada y la página está visible, se comprueba con `resync`; si no responde, se reconecta.
+    let ultimoMensaje = Date.now();
+    const latido = setInterval(() => {
+      if (cerrada || room === null || esperandoSync !== null) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      if (Date.now() - ultimoMensaje >= 12_000) comprobarConexion();
+    }, 4000);
     const alVolverVisible = (): void => {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         comprobarConexion();
@@ -167,6 +175,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       window.addEventListener("pageshow", alMostrarPagina);
     }
     const soltarEscuchas = (): void => {
+      clearInterval(latido);
       dejarDeEsperarSync();
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", alVolverVisible);
@@ -211,6 +220,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       }, estableMs);
       for (const tipo of ["sync", "events", "private", "error"] as const) {
         r.onMessage(tipo, (m: unknown) => {
+          ultimoMensaje = Date.now();
           if (tipo === "sync") dejarDeEsperarSync();
           if (esObjeto(m)) oyentes.mensaje({ ...m, type: tipo } as unknown as MensajeServidor);
         });

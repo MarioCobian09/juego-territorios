@@ -193,6 +193,29 @@
   border-left: 4px solid var(--acento);
   padding-left: var(--espacio-2);
 }
+.pantalla.partida .partida-lateral.abierto .jugador-fila[aria-current="true"] {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acento) 22%, transparent);
+  animation: jugador-actual 0.9s ease-out both;
+}
+@keyframes jugador-actual {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--acento) 70%, transparent);
+  }
+  60% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 14px transparent;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pantalla.partida .partida-lateral.abierto .jugador-fila[aria-current="true"] {
+    animation: none;
+  }
+}
 .jugador-fila.eliminado {
   opacity: 0.5;
 }
@@ -2625,8 +2648,7 @@ button.carta-juego:hover {
   position: absolute;
   inset: 0;
   z-index: 29;
-  background: rgb(4 14 24 / 0.6);
-  backdrop-filter: blur(2px);
+  background: rgb(4 14 24 / 0.35);
   animation: velo-aparece 0.2s ease-out;
 }
 .pantalla.partida .partida-lateral.abierto {

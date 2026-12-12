@@ -230,6 +230,22 @@ function PartidaActiva({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const registro = useMemo(() => sesion.eventos(), [sesion, version]);
   const fin = vista.publico.status === "GAME_OVER";
+  // Quien juega ahora: el jugador de turno; en la preparación, quien debe colocar (por turnos, uno solo).
+  const actorAhora: PlayerId = vista.publico.status.startsWith("SETUP")
+    ? (decide.includes(visor) ? visor : decide[0]) || vista.publico.turnOrder[0] || visor
+    : (vista.publico.currentPlayer ?? visor);
+  // En línea, cada vez que cambia quien juega (y al empezar) se abre un momento la ventana de
+  // jugadores con el actual resaltado, igual en todas las pantallas (ADR-0029).
+  const anunciado = useRef<PlayerId | null>(null);
+  const enJuego = vista.publico.status !== "LOBBY" && !fin;
+  useEffect(() => {
+    if (!remoto || !enJuego) return;
+    if (anunciado.current === actorAhora) return;
+    anunciado.current = actorAhora;
+    setPanel("jugadores");
+    const t = setTimeout(() => setPanel((p) => (p === "jugadores" ? null : p)), 2200);
+    return () => clearTimeout(t);
+  }, [remoto, enJuego, actorAhora]);
 
   // Partida en línea: el servidor no devuelve los eventos al enviar, llegan después. Una carta
   // robada por mi asiento (solo el hecho, nunca cuál) activa «Robaste una carta»; el contador de
@@ -241,7 +257,20 @@ function PartidaActiva({
     const nuevos = contadorEventos - (vistos.current ?? contadorEventos);
     vistos.current = contadorEventos;
     if (nuevos > 0 && robaCarta(registro.slice(-nuevos), visor)) setRobo(visor);
-  }, [contadorEventos, registro, visor]);
+    // Se acabó el plazo de alguien: el sistema jugó por él. Se avisa para que nadie se quede
+    // esperando algo que ya no ocurrirá.
+    if (nuevos > 0) {
+      const agotado = registro.slice(-nuevos).find((e) => e.type === "TURN_TIMED_OUT");
+      if (agotado && agotado.type === "TURN_TIMED_OUT") {
+        const quien = vista.publico.players[agotado.player]?.name ?? "Un jugador";
+        setAviso(
+          agotado.player === visor
+            ? "Se acabó tu plazo: el sistema colocó tus ejércitos."
+            : `Se acabó el plazo de ${quien}: el sistema jugó por él.`,
+        );
+      }
+    }
+  }, [contadorEventos, registro, visor, vista]);
 
   useEffect(() => {
     if (fin) irAResultados();
@@ -308,13 +337,30 @@ function PartidaActiva({
       evento.tipo === "hastaQuedarme";
     if (esTirada && ahora() - ultimaTirada.current < antiReboteMs) return;
     const v = sesion.vista(visor);
-    const r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
+    let r = reducirUI(alinear(uisRef.current[visor] ?? crearEstadoUI(), v), evento, v);
     // Con bots en la partida, al terminar de colocar los propios los neutrales se reparten solos
     // (al azar, como un bot); sigue haciendo falta confirmar, y «Deshacer» lo quita.
     if (jugadores.some((j) => j.bot) && r.enviar.length === 0 && evento.tipo !== "deshacer") {
       const p2 = pasoActual(v, r.ui);
       if (p2.tipo === "colocar-inicial" && p2.faltan === 0 && p2.neutrales > 0) {
         r.ui = reducirUI(r.ui, { tipo: "autoNeutrales" }, v).ui;
+      }
+    }
+    // En línea, la colocación inicial por turnos se envía sola al completar la ronda: así los demás
+    // la ven al instante y no hay que acordarse de pulsar «Siguiente» antes de que venza el plazo.
+    if (
+      remoto &&
+      r.enviar.length === 0 &&
+      v.publico.config.initialPlacement === "one-by-one" &&
+      (evento.tipo === "sumar" ||
+        evento.tipo === "todosAqui" ||
+        evento.tipo === "autoNeutrales" ||
+        evento.tipo === "tocarTerritorio" ||
+        evento.tipo === "sugerir")
+    ) {
+      const p3 = pasoActual(v, r.ui);
+      if (p3.tipo === "colocar-inicial" && p3.faltan === 0 && p3.neutrales === 0) {
+        r = reducirUI(r.ui, { tipo: "confirmar" }, v);
       }
     }
     guardarUI(visor, r.ui);
@@ -479,9 +525,7 @@ function PartidaActiva({
 
   const publico = vista.publico;
   const enPreparacion = publico.status.startsWith("SETUP");
-  const idActivo = enPreparacion
-    ? visor || decide[0] || publico.turnOrder[0] || ""
-    : (publico.currentPlayer ?? visor);
+  const idActivo = actorAhora;
   const activo = publico.players[idActivo] ?? publico.players[visor];
   const esperaA =
     decide
@@ -940,7 +984,7 @@ function PartidaActiva({
               </kbd>
             </button>
           )}
-          {tipoPanel === "jugadores" && <PanelJugadores vista={vista} />}
+          {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
           {tipoPanel === "cartas" &&
             (verPrivado ? (
               <PanelCartas vista={vista} nombres={nombres} />
