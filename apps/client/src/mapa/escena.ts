@@ -81,6 +81,10 @@ export interface Escena {
   anchoMapa(): number;
   /** Lleva la cámara a `c` con una animación suave de `ms`. */
   irACamara(c: Camara, ms: number): void;
+  /** Lienzo ajustado (true) o amplio (false); se aplica en la siguiente cámara. */
+  lienzoInclinado(si: boolean): void;
+  /** Zoom máximo permitido (4 por defecto; la pelea de dados lo sube). */
+  zoomMaximo(z: number | null): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
   /** Territorio tocado; con la copia del mapa visible hace falta el punto (coordenadas de cliente). */
   territorioEn(objetivo: EventTarget | null, punto?: { x: number; y: number }): string | null;
@@ -103,6 +107,8 @@ function crearCapa(raiz: SVGSVGElement, id: string, antesDe: Element | null): SV
 const MARGEN_BONO = 4;
 /** El SVG se dibuja un 60 % más grande que la vista, centrado, para cubrirla al inclinarse. */
 const MARGEN_SVG = 1.6;
+/** Lienzo más ajustado mientras el mapa está inclinado: menos píxeles que rasterizar en el móvil. */
+const MARGEN_SVG_INCLINADO = 1.25;
 
 export function crearEscena(
   vista: HTMLElement,
@@ -196,6 +202,7 @@ export function crearEscena(
     }
   };
 
+  let margenSvg = MARGEN_SVG;
   const aplicarCamara = () => {
     const s = escalaPantalla(camara, geometria);
     raiz.style.transformOrigin = "0 0";
@@ -203,7 +210,7 @@ export function crearEscena(
     if (vw > 0 && vh > 0) {
       // El SVG mide la vista (con un margen para cuando el mapa se inclina) y la cámara mueve su
       // viewBox: siempre se rasteriza a la resolución de la pantalla, nítido a cualquier zoom.
-      const k = MARGEN_SVG;
+      const k = margenSvg;
       const ox = (-(k - 1) / 2) * vw;
       const oy = (-(k - 1) / 2) * vh;
       raiz.setAttribute(
@@ -320,6 +327,13 @@ export function crearEscena(
       geometria = { ...geometria, margenMar: fraccion };
       camara = limitar(camara, geometria);
       aplicarCamara();
+    },
+    lienzoInclinado(si) {
+      margenSvg = si ? MARGEN_SVG_INCLINADO : MARGEN_SVG;
+      aplicarCamara();
+    },
+    zoomMaximo(z) {
+      geometria = { ...geometria, zoomMax: z ?? undefined };
     },
     rebotar() {
       const destino = limitar(camara, geometria);

@@ -43,6 +43,8 @@ export interface Geometria {
    * o a la derecha (1) y la cámara puede recorrerla.
    */
   envolver?: -1 | 0 | 1;
+  /** Zoom máximo (por defecto ZOOM_MAX): la pelea de dados se acerca más. */
+  zoomMax?: number;
 }
 
 /** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
@@ -77,7 +79,7 @@ function limitarEje(pos: number, contenido: number, vista: number, holgura = 0):
  * la cámara rebota a `limitar(c, g)`.
  */
 export function limitar(c: Camara, g: Geometria, holgura = 0): Camara {
-  const zoom = acotar(c.zoom, ZOOM_MIN, ZOOM_MAX);
+  const zoom = acotar(c.zoom, ZOOM_MIN, g.zoomMax ?? ZOOM_MAX);
   const s = escalaBase(g) * zoom;
   const lado = g.envolver ?? 0;
   // Con la copia, el contenido es el doble de ancho; a la izquierda empieza un mapa antes.
@@ -274,7 +276,7 @@ export function encuadrar(
   const libreAlto = Math.max(g.vistaAlto - sup - inf, 1);
   const sx = ancho > 0 ? Math.max(g.vistaAncho - 2 * mx, 1) / ancho : Number.POSITIVE_INFINITY;
   const sy = alto > 0 ? libreAlto / alto : Number.POSITIVE_INFINITY;
-  const zoom = acotar(Math.min(sx, sy) / base, ZOOM_MIN, ZOOM_MAX);
+  const zoom = acotar(Math.min(sx, sy) / base, ZOOM_MIN, g.zoomMax ?? ZOOM_MAX);
   const s = base * zoom;
   return limitar(
     {

@@ -2835,7 +2835,6 @@ button.carta-juego:hover {
   }
   .hud-pestana {
     width: 56px;
-    font-size: 0.8rem;
   }
 }
 
@@ -2848,9 +2847,10 @@ button.carta-juego:hover {
   display: none;
 }
 
-/* En la preparación no hay turno que dividir en pasos: sin pestañas (siguen para lectores). */
-.hud-pestanas.sin-pasos {
-  display: none;
+/* Solo se ven las pestañas (sin texto), y se van iluminando. */
+.hud-pestana {
+  font-size: 0;
+  color: transparent;
 }
 
 /* Defensa: la elección de dados va al frente, centrada sobre una pantalla oscurecida. */

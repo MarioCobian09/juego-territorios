@@ -76,6 +76,8 @@ export interface MapViewProps {
     inclinacion?: number;
     /** Aire alrededor al encuadrar (más arriba y abajo para no quedar bajo las tarjetas). */
     margen?: MargenEncuadre;
+    /** Zoom máximo de este encuadre (los demás usan el normal). */
+    zoomMax?: number;
   } | null;
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
@@ -238,6 +240,8 @@ export function MapView({
     }
     camaraBase.current ??= escena.camara();
     if (lado !== 0) escena.envolver(lado, desplazados);
+    escena.zoomMaximo(e.zoomMax ?? null);
+    escena.lienzoInclinado((e.inclinacion ?? 0) > 0);
     const destino = escena.encuadrar(e.foco, dur(850), desplazados, e.margen);
     // Giro para dejar origen y objetivo en horizontal (con la copia del mapa no se gira: las
     // posiciones en la copia se calculan sin rotación).
@@ -253,6 +257,8 @@ export function MapView({
     escena.girarInsignias(-giro);
     return () => {
       window.clearTimeout(quitarCopia);
+      escena.zoomMaximo(null);
+      escena.lienzoInclinado(false);
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);

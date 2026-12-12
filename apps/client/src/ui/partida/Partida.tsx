@@ -665,8 +665,9 @@ function PartidaActiva({
           foco: [parAtaque.origen, parAtaque.destino],
           izquierda: parAtaque.origen,
           derecha: parAtaque.destino,
-          inclinacion: 0,
-          margen: { x: 14, ...aire },
+          inclinacion: 18,
+          zoomMax: 9,
+          margen: { x: 6, sup: aire.sup * 0.6, inf: aire.inf * 0.6 },
         }
       : {
           clave: `par-${parAtaque.origen}-${parAtaque.destino}`,

@@ -177,12 +177,10 @@
   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 /* Cámara de ataque: el tablero se inclina (rotateX con perspectiva) y gira. El SVG se pinta a la
-   resolución de la pantalla (cámara por viewBox) y la inclinación es moderada, así no se emborrona
-   como cuando además se escalaba con CSS. */
+   resolución de la pantalla (cámara por viewBox); mientras está inclinado su lienzo es más chico
+   (ver `margenSvg`) para que el navegador no lo rasterice a menor resolución en celulares. */
 .mapa-3d.inclinado {
-  /* Solo giro 2D: con perspective/rotateX el navegador pinta el mapa como textura y la reescala
-     (pixeleado en Sudeste Asiático, Andes…). El efecto 3D lo ponen los dados con su propia cámara. */
-  transform: rotate(var(--giro, 0deg));
+  transform: perspective(1600px) rotateX(var(--inclinacion, 0deg)) rotate(var(--giro, 0deg));
 }
 @media (prefers-reduced-motion: reduce) {
   .mapa-3d {
