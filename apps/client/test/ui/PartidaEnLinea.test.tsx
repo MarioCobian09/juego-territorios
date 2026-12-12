@@ -117,13 +117,12 @@ describe("Partida en línea", () => {
     expect(screen.getByRole("group", { name: "Mapa" })).toBeInTheDocument();
   });
 
-  it("el jugador sin turno ve todo con el panel en «Espera a …» y sin controles de juego", () => {
+  it("el jugador sin turno ve todo, con la tarjeta de turno ajeno y sin controles de juego", () => {
     const s = servidor();
     const yo = sinTurno(s);
     const quien = s.state.players[conTurno(s)]?.name as string;
     montar(s, yo);
-    expect(screen.getByRole("heading", { name: `Espera a ${quien}` })).toBeInTheDocument();
-    expect(screen.getByText(`Está jugando ${quien}.`)).toBeInTheDocument();
+    expect(screen.getByText(`Turno de ${quien}`)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Confirmar|Reclamar|Colocar/ })).toBeNull();
     // ve el mapa, el registro y los jugadores
     expect(screen.getByRole("group", { name: "Mapa" })).toBeInTheDocument();
@@ -313,7 +312,7 @@ describe("Partida en línea: avisos de red (AvisoRed)", () => {
     expect(aviso.closest(".partida-inferior")).toBeNull();
     expect(aviso.closest("main")).toBeNull(); // es una fila propia sobre la pantalla de partida
     // el panel de acciones sigue ahí
-    expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Mapa" })).toBeInTheDocument();
     act(() => s.volver(cliente));
     expect(screen.queryByText("Se perdió la conexión. Reconectando…")).toBeNull();
   });

@@ -22,7 +22,6 @@ export interface PanelAccionesProps {
   /** Registra el manejador de `Intro` (el del botón principal que se esté mostrando). */
   registrarPrincipal(f: (() => void) | null): void;
   /** A quién se espera cuando el jugador no tiene nada que hacer. */
-  esperaA: string | null;
   /** Lo que acaba de pasar y el panel muestra (todo público). */
   extras?: ExtrasPanel;
 }
@@ -65,7 +64,6 @@ function Contenido({
   nombres,
   despachar,
   registrarPrincipal,
-  esperaA,
   extras = SIN_EXTRAS,
 }: PanelAccionesProps) {
   const toque = (id: string | null) => despachar({ tipo: "tocarTerritorio", id });
@@ -291,8 +289,6 @@ function Contenido({
               Robaste una carta.
             </p>
           )}
-          <h2 className="panel-titulo">{esperaA ? `Espera a ${esperaA}` : "Espera tu turno"}</h2>
-          <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los demás jugadores."}</p>
         </>
       );
     case "fin":

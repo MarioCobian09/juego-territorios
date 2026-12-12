@@ -252,8 +252,18 @@ export const MARGEN_ENCUADRE = 32;
  * Cámara que encuadra todas las cajas (con margen), con el zoom acotado a [1, 4] y centrada en su
  * caja envolvente. Sin cajas: la vista general.
  */
-export function encuadrar(cajas: readonly Caja[], g: Geometria, margen = MARGEN_ENCUADRE): Camara {
+/** Margen de encuadre: igual por todos lados (número) o con más aire arriba y abajo (tarjetas del HUD). */
+export type MargenEncuadre = number | { x: number; sup: number; inf: number };
+
+export function encuadrar(
+  cajas: readonly Caja[],
+  g: Geometria,
+  margen: MargenEncuadre = MARGEN_ENCUADRE,
+): Camara {
   if (cajas.length === 0) return vistaGeneral(g);
+  const mx = typeof margen === "number" ? margen : margen.x;
+  const sup = typeof margen === "number" ? margen : margen.sup;
+  const inf = typeof margen === "number" ? margen : margen.inf;
   const x0 = Math.min(...cajas.map((c) => c.x));
   const y0 = Math.min(...cajas.map((c) => c.y));
   const x1 = Math.max(...cajas.map((c) => c.x + c.ancho));
@@ -261,12 +271,18 @@ export function encuadrar(cajas: readonly Caja[], g: Geometria, margen = MARGEN_
   const ancho = x1 - x0;
   const alto = y1 - y0;
   const base = escalaBase(g);
-  const sx = ancho > 0 ? Math.max(g.vistaAncho - 2 * margen, 1) / ancho : Number.POSITIVE_INFINITY;
-  const sy = alto > 0 ? Math.max(g.vistaAlto - 2 * margen, 1) / alto : Number.POSITIVE_INFINITY;
+  const libreAlto = Math.max(g.vistaAlto - sup - inf, 1);
+  const sx = ancho > 0 ? Math.max(g.vistaAncho - 2 * mx, 1) / ancho : Number.POSITIVE_INFINITY;
+  const sy = alto > 0 ? libreAlto / alto : Number.POSITIVE_INFINITY;
   const zoom = acotar(Math.min(sx, sy) / base, ZOOM_MIN, ZOOM_MAX);
   const s = base * zoom;
   return limitar(
-    { zoom, x: g.vistaAncho / 2 - ((x0 + x1) / 2) * s, y: g.vistaAlto / 2 - ((y0 + y1) / 2) * s },
+    {
+      zoom,
+      x: g.vistaAncho / 2 - ((x0 + x1) / 2) * s,
+      // El centro de la zona libre (entre las tarjetas de arriba y de abajo), no el de la pantalla.
+      y: sup + libreAlto / 2 - ((y0 + y1) / 2) * s,
+    },
     g,
   );
 }

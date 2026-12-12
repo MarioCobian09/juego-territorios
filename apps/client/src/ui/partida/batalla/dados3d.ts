@@ -171,10 +171,37 @@ interface Dado {
   resultado: "gana" | "pierde" | "sin-par";
 }
 
+/**
+ * El renderer (contexto WebGL) se reutiliza entre tiradas de un mismo ataque: crear uno por tirada
+ * era lento en el móvil (parpadeo entre tiradas) y gasta contextos, que el navegador limita. Se
+ * libera si pasa un rato sin batallas.
+ */
+let reserva: WebGLRenderer | null = null;
+let liberar = 0;
+const ESPERA_LIBERAR_MS = 30_000;
+
+function tomarRenderer(): WebGLRenderer {
+  window.clearTimeout(liberar);
+  const r = reserva ?? new WebGLRenderer({ alpha: true, antialias: true });
+  reserva = null;
+  return r;
+}
+
+function devolverRenderer(r: WebGLRenderer): void {
+  r.domElement.remove();
+  reserva?.dispose();
+  reserva = r;
+  window.clearTimeout(liberar);
+  liberar = window.setTimeout(() => {
+    reserva?.dispose();
+    reserva = null;
+  }, ESPERA_LIBERAR_MS);
+}
+
 /** Reproduce la batalla en un canvas que se añade a `contenedor`. */
 export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   const { ancho, alto } = op;
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
+  const renderer = tomarRenderer();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(ancho, alto);
   renderer.setClearColor(0x000000, 0);
@@ -548,8 +575,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         d.materialFlecha.dispose();
         d.materialFragmento.dispose();
       }
-      renderer.dispose();
-      renderer.domElement.remove();
+      devolverRenderer(renderer);
     },
   };
 }

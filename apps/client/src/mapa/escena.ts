@@ -15,6 +15,7 @@ import {
   type Camara,
   type Caja,
   type Geometria,
+  type MargenEncuadre,
 } from "./camara";
 import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
@@ -61,7 +62,12 @@ export interface Escena {
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
-  encuadrar(ids: readonly string[], ms?: number, desplazados?: Record<string, number>): Camara;
+  encuadrar(
+    ids: readonly string[],
+    ms?: number,
+    desplazados?: Record<string, number>,
+    margen?: MargenEncuadre,
+  ): Camara;
   /**
    * Lado de la copia del mapa que pone a `b` junto a `a` cuando el camino corto cruza el borde
    * (Alaska ↔ Kamchatka): -1 izquierda, 1 derecha, 0 si no hace falta.
@@ -494,7 +500,7 @@ export function crearEscena(
     },
     desplazamiento: (id) => desplazamientos.get(id) ?? 0,
     anchoMapa: () => recursos.ancho,
-    encuadrar(ids, ms = 0, desplazados = {}) {
+    encuadrar(ids, ms = 0, desplazados = {}, margen) {
       const cajas = ids.flatMap((id) => {
         const camino = caminos.get(id);
         const ancla = recursos.anclas[id];
@@ -510,7 +516,7 @@ export function crearEscena(
         if (caja) caja = { ...caja, x: caja.x + (desplazados[id] ?? 0) };
         return caja ? [caja] : [];
       });
-      const destino = limitar(encuadrar(cajas, geometria), geometria);
+      const destino = limitar(encuadrar(cajas, geometria, margen), geometria);
       if (ms > 0) escena.irACamara(destino, ms);
       else escena.fijarCamara(destino);
       return destino;

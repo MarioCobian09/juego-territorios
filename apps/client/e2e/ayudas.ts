@@ -235,7 +235,7 @@ export async function jugarUnPaso(
           ? todos.first()
           : rueda.locator(".circulo-boton:not(.circulo-confirmar)").nth(1)
       ).dispatchEvent("click");
-      await pulsar(page, /^Siguiente:/); // «Siguiente» de la barra de fases confirma lo colocado
+      await pulsar(page, /^Finalizar/); // «Siguiente» de la barra de fases confirma lo colocado
       break;
     }
     case "inicio-turno":
@@ -255,7 +255,7 @@ export async function jugarUnPaso(
       await tocarTerritorio(page, primero as string);
       await pulsar(page, "Menú de acciones");
       await pulsar(page, "Todos aquí");
-      await pulsar(page, /^Siguiente:/);
+      await pulsar(page, /^Finalizar/);
       break;
     case "ataque-menu":
       // Sin menú: tocar un territorio propio ya es atacar; «Siguiente» (arriba) pasa a mover o termina.
@@ -265,12 +265,12 @@ export async function jugarUnPaso(
       } else {
         const texto =
           (await page
-            .getByRole("button", { name: /^Siguiente:/ })
+            .getByRole("button", { name: /^Finalizar/ })
             .first()
             .textContent()) ?? "";
         if (/Mover/.test(texto)) est.movio = true;
         else est.terminados++;
-        await pulsar(page, /^Siguiente:/);
+        await pulsar(page, /^Finalizar/);
       }
       break;
     case "ataque-origen":

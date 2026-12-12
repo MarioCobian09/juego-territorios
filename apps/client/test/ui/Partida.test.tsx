@@ -308,7 +308,6 @@ describe("Partida: barra de fase (CA-5)", () => {
     await colocarInicial(user);
     // Mientras los demás colocan, la barra muestra su fase (la preparación), no un texto aparte.
     expect(screen.getByText(/Ahora:/).textContent).toBe("Ahora: Preparación");
-    expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Confirmar|Empezar/ })).toBeNull();
   });
 });
@@ -666,19 +665,13 @@ describe("Partida: atajos de teclado (SPEC-UX-001 §5.1)", () => {
 });
 
 describe("Partida: ficha, estructura y fin", () => {
-  it("SPEC-UX-001 §3: tocar un territorio sin acción en curso abre su ficha (nombre, dueño, ejércitos y continente)", async () => {
+  it("tocar un territorio sin acción en curso no abre ninguna ficha emergente", async () => {
     const user = userEvent.setup();
     crearPartida({ humanos: 1 });
     mostrar();
     await aInicioDeTurno(user);
-    // En el inicio del turno no hay nada que tocar en el mapa: abre la ficha.
     await user.click(screen.getByTestId("t-n1"));
-    const ficha = screen.getByRole("region", { name: "Ficha de Norte 1" });
-    expect(ficha.textContent).toMatch(/Norte 1 · Norte · /); // territorio y continente
-    expect(ficha.textContent).toMatch(/ejércitos?/);
-    expect(ficha.textContent).toMatch(/Ana|Luis|Marta/);
-    await user.click(within(ficha).getByRole("button", { name: "Cerrar" }));
-    expect(screen.queryByRole("region", { name: "Ficha de Norte 1" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^Ficha de / })).toBeNull();
   });
 
   it("cada pantalla tiene un solo <h1>, también durante el relevo", async () => {
@@ -761,7 +754,6 @@ describe("Partida: avisos y turno de un bot", () => {
     expect(sesion).not.toBeNull();
     const enviar = vi.spyOn(sesion as SesionLocal, "enviar");
     render(<Partida opcionesBots={{ sinPausa: true, pasos: 0 }} />);
-    expect(screen.getByRole("heading", { name: /^Espera a / })).toBeInTheDocument();
     // Solo la navegación (Jugadores, Mis cartas, Salir): ningún botón de acción.
     expect(screen.getAllByRole("button").map((b) => b.textContent)).not.toEqual(
       expect.arrayContaining(["Empezar"]),

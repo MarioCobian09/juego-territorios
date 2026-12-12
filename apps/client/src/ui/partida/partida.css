@@ -2816,3 +2816,25 @@ button.carta-juego:hover {
   width: min(460px, calc(100% - 32px));
   font-size: 1rem;
 }
+
+/* Móvil (vertical u horizontal): la tarjeta de fase, más amplia y con letra mayor, como en escritorio. */
+@media (max-width: 640px), (max-height: 500px) {
+  .hud-fase-actual {
+    min-width: 210px;
+    padding-inline: var(--espacio-8, 40px);
+    font-size: 1.35rem;
+  }
+  .hud-fases {
+    gap: 4px;
+  }
+  button.hud-despues,
+  .hud-despues {
+    min-width: 150px;
+    padding: 6px var(--espacio-4);
+    font-size: 1rem;
+  }
+  .hud-pestana {
+    width: 56px;
+    font-size: 0.8rem;
+  }
+}

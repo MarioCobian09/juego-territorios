@@ -12,7 +12,7 @@ export interface BarraFaseProps {
   estado: string;
   /** Si se da, la píldora «Siguiente» es un botón que avanza (confirma lo colocado). */
   alAvanzar?: (() => void) | null;
-  /** Texto del botón de avanzar (si no, «Siguiente: <fase>»). */
+  /** Texto del botón de avanzar (si no, «Finalizar»). */
   textoBoton?: string;
   /** Ya no queda nada por hacer en la fase: la píldora se resalta. */
   listo?: boolean;
@@ -37,13 +37,9 @@ export function BarraFase({ etapa, estado, alAvanzar, textoBoton, listo }: Barra
           title={alAvanzar === null ? "Aún no puedes avanzar" : undefined}
           onClick={() => alAvanzar?.()}
         >
-          {textoBoton ?? `Siguiente: ${etapa.siguiente}`} <span aria-hidden="true">▸</span>
+          {textoBoton ?? "Finalizar"} <span aria-hidden="true">▸</span>
         </button>
-      ) : (
-        <p className="hud-despues" aria-hidden="true">
-          Siguiente: {etapa.siguiente}
-        </p>
-      )}
+      ) : null}
       <ol className="hud-pestanas" aria-label="Pasos del turno">
         {PASOS.map((p, i) => (
           <li

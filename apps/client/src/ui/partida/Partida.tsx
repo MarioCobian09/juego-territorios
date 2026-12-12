@@ -39,7 +39,6 @@ import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
 import { RuedaPais } from "./RuedaPais";
 import { infoColor } from "../colores";
 import { estadoMapa } from "./estadoMapa";
-import { FichaTerritorio } from "./FichaTerritorio";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
@@ -183,7 +182,6 @@ function PartidaActiva({
   /** Último humano que pulsó «Soy …» en la pantalla de relevo. */
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
-  const [ficha, setFicha] = useState<string | null>(null);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
@@ -307,6 +305,23 @@ function PartidaActiva({
 
   // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
   const { batalla, abrir: abrirBatalla, cerrar: cerrarBatalla } = useBatalla(sesion, visor);
+  // Par que se está peleando: la cámara se queda en el encuadre de pelea entre tirada y tirada (y
+  // mientras se pregunta si seguir), en vez de soltarse y volver a acercarse cada vez.
+  const [pelea, setPelea] = useState<{ origen: string; destino: string } | null>(null);
+  // (Se ajusta al renderizar: el par nuevo al abrir la batalla; se suelta al salir del ataque.)
+  if (
+    batalla &&
+    (pelea?.origen !== batalla.resumen.origen || pelea?.destino !== batalla.resumen.destino)
+  ) {
+    setPelea({ origen: batalla.resumen.origen, destino: batalla.resumen.destino });
+  } else if (
+    !batalla &&
+    pelea !== null &&
+    paso.tipo !== "ataque-opciones" &&
+    paso.tipo !== "conquista"
+  ) {
+    setPelea(null);
+  }
   useBatallaRemota({
     contadorEventos,
     registro,
@@ -463,24 +478,15 @@ function PartidaActiva({
 
   function alToque(id: string | null): void {
     if (id === null) {
-      setFicha(null);
       despachar({ tipo: "tocarTerritorio", id: null });
       return;
     }
     const r = resalte[id];
-    if (r === "elegible" || r === "destino") {
-      setFicha(null);
-      despachar({ tipo: "tocarTerritorio", id });
-    } else if (!/^(colocar-inicial|refuerzo|ataque-|mover-|conquista)/.test(paso.tipo)) {
-      // Sin acción en curso: su ficha. Mientras se coloca, ataca o mueve, tocar otro territorio no
-      // abre nada (la ficha tapaba la barra de arriba y distraía).
-      setFicha(id);
-    }
+    if (r === "elegible" || r === "destino") despachar({ tipo: "tocarTerritorio", id });
   }
 
   const cancelar = (): void => {
-    if (ficha !== null) setFicha(null);
-    else if (panel !== null) setPanel(null);
+    if (panel !== null) setPanel(null);
     else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
     else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
       despachar({ tipo: "cancelar" }); // lo mismo que el botón «Cancelar» del panel
@@ -555,7 +561,6 @@ function PartidaActiva({
           jugador={{ nombre: p?.nombre ?? humano, color: p?.color ?? "red" }}
           onListo={() => {
             setPanel(null);
-            setFicha(null);
             setAviso(null);
             setConfirmado(humano);
           }}
@@ -588,7 +593,6 @@ function PartidaActiva({
     ataqueRecibido: paso.tipo === "defensa" ? ataqueRecibido(registro) : null,
     cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
-  const seleccionFicha = ficha !== null ? publico.territories[ficha] : undefined;
   // El menú de acciones va oculto al colocar (basta el selector del país y «Siguiente»).
   const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
   const menuEscondido =
@@ -645,16 +649,31 @@ function PartidaActiva({
       : paso.tipo === "conquista" && publico.pendingConquestMove
         ? { origen: publico.pendingConquestMove.from, destino: publico.pendingConquestMove.to }
         : null;
+  // Tres encuadres (ADR-0029): 1) al elegir origen, el origen y sus objetivos; 2) al elegir objetivo,
+  // los dos territorios (sin girar: se decide con cuántos dados); 3) al tirar y hasta que acaba el
+  // ataque, más cerca, girado (atacante a la izquierda) e inclinado; ahí caen los dados.
+  const luchando =
+    parAtaque !== null &&
+    (batalla !== null ||
+      (pelea !== null && pelea.origen === parAtaque.origen && pelea.destino === parAtaque.destino));
+  const ventanaAlto = typeof window === "undefined" ? 600 : window.innerHeight;
+  const aire = { sup: Math.min(110, ventanaAlto * 0.22), inf: Math.min(120, ventanaAlto * 0.26) };
   const enfoque3d = parAtaque
-    ? {
-        clave: `par-${parAtaque.origen}-${parAtaque.destino}`,
-        foco: [parAtaque.origen, parAtaque.destino],
-        izquierda: parAtaque.origen,
-        derecha: parAtaque.destino,
-        // Sin inclinar el mapa (ADR-0029): la perspectiva CSS lo pintaba borroso con mucho zoom;
-        // solo los dados (su propia cámara) van inclinados.
-        inclinacion: 0,
-      }
+    ? luchando
+      ? {
+          clave: `lucha-${parAtaque.origen}-${parAtaque.destino}`,
+          foco: [parAtaque.origen, parAtaque.destino],
+          izquierda: parAtaque.origen,
+          derecha: parAtaque.destino,
+          inclinacion: 18,
+          margen: { x: 14, ...aire },
+        }
+      : {
+          clave: `par-${parAtaque.origen}-${parAtaque.destino}`,
+          foco: [parAtaque.origen, parAtaque.destino],
+          inclinacion: 0,
+          margen: { x: 40, ...aire },
+        }
     : paso.tipo === "ataque-destino"
       ? {
           clave: `origen-${paso.origen}`,
@@ -912,7 +931,6 @@ function PartidaActiva({
             {...(modoAvance !== undefined
               ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
               : {})}
-            {...(modoAvance === "terminar" ? { textoBoton: "Siguiente: Fin del turno" } : {})}
           />
         )}
       </div>
@@ -1103,15 +1121,6 @@ function PartidaActiva({
                   : null
               }
             />
-            {ficha !== null && seleccionFicha && (
-              <FichaTerritorio
-                id={ficha}
-                vista={vista}
-                nombres={nombres}
-                continente={nombres.continenteDe(ficha)}
-                onCerrar={() => setFicha(null)}
-              />
-            )}
             {activo && tarjetaAbajo && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}
@@ -1179,7 +1188,6 @@ function PartidaActiva({
                     principal.current = f;
                     setHayPrincipal(f !== null);
                   }}
-                  esperaA={esperaA}
                   extras={extras}
                 />
               )}

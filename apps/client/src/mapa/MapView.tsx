@@ -20,7 +20,7 @@ import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
 import type { CamaraControl, EstadoMapa } from "./tipos";
-import type { Camara } from "./camara";
+import type { Camara, MargenEncuadre } from "./camara";
 import "./mapa.css";
 
 export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
@@ -74,6 +74,8 @@ export interface MapViewProps {
     derecha?: TerritoryId;
     /** Grados de inclinación (por defecto 34). */
     inclinacion?: number;
+    /** Aire alrededor al encuadrar (más arriba y abajo para no quedar bajo las tarjetas). */
+    margen?: MargenEncuadre;
   } | null;
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
@@ -236,7 +238,7 @@ export function MapView({
     }
     camaraBase.current ??= escena.camara();
     if (lado !== 0) escena.envolver(lado, desplazados);
-    const destino = escena.encuadrar(e.foco, dur(850), desplazados);
+    const destino = escena.encuadrar(e.foco, dur(850), desplazados, e.margen);
     // Giro para dejar origen y objetivo en horizontal (con la copia del mapa no se gira: las
     // posiciones en la copia se calculan sin rotación).
     let giro = 0;
@@ -256,6 +258,16 @@ export function MapView({
       escena.girarInsignias(0);
     };
   }, [escena, clave3d]);
+
+  // Los dados se montan cuando la cámara ya llegó a su sitio: si no, se medían los territorios a
+  // mitad del movimiento y los dados caían fuera de lugar. Con la cámara ya quieta (tirada
+  // siguiente), sin espera.
+  const [listaPara, setListaPara] = useState<string | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setListaPara(clave3d ?? ""), dur(850) + 120);
+    return () => window.clearTimeout(t);
+  }, [clave3d]);
+  const camaraLista = listaPara === (clave3d ?? "");
 
   // Batalla: dónde quedan los dos territorios en pantalla (la vista 3D ya los encuadra).
   const origenBatalla = batalla?.origen ?? null;
@@ -369,6 +381,12 @@ export function MapView({
     const alBajar = (e: PointerEvent) => {
       if (enControles(e.target)) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      // Un puntero primario nuevo significa que no queda ninguno apoyado: si se perdió algún pointerup
+      // (capa que apareció encima, cambio de pantalla), el gesto atascado dejaba el mapa inmóvil.
+      if (e.isPrimary && punteros.size > 0) {
+        punteros.clear();
+        gesto = null;
+      }
       const p = local(e);
       punteros.set(e.pointerId, p);
       try {
@@ -516,7 +534,9 @@ export function MapView({
           {superposicion.contenido}
         </div>
       )}
-      {batalla && escena && <div className="mapa-batalla">{batalla.contenido(geoBatalla)}</div>}
+      {batalla && escena && camaraLista && (
+        <div className="mapa-batalla">{batalla.contenido(geoBatalla)}</div>
+      )}
       <div className="mapa-controles">
         <button type="button" onClick={acercar} aria-label="Acercar">
           +
