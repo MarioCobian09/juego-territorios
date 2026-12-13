@@ -543,6 +543,10 @@
   z-index: 12;
   display: flex;
   flex-direction: column;
+  /* Si no caben en la altura de la pantalla, pasan a una segunda columna: ninguno queda fuera. */
+  flex-wrap: wrap;
+  align-content: flex-end;
+  max-height: calc(100dvh - 16px);
   gap: var(--espacio-2);
 }
 .hud-boton {
@@ -1464,7 +1468,8 @@ button.hud-despues.listo {
 }
 .batalla-saltar {
   position: absolute;
-  right: 16px;
+  /* Libre de la columna de botones de la derecha. */
+  right: calc(var(--toque) + 28px);
   bottom: 70px;
   z-index: 1;
   padding: 8px 18px;
@@ -2928,4 +2933,34 @@ button.carta-juego:hover {
     bottom: 92px;
     padding: 6px 18px;
   }
+}
+
+/* Pantallas muy bajas (teléfono con la barra del navegador a la vista): botones más pequeños. */
+@media (max-height: 380px) {
+  .hud-botones {
+    gap: 4px;
+  }
+  .hud-botones .hud-boton {
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+}
+
+/* Bonos por continente (ventana «Jugadores»). */
+.panel-subtitulo {
+  margin: var(--espacio-3) 0 var(--espacio-1);
+  font-size: 1rem;
+}
+.bono-fila summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+.bono-punto {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #8e98a3;
 }

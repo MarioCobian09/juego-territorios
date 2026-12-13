@@ -51,12 +51,14 @@ export function presets(): OpcionPreset[] {
     {
       id: "recommended",
       nombre: "Recomendado",
-      descripcion: "Reparto al azar, colocación por turnos y dados del defensor automáticos.",
+      descripcion:
+        "Los territorios se reparten al azar y cada quien coloca sus ejércitos por turnos. El defensor tira el máximo de dados.",
     },
     {
       id: "official-2016",
       nombre: "Oficial 2016",
-      descripcion: "Reglas del juego de mesa: colocación por turnos y el defensor elige sus dados.",
+      descripcion:
+        "Como el juego de mesa: cada quien elige sus territorios por turnos, después coloca sus ejércitos y el defensor elige cuántos dados tira.",
     },
   ];
 }

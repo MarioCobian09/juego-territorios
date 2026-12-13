@@ -43,6 +43,8 @@ export interface OpcionesBatalla {
   dadosDefensor: readonly number[];
   colorAtacante: string;
   colorDefensor: string;
+  /** Dónde están ahora los dos territorios (la vista puede moverse mientras ruedan los dados). */
+  seguir?(): { origen: Punto2D; destino: Punto2D } | null;
   /** Sin caída ni giros: los dados aparecen ya asentados. */
   sinMovimiento: boolean;
   /** Un dado toca la mesa (`bote`: 1 el primero, más fuerte). */
@@ -122,13 +124,19 @@ const PUNTOS: Record<number, [number, number][]> = {
 };
 
 function texturaCara(valor: number, color: string): CanvasTexture {
+  // Puntos oscuros sobre caras claras y claros sobre caras oscuras: siempre se lee el número.
+  const lum = (() => {
+    const k = new Color(color);
+    return k.r * 0.2126 + k.g * 0.7152 + k.b * 0.0722;
+  })();
+  const claraLaCara = lum > 0.3;
   const t = 128;
   const lienzo = document.createElement("canvas");
   lienzo.width = lienzo.height = t;
   const c = lienzo.getContext("2d");
   if (c) {
     const base = new Color(color);
-    const claro = base.clone().lerp(new Color("#ffffff"), 0.22);
+    const claro = base.clone().lerp(new Color("#ffffff"), 0.1);
     const g = c.createLinearGradient(0, 0, t, t);
     g.addColorStop(0, `#${claro.getHexString()}`);
     g.addColorStop(1, `#${base.getHexString()}`);
@@ -139,10 +147,10 @@ function texturaCara(valor: number, color: string): CanvasTexture {
     c.strokeRect(3, 3, t - 6, t - 6);
     for (const [x, y] of PUNTOS[valor] ?? []) {
       c.beginPath();
-      c.arc(x * t, y * t, t * 0.085, 0, Math.PI * 2);
-      c.fillStyle = "#fff6d6";
+      c.arc(x * t, y * t, t * 0.1, 0, Math.PI * 2);
+      c.fillStyle = claraLaCara ? "#111a26" : "#fff6d6";
       c.fill();
-      c.strokeStyle = "rgba(0,0,0,0.45)";
+      c.strokeStyle = claraLaCara ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.55)";
       c.lineWidth = 3;
       c.stroke();
     }
@@ -232,8 +240,38 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     const t = -camara.position.z / dir.z;
     return { x: camara.position.x + dir.x * t, y: alto - (camara.position.y + dir.y * t) };
   };
+  const lado = acotar(Math.min(ancho, alto) * 0.12, 34, 76);
   const origen = alPlano(op.origen);
   const destino = alPlano(op.destino);
+  // Los dados nunca caen fuera de lo que se ve (un territorio en el borde los sacaba de pantalla).
+  const dentro = (p: Punto2D) => {
+    p.x = acotar(p.x, lado * 1.1, ancho - lado * 1.1);
+    p.y = acotar(p.y, lado * 1.6, alto - lado * 1.6);
+  };
+  dentro(origen);
+  dentro(destino);
+  const mitad0 = { x: (op.origen.x + op.destino.x) / 2, y: (op.origen.y + op.destino.y) / 2 };
+  const camaraX0 = camara.position.x;
+  const camaraY0 = camara.position.y;
+  const zBase = camara.position.z;
+  const mira0 = new Vector3(ancho / 2, alto / 2, 0);
+  const planoMitad0 = alPlano(mitad0);
+  const acompanar = () => {
+    const g = op.seguir?.();
+    if (!g) return;
+    // La cámara de base mide dónde está ahora el centro del par (la desplazada daría otra cuenta).
+    camara.position.set(camaraX0, camaraY0, zBase);
+    camara.lookAt(mira0.x, mira0.y, 0);
+    camara.updateMatrixWorld();
+    const nueva = alPlano({ x: (g.origen.x + g.destino.x) / 2, y: (g.origen.y + g.destino.y) / 2 });
+    const dx = nueva.x - planoMitad0.x;
+    const dy = nueva.y - planoMitad0.y; // hacia abajo en pantalla
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    // Mover el contenido (dx, dy) en pantalla = mover la cámara al revés.
+    camara.position.set(camaraX0 - dx, camaraY0 + dy, zBase);
+    camara.lookAt(mira0.x - dx, mira0.y + dy, 0);
+    camara.updateMatrixWorld();
+  };
   // Distancia mínima entre los bandos (territorios pegados): se separan a lo largo de su recta.
   {
     const dx = destino.x - origen.x;
@@ -250,15 +288,14 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       destino.y += uy * falta;
     }
   }
-  escena.add(new AmbientLight(0xffffff, 1.5));
-  const sol = new DirectionalLight(0xffffff, 2.4);
+  escena.add(new AmbientLight(0xffffff, 0.95));
+  const sol = new DirectionalLight(0xffffff, 1.5);
   sol.position.set(ancho * 0.3, alto * 0.9, zCamara * 0.8);
   escena.add(sol);
-  const foco = new PointLight(0xffe2b0, 1.2, zCamara * 3);
+  const foco = new PointLight(0xffe2b0, 0.35, zCamara * 3);
   foco.position.set(ancho / 2, alto / 2, zCamara * 0.6);
   escena.add(foco);
 
-  const lado = acotar(Math.min(ancho, alto) * 0.12, 34, 76);
   const geometria = new RoundedBoxGeometry(lado, lado, lado, 4, lado * 0.14);
   const geometriaSombra = new CircleGeometry(lado * 0.62, 24);
   const texturas: CanvasTexture[] = [];
@@ -459,6 +496,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   };
 
   const pintar = (t: number) => {
+    acompanar();
     const quieto = op.sinMovimiento;
     const al = quieto ? 1 : facil(acotar((t - ALINEAR_EN_MS) / ALINEAR_MS, 0, 1));
     for (const x of dados) {
@@ -508,7 +546,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       if (q > 0) {
         for (const m of d.ganador.materiales) {
           m.emissive.set(0xffd25a);
-          m.emissiveIntensity = 0.35 * Math.min(1, q * 2);
+          m.emissiveIntensity = 0.12 * Math.min(1, q * 2);
         }
       }
       // Flecha del ganador al perdedor: aparece con la embestida y se desvanece.

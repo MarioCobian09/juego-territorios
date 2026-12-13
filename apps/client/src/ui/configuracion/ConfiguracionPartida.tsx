@@ -67,9 +67,9 @@ export interface ConfiguracionPartidaProps {
 }
 
 const TEXTO_COLOCACION: Record<AjustesSala["colocacion"], string> = {
-  automatic: "Automática (empiezan colocados)",
-  "one-by-one": "Por turnos (todos lo ven al instante)",
-  simultaneous: "Todos a la vez (oculta hasta que todos confirmen)",
+  automatic: "Se reparten solos (cada quien empieza con sus ejércitos ya puestos)",
+  "one-by-one": "Cada quien los coloca, por turnos (todos lo ven)",
+  simultaneous: "Todos a la vez (en secreto hasta que todos confirmen)",
 };
 
 const TEXTO_DADOS_DEFENSOR: Record<AjustesSala["dadosDefensor"], string> = {
@@ -117,7 +117,7 @@ export function ConfiguracionPartida({
               <dd>{sala.ajustes.cupo}</dd>
               <dt>Tiempo por turno</dt>
               <dd>{textoTemporizador(sala.ajustes.temporizador)}</dd>
-              <dt>Colocación inicial</dt>
+              <dt>Ejércitos iniciales</dt>
               <dd>{TEXTO_COLOCACION[sala.ajustes.colocacion]}</dd>
               <dt>Dados del defensor</dt>
               <dd>{TEXTO_DADOS_DEFENSOR[sala.ajustes.dadosDefensor]}</dd>
@@ -301,7 +301,7 @@ export function ConfiguracionPartida({
             </select>
           </label>
           <label className="campo">
-            <span>Colocación inicial</span>
+            <span>Ejércitos iniciales</span>
             <select
               value={sala.ajustes.colocacion}
               onChange={(e) =>

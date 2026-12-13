@@ -27,3 +27,13 @@ Observaciones del usuario jugando en línea con amigos (reparto por elección). 
 ## Consecuencias
 - `SPEC-ARQ-001` §6 cambia: un bot puede ocupar el lugar de un ausente.
 - En partidas sin otros humanos conectados sigue valiendo lo anterior (D9).
+
+## Segunda ronda de observaciones (2026-12-13)
+- **Dados:** puntos oscuros sobre caras claras y claros sobre caras oscuras; luz ambiente, direccional y de relleno más bajas y brillo del ganador reducido, para que siempre se lea el número. Los dados se quedan dentro de lo que se ve y siguen a los dos territorios si la vista se mueve mientras ruedan (antes se quedaban donde se midieron y podían caer en otro territorio). Se comprobó que el generador de dados es parejo (300 000 tiradas, cada cara a menos del 2 % de lo esperado): las rachas de seises son azar normal.
+- **Sin botón «Menú de acciones»:** quitado; el panel se muestra u oculta solo según el paso. «Saltar» ya no tapa la columna de botones.
+- **Botones de la derecha:** si no caben en la altura (teléfono con la barra del navegador), pasan a una segunda columna y se hacen algo más pequeños; ninguno queda fuera.
+- **Colocación sin neutrales:** al terminar de colocar, los territorios propios siguen encendidos (se puede retocar) hasta confirmar con «Siguiente».
+- **Textos de reparto:** «Colocación inicial» pasa a «Ejércitos iniciales» (Se reparten solos / Cada quien los coloca, por turnos / Todos a la vez). Las reglas dicen ahora quién elige los territorios: Recomendado, al azar; Oficial 2016, cada quien los elige por turnos.
+- **Bonos:** la ventana «Jugadores» lista cada continente con su bono, cuántos territorios tiene el jugador y, al tocarlo, cuáles son.
+- **Fronteras:** las curvas entre vértices se suavizan la mitad que antes (`SUAVIDAD` 0,5 en `mapa/suavizar.ts`): más rectas, sin llegar a picos.
+- **Pendiente:** territorios amontonados en Europa del Mundo Clásico (hay que redibujar el mapa) y la mira sobre el mapa de los bonos.

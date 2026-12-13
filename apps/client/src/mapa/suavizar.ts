@@ -38,6 +38,9 @@ function anillos(d: string): { puntos: Punto[]; cerrado: boolean }[] | null {
   return res;
 }
 
+/** 0 = polígono recto, 1 = curva completa: las fronteras quedan más rectas y menos redondeadas. */
+const SUAVIDAD = 0.5;
+
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 const llave = (q: Punto) => `${q[0]},${q[1]}`;
@@ -65,10 +68,10 @@ export function suavizarD(d: string, esquina: (q: Punto) => boolean = () => fals
       const p2 = en(i + 1);
       const p0 = esquina(p1) ? p1 : en(i - 1);
       const p3 = esquina(p2) ? p2 : en(i + 2);
-      const c1x = p1[0] + (p2[0] - p0[0]) / 6;
-      const c1y = p1[1] + (p2[1] - p0[1]) / 6;
-      const c2x = p2[0] - (p3[0] - p1[0]) / 6;
-      const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      const c1x = p1[0] + ((p2[0] - p0[0]) * SUAVIDAD) / 6;
+      const c1y = p1[1] + ((p2[1] - p0[1]) * SUAVIDAD) / 6;
+      const c2x = p2[0] - ((p3[0] - p1[0]) * SUAVIDAD) / 6;
+      const c2y = p2[1] - ((p3[1] - p1[1]) * SUAVIDAD) / 6;
       out += `C${r1(c1x)},${r1(c1y)} ${r1(c2x)},${r1(c2y)} ${r1(p2[0])},${r1(p2[1])}`;
     }
     if (cerrado) out += "Z";

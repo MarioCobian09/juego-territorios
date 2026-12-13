@@ -187,7 +187,6 @@ function PartidaActiva({
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
-  const [menuOculto, setMenuOculto] = useState<string | null>(null);
   /** Territorio bajo el cursor (solo con ratón): ahí aparece el selector sin necesidad de clic. */
   const [hover, setHover] = useState<{ id: string; circulo: boolean } | null>(null);
   /** Cálculo de ejércitos ya mostrado (clave del turno o de la colocación inicial). */
@@ -669,13 +668,11 @@ function PartidaActiva({
   };
   // El menú de acciones va oculto al elegir y al colocar (basta el ✓ o el selector del país).
   const eligiendo = paso.tipo === "reclamar" || paso.tipo === "elegir-cuartel";
-  const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
   const menuEscondido =
-    (eligiendo ||
-      paso.tipo === "colocar-inicial" ||
-      paso.tipo === "refuerzo" ||
-      paso.tipo === "inicio-turno") !==
-    (menuOculto === claveMenu);
+    eligiendo ||
+    paso.tipo === "colocar-inicial" ||
+    paso.tipo === "refuerzo" ||
+    paso.tipo === "inicio-turno";
   // «Siguiente» de la barra de fases: termina la fase actual y continúa.
   const enColocacion = paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo";
   const faltan = enColocacion
@@ -1214,16 +1211,6 @@ function PartidaActiva({
             <span aria-hidden="true">{icono}</span>
           </button>
         ))}
-        <button
-          type="button"
-          className="hud-boton"
-          aria-label="Menú de acciones"
-          title="Menú de acciones"
-          aria-pressed={!menuEscondido}
-          onClick={() => setMenuOculto(menuOculto === claveMenu ? null : claveMenu)}
-        >
-          <span aria-hidden="true">☰</span>
-        </button>
         <button
           type="button"
           className="hud-boton"

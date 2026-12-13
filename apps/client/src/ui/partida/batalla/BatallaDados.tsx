@@ -103,6 +103,10 @@ export function BatallaDados(p: BatallaDadosProps) {
           dadosDefensor: p.dadosDefensor,
           colorAtacante: resolverColor(el, p.colorAtacante),
           colorDefensor: resolverColor(el, p.colorDefensor),
+          seguir: () => {
+            const g = p.medir();
+            return g ? { origen: g.origen, destino: g.destino } : null;
+          },
           sinMovimiento,
           alBote: (bote) => sonar("dado", bote),
           alBaja: (bando) => {
