@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { GeometriaBatalla } from "../../../mapa/MapView";
+import { sonar } from "../../../audio/efectos";
 import type { BatallaEnCurso } from "./dados3d";
 
 export interface BatallaDadosProps {
@@ -9,6 +10,8 @@ export interface BatallaDadosProps {
   dadosDefensor: readonly number[];
   colorAtacante: string;
   colorDefensor: string;
+  /** Se rompió un dado: una baja del atacante («a») o del defensor («d»). */
+  alBaja?(bando: "a" | "d"): void;
   alTerminar(): void;
 }
 
@@ -52,9 +55,11 @@ export function BatallaDados(p: BatallaDadosProps) {
   const cont = useRef<HTMLDivElement>(null);
   const curso = useRef<BatallaEnCurso | null>(null);
   const alTerminar = useRef(p.alTerminar);
+  const alBaja = useRef(p.alBaja);
 
   useEffect(() => {
     alTerminar.current = p.alTerminar;
+    alBaja.current = p.alBaja;
   });
 
   // El mapa escucha los toques en su contenedor (nativo, antes que React): sin esto se quedaba con
@@ -99,6 +104,11 @@ export function BatallaDados(p: BatallaDadosProps) {
           colorAtacante: resolverColor(el, p.colorAtacante),
           colorDefensor: resolverColor(el, p.colorDefensor),
           sinMovimiento,
+          alBote: (bote) => sonar("dado", bote),
+          alBaja: (bando) => {
+            sonar("explosion");
+            alBaja.current?.(bando);
+          },
           alTerminar: () => alTerminar.current(),
         });
       })

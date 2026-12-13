@@ -128,18 +128,19 @@ describe("cámara: nivel de detalle y tamaño de insignias (SPEC-UX-004 §4)", (
     expect(detalleDe(2.51)).toBe("alto");
   });
 
-  it("SPEC-UX-004 CA-4: la insignia mide √zoom veces su tamaño base (doble a 4× que a 1×)", () => {
+  it("SPEC-UX-004 CA-4: la insignia crece con √zoom hasta 1,35 veces su tamaño base", () => {
     const cam = (zoom: number) => ({ zoom, x: 0, y: 0 });
     expect(factorInsignia(1)).toBe(1);
-    expect(factorInsignia(4)).toBe(2);
+    expect(factorInsignia(1.44)).toBeCloseTo(1.2);
+    expect(factorInsignia(4)).toBe(1.35); // con mucho zoom ya no crecen: tapaban el mapa
     // Escala de pantalla = 0.5 · zoom; la contra-escala deja la insignia en √zoom píxeles por píxel.
     const T = tamanoInsignia(g); // tamaño base según la pantalla (ADR-0029)
     expect(escalaContraria(cam(1), g)).toBeCloseTo(2 * T, 12); // 1 / 0.5
-    expect(escalaContraria(cam(2), g)).toBeCloseTo(Math.SQRT2 * T, 12); // √2 / 1
-    expect(escalaContraria(cam(4), g)).toBeCloseTo(T, 12); // 2 / 2
-    for (const z of [1, 2, 4]) {
+    expect(escalaContraria(cam(2), g)).toBeCloseTo(1.35 * T, 12); // tope / 1
+    expect(escalaContraria(cam(4), g)).toBeCloseTo((1.35 / 2) * T, 12); // tope / 2
+    for (const z of [1, 1.5, 2, 4]) {
       const enPantalla = escalaContraria(cam(z), g) * escalaBase(g) * z;
-      expect(enPantalla).toBeCloseTo(Math.sqrt(z) * T, 12);
+      expect(enPantalla).toBeCloseTo(Math.min(Math.sqrt(z), 1.35) * T, 12);
     }
   });
 

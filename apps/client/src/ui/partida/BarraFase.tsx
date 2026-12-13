@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import type { EtapaBarra } from "../../flujo/paso";
 
 /** Las tres fases que importan de un turno (la barra no muestra «Fin»). */
@@ -16,19 +17,41 @@ export interface BarraFaseProps {
   textoBoton?: string;
   /** Ya no queda nada por hacer en la fase: la píldora se resalta. */
   listo?: boolean;
+  /** Ejércitos de los que pelean, pegados a los lados de la tarjeta (`FuerzasCombate`). */
+  fuerzas?: ReactNode;
 }
 
 /**
  * Fases del turno (SPEC-UX-001 §3, CA-5): la fase actual en grande al centro, qué viene después en
  * una píldora y tres pestañas (la actual en naranja). La línea de estado va solo para lectores.
  */
-export function BarraFase({ etapa, estado, alAvanzar, textoBoton, listo }: BarraFaseProps) {
+export function BarraFase({
+  etapa,
+  estado,
+  alAvanzar,
+  textoBoton,
+  listo,
+  fuerzas,
+}: BarraFaseProps) {
+  // El nombre de la fase anterior se queda un momento para salir hacia un lado.
+  const [fase, setFase] = useState({ actual: etapa.actual, antes: null as string | null });
+  if (fase.actual !== etapa.actual) setFase({ actual: etapa.actual, antes: fase.actual });
   const indice = PASOS.findIndex((p) => p === etapa.actual);
   return (
     <header className="hud-fases">
-      <p className="hud-fase-actual" aria-hidden="true">
-        {CORTO[etapa.actual] ?? etapa.actual}
-      </p>
+      <div className="fase-fila">
+        <p className="hud-fase-actual" aria-hidden="true">
+          <span key={etapa.actual} className={fase.antes !== null ? "fase-texto" : undefined}>
+            {CORTO[etapa.actual] ?? etapa.actual}
+          </span>
+          {fase.antes !== null && (
+            <span key={`sale-${fase.antes}`} className="fase-sale">
+              {CORTO[fase.antes] ?? fase.antes}
+            </span>
+          )}
+        </p>
+        {fuerzas}
+      </div>
       {alAvanzar !== undefined ? (
         <button
           type="button"

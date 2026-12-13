@@ -20,7 +20,8 @@ import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
 import type { CamaraControl, EstadoMapa } from "./tipos";
-import type { Camara, MargenEncuadre } from "./camara";
+import type { Camara, MargenEncuadre, Postura } from "./camara";
+import { controlarPostura, type ControlPostura } from "./postura";
 import "./mapa.css";
 
 export type { CamaraControl, EstadoMapa, EstadoTerritorio, ResaltadoMapa } from "./tipos";
@@ -78,6 +79,8 @@ export interface MapViewProps {
     margen?: MargenEncuadre;
     /** Zoom máximo de este encuadre (los demás usan el normal). */
     zoomMax?: number;
+    /** Pelea de dados: apaga más lo que no pelea y oculta los círculos del mapa. */
+    pelea?: boolean;
   } | null;
   /** Batalla en curso: encuadra los dos territorios y pinta `contenido` encima (se restaura al acabar). */
   batalla?: {
@@ -128,6 +131,7 @@ export function MapView({
   const [escena, setEscena] = useState<Escena | null>(null);
   const superRef = useRef<HTMLDivElement>(null);
   const tresRef = useRef<HTMLDivElement>(null);
+  const postura = useRef<ControlPostura | null>(null);
   const alToque = useRef(onToque);
   const alHover = useRef(onHover);
   const llenarRef = useRef(llenar);
@@ -216,6 +220,10 @@ export function MapView({
     const tres = tresRef.current;
     const e = foco3d.current;
     if (!escena || !tres) return;
+    const tablero = (postura.current ??= controlarPostura(tres));
+    const inclinar = (destino: Postura) =>
+      tablero.ir(destino, dur(850), (p) => escena.girarInsignias(-p.giro));
+    escena.pelea(clave3d !== null && e?.pelea === true);
     // Ataque entre bordes opuestos (Alaska ↔ Kamchatka): una copia del mapa pegada al borde pone al
     // objetivo junto al origen y la cámara se acerca a los dos, como si el mapa fuera continuo.
     // Cada territorio del foco que está «al otro lado» del primero (el origen) se ve en la copia.
@@ -234,6 +242,7 @@ export function MapView({
     let quitarCopia = 0;
     if (lado === 0) quitarCopia = window.setTimeout(() => escena.envolver(0), dur(900));
     if (clave3d === null || !e) {
+      inclinar({ giro: 0, inclinacion: 0 });
       // La vista original se olvida al llegar, no al salir: si otro enfoque empieza durante el regreso,
       // la posición intermedia quedaba guardada como original y el zoom ya no volvía.
       const base = camaraBase.current;
@@ -258,18 +267,14 @@ export function MapView({
       e.margen,
       girado ? { giro, inclinacion: e.inclinacion ?? 0 } : undefined,
     );
-    tres.style.setProperty("--giro", `${giro}deg`);
-    tres.style.setProperty("--inclinacion", `${e.inclinacion ?? 20}deg`);
-    tres.classList.add("inclinado");
-    escena.girarInsignias(-giro);
+    inclinar({ giro, inclinacion: e.inclinacion ?? 0 });
     return () => {
       window.clearTimeout(quitarCopia);
       escena.zoomMaximo(null);
-      tres.classList.remove("inclinado");
-      tres.style.setProperty("--giro", "0deg");
-      escena.girarInsignias(0);
     };
   }, [escena, clave3d]);
+
+  useEffect(() => () => postura.current?.parar(), []);
 
   // Los dados se montan cuando la cámara ya llegó a su sitio: si no, se medían los territorios a
   // mitad del movimiento y los dados caían fuera de lugar. Con la cámara ya quieta (tirada
@@ -501,7 +506,8 @@ export function MapView({
 
     // El cursor solo cuenta si está SOBRE el círculo (la insignia) de un territorio.
     const alPasar = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || !alHover.current) return;
+      // Con un botón pulsado se está arrastrando el mapa: no es pasar el cursor.
+      if (e.pointerType !== "mouse" || e.buttons > 0 || !alHover.current) return;
       // Sobre la superposición (el selector) se conserva el territorio de debajo.
       if (e.target instanceof Element && e.target.closest(".mapa-superposicion")) return;
       const t = e.target instanceof Element ? e.target.closest("path.territorio") : null;

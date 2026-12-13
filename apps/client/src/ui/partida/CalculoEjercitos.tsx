@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { PlayerColor } from "@territorios/shared";
+import { sonar, sonarConteo } from "../../audio/efectos";
 import { infoColor } from "../colores";
 
 export interface FilaCalculo {
@@ -37,13 +38,26 @@ export function CalculoEjercitos({
   const fin = vuela + 0.9;
   useEffect(() => {
     const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    let pararConteo = () => {};
     const ids = [setTimeout(alTerminar, reducir ? 0 : fin * 1000)];
     if (!reducir && alFila) {
-      filas.forEach((_, i) => ids.push(setTimeout(() => alFila(i), (0.3 + i * POR_FILA) * 1000)));
+      filas.forEach((_, i) =>
+        ids.push(
+          setTimeout(
+            () => {
+              alFila(i);
+              sonar("aviso"); // a la vez que parpadean sus territorios
+            },
+            (0.3 + i * POR_FILA) * 1000,
+          ),
+        ),
+      );
+      ids.push(setTimeout(() => (pararConteo = sonarConteo(total, 800)), entra * 1000));
       ids.push(setTimeout(() => alFila(null), vuela * 1000));
     }
     return () => {
       for (const id of ids) clearTimeout(id);
+      pararConteo();
       alFila?.(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

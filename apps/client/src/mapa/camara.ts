@@ -189,8 +189,9 @@ export function detalleDe(zoom: number): Detalle {
 }
 
 /** Cuánto más grande que a 1× se ve una insignia con este zoom (SPEC-UX-004 §4: √zoom). */
+export const MAXIMO_INSIGNIA = 1.35;
 export function factorInsignia(zoom: number): number {
-  return Math.sqrt(zoom);
+  return Math.min(Math.sqrt(zoom), MAXIMO_INSIGNIA);
 }
 
 /**

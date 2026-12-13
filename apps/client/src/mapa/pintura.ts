@@ -21,7 +21,13 @@ export interface Pintura {
    * color ya con su atenuado). Si el color cambió respecto de la vez anterior, arranca la pintura y
    * devuelve el color de antes hasta que termine.
    */
-  relleno(id: string, color: string | undefined, relleno: string | undefined): string | undefined;
+  relleno(
+    id: string,
+    color: string | undefined,
+    relleno: string | undefined,
+    /** Tono (apagado, aclarado…) que lleva ahora el territorio: se aplica también al color de antes. */
+    tono?: (color: string) => string,
+  ): string | undefined;
   destruir(): void;
 }
 
@@ -83,7 +89,7 @@ export function crearPintura(
   };
 
   return {
-    relleno(id, color, relleno) {
+    relleno(id, color, relleno, tono = (c) => c) {
       if (color === undefined) {
         ultimo.delete(id);
         return relleno;
@@ -94,7 +100,7 @@ export function crearPintura(
       if (curso) {
         curso.color = color;
         curso.copia.style.fill = relleno ?? color;
-        return curso.anterior;
+        return tono(curso.anterior);
       }
       const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
       if (
@@ -103,7 +109,7 @@ export function crearPintura(
         !reducir &&
         empezar(id, relleno ?? color, previo)
       )
-        return previo;
+        return tono(previo);
       return relleno;
     },
     destruir() {

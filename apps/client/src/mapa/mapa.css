@@ -169,23 +169,20 @@
   text-shadow: none;
 }
 
-/* Vista 3D del ataque: el mapa se inclina (y gira) con una transición suave. */
+/* Vista 3D del ataque: el tablero gira y se inclina cuadro a cuadro (postura.ts). Sin `perspective`
+   a propósito: con ella Chrome rasteriza el SVG a escala 1 y lo estira (fronteras pixeladas). */
 .mapa-3d {
   position: absolute;
   inset: 0;
   transform-origin: 50% 55%;
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* Cámara de ataque: el tablero se inclina y gira. Sin `perspective` a propósito: con ella Chrome
-   rasteriza el SVG a escala 1 del mapa y estira esa imagen, y con el zoom de la pelea las fronteras
-   salían pixeladas. La inclinación paralela se pinta a la resolución de la pantalla. */
-.mapa-3d.inclinado {
-  transform: rotateX(var(--inclinacion, 0deg)) rotate(var(--giro, 0deg));
+
+/* En la pelea los números van junto a la tarjeta de fase: en el mapa inclinado se veían aplastados. */
+.mapa-lienzo #capa-insignias {
+  transition: opacity 0.25s ease;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mapa-3d {
-    transition: none;
-  }
+.mapa-lienzo[data-pelea="si"] #capa-insignias {
+  opacity: 0;
 }
 
 /* Flechas de ataque y diana. */

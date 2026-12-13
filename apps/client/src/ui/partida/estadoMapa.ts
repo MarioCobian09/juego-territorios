@@ -11,6 +11,19 @@ import { infoColor } from "../colores";
 const COLOR_NEUTRAL = "#7c8591";
 const COLOR_LIBRE = "#4f5865";
 
+/**
+ * Solo los dos territorios en combate conservan su color; lo demás se oscurece. El estado de antes de la
+ * tirada puede venir sin atenuar (quien defiende, o quien ataca mientras el otro elige sus dados).
+ */
+export function resaltarPelea(estado: EstadoMapa, par: readonly TerritoryId[]): EstadoMapa {
+  return Object.fromEntries(
+    Object.entries(estado).map(([id, e]) => [
+      id,
+      { ...e, resaltado: par.includes(id) ? ("seleccionado" as const) : ("atenuado" as const) },
+    ]),
+  );
+}
+
 /** El territorio «seleccionado»: el origen de un ataque o movimiento, o el territorio tocado. */
 export function territorioSeleccionado(paso: Paso, ui: EstadoUI): TerritoryId | null {
   if ("origen" in paso) return paso.origen;

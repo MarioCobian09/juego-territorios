@@ -226,8 +226,8 @@ describe("MapView: toques y arrastre", () => {
   });
 });
 
-describe("MapView: insignias que crecen con √zoom", () => {
-  it("SPEC-UX-004 CA-4: la insignia mide 1×, 1,5× y 2× su tamaño a zoom 1×, 2,25× y 4×", () => {
+describe("MapView: insignias que crecen con √zoom, con tope", () => {
+  it("SPEC-UX-004 CA-4: la insignia mide 1× a zoom 1× y no pasa de 1,35× al acercar", () => {
     const { container, camara } = montar();
     const medida = () => {
       const svg = container.querySelector("svg")!;
@@ -245,12 +245,12 @@ describe("MapView: insignias que crecen con √zoom", () => {
     const medio = medida();
     expect(medio.zoom).toBe(2.25);
     expect(medio.s).toBe(4.5);
-    expect(medio.enPantalla).toBeCloseTo(1.5 * BASE, 10);
+    expect(medio.enPantalla).toBeCloseTo(1.35 * BASE, 10);
     for (let i = 0; i < 4; i++) act(() => camara.current?.acercar());
     const cuatro = medida();
     expect(cuatro.zoom).toBe(4);
     expect(cuatro.s).toBe(8);
-    expect(cuatro.enPantalla).toBeCloseTo(2 * BASE, 10); // el doble que a 1×
+    expect(cuatro.enPantalla).toBeCloseTo(1.35 * BASE, 10);
   });
 
   it("la insignia queda en el ancla del territorio", () => {
@@ -321,9 +321,9 @@ describe("MapView: rótulos y rueda sobre los botones", () => {
     // Ancla (50, 50). 1×: escala 2 → nombre a 16/(10·2) = 0,8; borde superior a 14 + 3 px bajo el ancla,
     // línea base 12 px más abajo: 50 + 29/2 = 64,5.
     expect(transformada()).toBe("translate(50 64.5) scale(0.8) translate(-40 -45)");
-    // 4×: escala 8 → nombre a 0,2; la insignia mide el doble (28 px de alto en pantalla): 50 + (28 + 3 + 12)/8.
+    // 4×: escala 8 → nombre a 0,2; la insignia, 1,35 veces (18,9 px bajo el ancla): 50 + (18,9 + 3 + 12)/8.
     for (let i = 0; i < 6; i++) act(() => camara.current?.acercar());
-    expect(transformada()).toBe("translate(50 55.375) scale(0.2) translate(-40 -45)");
+    expect(transformada()).toBe("translate(50 54.2375) scale(0.2) translate(-40 -45)");
   });
 
   it("«Ir a mis territorios» encuadra los territorios dados y sin ellos vuelve a la vista general", () => {

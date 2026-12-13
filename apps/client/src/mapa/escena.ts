@@ -60,6 +60,8 @@ export interface Escena {
   flechas(lista: readonly Flecha[]): void;
   /** Gira las insignias para compensar un giro del mapa (grados). */
   girarInsignias(grados: number): void;
+  /** Pelea de dados: lo que no pelea se apaga más y los círculos se ocultan (van en el HUD). */
+  pelea(si: boolean): void;
   /** Explosión en la insignia de un territorio (perdió ejércitos en una batalla). */
   estallar(id: string): void;
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
@@ -160,6 +162,7 @@ export function crearEscena(
   const capaPintura = crearCapa(raiz, "capa-pintura", nombres);
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
+  let enPelea = false;
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
 
@@ -320,14 +323,15 @@ export function crearEscena(
     return p && caminos.has(p.id) ? p.id : null;
   };
 
+  /** `color` (el del dueño) con el tono de su resaltado: apagado, aclarado o tal cual. */
+  const tono = (color: string, resaltado: ResaltadoMapa | undefined): string =>
+    resaltado === "atenuado"
+      ? `color-mix(in srgb, ${color} ${enPelea ? 26 : 45}%, #000)`
+      : resaltado === "objetivo"
+        ? `color-mix(in srgb, ${color} 78%, #fff)`
+        : color;
   const rellenoDe = (e: EstadoMapa[string] | undefined): string | undefined =>
-    e === undefined
-      ? undefined
-      : e.resaltado === "atenuado"
-        ? `color-mix(in srgb, ${e.color} 45%, #000)`
-        : e.resaltado === "objetivo"
-          ? `color-mix(in srgb, ${e.color} 78%, #fff)`
-          : e.color;
+    e === undefined ? undefined : tono(e.color, e.resaltado);
   // Al cambiar de dueño, el color nuevo se pinta poco a poco (ver pintura.ts).
   let ultimoEstado: EstadoMapa = {};
   const pintura = crearPintura(capaPintura, caminos, (id) => {
@@ -426,7 +430,7 @@ export function crearEscena(
       ultimoEstado = estado;
       for (const [id, camino] of caminos) {
         const e = estado[id];
-        const relleno = pintura.relleno(id, e?.color, rellenoDe(e));
+        const relleno = pintura.relleno(id, e?.color, rellenoDe(e), (c) => tono(c, e?.resaltado));
         if (relleno !== undefined) camino.style.setProperty("fill", relleno);
         else camino.style.removeProperty("fill");
         for (const r of CLASES_RESALTADO) {
@@ -484,6 +488,12 @@ export function crearEscena(
         recursos.ancho,
         (geometria.envolver ?? 0) !== 0,
       );
+    },
+    pelea(si) {
+      if (si === enPelea) return;
+      enPelea = si;
+      lienzo.dataset.pelea = si ? "si" : "no";
+      escena.aplicarEstado(ultimoEstado);
     },
     estallar(id) {
       insignias.estallar(id);

@@ -45,6 +45,10 @@ export interface OpcionesBatalla {
   colorDefensor: string;
   /** Sin caída ni giros: los dados aparecen ya asentados. */
   sinMovimiento: boolean;
+  /** Un dado toca la mesa (`bote`: 1 el primero, más fuerte). */
+  alBote?(bote: number): void;
+  /** Se rompe un dado: baja del atacante («a») o del defensor («d»). */
+  alBaja?(bando: "a" | "d"): void;
   /** Se llama una vez, al acabar o al saltar. */
   alTerminar(): void;
 }
@@ -71,6 +75,8 @@ const INCLINACION = 28;
 const ESCALONADO_MS = 140;
 /** Caída y rebotes (ms): bajada y tres botes cada vez más cortos. */
 const TRAMOS = [520, 300, 170, 90] as const;
+/** Instante de cada golpe contra la mesa. */
+const GOLPES = TRAMOS.map((_, i) => TRAMOS.slice(0, i + 1).reduce((a, b) => a + b, 0));
 const CAIDA_MS = TRAMOS.reduce((a, b) => a + b, 0);
 const ALINEAR_EN_MS = 1600;
 const ALINEAR_MS = 600;
@@ -150,6 +156,8 @@ const facil = (p: number) => 1 - Math.pow(1 - p, 3);
 const acotar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 interface Dado {
+  /** Golpes contra la mesa ya dados. */
+  botes: number;
   grupo: Group;
   cuerpo: Mesh;
   sombra: Mesh;
@@ -319,6 +327,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         recto: q0,
         alineado: fin.clone(),
         fila: i,
+        botes: 0,
         materiales: propios,
         eje: new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
         vueltas: 2 + Math.random() * 1.5,
@@ -422,6 +431,8 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   const FIN_MS = DUELO_EN_MS + Math.max(0, pares - 1) * DUELO_PASO_MS + EMBESTIDA_MS + ESTALLIDO_MS;
 
   let terminada = false;
+  /** Al saltar no suena todo junto. */
+  let callado = false;
   let fotograma = 0;
   const inicioReloj = performance.now();
   const temp = new Quaternion();
@@ -455,6 +466,10 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       x.grupo.visible = quieto || ms >= 0;
       const e = facil(acotar(ms / CAIDA_MS, 0, 1));
       const z = lado / 2 + altura(x, ms);
+      while (!quieto && !callado && x.botes < 3 && ms >= (GOLPES[x.botes] ?? Infinity)) {
+        x.botes++;
+        op.alBote?.(x.botes);
+      }
       const cx = x.inicio.x + (x.fin.x - x.inicio.x) * e;
       const cy = x.inicio.y + (x.fin.y - x.inicio.y) * e;
       x.grupo.position.set(cx + (x.alineado.x - cx) * al, cy + (x.alineado.y - cy) * al, z);
@@ -513,6 +528,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       if (roto && !quieto && !d.sacudio) {
         d.sacudio = true;
         sacudir();
+        if (!callado) op.alBaja?.(d.perdedor.lado);
       }
       const s = quieto ? 1 : acotar((t - t0 - EMBESTIDA_MS / 2) / ESTALLIDO_MS, 0, 1);
       const seg = (s * ESTALLIDO_MS) / 1000;
@@ -559,6 +575,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   return {
     saltar() {
       if (terminada) return;
+      callado = true;
       pintar(FIN_MS);
       terminar();
     },

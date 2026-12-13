@@ -1,0 +1,30 @@
+# ADR-0030: Sonido sintetizado y cambio de turno
+
+| Campo | Valor |
+|---|---|
+| Estado | Aceptada |
+| Fecha | 2026-12-12 |
+| Relacionadas | SPEC-UX-002, ADR-0010, ADR-0029 |
+
+## Contexto
+Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos futuristas, suaves y minimalistas, una batalla que se oiga desde lejos, música de fondo con volumen y un cambio de turno menos brusco, con la carta ganada a la vista.
+
+## Decisión
+- **Efectos por código** (`src/audio/efectos.ts`, Web Audio) en vez de archivos con Howler.js: sin descargas, sin licencias y cada sonido se ajusta con números. Cada uno es una receta de tonos y ruido filtrado; las explosiones llevan un eco compartido.
+- **Cuándo suena:** lo que nace de un gesto, donde ocurre (tocar, colocar, dados); lo que pasa solo (fase, menús, bots), en `useSonidos.ts`. El audio se activa con el primer toque y se calla con la pestaña oculta. El sonido nunca detiene el juego: si falla, se ignora.
+- **Música:** `apps/client/public/audio/musica.mp3`, fuera del repositorio (89 MB, repositorio público y licencia sin confirmar). Si no está, el juego funciona igual. Se lee por partes, en bucle, y sigue donde iba al recargar.
+- **Ajustes (⚙)** sustituye al botón ✕: volumen de música (25 %) y efectos (60 %), silencio y «Salir al inicio». Se guardan en el navegador. No detiene la partida.
+- **Sin relieve:** se probó levantar los dos territorios como piezas 3D y se descartó; el usuario los prefiere al nivel del mapa, con lo demás oscurecido.
+- **Giro e inclinación cuadro a cuadro** (`mapa/postura.ts`), con la curva de la cámara, en vez de una transición de CSS: el primer tramo del zoom se veía borroso.
+- **Solo los dos que pelean en color** (`resaltarPelea`): se aplica al pintar. Antes se heredaba del estado previo, que venía sin oscurecer cuando el defensor elegía sus dados.
+- **Números del combate** pegados a los lados de la tarjeta de fase mientras dura la tirada; bajan con cada dado roto. Los círculos del mapa se ocultan en ese momento.
+- **Cambio de turno:** «Recompensa» (la carta ganada; boca arriba solo para su dueño, de los demás se ve el dorso) y una franja con el jugador que empieza y el orden de turnos. No detiene la partida ni atrapa toques. Con movimiento reducido no aparece. En línea sustituye a la ventana de jugadores, que queda solo en la colocación inicial.
+- **Cambio de fase:** el nombre anterior sale hacia un lado y entra el nuevo.
+- **HUD:** «Finalizar» (más delgado) y las pestañas tienen el mismo ancho que la tarjeta de fase; la tarjeta del rival mide lo mismo que la del jugador también en el teléfono en horizontal; los círculos del mapa no pasan de 1,35 veces su tamaño.
+- **En la pelea lo demás se apaga más** (26 % en vez de 45 %): los colores claros, como el naranja, seguían pareciendo encendidos.
+- **Selector al colocar, con ratón:** el − / + aparece con solo pasar el cursor por cualquier parte de un territorio propio (no hace falta acertar al círculo) y se queda en él hasta pasar por otro. Antes, con un país tocado, el cursor ya no abría los demás.
+- **Explosión y marcha rehechas:** cañonazo con estampido, golpe grave, rumor y dos rebotes; la marcha son varias botas casi a la vez, sin tono.
+
+## Consecuencias
+- Quien instale el juego pone su propia música en esa carpeta.
+- Antes de publicarlo fuera de casa hay que confirmar la licencia de la música y conviene un archivo más corto o comprimido.

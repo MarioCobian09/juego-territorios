@@ -1,0 +1,382 @@
+/* Cambio de turno y premio de carta, números del combate, cambio de fase y ajustes (ADR-0030). Todo
+   con transform y opacity. */
+.transicion {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--espacio-2);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+.transicion p {
+  margin: 0;
+}
+.transicion-rotulo {
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.transicion-texto {
+  font-weight: 900;
+  font-size: 1.15rem;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
+}
+
+/* Premio: la carta sube girando, se muestra y vuela a la tarjeta del jugador. */
+.transicion-premio {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--c) 26%, transparent),
+    rgb(4 12 18 / 0.72) 62%
+  );
+  animation: transicion-velo var(--dura) ease both;
+}
+.premio-carta {
+  width: 108px;
+  height: 152px;
+  perspective: 700px;
+  animation: premio-viaje var(--dura) cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.premio-giro {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: premio-giro var(--dura) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.premio-dorso,
+.premio-frente {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.premio-dorso {
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.13) 0 6px, transparent 6px 12px),
+    color-mix(in srgb, var(--c) 72%, #04121a);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.premio-frente,
+.premio-atras {
+  transform: rotateY(180deg);
+}
+.premio-frente .carta-juego {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 70%, transparent);
+}
+
+/* Turno: una franja del color del jugador cruza la pantalla. */
+.turno-franja {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100vw;
+  padding: var(--espacio-3) 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--c) 78%, #04121a) 22% 78%,
+    transparent
+  );
+  animation: turno-franja var(--dura) both;
+}
+.turno-nombre {
+  font-weight: 900;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.turno-orden {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.turno-orden li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--j) 60%, #04121a);
+  font-weight: 700;
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+.turno-orden .actual {
+  background: #fff;
+  color: #10202a;
+  opacity: 1;
+}
+.turno-orden .eliminado {
+  text-decoration: line-through;
+  opacity: 0.35;
+}
+
+@keyframes transicion-velo {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  86% {
+    opacity: 1;
+  }
+}
+@keyframes premio-viaje {
+  0% {
+    transform: translateY(40vh) scale(0.4);
+  }
+  28%,
+  74% {
+    transform: none;
+  }
+  100% {
+    transform: translate(-40vw, -42vh) scale(0.12);
+  }
+}
+@keyframes premio-giro {
+  0% {
+    transform: rotateY(0deg);
+  }
+  42%,
+  100% {
+    transform: rotateY(540deg);
+  }
+}
+@keyframes turno-franja {
+  0% {
+    opacity: 0;
+    transform: translateX(-18%);
+  }
+  22%,
+  76% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(14%);
+  }
+}
+
+/* Ejércitos de los que pelean, a los lados de la tarjeta de fase (sobre el mapa inclinado se veían
+   aplastados). */
+.fase-fila {
+  position: relative;
+}
+.fuerza {
+  position: absolute;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 54px;
+  height: 54px;
+  padding: 0 8px;
+  border: 3px solid #fff;
+  border-radius: 27px;
+  background: var(--c);
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.5rem;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.5);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+/* Pegados a la tarjeta de fase, uno a cada lado. */
+.fuerza-atacante {
+  right: 100%;
+  animation: fuerza-entra-izq 0.35s ease-out both;
+}
+.fuerza-defensor {
+  left: 100%;
+  animation: fuerza-entra-der 0.35s ease-out both;
+}
+.fuerza-numero {
+  display: block;
+}
+.fuerza-baja {
+  animation: fuerza-golpe 0.45s ease-out;
+}
+.fuerza-menos {
+  position: absolute;
+  top: 100%;
+  color: #ffd3c4;
+  font-size: 1.1rem;
+  animation: fuerza-menos 0.9s ease-out both;
+}
+@keyframes fuerza-entra-izq {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(0.4);
+  }
+}
+@keyframes fuerza-entra-der {
+  from {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.4);
+  }
+}
+@keyframes fuerza-golpe {
+  30% {
+    transform: scale(1.45);
+  }
+}
+@keyframes fuerza-menos {
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* Cambio de fase: el nombre de antes sale hacia un lado y entra el nuevo por el otro. */
+.fase-texto {
+  display: block;
+  animation: fase-entra 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.fase-sale {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: fase-sale 0.32s ease-in both;
+}
+@keyframes fase-entra {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+@keyframes fase-sale {
+  to {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+}
+
+/* Ajustes: volumen, velocidad y salir. */
+.ajustes-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(4 14 20 / 0.6);
+  animation: ajustes-velo 0.18s ease-out both;
+}
+.ajustes {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--espacio-3);
+  width: min(400px, calc(100% - 32px));
+  max-height: calc(100% - 16px);
+  padding: var(--espacio-4);
+  overflow: auto;
+  border: 2px solid rgb(255 255 255 / 0.2);
+  border-radius: 16px;
+  background: #0c2733;
+  color: #fff;
+  animation: ajustes-entra 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.ajustes h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.ajustes label {
+  display: grid;
+  grid-template-columns: 84px 1fr 44px;
+  align-items: center;
+  gap: var(--espacio-2);
+  font-weight: 700;
+}
+.ajustes input[type="range"] {
+  width: 100%;
+  height: 36px;
+  accent-color: #ffb020;
+}
+.ajustes output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ajustes-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-2);
+}
+@keyframes ajustes-velo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ajustes-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuerza,
+  .fuerza-baja,
+  .fuerza-menos,
+  .fase-texto,
+  .ajustes,
+  .ajustes-velo {
+    animation: none;
+  }
+  .fase-sale,
+  .fuerza-menos {
+    display: none;
+  }
+}
+
+/* La tarjeta del rival, del mismo tamaño que la del jugador también en el teléfono en horizontal. */
+@media (max-height: 500px) {
+  .pantalla.partida .hud-rival {
+    zoom: 0.68;
+  }
+}
+
+/* «Finalizar» y las pestañas, exactamente tan anchos como la tarjeta de fase; el botón, delgado. */
+.pantalla.partida .hud-fases {
+  align-items: stretch;
+}
+.pantalla.partida .hud-fases .hud-fase-actual,
+.pantalla.partida .hud-fases .hud-despues {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.pantalla.partida .fase-fila {
+  min-width: 210px;
+}
+.pantalla.partida .hud-fases .hud-despues {
+  min-height: 0;
+  height: 34px;
+  padding-block: 0;
+  line-height: 1;
+}
+.pantalla.partida .hud-fases .hud-pestanas {
+  width: 100%;
+}
+.pantalla.partida .hud-fases .hud-pestana {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}

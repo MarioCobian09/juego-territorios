@@ -22,3 +22,6 @@ tools/mapas/pruebas/capturas/
 # Capturas de la prueba de punta a punta del cliente
 apps/client/e2e/capturas/
 apps/client/dist-e2e/
+
+# Música de fondo: la pone cada quien (pesa mucho y no es de licencia libre, ADR-0030)
+apps/client/public/audio/

@@ -39,7 +39,14 @@ import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
 import { RuedaPais } from "./RuedaPais";
 import { infoColor } from "../colores";
-import { estadoMapa } from "./estadoMapa";
+import { sonar } from "../../audio/efectos";
+import { ultimoCambioTurno } from "./cambioTurno";
+import { useSiluetasCartas } from "./cartas/siluetasCartas";
+import { estadoMapa, resaltarPelea } from "./estadoMapa";
+import { FuerzasCombate } from "./FuerzasCombate";
+import { PanelAjustes } from "./PanelAjustes";
+import { hayTransicion, TransicionTurno, type JugadorTransicion } from "./TransicionTurno";
+import { useSonidos } from "./useSonidos";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
@@ -183,6 +190,7 @@ function PartidaActiva({
   /** Último humano que pulsó «Soy …» en la pantalla de relevo. */
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
+  const [ajustes, setAjustes] = useState(false);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
@@ -239,18 +247,27 @@ function PartidaActiva({
   const actorAhora: PlayerId = vista.publico.status.startsWith("SETUP")
     ? (decide.includes(visor) ? visor : decide[0]) || vista.publico.turnOrder[0] || visor
     : (vista.publico.currentPlayer ?? visor);
-  // En línea, cada vez que cambia quien juega (y al empezar) se abre un momento la ventana de
-  // jugadores con el actual resaltado, igual en todas las pantallas (ADR-0029).
+  // Cambio de turno: la franja del jugador que empieza (y la carta que ganó el anterior, ADR-0030). El
+  // turno con el que se abre la pantalla no se anuncia.
+  const cambio = useMemo(() => ultimoCambioTurno(registro), [registro]);
+  const [turnoVisto, setTurnoVisto] = useState(() => cambio?.clave ?? null);
+  const siluetas = useSiluetasCartas(partida.mapa);
+  // En línea, mientras se colocan los ejércitos por turnos se abre un momento la ventana de jugadores
+  // con el actual resaltado, igual en todas las pantallas (ADR-0029); después lo dice la franja.
   const anunciado = useRef<PlayerId | null>(null);
   const enJuego = vista.publico.status !== "LOBBY" && !fin;
   useEffect(() => {
     if (!remoto || !enJuego) return;
     if (anunciado.current === actorAhora) return;
     anunciado.current = actorAhora;
-    setPanel("jugadores");
-    const t = setTimeout(() => setPanel((p) => (p === "jugadores" ? null : p)), 2200);
-    return () => clearTimeout(t);
-  }, [remoto, enJuego, actorAhora]);
+    if (vista.publico.status === "IN_TURN" && hayTransicion()) return;
+    const abre = setTimeout(() => setPanel("jugadores"), 0);
+    const cierra = setTimeout(() => setPanel((p) => (p === "jugadores" ? null : p)), 2200);
+    return () => {
+      clearTimeout(abre);
+      clearTimeout(cierra);
+    };
+  }, [remoto, enJuego, actorAhora, vista.publico.status]);
 
   // Partida en línea: el servidor no devuelve los eventos al enviar, llegan después. Una carta
   // robada por mi asiento (solo el hecho, nunca cuál) activa «Robaste una carta»; el contador de
@@ -277,8 +294,13 @@ function PartidaActiva({
     }
   }, [contadorEventos, registro, visor, vista]);
 
+  const finalizada = registro[registro.length - 1];
+  const gane = finalizada?.type === "GAME_OVER" && finalizada.winner === visor;
   useEffect(() => {
-    if (fin) irAResultados();
+    if (!fin) return;
+    sonar(gane ? "victoria" : "derrota");
+    irAResultados();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fin, irAResultados]);
 
   // Tras cada acción, si le toca a un bot, se le deja jugar (una sola ejecución a la vez).
@@ -315,6 +337,18 @@ function PartidaActiva({
       setTirada({ turno: vista.publico.turn, resumen });
       abrirBatalla(resumen, atacante, defensor, estadoAntes);
     },
+  });
+
+  // Dados rotos en la tirada que se está viendo: los números del combate bajan con cada uno.
+  const [bajas, setBajas] = useState({ clave: 0, a: 0, d: 0 });
+  // Lo que hacen los demás (bots; en línea, también los otros jugadores): la flecha con la mira de
+  // su ataque, explosiones donde se pierden ejércitos y «+n» donde colocan. Lo propio no: ya se ve.
+  const deBot = ataqueBot(registro, (p) => p !== humano);
+  useSonidos({
+    fase: etapaDePaso(paso, vista.publico.phase).actual,
+    menuAbierto: panel !== null || ajustes,
+    luchando: batalla !== null || ataqueAuto !== null,
+    deBot,
   });
 
   /** Procesa un evento de la interfaz con la Vista de ahora mismo y envía lo que devuelva el reductor. */
@@ -370,6 +404,10 @@ function PartidaActiva({
       }
     }
     guardarUI(visor, r.ui);
+    if (evento.tipo === "sumar") sonar("tropas", 1);
+    else if (evento.tipo === "todosAqui" || evento.tipo === "confirmarMover") sonar("tropas", 12);
+    else if (evento.tipo === "restar" || evento.tipo === "deshacer") sonar("retirar");
+    else if (evento.tipo === "elegirCantidad") sonar("contador", evento.n);
     // En línea cada colocación se envía casi al instante (se agrupan los toques seguidos): los demás
     // ven subir el número en tiempo real. Hasta «Finalizar» se puede retirar (UNPLACE).
     if (
@@ -474,11 +512,15 @@ function PartidaActiva({
     const r = resalte[id];
     // Lo ya colocado está apagado cuando tocan los neutrales, pero se puede tocar para quitarlo.
     const quitable = paso.tipo === "colocar-inicial" && colocadoEn(vista, ui, id) > 0;
-    if (r === "elegible" || r === "destino" || quitable) despachar({ tipo: "tocarTerritorio", id });
+    if (r === "elegible" || r === "destino" || quitable) {
+      sonar("toque");
+      despachar({ tipo: "tocarTerritorio", id });
+    }
   }
 
   const cancelar = (): void => {
-    if (panel !== null) setPanel(null);
+    if (ajustes) setAjustes(false);
+    else if (panel !== null) setPanel(null);
     else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
     else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
       despachar({ tipo: "cancelar" }); // lo mismo que el botón «Cancelar» del panel
@@ -583,7 +625,11 @@ function PartidaActiva({
     eliminacion: eliminacionDelTurno(registro, visor),
     eliminacionConquista: eliminacionDelTurno(registro, visor, true),
     ataqueRecibido: paso.tipo === "defensa" ? ataqueRecibido(registro) : null,
-    cartaRobada: robo === visor && (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
+    // Con animaciones la carta ya se vio en «Recompensa».
+    cartaRobada:
+      !hayTransicion() &&
+      robo === visor &&
+      (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
   // El menú de acciones va oculto al colocar (basta el selector del país y «Siguiente»).
   const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
@@ -672,6 +718,7 @@ function PartidaActiva({
           inclinacion: 45,
           zoomMax: 9,
           margen: { x: 30, sup: aire.sup * 0.6, inf: aire.inf * 0.5 },
+          pelea: true,
         }
       : {
           clave: `par-${parAtaque.origen}-${parAtaque.destino}`,
@@ -686,9 +733,6 @@ function PartidaActiva({
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null; // al mover tropas no hay acercamiento: el mapa se queda como está
-  // Lo que hacen los demás (bots; en línea, también los otros jugadores): la flecha con la mira de
-  // su ataque, explosiones donde se pierden ejércitos y «+n» donde colocan. Lo propio no: ya se ve.
-  const deBot = ataqueBot(registro, (p) => p !== humano);
   const flechas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
     : deBot.flecha
@@ -719,6 +763,32 @@ function PartidaActiva({
       : undefined;
   const rival =
     parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
+
+  // Mapa de la pelea: el de antes de la tirada, con solo los dos territorios en color.
+  const base = batalla?.estadoAntes ?? estado;
+  const estadoVisible =
+    parAtaque && (luchando || esperandoDefensa)
+      ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
+      : base;
+  const fuerza = (id: string, bando: "a" | "d") => ({
+    ejercitos: base[id]?.ejercitos ?? 0,
+    bajas: batalla && bajas.clave === batalla.clave ? bajas[bando] : 0,
+    color: base[id]?.color ?? "#7c8591",
+  });
+  const enTransicion =
+    cambio !== null && cambio.clave !== turnoVisto && !batalla && !fin && hayTransicion();
+  const jugadorTransicion = (id: PlayerId): JugadorTransicion => {
+    const j = publico.players[id];
+    return {
+      id,
+      nombre: j?.name ?? id,
+      color: j?.color ?? "red",
+      eliminado: j?.eliminated ?? false,
+    };
+  };
+  // Con varios humanos en el mismo dispositivo la carta se avisa en su propia pantalla.
+  const premiado = remoto || humanos.length === 1 ? (cambio?.premiado ?? null) : null;
+  const cartaGanada = premiado === visor && verPrivado ? (vista.mano.at(-1) ?? null) : null;
 
   // Etiquetas con el nombre de los territorios: el origen elegido y, a la derecha, el objetivo
   // (el que está bajo el cursor mientras se elige; el elegido después).
@@ -761,6 +831,16 @@ function PartidaActiva({
     if (modo !== "principal") cerrarBatalla();
     if (modo === "principal") principal.current?.();
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
+  }
+
+  function sonarResultado() {
+    if (!batalla) return;
+    const r = batalla.resumen;
+    const ataco = publico.currentPlayer === visor;
+    const propias = ataco ? r.bajasAtacante : r.bajasDefensor;
+    const ajenas = ataco ? r.bajasDefensor : r.bajasAtacante;
+    if (r.conquistado) sonar(ataco ? "conquista" : "perdida");
+    else if (propias !== ajenas) sonar(ajenas > propias ? "ganada" : "perdida");
   }
 
   // Ya se repartió todo: aparece un botón grande abajo para confirmar y continuar.
@@ -938,12 +1018,49 @@ function PartidaActiva({
             etapa={etapaDePaso(paso, publico.phase)}
             estado={lineaEstado(paso, vista, esperaA)}
             listo={listoParaContinuar}
+            fuerzas={
+              luchando && parAtaque ? (
+                <FuerzasCombate
+                  atacante={fuerza(parAtaque.origen, "a")}
+                  defensor={fuerza(parAtaque.destino, "d")}
+                />
+              ) : null
+            }
             {...(modoAvance !== undefined
               ? { alAvanzar: modoAvance === "off" ? null : () => avanzar(modoAvance) }
               : {})}
           />
         )}
       </div>
+      {enTransicion && cambio && (
+        <TransicionTurno
+          key={cambio.clave}
+          jugadores={publico.turnOrder.map(jugadorTransicion)}
+          siguiente={cambio.jugador}
+          turno={cambio.turno}
+          esMio={cambio.jugador === visor && !espectador}
+          premio={
+            premiado
+              ? {
+                  jugador: jugadorTransicion(premiado),
+                  esMio: premiado === visor,
+                  carta: cartaGanada,
+                  nombreTerritorio: cartaGanada?.territory
+                    ? nombres.territorio(cartaGanada.territory)
+                    : null,
+                  silueta: cartaGanada?.territory ? siluetas.get(cartaGanada.territory) : undefined,
+                  colorPropio:
+                    cartaGanada?.territory &&
+                    publico.territories[cartaGanada.territory]?.owner === visor
+                      ? infoColor(publico.players[visor]?.color ?? "red").css
+                      : null,
+                }
+              : null
+          }
+          alTerminar={() => setTurnoVisto(cambio.clave)}
+        />
+      )}
+      {ajustes && <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio} />}
       {etiquetaOrigen !== null && (
         <div className="etiquetas-ataque" aria-hidden="true">
           {/* La misma tarjeta que la de abajo al colocar (TarjetaInferior), en fila. */}
@@ -1043,11 +1160,12 @@ function PartidaActiva({
         <button
           type="button"
           className="hud-boton"
-          aria-label="Salir"
-          title="Salir"
-          onClick={irAInicio}
+          aria-label="Ajustes"
+          title="Sonido, música y salir"
+          aria-pressed={ajustes}
+          onClick={() => setAjustes(true)}
         >
-          <span aria-hidden="true">✕</span>
+          <span aria-hidden="true">⚙</span>
         </button>
       </nav>
       <div className="partida-cuerpo">
@@ -1097,7 +1215,7 @@ function PartidaActiva({
           <div className="partida-mapa">
             <MapView
               mapaId={partida.mapa}
-              estado={batalla?.estadoAntes ?? estado}
+              estado={estadoVisible}
               onToque={alToque}
               camaraRef={camara}
               misTerritorios={misTerritorios}
@@ -1106,6 +1224,9 @@ function PartidaActiva({
               margenMar={0.3}
               onHover={(id, circulo) => {
                 setHover(id === null ? null : { id, circulo });
+                // Al colocar, el − / + se muda al territorio bajo el cursor y se queda en él.
+                if (id !== null && id !== selRueda && !batalla && objetivosRueda.includes(id))
+                  despachar({ tipo: "tocarTerritorio", id });
               }}
               superposicion={superposicion}
               enfoque3d={enfoque3d}
@@ -1131,7 +1252,18 @@ function PartidaActiva({
                           dadosDefensor={batalla.resumen.dadosDefensor}
                           colorAtacante={batalla.colorAtacante}
                           colorDefensor={batalla.colorDefensor}
+                          alBaja={(bando) =>
+                            setBajas((b) => {
+                              const n = b.clave === batalla.clave ? b : { a: 0, d: 0 };
+                              return {
+                                clave: batalla.clave,
+                                a: n.a + (bando === "a" ? 1 : 0),
+                                d: n.d + (bando === "d" ? 1 : 0),
+                              };
+                            })
+                          }
                           alTerminar={() => {
+                            sonarResultado();
                             cerrarBatalla();
                             seguirAuto();
                           }}
@@ -1141,7 +1273,7 @@ function PartidaActiva({
                   : null
               }
             />
-            {activo && tarjetaAbajo && (
+            {activo && tarjetaAbajo && !enTransicion && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}
                 texto={tarjetaAbajo.texto}
@@ -1149,7 +1281,7 @@ function PartidaActiva({
                 retener={mostrandoCalculo}
               />
             )}
-            {mostrandoCalculo && activo && (
+            {mostrandoCalculo && activo && !enTransicion && (
               <CalculoEjercitos
                 key={claveCalculo}
                 titulo={
