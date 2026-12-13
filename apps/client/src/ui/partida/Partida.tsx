@@ -3,6 +3,7 @@ import type { GameEvent, PlayerColor, PlayerId } from "@territorios/shared";
 import {
   alinear,
   cantidadActual,
+  colocadoEn,
   contextoDe,
   destinosAtaque,
   destinosMover,
@@ -305,23 +306,6 @@ function PartidaActiva({
 
   // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
   const { batalla, abrir: abrirBatalla, cerrar: cerrarBatalla } = useBatalla(sesion, visor);
-  // Par que se está peleando: la cámara se queda en el encuadre de pelea entre tirada y tirada (y
-  // mientras se pregunta si seguir), en vez de soltarse y volver a acercarse cada vez.
-  const [pelea, setPelea] = useState<{ origen: string; destino: string } | null>(null);
-  // (Se ajusta al renderizar: el par nuevo al abrir la batalla; se suelta al salir del ataque.)
-  if (
-    batalla &&
-    (pelea?.origen !== batalla.resumen.origen || pelea?.destino !== batalla.resumen.destino)
-  ) {
-    setPelea({ origen: batalla.resumen.origen, destino: batalla.resumen.destino });
-  } else if (
-    !batalla &&
-    pelea !== null &&
-    paso.tipo !== "ataque-opciones" &&
-    paso.tipo !== "conquista"
-  ) {
-    setPelea(null);
-  }
   useBatallaRemota({
     contadorEventos,
     registro,
@@ -361,8 +345,10 @@ function PartidaActiva({
     const antes = alinear(uisRef.current[visor] ?? crearEstadoUI(), v);
     // Mientras se espera que el servidor aplique lo enviado no se acepta colocar más (unos ms).
     if (
-      antes.enviadoHuella !== undefined &&
-      (evento.tipo === "sumar" ||
+      antes.enviado !== undefined &&
+      (evento.tipo === "confirmar" ||
+        evento.tipo === "deshacer" ||
+        evento.tipo === "sumar" ||
         evento.tipo === "restar" ||
         evento.tipo === "todosAqui" ||
         evento.tipo === "autoNeutrales")
@@ -374,21 +360,25 @@ function PartidaActiva({
     const r = reducirUI(antes, evento, v);
     // Con bots en la partida, al terminar de colocar los propios los neutrales se reparten solos
     // (al azar, como un bot); sigue haciendo falta confirmar, y «Deshacer» lo quita.
-    if (jugadores.some((j) => j.bot) && r.enviar.length === 0 && evento.tipo !== "deshacer") {
+    // Solo justo al poner el último propio: si después quita un neutral, no se le vuelve a repartir.
+    if (jugadores.some((j) => j.bot) && r.enviar.length === 0) {
+      const p1 = pasoActual(v, antes);
       const p2 = pasoActual(v, r.ui);
-      if (p2.tipo === "colocar-inicial" && p2.faltan === 0 && p2.neutrales > 0) {
+      const acabaDeTerminar = p1.tipo === "colocar-inicial" && p1.faltan > 0;
+      if (acabaDeTerminar && p2.tipo === "colocar-inicial" && p2.faltan === 0 && p2.neutrales > 0) {
         r.ui = reducirUI(r.ui, { tipo: "autoNeutrales" }, v).ui;
       }
     }
     guardarUI(visor, r.ui);
     // En línea cada colocación se envía casi al instante (se agrupan los toques seguidos): los demás
-    // ven subir el número en tiempo real. Sin deshacer una vez enviado.
+    // ven subir el número en tiempo real. Hasta «Finalizar» se puede retirar (UNPLACE).
     if (
       remoto &&
       v.publico.status === "SETUP_PLACE" &&
       (evento.tipo === "sumar" ||
         evento.tipo === "restar" ||
         evento.tipo === "todosAqui" ||
+        evento.tipo === "deshacer" ||
         evento.tipo === "autoNeutrales")
     ) {
       if (volcado.current !== null) clearTimeout(volcado.current);
@@ -482,7 +472,9 @@ function PartidaActiva({
       return;
     }
     const r = resalte[id];
-    if (r === "elegible" || r === "destino") despachar({ tipo: "tocarTerritorio", id });
+    // Lo ya colocado está apagado cuando tocan los neutrales, pero se puede tocar para quitarlo.
+    const quitable = paso.tipo === "colocar-inicial" && colocadoEn(vista, ui, id) > 0;
+    if (r === "elegible" || r === "destino" || quitable) despachar({ tipo: "tocarTerritorio", id });
   }
 
   const cancelar = (): void => {
@@ -642,20 +634,32 @@ function PartidaActiva({
 
   // Ataque en 3D: al elegir origen se inclina el mapa hacia él y sus objetivos; al elegir destino
   // gira para dejar el atacante a la izquierda y el defensor a la derecha (con su tarjeta).
+  // Mientras el defensor elige sus dados, quien ataca sigue viendo el mismo encuadre (antes la cámara
+  // se iba al mapa entero y volvía en cada tirada).
+  const esperandoDefensa =
+    paso.tipo === "espera" &&
+    publico.currentPlayer === visor &&
+    publico.pendingDefense !== null &&
+    publico.pendingDefense.territory === ui.destino;
   const parAtaque: { origen: string; destino: string } | null = batalla
     ? { origen: batalla.resumen.origen, destino: batalla.resumen.destino }
     : paso.tipo === "ataque-opciones"
       ? { origen: paso.origen, destino: paso.destino }
       : paso.tipo === "conquista" && publico.pendingConquestMove
         ? { origen: publico.pendingConquestMove.from, destino: publico.pendingConquestMove.to }
-        : null;
+        : esperandoDefensa && ui.origen !== null && ui.destino !== null
+          ? { origen: ui.origen, destino: ui.destino }
+          : null;
   // Tres encuadres (ADR-0029): 1) al elegir origen, el origen y sus objetivos; 2) al elegir objetivo,
-  // los dos territorios (sin girar: se decide con cuántos dados); 3) al tirar y hasta que acaba el
-  // ataque, más cerca, girado (atacante a la izquierda) e inclinado; ahí caen los dados.
+  // los dos territorios (sin girar: se decide con cuántos dados); 3) solo mientras ruedan los dados (o
+  // dura la tirada automática), más cerca, girado (atacante a la izquierda) e inclinado. Al terminar
+  // cada tirada se vuelve siempre al 2.
   const luchando =
     parAtaque !== null &&
     (batalla !== null ||
-      (pelea !== null && pelea.origen === parAtaque.origen && pelea.destino === parAtaque.destino));
+      (ataqueAuto !== null &&
+        ataqueAuto.origen === parAtaque.origen &&
+        ataqueAuto.destino === parAtaque.destino));
   const ventanaAlto = typeof window === "undefined" ? 600 : window.innerHeight;
   const aire = { sup: Math.min(110, ventanaAlto * 0.22), inf: Math.min(120, ventanaAlto * 0.26) };
   const enfoque3d = parAtaque
@@ -665,9 +669,9 @@ function PartidaActiva({
           foco: [parAtaque.origen, parAtaque.destino],
           izquierda: parAtaque.origen,
           derecha: parAtaque.destino,
-          inclinacion: 18,
+          inclinacion: 45,
           zoomMax: 9,
-          margen: { x: 6, sup: aire.sup * 0.6, inf: aire.inf * 0.6 },
+          margen: { x: 30, sup: aire.sup * 0.6, inf: aire.inf * 0.5 },
         }
       : {
           clave: `par-${parAtaque.origen}-${parAtaque.destino}`,
@@ -766,7 +770,7 @@ function PartidaActiva({
     enColocacion && paso.faltan === 0 && neutralesFaltan === 0 && hayPrincipal && !mostrandoCalculo;
 
   // Tarjeta de abajo: solo al colocar (con el territorio bajo el cursor) o en el turno de otro.
-  const idTarjeta = hover?.id ?? ui.seleccion;
+  const idTarjeta = ui.seleccion ?? hover?.id ?? null;
   const colocando =
     (paso.tipo === "colocar-inicial" || paso.tipo === "refuerzo" || paso.tipo === "inicio-turno") &&
     ((faltan ?? 0) > 0 || neutralesFaltan > 0 || mostrandoCalculo);
@@ -827,14 +831,18 @@ function PartidaActiva({
     ...objetivosPropios,
     ...(neutralesFaltan > 0 && (faltan ?? 0) === 0 ? objetivosNeutrales(vista) : []),
   ];
+  const selValida = selRueda !== null && objetivosRueda.includes(selRueda);
   const idHover =
-    hover !== null && hover.circulo && objetivosRueda.includes(hover.id) ? hover.id : null;
-  // El selector sigue al cursor y, si no, al territorio tocado o clicado (ratón o dedo).
+    !selValida && hover !== null && hover.circulo && objetivosRueda.includes(hover.id)
+      ? hover.id
+      : null;
+  // Con un territorio elegido el selector se queda en él; sin ninguno, sigue al cursor.
   const idRueda = idHover ?? selRueda;
   const ruedaAqui = idRueda !== null && objetivosRueda.includes(idRueda);
   const esNeutralRueda = idRueda !== null && !objetivosPropios.includes(idRueda);
-  const valorRueda =
-    idRueda === null ? 0 : ((esNeutralRueda ? ui.neutrales[idRueda] : ui.pendientes[idRueda]) ?? 0);
+  const pendienteRueda =
+    idRueda === null ? 0 : (ui.neutrales[idRueda] ?? 0) + (ui.pendientes[idRueda] ?? 0);
+  const valorRueda = idRueda === null ? 0 : colocadoEn(vista, ui, idRueda);
   const restoRueda = !enColocacion ? 0 : esNeutralRueda ? neutralesFaltan : paso.faltan;
   // Tras conquistar pasan todos menos 1 al territorio ganado; se reparte con − / + sobre él.
   const conquista = paso.tipo === "conquista" ? publico.pendingConquestMove : null;
@@ -888,9 +896,9 @@ function PartidaActiva({
                   color={
                     esNeutralRueda ? "#8e98a3" : activo ? infoColor(activo.color).css : "#4aa3e8"
                   }
-                  total={(publico.territories[idRueda]?.armies ?? 0) + valorRueda}
+                  total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
                   todoAqui={
-                    restoRueda === 0 && valorRueda > 0 && Object.keys(ui.pendientes).length <= 1
+                    restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
                   }
                   puedeSubir={restoRueda > 0}
                   puedeBajar={valorRueda > 0}
@@ -980,7 +988,7 @@ function PartidaActiva({
             }
             turno=""
             cartas={0}
-            detalle={`${nombres.territorio(parVisible.destino)} · ${publico.territories[parVisible.destino]?.armies ?? 0}`}
+            detalle={`${nombres.territorio(parVisible.destino)} · ${(batalla ? batalla.estadoAntes[parVisible.destino]?.ejercitos : publico.territories[parVisible.destino]?.armies) ?? 0}`}
           />
         </div>
       )}

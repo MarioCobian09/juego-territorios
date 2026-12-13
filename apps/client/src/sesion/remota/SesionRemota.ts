@@ -313,8 +313,13 @@ export class SesionRemota implements Sesion {
       const lobby = e.publico.status === "LOBBY" && ACCIONES_LOBBY.has(accion.type);
       // SKIP_TURN (anfitrión) no está en `validActions`: el servidor decide.
       if (!lobby && accion.type !== "SKIP_TURN") {
-        const acciones = this.vista(jugador).acciones;
-        if (!admitida(acciones, accion)) {
+        const { acciones, colocacion } = this.vista(jugador);
+        // UNPLACE tampoco está en `validActions`: lo retirable va en `colocacion`.
+        const vale =
+          accion.type === "UNPLACE"
+            ? accion.count <= (colocacion?.retirables?.[accion.territory] ?? 0)
+            : admitida(acciones, accion);
+        if (!vale) {
           return { ok: false, error: acciones.length === 0 ? "NOT_YOUR_TURN" : "INVALID_ACTION" };
         }
       }
@@ -359,16 +364,20 @@ export class SesionRemota implements Sesion {
       this.recibirError(m);
       return;
     }
+    const habiaPartida = this.lista();
     const { espejo, resync } = this.espejo.aplicar(m);
-    if (espejo !== this.espejo) {
-      this.espejo = espejo;
-      if (m.type === "sync" || m.type === "events") this.desfase = m.t - this.reloj();
-    }
+    const cambio = espejo !== this.espejo;
+    this.espejo = espejo;
+    if (m.type === "sync" || (cambio && m.type === "events")) this.desfase = m.t - this.reloj();
     if (m.type === "sync") this.resyncPedidoEn = null;
     if (this.cerrojo !== null && (m.type === "sync" || this.respondeAlCerrojo(m))) {
       this.liberarCerrojo();
     }
     if (resync) this.pedirResync();
+    if (!cambio && (m.type === "sync" || m.type === "private")) return; // nada nuevo que pintar
+    // Tras un `sync` llega enseguida el `private` del jugador: pintar entre los dos mostraría la
+    // pantalla sin cartas ni acciones (un parpadeo).
+    if (m.type === "sync" && habiaPartida && m.you.role === "player") return;
     // Un `private` de una `seq` aún no aplicada va seguido de su `events`: se espera a este para
     // no mostrar una vista mixta (mano nueva con estado público viejo).
     if (m.type === "private" && m.seq > this.espejo.seq) return;

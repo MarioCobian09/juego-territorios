@@ -3,6 +3,7 @@ import {
   desplazar,
   detalleDe,
   encuadrar,
+  encuadrarEnPostura,
   escalaBono,
   escalaNombre,
   factorInsignia,
@@ -200,7 +201,38 @@ describe("cámara: encuadrar (ir a mis territorios)", () => {
     expect(c.y).toBeCloseTo(300 - 400 * (736 / 900), 9);
   });
 
+  it("girado e inclinado: lo que se ve llena la zona libre y queda centrado en ella", () => {
+    const gg: Geometria = { ...g, zoomMax: 9 };
+    const puntos = [
+      { x: 780, y: 400 },
+      { x: 830, y: 400 },
+      { x: 780, y: 520 },
+      { x: 830, y: 520 },
+    ];
+    const margen = { x: 40, sup: 80, inf: 60 };
+    const giro = -90; // un par en vertical queda en horizontal
+    const c = encuadrarEnPostura(puntos, gg, margen, { giro, inclinacion: 45 });
+    const s = escalaBase(gg) * c.zoom;
+    const [cos, sen] = [Math.cos((giro * Math.PI) / 180), Math.sin((giro * Math.PI) / 180)];
+    // La misma transformación que el CSS: rotate y luego rotateX alrededor de 50 % 55 %.
+    const vistos = puntos.map((p) => {
+      const [x, y] = [c.x + p.x * s - 400, c.y + p.y * s - 330];
+      return {
+        x: 400 + x * cos - y * sen,
+        y: 330 + (x * sen + y * cos) * Math.cos(Math.PI / 4),
+      };
+    });
+    const xs = vistos.map((p) => p.x);
+    const ys = vistos.map((p) => p.y);
+    expect(c.zoom).toBe(9); // sin girar cabría a 7,7
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(400, 6);
+    expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(310, 6);
+  });
+
   it("sin territorios: la vista general", () => {
     expect(encuadrar([], g)).toEqual(vistaGeneral(g));
+    expect(
+      encuadrarEnPostura([], g, { x: 0, sup: 0, inf: 0 }, { giro: 0, inclinacion: 0 }),
+    ).toEqual(vistaGeneral(g));
   });
 });

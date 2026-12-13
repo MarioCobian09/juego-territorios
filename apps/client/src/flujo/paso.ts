@@ -3,7 +3,7 @@
 // Vista (sus `acciones` ya traen lo que el motor acepta) y el EstadoUI.
 import type { Action, CardId, Phase, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
-import { acotar, ejercitos } from "./numeros";
+import { acotar, ejercitos, filtrar, restarMapas } from "./numeros";
 import { crearEstadoUI, type EstadoUI, type Paso } from "./tipos";
 
 type De<T extends Action["type"]> = Extract<Action, { type: T }>;
@@ -26,22 +26,54 @@ export function contextoDe(vista: Vista): string {
 export function alinear(ui: EstadoUI, vista: Vista): EstadoUI {
   const contexto = contextoDe(vista);
   if (ui.contexto !== contexto) return crearEstadoUI(contexto);
-  // Lo enviado y aún sin aplicar deja de mostrarse cuando llega el cambio al estado.
-  if (
-    ui.enviadoHuella !== undefined &&
-    (ui.enviadoHuella !== ejercitosTotales(vista) || Date.now() - (ui.enviadoEn ?? 0) > 6000)
-  ) {
-    // Se conserva el territorio elegido: así se puede seguir sumando sin volver a tocarlo.
-    return { ...crearEstadoUI(contexto), seleccion: ui.seleccion, inicioVisto: ui.inicioVisto };
-  }
-  return ui;
+  return ui.enviado === undefined ? ui : descontarEnviado(ui, ui.enviado, vista);
 }
 
-/** Suma de ejércitos de todo el mapa: cambia cuando el servidor aplica una colocación. */
-export function ejercitosTotales(vista: Vista): number {
-  let n = 0;
-  for (const t of Object.values(vista.publico.territories)) n += t.armies;
-  return n;
+const ESPERA_ENVIO_MS = 6000;
+
+/**
+ * Lo enviado deja de contar como pendiente a medida que el servidor lo aplica: el número del mapa no
+ * salta ni se suma dos veces. Lo que no se envió y «Deshacer» se conservan (relativos a lo aplicado).
+ */
+function descontarEnviado(
+  ui: EstadoUI,
+  enviado: NonNullable<EstadoUI["enviado"]>,
+  vista: Vista,
+): EstadoUI {
+  const ahora = vista.colocacion?.retirables ?? {};
+  const aplicado = restarMapas(ahora, enviado.base);
+  const falta = restarMapas(enviado.cambios, aplicado);
+  // Ya no le toca colocar (terminó su turno) o el servidor no respondió: se olvida lo enviado.
+  const caducado = Date.now() - enviado.en > ESPERA_ENVIO_MS;
+  const olvidar = vista.acciones.length === 0 || caducado;
+  if (!olvidar && Object.keys(aplicado).length === 0) return ui;
+  const quitar = olvidar ? enviado.cambios : aplicado;
+  const esNeutral = (t: TerritoryId) => vista.publico.territories[t]?.owner === "neutral";
+  const propios = filtrar(quitar, (t) => !esNeutral(t));
+  const neutrales = filtrar(quitar, esNeutral);
+  const resto: EstadoUI = { ...ui };
+  delete resto.enviado;
+  return {
+    ...resto,
+    pendientes: restarMapas(ui.pendientes, propios),
+    neutrales: restarMapas(ui.neutrales, neutrales),
+    historial: olvidar
+      ? []
+      : ui.historial.map((h) => ({
+          pendientes: restarMapas(h.pendientes, propios),
+          neutrales: restarMapas(h.neutrales, neutrales),
+        })),
+    ...(!olvidar && Object.keys(falta).length > 0
+      ? { enviado: { base: ahora, cambios: falta, en: enviado.en } }
+      : {}),
+  };
+}
+
+/** Lo ya colocado en un territorio y que se puede retirar: lo del motor más lo pendiente aquí. */
+export function colocadoEn(vista: Vista, ui: EstadoUI, id: TerritoryId): number {
+  return (
+    (vista.colocacion?.retirables?.[id] ?? 0) + (ui.pendientes[id] ?? 0) + (ui.neutrales[id] ?? 0)
+  );
 }
 
 // --- Consultas sobre las acciones válidas ---
@@ -52,14 +84,27 @@ export function porColocar(vista: Vista): number {
   return accionesDe(vista, "PLACE").reduce((m, a) => Math.max(m, a.count), 0);
 }
 
-/** Territorios propios donde se puede colocar. */
+/** Territorios con ejércitos ya enviados que se pueden retirar, según su dueño. */
+function retirablesDe(vista: Vista, vale: (dueno: string | null) => boolean): TerritoryId[] {
+  return Object.keys(vista.colocacion?.retirables ?? {}).filter((t) =>
+    vale(vista.publico.territories[t]?.owner ?? null),
+  );
+}
+
+/** Territorios propios donde se puede colocar (o retirar lo ya colocado). */
 export function objetivosColocar(vista: Vista): TerritoryId[] {
-  return unicos(accionesDe(vista, "PLACE").map((a) => a.territory));
+  return unicos([
+    ...accionesDe(vista, "PLACE").map((a) => a.territory),
+    ...retirablesDe(vista, (dueno) => dueno === vista.yo),
+  ]);
 }
 
 /** Territorios neutrales donde se puede colocar (partidas de 2 jugadores). */
 export function objetivosNeutrales(vista: Vista): TerritoryId[] {
-  return unicos(accionesDe(vista, "PLACE_NEUTRAL").map((a) => a.territory));
+  return unicos([
+    ...accionesDe(vista, "PLACE_NEUTRAL").map((a) => a.territory),
+    ...retirablesDe(vista, (dueno) => dueno === "neutral"),
+  ]);
 }
 
 /** Territorios desde los que se puede atacar. */

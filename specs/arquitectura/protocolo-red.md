@@ -39,6 +39,7 @@ type Action =
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }
   | { type: "PLACE_NEUTRAL"; territory: TerritoryId } // 2 jugadores (SPEC-REG-001 §9)
+  | { type: "UNPLACE"; territory: TerritoryId; count: number } // retira lo que él mismo colocó, antes de terminar su colocación
   | { type: "CONFIRM_PLACEMENT" } // colocación simultánea
   | { type: "CHOOSE_HQ"; territory: TerritoryId } // modo Cuartel General
   // Defensa (solo con defenderDice = "defender-chooses")
@@ -76,6 +77,7 @@ type GameEvent =
       bonusTerritory?: TerritoryId;
     } // armies = valor del canje; el +2 del bono va aparte en un ARMIES_PLACED directo en el territorio
   | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
+  | { type: "ARMIES_REMOVED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | {
       type: "BATTLE_RESOLVED";
       from: TerritoryId;
@@ -190,7 +192,7 @@ interface PrivateSnapshot {
 
 ### Reglas del cliente remoto (Fase 2)
 
-- **`private` no se empareja con `events`.** El cliente **no** exige `private.seq === events.seq`: el servidor no reenvía `private` en los cambios que solo tocan lo público (nº de espectadores, `PLAYER_CONNECTION`), así que a veces llega un `events` sin `private` de su `seq`. El cliente conserva el **último** `private` recibido y lo combina con el último estado público. Un `private` lleva la `seq` del cambio que lo originó y, cuando llega, es siempre el más reciente de su dueño; `sync` y `resync` siempre traen el `private` completo: el cliente descarta siempre su `private` anterior (y su `seq`) al recibir un `sync`, porque tras un reinicio del servidor la `seq` puede bajar. Un `private` de una `seq` aún no aplicada va seguido de su `events`: el cliente espera a este para repintar.
+- **`private` no se empareja con `events`.** El cliente **no** exige `private.seq === events.seq`: el servidor no reenvía `private` en los cambios que solo tocan lo público (nº de espectadores, `PLAYER_CONNECTION`), así que a veces llega un `events` sin `private` de su `seq`. El cliente conserva el **último** `private` recibido y lo combina con el último estado público. Un `private` lleva la `seq` del cambio que lo originó y, cuando llega, es siempre el más reciente de su dueño; `sync` y `resync` siempre traen el `private` completo: el cliente descarta su `private` anterior (y su `seq`) al recibir un `sync` con cambios (uno idéntico a lo que ya tiene, como el del latido, no cambia nada, y tras uno con cambios no se repinta hasta el `private`), porque tras un reinicio del servidor la `seq` puede bajar. Un `private` de una `seq` aún no aplicada va seguido de su `events`: el cliente espera a este para repintar.
 - **Token desconocido.** Un `token` que no corresponde a ningún asiento de la sala (inventado, de otra sala, de un asiento liberado o de una sala anterior al reinicio sin esa partida) **no es un error** (no hay `INVALID_ACTION`): se trata como si no hubiera token. En el lobby da un asiento nuevo (con su token nuevo); con la partida empezada, un espectador si `allowSpectators`, o `GAME_FULL` si no. En cualquiera de los dos casos el servidor envía el mensaje `token` con el token nuevo (asiento nuevo) o con `token: ""` (espectador): **si el cliente recibe `token: ""` debe borrar el token que tenía guardado** para esa sala.
 - **Reinicio del servidor.** Tras un reinicio, el cliente vuelve a unirse con su token (el `roomId` cambia: se resuelve de nuevo con `GET /api/salas/:codigo`); recibe `sync` y `private` completos y su asiento aparece `connected` de nuevo. Mientras tanto los humanos quedan `reconnecting` y los plazos vigentes se alargan al menos `RECONNECT_SECONDS` (D10).
 - **Cierres.** Códigos propios del servidor: 4009 asiento abierto en otro dispositivo (4001 es de Colyseus —apagado del servidor— y se reintenta), 4002 quitado por el anfitrión (el cliente borra su token), 4003 rechazado al entrar, 4008 expulsado por tasa. Ninguno de los cuatro propios se reintenta.
@@ -218,3 +220,4 @@ interface PrivateSnapshot {
 | 2026-12-07 | Fase 2 (Tarea 5): (1) `private` se omite en las `seq` que solo cambian el número de espectadores o la conexión de un jugador (`PLAYER_CONNECTION`): el cliente conserva el último `private`; `sync` y `resync` siempre lo traen. (2) Plazos: `turnDeadline` también se fija en la preparación (D8: 1× por reclamo y por ronda, 3× en colocación simultánea y cuartel; `null` sin límite); al vencer el servidor aplica `applyTimeout` y difunde `TURN_TIMED_OUT`. (3) Reconexión: tras `RECONNECT_SECONDS` sin volver, `away` (`PLAYER_CONNECTION`); en el lobby el vencimiento libera el asiento (equivale a salir a propósito, traspasa la anfitrionía). Un `away` resuelve su decisión a los 5 s (D9). Los bots juegan con 700 ms de pausa (D7). (4) El límite de tasa (D13) es del asiento: reconectarse con el token no repone fichas ni reinicia los descartes tras un 4008. |
 | 2026-12-07 | Fase 2 (Tarea 6): persistencia. Cada cambio se guarda antes de transmitirse; si falla, la jugada se revierte y el emisor recibe `error` `INVALID_ACTION` con su `actionRef`. Tras un reinicio los humanos quedan `reconnecting` y los plazos se alargan (D10). Un `token` desconocido con la partida empezada devuelve el mensaje `token` con `token: ""` (el cliente borra el suyo). Reglas del cliente remoto en §6. |
 | 2026-12-08 | Fase 2 (Tarea 7, ronda 1): código de cierre «asiento reemplazado» pasa de 4001 a 4009 (4001 es de Colyseus); `sync` descarta siempre el `private` anterior; reglas del cerrojo y de los cierres en §6. |
+| 2026-12-12 | Acción `UNPLACE` (no la lista `validActions`; lo retirable va en `setupHidden`, que ahora también se llena en la colocación por turnos) y evento `ARMIES_REMOVED` (no se emite en la simultánea). Un `sync` idéntico al estado que ya tiene el cliente no reinicia nada (ADR-0029). |

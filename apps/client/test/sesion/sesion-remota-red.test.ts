@@ -233,6 +233,27 @@ describe("SesionRemota: caídas y saltos de seq", () => {
     expect(sesion.vista("j1").acciones).toEqual(validActions(servidor.state, "j1"));
   });
 
+  it("un resync sin nada nuevo (latido) no toca la vista ni avisa a la interfaz", () => {
+    const { servidor, sesion, cliente } = montar();
+    const antes = sesion.vista("j1");
+    let avisos = 0;
+    sesion.suscribir(() => avisos++);
+    servidor.sincronizar(cliente);
+    expect(avisos).toBe(0);
+    expect(sesion.vista("j1")).toBe(antes);
+  });
+
+  it("tras un sync con cambios nunca se avisa con la vista sin acciones (falta el private)", () => {
+    const { servidor, sesion, cliente } = montar();
+    cliente.perder = 1;
+    servidor.mutarPublico((s) => ({ ...s, spectators: 1 }));
+    const vistas: number[] = [];
+    sesion.suscribir(() => vistas.push(sesion.vista("j1").acciones.length));
+    servidor.sincronizar(cliente);
+    expect(vistas).toHaveLength(1);
+    expect(vistas[0]).toBeGreaterThan(0);
+  });
+
   it("un private de una seq aún no aplicada no notifica hasta que llega su events", () => {
     const { servidor, sesion, cliente } = montar({ manual: true });
     servidor.mutarPublico((s) => ({ ...s, spectators: 1 }));

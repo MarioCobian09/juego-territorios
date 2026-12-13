@@ -234,23 +234,30 @@ export function MapView({
     let quitarCopia = 0;
     if (lado === 0) quitarCopia = window.setTimeout(() => escena.envolver(0), dur(900));
     if (clave3d === null || !e) {
-      if (camaraBase.current) escena.irACamara(camaraBase.current, dur(850));
-      camaraBase.current = null;
-      return () => window.clearTimeout(quitarCopia);
+      // La vista original se olvida al llegar, no al salir: si otro enfoque empieza durante el regreso,
+      // la posición intermedia quedaba guardada como original y el zoom ya no volvía.
+      const base = camaraBase.current;
+      if (base) escena.irACamara(base, dur(850));
+      const olvidar = window.setTimeout(() => (camaraBase.current = null), dur(850) + 50);
+      return () => {
+        window.clearTimeout(quitarCopia);
+        window.clearTimeout(olvidar);
+      };
     }
     camaraBase.current ??= escena.camara();
     if (lado !== 0) escena.envolver(lado, desplazados);
     escena.zoomMaximo(e.zoomMax ?? null);
-    escena.lienzoInclinado((e.inclinacion ?? 0) > 0);
-    const destino = escena.encuadrar(e.foco, dur(850), desplazados, e.margen);
     // Giro para dejar origen y objetivo en horizontal (con la copia del mapa no se gira: las
     // posiciones en la copia se calculan sin rotación).
-    let giro = 0;
-    if (lado === 0 && e.izquierda !== undefined && e.derecha !== undefined) {
-      const a = escena.posicionPantalla(e.izquierda, destino);
-      const b = escena.posicionPantalla(e.derecha, destino);
-      if (a && b) giro = (-Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    }
+    const girado = lado === 0 && e.izquierda !== undefined && e.derecha !== undefined;
+    const giro = girado ? -escena.angulo(e.izquierda as string, e.derecha as string) : 0;
+    escena.encuadrar(
+      e.foco,
+      dur(850),
+      desplazados,
+      e.margen,
+      girado ? { giro, inclinacion: e.inclinacion ?? 0 } : undefined,
+    );
     tres.style.setProperty("--giro", `${giro}deg`);
     tres.style.setProperty("--inclinacion", `${e.inclinacion ?? 20}deg`);
     tres.classList.add("inclinado");
@@ -258,7 +265,6 @@ export function MapView({
     return () => {
       window.clearTimeout(quitarCopia);
       escena.zoomMaximo(null);
-      escena.lienzoInclinado(false);
       tres.classList.remove("inclinado");
       tres.style.setProperty("--giro", "0deg");
       escena.girarInsignias(0);

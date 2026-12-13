@@ -78,6 +78,7 @@ export type Action =
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }
   | { type: "PLACE_NEUTRAL"; territory: TerritoryId } // 2 jugadores (SPEC-REG-001 §9)
+  | { type: "UNPLACE"; territory: TerritoryId; count: number } // retira lo que él mismo colocó, antes de terminar
   | { type: "CONFIRM_PLACEMENT" } // colocación simultánea
   | { type: "CHOOSE_HQ"; territory: TerritoryId } // modo Cuartel General
   // Defensa (solo con defenderDice = "defender-chooses")
@@ -111,6 +112,7 @@ export type GameEvent =
       bonusTerritory?: TerritoryId;
     }
   | { type: "ARMIES_PLACED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
+  | { type: "ARMIES_REMOVED"; player: PlayerId | "neutral"; territory: TerritoryId; count: number }
   | {
       type: "BATTLE_RESOLVED";
       attacker: PlayerId;
@@ -258,7 +260,7 @@ export interface GameState extends Omit<PublicGameState, "players"> {
     roundOwnPlaced: number; // 2 jugadores
     roundNeutralPlaced: number; // 2 jugadores
     neutralToPlace: number;
-    hidden: Record<PlayerId, Record<TerritoryId, number>>; // colocación simultánea aún no revelada (propios y neutrales)
+    hidden: Record<PlayerId, Record<TerritoryId, number>>; // lo que colocó cada uno en la preparación (propios y neutrales); en la simultánea, aún sin revelar
     confirmed: PlayerId[];
     neutralShare: Record<PlayerId, number>; // simultánea con 2 jugadores: neutrales que coloca cada uno
   } | null;

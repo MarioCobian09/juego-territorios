@@ -49,8 +49,15 @@ export interface Vista {
   mision: Mission | null;
   progreso: MissionProgress | null;
   acciones: Action[];
-  /** Lo que `yo` aún puede colocar en la colocación inicial (propios y neutrales); null fuera de ella. */
-  colocacion: { propios: number; neutrales: number } | null;
+  /**
+   * Colocación inicial (null fuera de ella): lo que `yo` aún puede colocar (propios y neutrales) y lo
+   * que ya colocó en el motor y todavía puede retirar (UNPLACE), por territorio.
+   */
+  colocacion: {
+    propios: number;
+    neutrales: number;
+    retirables?: Record<TerritoryId, number>;
+  } | null;
   ayudas: Ayudas;
 }
 

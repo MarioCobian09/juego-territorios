@@ -244,13 +244,13 @@ describe("Partida en línea: «Robaste una carta» (D11)", () => {
     expect(screen.getAllByText("Robaste una carta.")).toHaveLength(1);
     act(() => s.caer(cliente));
     act(() => s.volver(cliente));
-    expect(sesion.eventos()).toEqual([]); // el sync reinicia el registro de la sesión…
+    expect(sesion.eventos()).toHaveLength(1); // el mismo estado: el registro se conserva…
     expect(screen.getAllByText("Robaste una carta.")).toHaveLength(1); // …pero no se repite el aviso
     await userEvent.click(screen.getByRole("button", { name: /^Registro/ }));
-    expect(screen.getAllByText("Robaste una carta.")).toHaveLength(1);
+    expect(screen.getAllByText("Robaste una carta.")).toHaveLength(2); // aviso + una línea
     // un robo posterior sí cuenta, una sola vez
     act(() => s.inyectarEventos([robo(yo)]));
-    expect(screen.getAllByText("Robaste una carta.")).toHaveLength(2); // aviso + una línea
+    expect(screen.getAllByText("Robaste una carta.")).toHaveLength(3); // aviso + dos líneas
   });
 
   it("no se ve la pantalla intermedia de relevo para el aviso (cada dispositivo es un solo jugador)", () => {

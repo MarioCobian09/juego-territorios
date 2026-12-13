@@ -543,3 +543,41 @@ describe("colocación inicial automática (ADR-0029)", () => {
     });
   }
 });
+
+describe("UNPLACE: retirar lo colocado", () => {
+  for (const placement of ["one-by-one", "simultaneous"] as const) {
+    it(`devuelve lo propio y lo neutral, y solo lo que puso uno mismo (${placement})`, () => {
+      const s = iniciar(2, { initialPlacement: placement }).state;
+      const p = s.turnOrder[0] as PlayerId;
+      const rival = s.turnOrder[1] as PlayerId;
+      const [t, n] = [primero(s, p), primero(s, "neutral")];
+      const quitar = (territory: TerritoryId, count: number): Action => ({
+        type: "UNPLACE",
+        territory,
+        count,
+      });
+      expect(error(s, p, quitar(t, 1))).toBe("INVALID_COUNT"); // aún no puso nada
+      let x = aplicarOk(s, p, { type: "PLACE", territory: t, count: 3 }, rngFijo([])).state;
+      x = aplicarOk(x, p, { type: "PLACE_NEUTRAL", territory: n }, rngFijo([])).state;
+      for (const c of [0, -1, 1.5, 4]) expect(error(x, p, quitar(t, c))).toBe("INVALID_COUNT");
+      expect(error(x, p, quitar("toString", 1))).toBe("INVALID_TERRITORY");
+      expect(error(x, rival, quitar(t, 1))).toBe(
+        placement === "one-by-one" ? "NOT_YOUR_TURN" : "INVALID_COUNT",
+      );
+      x = aplicarOk(x, p, quitar(t, 3), rngFijo([])).state;
+      x = aplicarOk(x, p, quitar(n, 1), rngFijo([])).state;
+      expect(x.territories).toEqual(s.territories);
+      expect(x.players).toEqual(s.players);
+      expect(x.setup).toEqual(s.setup);
+    });
+  }
+
+  it("terminado el turno de colocación ya no se puede retirar", () => {
+    const s = iniciar(3, { initialPlacement: "one-by-one" }).state;
+    const p = s.currentPlayer as PlayerId;
+    const t = primero(s, p);
+    const count = s.players[p]?.armiesToPlace ?? 0;
+    const x = aplicarOk(s, p, { type: "PLACE", territory: t, count }, rngFijo([])).state;
+    expect(error(x, p, { type: "UNPLACE", territory: t, count: 1 })).toBe("NOT_YOUR_TURN");
+  });
+});

@@ -41,7 +41,7 @@ export interface EstadoUI {
   contexto: string;
   /** Territorio tocado: de refuerzo, de colocación, a reclamar o cuartel elegido. */
   seleccion: TerritoryId | null;
-  /** Colocaciones sin confirmar (territorio → ejércitos). */
+  /** Colocaciones sin enviar (territorio → ejércitos); negativo: retirar de lo ya enviado. */
   pendientes: Record<TerritoryId, number>;
   /** Colocaciones neutrales sin confirmar (partidas de 2 jugadores). */
   neutrales: Record<TerritoryId, number>;
@@ -62,12 +62,17 @@ export interface EstadoUI {
   /** «Hasta quedarme con n»; null = el valor por defecto. */
   parar: number | null;
   /**
-   * En línea: lo colocado ya se envió pero el servidor aún no lo aplicó. Se sigue mostrando (así el
-   * número sube al instante) hasta que los ejércitos totales cambian. Valor: total al enviar.
+   * En línea: lo colocado (o retirado, en negativo) que ya se envió y el servidor aún no aplicó. Se
+   * sigue mostrando, así el número cambia al instante, y se descuenta según va llegando (`alinear`).
    */
-  enviadoHuella?: number;
-  /** Cuándo se envió (ms): si el servidor no responde en unos segundos se olvida lo mostrado. */
-  enviadoEn?: number;
+  enviado?: {
+    /** Lo que el motor tenía colocado de este jugador al enviar. */
+    base: Record<TerritoryId, number>;
+    /** Lo enviado, por territorio. */
+    cambios: Record<TerritoryId, number>;
+    /** Cuándo se envió (ms): si el servidor no responde en unos segundos se olvida lo mostrado. */
+    en: number;
+  };
 }
 
 export type EventoUI =

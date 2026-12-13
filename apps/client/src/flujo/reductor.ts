@@ -4,17 +4,17 @@
 // esté permitida por `vista.acciones`: un evento que no corresponde al paso actual no hace nada.
 import type { Action, TerritoryId } from "@territorios/shared";
 import type { Vista } from "../sesion/tipos";
-import { acotar, ejercitos } from "./numeros";
+import { acotar, ejercitos, restarMapas } from "./numeros";
 import {
   accionesDe,
   alinear,
   candidatosBono,
+  colocadoEn,
   cantidadActual,
   dadosActuales,
   dadosMaximos,
   destinosAtaque,
   destinosMover,
-  ejercitosTotales,
   enFaseRefuerzo,
   limitesCantidad,
   objetivosColocar,
@@ -40,22 +40,46 @@ const SIN_SELECCION: Pick<
   parar: null,
 };
 
-/** Agrupa lo pendiente en acciones PLACE (una por territorio, en el orden en que se tocaron). */
-function colocaciones(ui: EstadoUI, vista: Vista): Action[] {
-  const validos = new Set(objetivosColocar(vista));
-  return Object.entries(ui.pendientes)
-    .filter(([t, n]) => n > 0 && validos.has(t))
-    .map(([territory, count]): Action => ({ type: "PLACE", territory, count }));
-}
+type Pendientes = Pick<EstadoUI, "pendientes" | "neutrales">;
 
-/** Agrupa los neutrales pendientes en acciones PLACE_NEUTRAL (una por ejército). */
-function colocacionesNeutrales(ui: EstadoUI, vista: Vista): Action[] {
-  const validos = new Set(objetivosNeutrales(vista));
-  return Object.entries(ui.neutrales)
-    .filter(([t]) => validos.has(t))
+/**
+ * Lo pendiente como acciones: primero lo que se retira (UNPLACE), luego PLACE (una por territorio,
+ * en el orden en que se tocaron) y PLACE_NEUTRAL (una por ejército).
+ */
+function colocaciones({ pendientes, neutrales }: Pendientes, vista: Vista): Action[] {
+  const propios = new Set(objetivosColocar(vista));
+  const grises = new Set(objetivosNeutrales(vista));
+  const retiradas = [...Object.entries(pendientes), ...Object.entries(neutrales)]
+    .filter(([, n]) => n < 0)
+    .map(([territory, n]): Action => ({ type: "UNPLACE", territory, count: -n }));
+  const puestas = Object.entries(pendientes)
+    .filter(([t, n]) => n > 0 && propios.has(t))
+    .map(([territory, count]): Action => ({ type: "PLACE", territory, count }));
+  const puestasNeutrales = Object.entries(neutrales)
+    .filter(([t, n]) => n > 0 && grises.has(t))
     .flatMap(([territory, n]) =>
       Array.from({ length: n }, (): Action => ({ type: "PLACE_NEUTRAL", territory })),
     );
+  return [...retiradas, ...puestas, ...puestasNeutrales];
+}
+
+/**
+ * Lo que se envía antes de confirmar. Por turnos, colocar el último ejército termina la colocación
+ * en el motor: ese se guarda hasta «Finalizar», y así hasta entonces todo se puede corregir.
+ */
+function sinElUltimo(ui: EstadoUI, paso: Paso, vista: Vista): Pendientes {
+  const { pendientes, neutrales } = ui;
+  const completa = paso.tipo === "colocar-inicial" && paso.faltan <= 0 && paso.neutrales <= 0;
+  if (!completa || vista.publico.config.initialPlacement === "simultaneous") {
+    return { pendientes, neutrales };
+  }
+  const positivo = (r: Record<TerritoryId, number>) => Object.keys(r).find((t) => (r[t] ?? 0) > 0);
+  const gris = positivo(neutrales);
+  if (gris !== undefined) return { pendientes, neutrales: restarMapas(neutrales, { [gris]: 1 }) };
+  const propio = positivo(pendientes);
+  return propio === undefined
+    ? { pendientes: {}, neutrales: {} }
+    : { pendientes: restarMapas(pendientes, { [propio]: 1 }), neutrales };
 }
 
 /** Aplica un cambio a las colocaciones pendientes guardando el estado anterior para deshacer. */
@@ -66,7 +90,7 @@ function conPendientes(
   neutrales: Record<TerritoryId, number> = ui.neutrales,
 ): EstadoUI {
   const sinCeros = (r: Record<TerritoryId, number>) =>
-    Object.fromEntries(Object.entries(r).filter(([, n]) => n > 0));
+    Object.fromEntries(Object.entries(r).filter(([, n]) => n !== 0));
   return {
     ...ui,
     pendientes: sinCeros(pendientes),
@@ -122,10 +146,9 @@ function tocar(ui: EstadoUI, vista: Vista, paso: Paso, id: TerritoryId): Resulta
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
     case "colocar-inicial":
-      // Se puede tocar lo que toca colocar ahora, o lo ya colocado en esta ronda (para quitarlo).
+      // Se puede tocar lo que toca colocar ahora, o lo ya colocado (para quitarlo).
       return (paso.faltan > 0 ? objetivosColocar(vista) : objetivosNeutrales(vista)).includes(id) ||
-        (ui.pendientes[id] ?? 0) > 0 ||
-        (ui.neutrales[id] ?? 0) > 0
+        colocadoEn(vista, ui, id) > 0
         ? { ui: { ...ui, seleccion: id }, enviar: [] }
         : mismo;
     case "refuerzo":
@@ -191,7 +214,7 @@ function colocar(
   if (paso.tipo === "colocar-inicial" && objetivosNeutrales(vista).includes(id)) {
     const hay = ui.neutrales[id] ?? 0;
     if (evento.tipo === "restar") {
-      return hay > 0
+      return colocadoEn(vista, ui, id) > 0
         ? conPendientes(ui, ui.pendientes, id, { ...ui.neutrales, [id]: hay - 1 })
         : ui;
     }
@@ -203,11 +226,16 @@ function colocar(
   if (!objetivosColocar(vista).includes(id)) return ui;
   const actual = ui.pendientes[id] ?? 0;
   if (evento.tipo === "restar") {
-    return actual > 0 ? conPendientes(ui, { ...ui.pendientes, [id]: actual - 1 }, id) : ui;
+    return colocadoEn(vista, ui, id) > 0
+      ? conPendientes(ui, { ...ui.pendientes, [id]: actual - 1 }, id)
+      : ui;
   }
   if (paso.faltan <= 0) return ui; // ya no quedan propios por colocar
   const suma = evento.tipo === "sumar" ? 1 : paso.faltan;
-  return conPendientes(ui, { ...ui.pendientes, [id]: actual + suma }, id);
+  // Puesto el último propio, lo que sigue son los neutrales: el territorio elegido se suelta.
+  const tocanNeutrales =
+    paso.tipo === "colocar-inicial" && suma === paso.faltan && paso.neutrales > 0;
+  return conPendientes(ui, { ...ui.pendientes, [id]: actual + suma }, tocanNeutrales ? null : id);
 }
 
 function sugerir(ui: EstadoUI, paso: Paso, vista: Vista): EstadoUI {
@@ -248,7 +276,7 @@ function confirmar(ui: EstadoUI, paso: Paso, vista: Vista): ResultadoReductor {
     }
     case "colocar-inicial": {
       if (paso.faltan > 0 || paso.neutrales > 0) return nada;
-      const enviar = [...colocaciones(ui, vista), ...colocacionesNeutrales(ui, vista)];
+      const enviar = colocaciones(ui, vista);
       if (vista.publico.config.initialPlacement === "simultaneous") {
         // Sin colocaciones nuevas, CONFIRM_PLACEMENT solo vale si el motor ya lo ofrece.
         const ofrecida = accionesDe(vista, "CONFIRM_PLACEMENT").length > 0;
@@ -343,14 +371,17 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
     case "confirmar":
       return confirmar(ui, paso, vista);
     case "volcar": {
-      if (paso.tipo !== "colocar-inicial" || ui.enviadoHuella !== undefined) return nada;
-      const enviar = [...colocaciones(ui, vista), ...colocacionesNeutrales(ui, vista)];
+      if (paso.tipo !== "colocar-inicial" || ui.enviado !== undefined) return nada;
+      const lote = sinElUltimo(ui, paso, vista);
+      const enviar = colocaciones(lote, vista);
       if (enviar.length === 0) return nada;
       // Lo enviado se sigue viendo hasta que el servidor lo aplique (ver `alinear`).
-      return {
-        ui: { ...ui, enviadoHuella: ejercitosTotales(vista), enviadoEn: Date.now() },
-        enviar,
+      const enviado = {
+        base: vista.colocacion?.retirables ?? {},
+        cambios: { ...lote.pendientes, ...lote.neutrales },
+        en: Date.now(),
       };
+      return { ui: { ...ui, enviado }, enviar };
     }
 
     case "empezarTurno":

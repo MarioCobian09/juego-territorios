@@ -1,4 +1,10 @@
-import { accionesDe, enFaseRefuerzo, objetivosColocar, objetivosNeutrales } from "../../flujo/paso";
+import {
+  accionesDe,
+  colocadoEn,
+  enFaseRefuerzo,
+  objetivosColocar,
+  objetivosNeutrales,
+} from "../../flujo/paso";
 import type { EstadoUI, EventoUI, Paso } from "../../flujo/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { infoColor } from "../colores";
@@ -114,8 +120,7 @@ function Contenido({
       const sel = ui.seleccion;
       const esNeutral = sel !== null && objetivosNeutrales(vista).includes(sel);
       const esPropio = sel !== null && objetivosColocar(vista).includes(sel);
-      const colocado =
-        sel === null ? 0 : esNeutral ? (ui.neutrales[sel] ?? 0) : (ui.pendientes[sel] ?? 0);
+      const colocado = sel === null ? 0 : colocadoEn(vista, ui, sel);
       const quedan = esNeutral ? neutrales : paso.faltan;
       const listo = paso.faltan === 0 && neutrales === 0;
       const puedeDeshacer = ui.historial.length > 0;

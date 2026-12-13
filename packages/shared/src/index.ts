@@ -37,7 +37,7 @@ export { validActions } from "./engine/acciones-validas";
 export { joinLobby, leaveLobby, setConnection, setSpectators } from "./engine/sala";
 export type { ResultadoSala } from "./engine/sala";
 export { estadoDeMirada, snapshotPrivado } from "./engine/mirada";
-export { colocacionPendiente } from "./engine/preparacion";
+export { colocacionPendiente, colocacionRetirable } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
 export type { OpcionesBot, OpcionesPartida, ResultadoPartida } from "./bots/bot";

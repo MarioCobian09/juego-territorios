@@ -10,6 +10,7 @@ import {
   confirmPlacement,
   placeNeutral,
   placeSetup,
+  unplace,
 } from "./preparacion";
 import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, masAmenazado, placeReinforcement, tradeCards } from "./refuerzo";
@@ -131,6 +132,9 @@ function aplicarUna(
       break;
     case "PLACE_NEUTRAL":
       r = placeNeutral(state, playerId, action, rng, now);
+      break;
+    case "UNPLACE":
+      r = unplace(state, playerId, action, rng, now);
       break;
     case "CONFIRM_PLACEMENT":
       r = confirmPlacement(state, playerId, action, rng, now);

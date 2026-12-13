@@ -288,3 +288,56 @@ export function encuadrar(
     g,
   );
 }
+
+/** Postura del tablero en la pelea: giro e inclinación en grados (los mismos del CSS de `.mapa-3d`). */
+export interface Postura {
+  giro: number;
+  inclinacion: number;
+}
+
+/** Origen de la transformación de `.mapa-3d` (fracción de la vista): `transform-origin: 50% 55%`. */
+const ORIGEN_POSTURA = { x: 0.5, y: 0.55 };
+
+/**
+ * Como `encuadrar`, pero con el mapa girado e inclinado: mide los puntos ya girados (un par en
+ * vertical que se pone en horizontal cabe mucho más grande) y los centra en la zona libre.
+ */
+export function encuadrarEnPostura(
+  puntos: readonly Punto[],
+  g: Geometria,
+  margen: { x: number; sup: number; inf: number },
+  postura: Postura,
+): Camara {
+  if (puntos.length === 0) return vistaGeneral(g);
+  const a = (postura.giro * Math.PI) / 180;
+  const [cos, sen] = [Math.cos(a), Math.sin(a)];
+  const aplasta = Math.cos((postura.inclinacion * Math.PI) / 180);
+  const xs = puntos.map((p) => p.x * cos - p.y * sen);
+  const ys = puntos.map((p) => p.x * sen + p.y * cos);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  const libreAncho = Math.max(g.vistaAncho - 2 * margen.x, 1);
+  const libreAlto = Math.max(g.vistaAlto - margen.sup - margen.inf, 1);
+  const base = escalaBase(g);
+  const ajuste = Math.min(
+    libreAncho / Math.max(x1 - x0, 1),
+    libreAlto / Math.max((y1 - y0) * aplasta, 1),
+  );
+  const zoom = acotar(ajuste / base, ZOOM_MIN, g.zoomMax ?? ZOOM_MAX);
+  const s = base * zoom;
+  // Centro buscado, deshaciendo la inclinación y el giro alrededor del origen.
+  const ox = g.vistaAncho * ORIGEN_POSTURA.x;
+  const oy = g.vistaAlto * ORIGEN_POSTURA.y;
+  const dx = g.vistaAncho / 2 - ox;
+  const dy = (margen.sup + libreAlto / 2 - oy) / aplasta;
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  return limitar(
+    {
+      zoom,
+      x: ox + dx * cos + dy * sen - (mx * cos + my * sen) * s,
+      y: oy - dx * sen + dy * cos - (my * cos - mx * sen) * s,
+    },
+    g,
+  );
+}

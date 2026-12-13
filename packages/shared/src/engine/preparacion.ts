@@ -310,6 +310,29 @@ export function colocacionPendiente(
   };
 }
 
+/** Anota en `hidden` (privado) lo que `p` lleva colocado, para poder retirarlo; `delta` negativo lo quita. */
+function anotar(setup: Setup, p: PlayerId, t: TerritoryId, delta: number): Setup["hidden"] {
+  const propio = { ...(setup.hidden[p] ?? {}) };
+  const n = (propio[t] ?? 0) + delta;
+  if (n > 0) propio[t] = n;
+  else delete propio[t];
+  return { ...setup.hidden, [p]: propio };
+}
+
+/**
+ * Lo que `p` colocó en la preparación y aún puede retirar (UNPLACE), por territorio: mientras no
+ * confirme (simultánea) o mientras siga siendo su turno de colocación (uno por uno).
+ */
+export function colocacionRetirable(state: GameState, p: PlayerId): Record<TerritoryId, number> {
+  const setup = state.setup;
+  if (state.status !== "SETUP_PLACE" || !setup) return {};
+  const puede =
+    state.config.initialPlacement === "simultaneous"
+      ? !setup.confirmed.includes(p)
+      : state.currentPlayer === p;
+  return puede ? { ...(setup.hidden[p] ?? {}) } : {};
+}
+
 /** Uno por uno: si el jugador actual completó su ronda, pasa el turno de colocación. */
 function quizaPasarTurno(state: GameState): { state: GameState; events: GameEvent[] } {
   const setup = state.setup as Setup;
@@ -337,8 +360,7 @@ export const placeSetup: Manejador<"PLACE"> = (state, playerId, action, rng, now
 
   if (simultanea) {
     if (count > colocacionPendiente(state, playerId).propios) return rechazo("INVALID_COUNT");
-    const propio = setup.hidden[playerId] ?? {};
-    const hidden = { ...setup.hidden, [playerId]: { ...propio, [t]: (propio[t] ?? 0) + count } };
+    const hidden = anotar(setup, playerId, t, count);
     return aceptada({ state: { ...state, setup: { ...setup, hidden } }, events: [] });
   }
 
@@ -349,7 +371,11 @@ export const placeSetup: Manejador<"PLACE"> = (state, playerId, action, rng, now
     ...state,
     territories: { ...state.territories, [t]: { ...actual, armies: actual.armies + count } },
     players: conPendientes(state, { [playerId]: pendientes(state, playerId) - count }),
-    setup: { ...setup, roundOwnPlaced: setup.roundOwnPlaced + count },
+    setup: {
+      ...setup,
+      roundOwnPlaced: setup.roundOwnPlaced + count,
+      hidden: anotar(setup, playerId, t, count),
+    },
   };
   const evento: GameEvent = { type: "ARMIES_PLACED", player: playerId, territory: t, count };
   const r = quizaPasarTurno(s);
@@ -374,8 +400,7 @@ export const placeNeutral: Manejador<"PLACE_NEUTRAL"> = (state, playerId, action
   if (state.territories[t]?.owner !== NEUTRAL) return rechazo("NOT_OWNER");
 
   if (simultanea) {
-    const propio = setup.hidden[playerId] ?? {};
-    const hidden = { ...setup.hidden, [playerId]: { ...propio, [t]: (propio[t] ?? 0) + 1 } };
+    const hidden = anotar(setup, playerId, t, 1);
     return aceptada({ state: { ...state, setup: { ...setup, hidden } }, events: [] });
   }
 
@@ -385,6 +410,7 @@ export const placeNeutral: Manejador<"PLACE_NEUTRAL"> = (state, playerId, action
     territories: { ...state.territories, [t]: { ...actual, armies: actual.armies + 1 } },
     setup: {
       ...setup,
+      hidden: anotar(setup, playerId, t, 1),
       roundNeutralPlaced: setup.roundNeutralPlaced + 1,
       neutralToPlace: setup.neutralToPlace - 1,
       neutralShare: { ...setup.neutralShare, [playerId]: (setup.neutralShare[playerId] ?? 0) - 1 },
@@ -393,6 +419,55 @@ export const placeNeutral: Manejador<"PLACE_NEUTRAL"> = (state, playerId, action
   const evento: GameEvent = { type: "ARMIES_PLACED", player: NEUTRAL, territory: t, count: 1 };
   const r = quizaPasarTurno(s);
   return cerrar({ state: r.state, events: [evento, ...r.events] }, rng, now);
+};
+
+/**
+ * UNPLACE: retira ejércitos que el propio jugador colocó (suyos o neutrales) y se los devuelve para
+ * volver a colocarlos. Solo lo suyo, y solo antes de terminar su colocación.
+ */
+export const unplace: Manejador<"UNPLACE"> = (state, playerId, action) => {
+  const setup = state.setup;
+  if (state.status !== "SETUP_PLACE" || !setup) return rechazo("WRONG_PHASE");
+  const simultanea = state.config.initialPlacement === "simultaneous";
+  if (simultanea) {
+    if (setup.confirmed.includes(playerId)) return rechazo("WRONG_PHASE");
+  } else if (state.currentPlayer !== playerId) {
+    return rechazo("NOT_YOUR_TURN");
+  }
+  const { territory: t, count } = action;
+  if (!territorioValido(state, t)) return rechazo("INVALID_TERRITORY");
+  if (!cantidadValida(count)) return rechazo("INVALID_COUNT");
+  const puestos = setup.hidden[playerId] ?? {};
+  if (!Object.hasOwn(puestos, t) || count > (puestos[t] ?? 0)) return rechazo("INVALID_COUNT");
+
+  const hidden = anotar(setup, playerId, t, -count);
+  if (simultanea) {
+    return aceptada({ state: { ...state, setup: { ...setup, hidden } }, events: [] });
+  }
+
+  const actual = state.territories[t] as Territorios[TerritoryId];
+  const neutral = actual.owner === NEUTRAL;
+  const s: GameState = {
+    ...state,
+    territories: { ...state.territories, [t]: { ...actual, armies: actual.armies - count } },
+    players: neutral
+      ? state.players
+      : conPendientes(state, { [playerId]: pendientes(state, playerId) + count }),
+    setup: neutral
+      ? {
+          ...setup,
+          hidden,
+          roundNeutralPlaced: setup.roundNeutralPlaced - count,
+          neutralToPlace: setup.neutralToPlace + count,
+          neutralShare: {
+            ...setup.neutralShare,
+            [playerId]: (setup.neutralShare[playerId] ?? 0) + count,
+          },
+        }
+      : { ...setup, hidden, roundOwnPlaced: setup.roundOwnPlaced - count },
+  };
+  const player = neutral ? NEUTRAL : playerId;
+  return aceptada({ state: s, events: [{ type: "ARMIES_REMOVED", player, territory: t, count }] });
 };
 
 /**

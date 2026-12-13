@@ -11,11 +11,14 @@ import {
   escalaPantalla,
   factorInsignia,
   limitar,
+  encuadrarEnPostura,
   vistaGeneral,
   type Camara,
   type Caja,
   type Geometria,
   type MargenEncuadre,
+  type Postura,
+  type Punto,
 } from "./camara";
 import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
@@ -67,7 +70,10 @@ export interface Escena {
     ms?: number,
     desplazados?: Record<string, number>,
     margen?: MargenEncuadre,
+    postura?: Postura,
   ): Camara;
+  /** Ángulo (grados) de la recta que va del ancla de `a` a la de `b`. */
+  angulo(a: string, b: string): number;
   /**
    * Lado de la copia del mapa que pone a `b` junto a `a` cuando el camino corto cruza el borde
    * (Alaska ↔ Kamchatka): -1 izquierda, 1 derecha, 0 si no hace falta.
@@ -81,8 +87,6 @@ export interface Escena {
   anchoMapa(): number;
   /** Lleva la cámara a `c` con una animación suave de `ms`. */
   irACamara(c: Camara, ms: number): void;
-  /** Lienzo ajustado (true) o amplio (false); se aplica en la siguiente cámara. */
-  lienzoInclinado(si: boolean): void;
   /** Zoom máximo permitido (4 por defecto; la pelea de dados lo sube). */
   zoomMaximo(z: number | null): void;
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
@@ -107,8 +111,6 @@ function crearCapa(raiz: SVGSVGElement, id: string, antesDe: Element | null): SV
 const MARGEN_BONO = 4;
 /** El SVG se dibuja un 60 % más grande que la vista, centrado, para cubrirla al inclinarse. */
 const MARGEN_SVG = 1.6;
-/** Lienzo más ajustado mientras el mapa está inclinado: menos píxeles que rasterizar en el móvil. */
-const MARGEN_SVG_INCLINADO = 1.25;
 
 export function crearEscena(
   vista: HTMLElement,
@@ -174,6 +176,8 @@ export function crearEscena(
   let desplazamientos = new Map<string, number>();
   let ultimasFlechas: Parameters<Escena["flechas"]>[0] = [];
   let animacion = 0;
+  /** ¿La animación en curso es un viaje a otro encuadre (`irACamara`)? */
+  let viajando = false;
   const oyentes = new Set<() => void>();
   let firmaResaltes = "";
   let firmaSeleccion = "";
@@ -202,7 +206,6 @@ export function crearEscena(
     }
   };
 
-  let margenSvg = MARGEN_SVG;
   const aplicarCamara = () => {
     const s = escalaPantalla(camara, geometria);
     raiz.style.transformOrigin = "0 0";
@@ -210,7 +213,7 @@ export function crearEscena(
     if (vw > 0 && vh > 0) {
       // El SVG mide la vista (con un margen para cuando el mapa se inclina) y la cámara mueve su
       // viewBox: siempre se rasteriza a la resolución de la pantalla, nítido a cualquier zoom.
-      const k = margenSvg;
+      const k = MARGEN_SVG;
       const ox = (-(k - 1) / 2) * vw;
       const oy = (-(k - 1) / 2) * vh;
       raiz.setAttribute(
@@ -250,7 +253,11 @@ export function crearEscena(
       vistaAncho: vista.clientWidth,
       vistaAlto: vista.clientHeight,
     };
-    camara = limitar(camara, geometria);
+    // Sin acercar, el mapa se vuelve a centrar (al girar el teléfono quedaba corrido a un lado).
+    camara =
+      geometria.cubrir === true && camara.zoom <= 1
+        ? vistaGeneral(geometria)
+        : limitar(camara, geometria);
     aplicarCamara();
   };
 
@@ -270,6 +277,26 @@ export function crearEscena(
       const c = clonarContorno(id, clase);
       if (c) capa.appendChild(c);
     }
+  };
+
+  /** Puntos del borde de los territorios (o las esquinas de sus cajas, si no hay diseño: pruebas). */
+  const contorno = (ids: readonly string[], cajas: readonly Caja[]): Punto[] => {
+    const puntos: Punto[] = [];
+    for (const id of ids) {
+      const camino = caminos.get(id);
+      const largo = camino?.getTotalLength?.() ?? 0;
+      for (let i = 0; camino && largo > 0 && i < 48; i++) {
+        const p = camino.getPointAtLength((largo * i) / 48);
+        puntos.push({ x: p.x, y: p.y });
+      }
+    }
+    if (puntos.length > 0) return puntos;
+    return cajas.flatMap((c) => [
+      { x: c.x, y: c.y },
+      { x: c.x + c.ancho, y: c.y },
+      { x: c.x, y: c.y + c.alto },
+      { x: c.x + c.ancho, y: c.y + c.alto },
+    ]);
   };
 
   const territorioEn = (
@@ -328,10 +355,6 @@ export function crearEscena(
       camara = limitar(camara, geometria);
       aplicarCamara();
     },
-    lienzoInclinado(si) {
-      margenSvg = si ? MARGEN_SVG_INCLINADO : MARGEN_SVG;
-      aplicarCamara();
-    },
     zoomMaximo(z) {
       geometria = { ...geometria, zoomMax: z ?? undefined };
     },
@@ -339,6 +362,7 @@ export function crearEscena(
       const destino = limitar(camara, geometria);
       const desde = camara;
       if (destino.x === desde.x && destino.y === desde.y) return;
+      if (viajando) return; // la cámara va a otro sitio: cortarla la dejaba a medio camino
       if (animacion) cancelAnimationFrame(animacion);
       const t0 = performance.now();
       const paso = (ahora: number) => {
@@ -365,7 +389,8 @@ export function crearEscena(
       const desde = camara;
       if (animacion) cancelAnimationFrame(animacion);
       const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-      if (ms <= 0 || reducir) {
+      viajando = ms > 0 && !reducir;
+      if (!viajando) {
         camara = destino;
         aplicarCamara();
         return;
@@ -386,6 +411,7 @@ export function crearEscena(
         const mx = m0.x + (m1.x - m0.x) * e;
         const my = m0.y + (m1.y - m0.y) * e;
         camara = t < 1 ? { zoom, x: vw / 2 - mx * s, y: vh / 2 - my * s } : destino;
+        viajando = t < 1;
         aplicarCamara();
         animacion = t < 1 ? requestAnimationFrame(paso) : 0;
       };
@@ -514,7 +540,11 @@ export function crearEscena(
     },
     desplazamiento: (id) => desplazamientos.get(id) ?? 0,
     anchoMapa: () => recursos.ancho,
-    encuadrar(ids, ms = 0, desplazados = {}, margen) {
+    angulo(a, b) {
+      const [p, q] = [recursos.anclas[a], recursos.anclas[b]];
+      return p && q ? (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI : 0;
+    },
+    encuadrar(ids, ms = 0, desplazados = {}, margen, postura) {
       const cajas = ids.flatMap((id) => {
         const camino = caminos.get(id);
         const ancla = recursos.anclas[id];
@@ -530,7 +560,10 @@ export function crearEscena(
         if (caja) caja = { ...caja, x: caja.x + (desplazados[id] ?? 0) };
         return caja ? [caja] : [];
       });
-      const destino = limitar(encuadrar(cajas, geometria, margen), geometria);
+      const destino =
+        postura && typeof margen === "object"
+          ? encuadrarEnPostura(contorno(ids, cajas), geometria, margen, postura)
+          : limitar(encuadrar(cajas, geometria, margen), geometria);
       if (ms > 0) escena.irACamara(destino, ms);
       else escena.fijarCamara(destino);
       return destino;

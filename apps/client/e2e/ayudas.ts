@@ -42,6 +42,22 @@ export async function pulsar(page: Page, nombre: string | RegExp): Promise<void>
   await page.getByRole("button", { name: nombre }).first().click();
 }
 
+/** Con un territorio elegido, coloca todo lo que queda con el selector que sale junto a él. */
+async function colocarTodos(page: Page): Promise<void> {
+  // Con un solo ejército por colocar el selector no ofrece «Todos»: basta «+».
+  await page.waitForTimeout(450); // el selector ignora toques recién abierto (toque fantasma)
+  // El selector va con aria-hidden (no es para lectores de pantalla): se busca por clase. «Todos»
+  // queda bajo la tarjeta inferior en pantallas bajas, así que se activa sin clic de ratón.
+  const rueda = page.locator(".botones-circulo");
+  await rueda.first().waitFor({ timeout: 8000 });
+  const todos = rueda.locator(".rueda-todos:not([disabled])");
+  await (
+    (await todos.count())
+      ? todos.first()
+      : rueda.locator(".circulo-boton:not(.circulo-confirmar)").nth(1)
+  ).dispatchEvent("click");
+}
+
 /** Toca un territorio: busca un punto de su relleno que de verdad reciba el toque y hace clic ahí. */
 export async function tocarTerritorio(page: Page, id: string): Promise<void> {
   // La cámara puede estar animándose (acercar/inclinar): se reintenta hasta que el territorio se vea.
@@ -222,19 +238,7 @@ export async function jugarUnPaso(
       }
       esperasCalculo = 0;
       await tocarTerritorio(page, primero as string);
-      // Por turnos (ADR-0029) se coloca por rondas; el selector junto al territorio trae «Todos».
-      // Con un solo ejército por colocar el selector no ofrece «Todos»: basta «+».
-      await page.waitForTimeout(450); // el selector ignora toques recién abierto (toque fantasma)
-      // El selector va con aria-hidden (no es para lectores de pantalla): se busca por clase. «Todos»
-      // queda bajo la tarjeta inferior en pantallas bajas, así que se activa sin clic de ratón.
-      const rueda = page.locator(".botones-circulo");
-      await rueda.first().waitFor({ timeout: 8000 });
-      const todos = rueda.locator(".rueda-todos:not([disabled])");
-      await (
-        (await todos.count())
-          ? todos.first()
-          : rueda.locator(".circulo-boton:not(.circulo-confirmar)").nth(1)
-      ).dispatchEvent("click");
+      await colocarTodos(page);
       await pulsar(page, /^Finalizar/); // «Siguiente» de la barra de fases confirma lo colocado
       break;
     }
@@ -253,8 +257,7 @@ export async function jugarUnPaso(
       break;
     case "refuerzo":
       await tocarTerritorio(page, primero as string);
-      await pulsar(page, "Menú de acciones");
-      await pulsar(page, "Todos aquí");
+      await colocarTodos(page);
       await pulsar(page, /^Finalizar/);
       break;
     case "ataque-menu":

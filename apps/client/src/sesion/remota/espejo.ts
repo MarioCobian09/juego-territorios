@@ -17,6 +17,9 @@ export interface ResultadoEspejo {
   resync: boolean;
 }
 
+/** Comparación por contenido (los mensajes del servidor traen siempre las claves en el mismo orden). */
+const iguales = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
 export class Espejo {
   private constructor(
     /** `seq` del último estado público aplicado (0 sin `sync`). */
@@ -54,6 +57,15 @@ export class Espejo {
   aplicar(msg: MensajeServidor): ResultadoEspejo {
     switch (msg.type) {
       case "sync": {
+        // Respuesta al latido sin nada nuevo: se conserva todo (vaciar lo privado y los eventos hacía
+        // que la pantalla se desmontara y volviera a montarse cada pocos segundos).
+        if (
+          msg.seq === this.seq &&
+          iguales(msg.state, this.publico) &&
+          iguales(msg.you, this.you)
+        ) {
+          return { espejo: this, resync: false };
+        }
         return {
           espejo: new Espejo(
             msg.seq,
@@ -97,6 +109,9 @@ export class Espejo {
       }
       case "private": {
         if (msg.seq < this.seqPrivado) return { espejo: this, resync: false };
+        if (msg.seq === this.seqPrivado && iguales(msg.snapshot, this.privado)) {
+          return { espejo: this, resync: false };
+        }
         return {
           espejo: new Espejo(
             this.seq,

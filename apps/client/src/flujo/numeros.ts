@@ -12,3 +12,20 @@ export function acotar(n: number, min: number, max: number): number {
 export function ejercitos(vista: Vista, t: TerritoryId): number {
   return vista.publico.territories[t]?.armies ?? 0;
 }
+
+type Cuentas = Readonly<Record<string, number>>;
+
+/** `a − b` por clave, sin los ceros. */
+export function restarMapas(a: Cuentas, b: Cuentas): Record<string, number> {
+  const r: Record<string, number> = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const n = (a[k] ?? 0) - (b[k] ?? 0);
+    if (n !== 0) r[k] = n;
+  }
+  return r;
+}
+
+/** Las entradas cuya clave cumple `vale`. */
+export function filtrar(a: Cuentas, vale: (clave: string) => boolean): Record<string, number> {
+  return Object.fromEntries(Object.entries(a).filter(([k]) => vale(k)));
+}

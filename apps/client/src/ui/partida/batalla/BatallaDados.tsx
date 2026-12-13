@@ -45,8 +45,8 @@ export function precargarDados(): () => void {
 }
 
 /**
- * Capa sobre el mapa con los dados 3D de la batalla. Se pulsa «Saltar» (o en cualquier parte) para
- * ver ya el resultado. La escena se carga solo al primer ataque.
+ * Capa sobre el mapa con los dados 3D de la batalla. Solo «Saltar» adelanta el resultado: un toque
+ * en cualquier otra parte no hace nada. La escena se carga solo al primer ataque.
  */
 export function BatallaDados(p: BatallaDadosProps) {
   const cont = useRef<HTMLDivElement>(null);
@@ -58,21 +58,18 @@ export function BatallaDados(p: BatallaDadosProps) {
   });
 
   // El mapa escucha los toques en su contenedor (nativo, antes que React): sin esto se quedaba con
-  // el toque (arrastre) y «Saltar» no respondía. Tocar en cualquier parte de la batalla salta.
+  // el toque (arrastre) y «Saltar» no respondía.
   useEffect(() => {
     const el = cont.current;
     if (!el) return;
     const parar = (e: Event) => e.stopPropagation();
-    const saltar = () => curso.current?.saltar();
     for (const t of ["pointerdown", "pointerup", "mousedown", "touchstart", "wheel"]) {
       el.addEventListener(t, parar);
     }
-    el.addEventListener("click", saltar);
     return () => {
       for (const t of ["pointerdown", "pointerup", "mousedown", "touchstart", "wheel"]) {
         el.removeEventListener(t, parar);
       }
-      el.removeEventListener("click", saltar);
     };
   }, []);
 
@@ -117,7 +114,7 @@ export function BatallaDados(p: BatallaDadosProps) {
 
   return (
     <div ref={cont} className="batalla-dados" aria-hidden="true">
-      <button type="button" className="batalla-saltar">
+      <button type="button" className="batalla-saltar" onClick={() => curso.current?.saltar()}>
         Saltar ▸▸
       </button>
     </div>

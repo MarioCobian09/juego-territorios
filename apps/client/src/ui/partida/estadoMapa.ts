@@ -4,7 +4,7 @@ import type { TerritoryId } from "@territorios/shared";
 import type { EstadoUI, Paso, Resaltado } from "../../flujo/tipos";
 import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
 import type { Vista } from "../../sesion/tipos";
-import { cantidadActual } from "../../flujo/paso";
+import { cantidadActual, colocadoEn } from "../../flujo/paso";
 import { infoColor } from "../colores";
 
 /** Territorios neutrales y sin dueño (aún sin reclamar). */
@@ -33,7 +33,9 @@ export function estadoMapa(
 ): EstadoMapa {
   const sel = territorioSeleccionado(paso, ui);
   // Todo lo que había por colocar va a un solo territorio: ese se marca en amarillo.
-  const conPendientes = Object.keys(ui.pendientes);
+  const conPendientes = Object.keys(vista.publico.territories).filter(
+    (id) => vista.publico.territories[id]?.owner === vista.yo && colocadoEn(vista, ui, id) > 0,
+  );
   const unico =
     (paso.tipo === "refuerzo" || paso.tipo === "colocar-inicial") &&
     paso.faltan === 0 &&
@@ -73,7 +75,7 @@ export function estadoMapa(
     } else if (sel === id && r !== undefined) r = "seleccionado";
     estado[id] = {
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
-      ejercitos: t.armies + (mov?.to === id ? n : mov?.from === id ? -n : 0),
+      ejercitos: t.armies + Math.min(0, cambio) + (mov?.to === id ? n : mov?.from === id ? -n : 0),
       emblema: c ? c.emblema : t.owner === "neutral" ? "○" : "·",
       ...(r !== undefined ? { resaltado: r } : {}),
       ...(cambio > 0 ? { cambio } : {}),

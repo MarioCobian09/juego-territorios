@@ -122,6 +122,7 @@ function accionValida(a: unknown): a is Action {
     case "CHOOSE_HQ":
       return clavesExactas(a, ["type", "territory"]) && esCadena(a.territory);
     case "PLACE":
+    case "UNPLACE":
       return (
         clavesExactas(a, ["type", "territory", "count"]) &&
         esCadena(a.territory) &&

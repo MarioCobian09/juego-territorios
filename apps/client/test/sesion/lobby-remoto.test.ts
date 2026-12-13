@@ -77,7 +77,7 @@ describe("SesionRemota en el lobby", () => {
     expect(sesion.eventos()).toHaveLength(2);
     servidor.caer(cliente);
     servidor.volver(cliente);
-    expect(sesion.eventos()).toEqual([]); // el sync reinicia el registro…
+    expect(sesion.eventos()).toHaveLength(2); // sin nada nuevo en el servidor, el registro se conserva…
     expect(sesion.contadorEventos()).toBe(2); // …pero lo ya contado no se vuelve a ver como nuevo
     servidor.inyectarEventos([{ type: "CARD_AWARDED", player: "j1" }]);
     expect(sesion.contadorEventos()).toBe(3);
