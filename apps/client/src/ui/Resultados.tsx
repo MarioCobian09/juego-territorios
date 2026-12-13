@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useApp } from "../estado/app";
 import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
+import { crearNombres, describirMision } from "./partida/textos";
 import { comoRemota } from "./usarSesion";
 
 type Motivo = "world-conquest" | "mission" | "headquarters" | "turn-limit";
@@ -40,13 +41,16 @@ export function Resultados() {
     );
   }
 
-  // Solo estado público: aquí nunca se muestran cartas ni misiones de nadie.
-  const publico = sesion.vista(yo).publico;
+  // Solo estado público. Las misiones se revelan al terminar: vienen en el evento GAME_OVER.
+  const vista = sesion.vista(yo);
+  const publico = vista.publico;
   const fin = sesion
     .eventos()
     .reverse()
     .find((e) => e.type === "GAME_OVER");
   const ganador = fin?.type === "GAME_OVER" ? { winner: fin.winner, reason: fin.reason } : null;
+  const misiones = fin?.type === "GAME_OVER" ? fin.missions : undefined;
+  const nombres = misiones && partida ? crearNombres(partida.mapa) : null;
   const filas = Object.entries(publico.players).map(([id, j]) => {
     let territorios = 0;
     let ejercitos = 0;
@@ -107,6 +111,7 @@ export function Resultados() {
               <th scope="col">Jugador</th>
               <th scope="col">Territorios</th>
               <th scope="col">Ejércitos</th>
+              {misiones && <th scope="col">Misión secreta</th>}
             </tr>
           </thead>
           <tbody>
@@ -123,6 +128,11 @@ export function Resultados() {
                   </th>
                   <td>{f.territorios}</td>
                   <td>{f.ejercitos}</td>
+                  {misiones && nombres && (
+                    <td>
+                      {misiones[f.id] ? describirMision(misiones[f.id]!, vista, nombres) : "—"}
+                    </td>
+                  )}
                 </tr>
               );
             })}

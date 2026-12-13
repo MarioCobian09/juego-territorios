@@ -1,12 +1,24 @@
 // Textos de la pantalla de partida: línea de estado, cartas y misión, siempre en español.
 import type { Card, Mission } from "@territorios/shared";
 import type { Paso } from "../../flujo/tipos";
+import { cargarMapa } from "../../mapa/datos";
 import type { Vista } from "../../sesion/tipos";
 
 /** Nombres de territorios y continentes del mapa en juego (para no mostrar nunca un id). */
 export interface Nombres {
   territorio(id: string): string;
   continente(id: string): string;
+}
+
+export function crearNombres(mapaId: string): Nombres & { continenteDe(id: string): string } {
+  const mapa = cargarMapa(mapaId);
+  const territorios = new Map(mapa.territories.map((t) => [t.id, t]));
+  const continentes = new Map(mapa.continents.map((c) => [c.id, c.name]));
+  return {
+    territorio: (id) => territorios.get(id)?.name ?? id,
+    continente: (id) => continentes.get(id) ?? id,
+    continenteDe: (id) => territorios.get(id)?.continent ?? "",
+  };
 }
 
 export const plural = (n: number, uno: string, varios: string): string =>

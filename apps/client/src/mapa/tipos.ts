@@ -17,6 +17,8 @@ export interface EstadoTerritorio {
   cambio?: number;
   /** Todos los refuerzos van a este territorio: la insignia se pinta de amarillo intenso. */
   todoAqui?: boolean;
+  /** Aquí está el cuartel general de alguien: color CSS de su dueño original (modo Cuartel General). */
+  cuartel?: string;
 }
 
 export type EstadoMapa = Record<TerritoryId, EstadoTerritorio>;

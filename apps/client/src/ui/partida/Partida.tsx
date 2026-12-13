@@ -19,7 +19,6 @@ import { necesitaRelevo, humanoQueDecide } from "../../flujo/relevo";
 import { resaltados } from "../../flujo/resaltados";
 import { reducirUI } from "../../flujo/reductor";
 import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
-import { cargarMapa } from "../../mapa/datos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
 import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
@@ -62,7 +61,7 @@ import {
   robaCarta,
   type ResumenTirada,
 } from "./resumen";
-import { lineaEstado, type Nombres } from "./textos";
+import { crearNombres, lineaEstado } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
@@ -123,17 +122,6 @@ export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {})
       antiReboteMs={antiReboteMs}
     />
   );
-}
-
-function crearNombres(mapaId: string): Nombres & { continenteDe(id: string): string } {
-  const mapa = cargarMapa(mapaId);
-  const territorios = new Map(mapa.territories.map((t) => [t.id, t]));
-  const continentes = new Map(mapa.continents.map((c) => [c.id, c.name]));
-  return {
-    territorio: (id) => territorios.get(id)?.name ?? id,
-    continente: (id) => continentes.get(id) ?? id,
-    continenteDe: (id) => territorios.get(id)?.continent ?? "",
-  };
 }
 
 function PartidaActiva({
@@ -296,12 +284,6 @@ function PartidaActiva({
 
   const finalizada = registro[registro.length - 1];
   const gane = finalizada?.type === "GAME_OVER" && finalizada.winner === visor;
-  useEffect(() => {
-    if (!fin) return;
-    sonar(gane ? "victoria" : "derrota");
-    irAResultados();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fin, irAResultados]);
 
   // Tras cada acción, si le toca a un bot, se le deja jugar (una sola ejecución a la vez).
   useEffect(() => {
@@ -338,6 +320,19 @@ function PartidaActiva({
       abrirBatalla(resumen, atacante, defensor, estadoAntes);
     },
   });
+  const hayBatalla = batalla !== null;
+  useEffect(() => {
+    // Primero acaba la última batalla y se ve un momento el mapa final; después, los resultados.
+    if (!fin || hayBatalla) return;
+    const terminar = () => {
+      sonar(gane ? "victoria" : "derrota");
+      irAResultados();
+    };
+    if (!hayTransicion()) return terminar();
+    const id = window.setTimeout(terminar, 1600);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fin, hayBatalla, irAResultados]);
 
   // Dados rotos en la tirada que se está viendo: los números del combate bajan con cada uno.
   const [bajas, setBajas] = useState({ clave: 0, a: 0, d: 0 });

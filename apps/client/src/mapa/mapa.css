@@ -119,6 +119,20 @@
   fill: #13212a;
 }
 
+/* Cuartel general: estrella sobre el círculo, con el color de quien lo fundó (aunque lo hayan tomado). */
+.mapa-lienzo .insignia-cuartel circle {
+  fill: var(--cuartel, #888);
+  stroke: #ffd76a;
+  stroke-width: 2;
+}
+.mapa-lienzo .insignia-cuartel text {
+  fill: #ffd76a;
+  font-size: 14px;
+  stroke: #13212a;
+  stroke-width: 2px;
+  paint-order: stroke;
+}
+
 /* Controles */
 .mapa-controles {
   position: absolute;

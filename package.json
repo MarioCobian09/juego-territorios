@@ -15,6 +15,7 @@
     "validate:maps": "corepack pnpm --filter @territorios/shared validate:maps",
     "calibrate": "corepack pnpm --filter @territorios/shared calibrate",
     "e2e": "corepack pnpm --filter @territorios/client e2e",
+    "e2e:modos": "corepack pnpm --filter @territorios/client e2e:modos",
     "e2e:multi": "corepack pnpm --filter @territorios/client e2e:multi"
   },
   "devDependencies": {

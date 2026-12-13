@@ -24,6 +24,9 @@ Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos f
 - **En la pelea lo demás se apaga más** (26 % en vez de 45 %): los colores claros, como el naranja, seguían pareciendo encendidos.
 - **Selector al colocar, con ratón:** el − / + aparece con solo pasar el cursor por cualquier parte de un territorio propio (no hace falta acertar al círculo) y se queda en él hasta pasar por otro. Antes, con un país tocado, el cursor ya no abría los demás.
 - **Explosión y marcha rehechas:** cañonazo con estampido, golpe grave, rumor y dos rebotes; la marcha son varias botas casi a la vez, sin tono.
+- **Final de la partida:** la última batalla termina de verse y el mapa final queda a la vista 1,6 s antes de pasar a resultados; en el modo de misiones, los resultados revelan la misión de cada jugador.
+- **Cuarteles a la vista** (SPEC-REG-003 §4): estrella sobre el círculo, con el color de quien lo fundó. Faltaba: el modo se podía jugar, pero nadie veía qué capturar.
+- **Prueba `corepack pnpm e2e:modos`:** juega misiones, cuartel general y límite de rondas hasta la pantalla final en un navegador real.
 
 ## Consecuencias
 - Quien instale el juego pone su propia música en esa carpeta.

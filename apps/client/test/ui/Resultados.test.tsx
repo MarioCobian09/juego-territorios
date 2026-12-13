@@ -54,6 +54,31 @@ describe("Resultados", () => {
     expect(screen.getByText(/ganó: cumplió su misión secreta/)).toBeInTheDocument();
   });
 
+  it("revela la misión de cada jugador cuando GAME_OVER las trae", () => {
+    const base = sesionFalsa("mission");
+    useApp.setState({
+      sesion: {
+        ...base,
+        eventos: () => [
+          {
+            type: "GAME_OVER",
+            winner: "p1",
+            reason: "mission",
+            missions: {
+              p1: { id: "m1", type: "occupy-territories", count: 24 },
+              p2: { id: "m2", type: "eliminate-player", target: "p1" },
+            },
+          },
+        ],
+      },
+    });
+    render(<Resultados />);
+    expect(screen.getByRole("row", { name: /^\S* ?Ana/ })).toHaveTextContent(
+      "Ocupa 24 territorios.",
+    );
+    expect(screen.getByRole("row", { name: /Luis/ })).toHaveTextContent("Elimina a Ana.");
+  });
+
   it("tabla de territorios y ejércitos por jugador, sin el neutral", () => {
     render(<Resultados />);
     const fila = (n: string) => within(screen.getByRole("row", { name: new RegExp(n) }));

@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "e2e": "tsx e2e/jugar.e2e.ts",
+    "e2e:modos": "tsx e2e/modos.e2e.ts",
     "e2e:multi": "tsx e2e/multijugador.e2e.ts"
   },
   "dependencies": {

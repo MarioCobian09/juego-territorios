@@ -38,6 +38,8 @@ interface Insignia {
   objetivo?: number;
   mostrado?: number;
   conteo?: number;
+  /** Estrella del cuartel general, si lo hay. */
+  cuartel?: SVGGElement;
 }
 
 /** ¿Se pueden animar los números y las explosiones? (con movimiento reducido, no). */
@@ -173,6 +175,17 @@ export function crearCapaInsignias(
             : e.color;
         if (e.todoAqui) i.numero.style.fill = `color-mix(in srgb, ${e.color} 80%, #000)`;
         else i.numero.style.removeProperty("fill");
+        if (e.cuartel && !i.cuartel) {
+          i.cuartel = el("g", { class: "insignia-cuartel" });
+          const estrella = el("text", { "text-anchor": "middle", y: "-18" });
+          estrella.textContent = "★";
+          i.cuartel.append(el("circle", { r: "10", cy: "-23" }), estrella);
+          i.g.insertBefore(i.cuartel, i.fondo);
+        }
+        if (i.cuartel) {
+          i.cuartel.style.display = e.cuartel ? "" : "none";
+          if (e.cuartel) i.cuartel.style.setProperty("--cuartel", e.cuartel);
+        }
         i.cuerpoEmblema.style.stroke = e.color;
         i.emblema.textContent = e.emblema;
       }

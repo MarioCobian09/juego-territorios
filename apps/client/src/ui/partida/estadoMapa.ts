@@ -73,7 +73,12 @@ export function estadoMapa(
         ? { from: paso.origen, to: paso.destino }
         : null;
   const n = mov ? (cantidadActual(paso, ui, vista) ?? 0) : 0;
+  // Cuarteles revelados: cada uno con el color de quien lo fundó (SPEC-REG-003 §4).
+  const cuarteles = new Map(
+    Object.entries(vista.publico.headquarters ?? {}).map(([p, t]) => [t, p] as const),
+  );
   for (const [id, t] of Object.entries(vista.publico.territories)) {
+    const fundador = vista.publico.players[cuarteles.get(id) ?? ""];
     const dueno =
       t.owner !== null && t.owner !== "neutral" ? vista.publico.players[t.owner] : undefined;
     const c = dueno ? infoColor(dueno.color) : null;
@@ -93,6 +98,7 @@ export function estadoMapa(
       ...(r !== undefined ? { resaltado: r } : {}),
       ...(cambio > 0 ? { cambio } : {}),
       ...(unico === id ? { todoAqui: true } : {}),
+      ...(fundador ? { cuartel: infoColor(fundador.color).css } : {}),
     };
   }
   return estado;
