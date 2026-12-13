@@ -81,7 +81,7 @@
 
 - Al desconectarse, el servidor reserva el lugar del jugador durante `RECONNECT_SECONDS` (120 s por defecto) con un temporizador propio (no `allowReconnection`; ADR-0027).
 - Cada asiento tiene un token secreto (el servidor guarda su hash); el cliente lo guarda en `localStorage` y lo usa al recargar, al volver tras un reinicio del servidor o desde otra pestaña (la conexión anterior se cierra).
-- Si el tiempo de reconexión vence, el jugador queda como "ausente" (`away`): sus turnos se resuelven por tiempo (SPEC-REG-001 §7) a los 5 s de que le toquen, aunque la partida no tenga límite de tiempo (D9); un jugador `reconnecting` espera el temporizador normal. Que un bot ocupe su lugar queda para la Fase 4.
+- Si el tiempo de reconexión vence, el jugador queda como "ausente" (`away`): sus turnos se resuelven por tiempo (SPEC-REG-001 §7) a los 5 s de que le toquen, aunque la partida no tenga límite de tiempo (D9); un jugador `reconnecting` espera el temporizador normal. A los 10 s de faltar, los demás votan si un bot juega por él o si se saltan sus turnos, hasta que vuelva (ADR-0031).
 - **Reinicio del servidor (D10):** todos los humanos de una partida en curso quedan `reconnecting` y el plazo vigente se alarga al menos `RECONNECT_SECONDS` desde el arranque; el cliente reconecta solo con su token (el `roomId` cambia: se resuelve de nuevo por `GET /api/salas/:codigo`).
 - **Un asiento, una conexión:** abrir el asiento con su token desde otra pestaña cierra la conexión anterior con el código 4009 (que el cliente no reintenta, para que dos pestañas no se expulsen en bucle). El 4001 es de Colyseus (apagado del servidor) y sí se reintenta.
 

@@ -36,7 +36,7 @@ import { ataqueBot } from "./ataqueBot";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
-import { RuedaPais } from "./RuedaPais";
+import { ConfirmarPais, RuedaPais } from "./RuedaPais";
 import { infoColor } from "../colores";
 import { sonar } from "../../audio/efectos";
 import { ultimoCambioTurno } from "./cambioTurno";
@@ -51,6 +51,7 @@ import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
 import { PanelAnfitrion } from "./PanelAnfitrion";
+import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
@@ -99,6 +100,9 @@ function useEsAncha(): boolean {
     () => false,
   );
 }
+
+/** Cuánto se queda a la vista una noticia del servidor. */
+const NOTICIA_MS = 4500;
 
 export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
@@ -191,6 +195,13 @@ function PartidaActiva({
   // su cálculo una sola vez, no en cada ronda.
   const [calculoHecho, setCalculoHecho] = useState<ReadonlySet<string>>(() => new Set());
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Algo que decidió el servidor (plazo agotado, un bot juega por alguien): se lee arriba unos segundos. */
+  const [noticia, setNoticia] = useState<string | null>(null);
+  useEffect(() => {
+    if (noticia === null) return;
+    const t = window.setTimeout(() => setNoticia(null), NOTICIA_MS);
+    return () => window.clearTimeout(t);
+  }, [noticia]);
   /** Resultado de la última tirada, de quien sea (se olvida al cambiar de objetivo o de turno). */
   // Batalla con dados 3D en curso (se omite sin WebGL o si se pide menos movimiento).
   // Ataque automático tirada a tirada (ver despachar): el estado pinta «Detener»; la ref, la lógica.
@@ -278,13 +289,24 @@ function PartidaActiva({
     // Se acabó el plazo de alguien: el sistema jugó por él. Se avisa para que nadie se quede
     // esperando algo que ya no ocurrirá.
     if (nuevos > 0) {
+      const suplido = registro.slice(-nuevos).find((e) => e.type === "PLAYER_SUBSTITUTED");
+      if (suplido && suplido.type === "PLAYER_SUBSTITUTED") {
+        const quien = vista.publico.players[suplido.player]?.name ?? "Un jugador";
+        setNoticia(
+          suplido.by === "bot"
+            ? `Un bot juega por ${quien} hasta que vuelva.`
+            : `Se saltan los turnos de ${quien} hasta que vuelva.`,
+        );
+      }
       const agotado = registro.slice(-nuevos).find((e) => e.type === "TURN_TIMED_OUT");
       if (agotado && agotado.type === "TURN_TIMED_OUT") {
         const quien = vista.publico.players[agotado.player]?.name ?? "Un jugador";
-        setAviso(
+        setNoticia(
           agotado.player === visor
             ? "Se acabó tu plazo: el sistema colocó tus ejércitos."
-            : `Se acabó el plazo de ${quien}: el sistema jugó por él.`,
+            : vista.publico.players[agotado.player]?.substitute === "skip"
+              ? `Se saltó el turno de ${quien}.`
+              : `Se acabó el plazo de ${quien}: el sistema jugó por él.`,
         );
       }
     }
@@ -645,10 +667,12 @@ function PartidaActiva({
       robo === visor &&
       (paso.tipo === "espera" || paso.tipo === "inicio-turno"),
   };
-  // El menú de acciones va oculto al colocar (basta el selector del país y «Siguiente»).
+  // El menú de acciones va oculto al elegir y al colocar (basta el ✓ o el selector del país).
+  const eligiendo = paso.tipo === "reclamar" || paso.tipo === "elegir-cuartel";
   const claveMenu = `${paso.tipo}-${visor}-${publico.turn}`;
   const menuEscondido =
-    (paso.tipo === "colocar-inicial" ||
+    (eligiendo ||
+      paso.tipo === "colocar-inicial" ||
       paso.tipo === "refuerzo" ||
       paso.tipo === "inicio-turno") !==
     (menuOculto === claveMenu);
@@ -911,13 +935,24 @@ function PartidaActiva({
           texto: nombres.territorio(hover.id),
           disponibles: null,
         }
-      : paso.tipo === "espera"
+      : eligiendo
         ? {
-            color: null,
-            texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+            color: activo?.color ?? null,
+            texto:
+              ui.seleccion !== null
+                ? nombres.territorio(ui.seleccion)
+                : paso.tipo === "reclamar"
+                  ? "Elige un territorio libre"
+                  : "Elige tu cuartel (es secreto)",
             disponibles: null,
           }
-        : null;
+        : paso.tipo === "espera"
+          ? {
+              color: null,
+              texto: esperaA ? `Turno de ${esperaA}` : "Turno del oponente",
+              disponibles: null,
+            }
+          : null;
 
   // Rueda de refuerzos sobre el territorio elegido.
   const objetivosPropios = enColocacion ? objetivosColocar(vista) : [];
@@ -948,61 +983,72 @@ function PartidaActiva({
   // Durante la animación de los dados no hay selector: la conquista empieza cuando terminan.
   const superposicion = batalla
     ? null
-    : movimiento && limMover
+    : eligiendo && ui.seleccion !== null
       ? {
-          territorio: movimiento.destino,
+          territorio: ui.seleccion,
           contenido: (
-            <RuedaPais
-              color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-              total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
-              todoAqui={false}
-              puedeSubir={cantidadMover < limMover.max}
-              puedeBajar={cantidadMover > limMover.min}
-              onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
-              onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
-              onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
-              onConfirmar={() => despachar({ tipo: "confirmarMover" })}
+            <ConfirmarPais
+              key={ui.seleccion}
+              titulo={paso.tipo === "reclamar" ? "Elegir este territorio" : "Elegir este cuartel"}
+              onConfirmar={() => despachar({ tipo: "confirmar" })}
             />
           ),
         }
-      : conquista
+      : movimiento && limMover
         ? {
-            territorio: conquista.to,
+            territorio: movimiento.destino,
             contenido: (
               <RuedaPais
                 color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
                 todoAqui={false}
-                puedeSubir={cantidadConquista < conquista.max}
-                puedeBajar={cantidadConquista > conquista.min}
-                onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
-                onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
-                onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                puedeSubir={cantidadMover < limMover.max}
+                puedeBajar={cantidadMover > limMover.min}
+                onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
+                onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
+                onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
                 onConfirmar={() => despachar({ tipo: "confirmarMover" })}
               />
             ),
           }
-        : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+        : conquista
           ? {
-              territorio: idRueda,
+              territorio: conquista.to,
               contenido: (
                 <RuedaPais
-                  color={
-                    esNeutralRueda ? "#8e98a3" : activo ? infoColor(activo.color).css : "#4aa3e8"
-                  }
-                  total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
-                  todoAqui={
-                    restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
-                  }
-                  puedeSubir={restoRueda > 0}
-                  puedeBajar={valorRueda > 0}
-                  onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
-                  onBajar={() => despachar({ tipo: "restar", id: idRueda })}
-                  onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                  color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                  total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                  todoAqui={false}
+                  puedeSubir={cantidadConquista < conquista.max}
+                  puedeBajar={cantidadConquista > conquista.min}
+                  onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
+                  onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+                  onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                  onConfirmar={() => despachar({ tipo: "confirmarMover" })}
                 />
               ),
             }
-          : null;
+          : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+            ? {
+                territorio: idRueda,
+                contenido: (
+                  <RuedaPais
+                    color={
+                      esNeutralRueda ? "#8e98a3" : activo ? infoColor(activo.color).css : "#4aa3e8"
+                    }
+                    total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
+                    todoAqui={
+                      restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
+                    }
+                    puedeSubir={restoRueda > 0}
+                    puedeBajar={valorRueda > 0}
+                    onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+                    onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                    onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                  />
+                ),
+              }
+            : null;
 
   return (
     <main className="pantalla partida">
@@ -1046,6 +1092,12 @@ function PartidaActiva({
           />
         )}
       </div>
+      {remoto && <VotacionAusente publico={publico} visor={visor} sesion={sesion} />}
+      {noticia !== null && Object.keys(publico.absences ?? {}).length === 0 && (
+        <p className="noticia-partida" role="status">
+          {noticia}
+        </p>
+      )}
       {cartelEliminado && (
         <CartelEliminado
           key={cartelEliminado.player}

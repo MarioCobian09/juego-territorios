@@ -7,20 +7,26 @@ import { ajustarDefensa } from "./defensa";
 import {
   MAX_NOMBRE,
   MAX_PAYLOAD_BYTES,
+  absenceVoteResult,
   applyAction,
   applyTimeout,
+  castAbsenceVote,
+  clearAbsence,
   createGame,
   joinLobby,
   leaveLobby,
   nextActors,
   normalizarNombre,
+  openAbsenceVote,
   restoreRng,
   setConnection,
   setSpectators,
   snapshotPrivado,
+  substitutePlayer,
   toPublicState,
   validarMensaje,
   validateConfig,
+  votersFor,
   type ErrorCode,
   type GameConfig,
   type GameEvent,
@@ -45,11 +51,14 @@ import type { Plaza } from "./asientos";
 import { Bots } from "./bots";
 import {
   ESPERA_AUSENTE_MS,
+  ESPERA_SALTO_MS,
+  GRACIA_AUSENCIA_MS,
   PAUSA_BOT_MS,
   clavePreparacion,
   enPreparacion,
   plazoPreparacion,
   progresoRonda,
+  VOTACION_MS,
   vencimiento,
 } from "./plazos";
 import {
@@ -118,6 +127,8 @@ export interface OpcionesNucleo {
   alEliminar?: () => void;
   /** Segundos que un jugador desconectado conserva su asiento antes de pasar a `away` (120). */
   reconnectSeconds?: number;
+  /** Ms que falta un jugador antes de votar qué hacer con él (ADR-0031); `Infinity`: no se vota. */
+  graciaAusenciaMs?: number;
   /** Partida leída de la base al arrancar el servidor (Tarea 6); hay que llamar a `reanudar()`. */
   recuperada?: PartidaRecuperada;
 }
@@ -229,6 +240,7 @@ export class NucleoSala {
 
   // --- Plazos (Tarea 5) ---
   readonly #reconexionMs: number;
+  readonly #graciaMs: number;
   readonly #bots: Bots;
   /** Único temporizador de plazos activo (turno, defensa, bot o ausente). */
   #cancelarPlan: (() => void) | null = null;
@@ -237,6 +249,9 @@ export class NucleoSala {
   /** Ms en que se resuelve la decisión de un ausente (D9) y la decisión a la que corresponde. */
   #ausenteEn: number | null = null;
   #claveAusente: string | null = null;
+  /** Desde cuándo falta cada jugador y el temporizador de las votaciones (ADR-0031). */
+  readonly #faltaDesde = new Map<PlayerId, number>();
+  #cancelarVotaciones: (() => void) | null = null;
   /** Plazo cuyo `applyTimeout` falló: no se vuelve a programar (evita un bucle). */
   #plazoFallido: number | null = null;
   /** Decisión de preparación en curso, su plazo (D8) y el progreso de su ronda. */
@@ -271,6 +286,7 @@ export class NucleoSala {
       throw new RangeError("NucleoSala: reconnectSeconds inválido");
     }
     this.#reconexionMs = segundos * 1000;
+    this.#graciaMs = o.graciaAusenciaMs ?? GRACIA_AUSENCIA_MS;
     this.#bots = new Bots(o.semilla);
     this.#estado = createGame(o.config, [], o.semilla);
     if (o.recuperada) this.#restaurar(o.recuperada);
@@ -316,6 +332,9 @@ export class NucleoSala {
       for (const [player, plaza] of this.#plazas) {
         plaza.conn = null;
         estado = setConnection(estado, player, "reconnecting");
+        // Tras un reinicio faltan todos a la vez: más margen, y sin votaciones a medias.
+        estado = { ...estado, absences: {} };
+        this.#faltaDesde.set(player, ahora + VOTACION_MS);
       }
       if (estado.status !== "LOBBY" && estado.status !== "GAME_OVER") {
         const alargar = (t: number | null): number | null =>
@@ -367,6 +386,8 @@ export class NucleoSala {
     this.#cerrada = true;
     this.#cancelarPlan?.();
     this.#cancelarPlan = null;
+    this.#cancelarVotaciones?.();
+    this.#cancelarVotaciones = null;
     this.#cancelarEliminacion?.();
     this.#cancelarEliminacion = null;
     for (const plaza of this.#plazas.values()) {
@@ -521,7 +542,9 @@ export class NucleoSala {
     }
     plaza.conn = conn;
     this.#conexiones.set(conn, this.#nuevaConexion("player", player));
-    const estado = setConnection(this.#estado, player, "connected");
+    // Al volver recupera su lugar: se cierra la votación y deja de jugar un bot por él.
+    this.#faltaDesde.delete(player);
+    const estado = clearAbsence(setConnection(this.#estado, player, "connected"), player);
     if (estado !== this.#estado) {
       const eventos: GameEvent[] = [{ type: "PLAYER_CONNECTION", player, status: "connected" }];
       // El `private` de los demás no cambia con una conexión: solo se envía `events`.
@@ -652,6 +675,8 @@ export class NucleoSala {
       }
       return;
     }
+    // Quien sale a propósito no tiene margen: la votación se abre enseguida (ADR-0031).
+    this.#faltaDesde.set(player, this.#reloj.ahora() - (consentido ? this.#graciaMs : 0));
     const estado = setConnection(this.#estado, player, "reconnecting");
     if (estado !== this.#estado) {
       const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "reconnecting" };
@@ -757,6 +782,14 @@ export class NucleoSala {
       if (!this.#estado.players[c.player]?.isHost) this.#error(conn, "NOT_HOST", m.ref);
       else if (this.#estado.status === "LOBBY") this.#error(conn, "WRONG_PHASE", m.ref);
       else this.#aplicarTimeout(null);
+      return;
+    }
+
+    // Votación sobre un ausente (ADR-0031): vale en cualquier turno y no pasa por el motor.
+    if (m.action.type === "VOTE_ABSENT") {
+      const v = castAbsenceVote(this.#estado, c.player, m.action.player, m.action.choice);
+      if (!v.ok) this.#error(conn, v.error, m.ref);
+      else this.#publicar(v.state, [], [], sistema("VOTO_AUSENTE"), undefined, true);
       return;
     }
 
@@ -1025,6 +1058,7 @@ export class NucleoSala {
       }
       this.#planificar();
       this.#vigilarLobbyVacio();
+      this.#cuandoLibre(() => this.#revisarAusencias());
     };
     const fallo = (e: unknown): void => {
       this.#registro("no se pudo guardar el estado de la sala", e);
@@ -1130,6 +1164,56 @@ export class NucleoSala {
   }
 
   /**
+   * ADR-0031: abre la votación sobre cada jugador que falta más de `#graciaMs`, aplica los
+   * resultados y se programa para el siguiente vencimiento. Sin nadie que pueda votar, espera.
+   */
+  #revisarAusencias(): void {
+    this.#cancelarVotaciones?.();
+    this.#cancelarVotaciones = null;
+    if (this.#cerrada || this.#eliminada || !this.#enCurso()) return;
+    const ahora = this.#reloj.ahora();
+    let s = this.#estado;
+    const eventos: GameEvent[] = [];
+    let proximo = Infinity;
+    for (const id of Object.keys(this.#estado.players)) {
+      const p = s.players[id];
+      if (!p || p.isBot || p.connection === "connected") continue;
+      if (p.eliminated) {
+        s = clearAbsence(s, id);
+        continue;
+      }
+      if (p.substitute !== undefined || votersFor(s, id).length === 0) continue;
+      const abierta = s.absences?.[id];
+      if (!abierta) {
+        const desde = this.#faltaDesde.get(id) ?? ahora;
+        this.#faltaDesde.set(id, desde);
+        if (ahora >= desde + this.#graciaMs) {
+          s = openAbsenceVote(s, id, ahora + VOTACION_MS);
+          proximo = Math.min(proximo, ahora + VOTACION_MS);
+        } else proximo = Math.min(proximo, desde + this.#graciaMs);
+        continue;
+      }
+      const resultado = absenceVoteResult(s, id, ahora);
+      if (resultado === null) {
+        proximo = Math.min(proximo, abierta.deadline);
+        continue;
+      }
+      s = substitutePlayer(s, id, resultado);
+      eventos.push({ type: "PLAYER_SUBSTITUTED", player: id, by: resultado });
+    }
+    if (s !== this.#estado) {
+      // Al publicar se vuelve a revisar, y entonces se programa lo siguiente.
+      this.#publicar(s, eventos, [], sistema("AUSENCIAS"), undefined, true);
+      return;
+    }
+    if (proximo === Infinity) return;
+    this.#cancelarVotaciones = this.#reloj.programar(Math.max(1, proximo - ahora), () => {
+      this.#cancelarVotaciones = null;
+      this.#cuandoLibre(() => this.#revisarAusencias());
+    });
+  }
+
+  /**
    * Programa el único temporizador de plazos: el más cercano entre el vencimiento del turno o de
    * la defensa (`turnDeadline`/`pendingDefense.deadline`), la jugada del bot (D7, 700 ms) y la
    * resolución de un ausente (D9, 5 s). Se llama tras cada cambio de estado. Tras fallos
@@ -1167,11 +1251,15 @@ export class NucleoSala {
     }
 
     // D9: decide un ausente (y ningún bot por delante): se resuelve a los 5 s de que le toque.
+    // Si los demás votaron saltar sus turnos (ADR-0031) se espera menos.
     const humanos = actores.filter((p) => s.players[p]?.isBot !== true);
+    const saltados = humanos.every((p) => s.players[p]?.substitute === "skip");
     if (
       !hayBot &&
       humanos.length > 0 &&
-      humanos.every((p) => s.players[p]?.connection === "away")
+      humanos.every(
+        (p) => s.players[p]?.connection === "away" || s.players[p]?.substitute === "skip",
+      )
     ) {
       const clave = [
         s.status,
@@ -1181,10 +1269,11 @@ export class NucleoSala {
         s.setup?.placeIndex,
         s.pendingDefense?.deadline,
         actores.join(","),
+        saltados,
       ].join("|");
       if (clave !== this.#claveAusente || this.#ausenteEn === null) {
         this.#claveAusente = clave;
-        this.#ausenteEn = ahora + ESPERA_AUSENTE_MS;
+        this.#ausenteEn = ahora + (saltados ? ESPERA_SALTO_MS : ESPERA_AUSENTE_MS);
       }
       candidatos.push({ en: this.#ausenteEn, tipo: "ausente" });
     } else {

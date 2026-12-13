@@ -9,6 +9,29 @@ const ESPERA_FANTASMA_MS = 350;
  * rueda del ratón también suma o resta. Es un control de ratón y táctil: el accesible sigue siendo
  * el contador del panel de acciones (por eso va oculto a lectores).
  */
+/** Solo ✓ junto al territorio elegido: reclamar uno libre o elegir el cuartel. */
+export function ConfirmarPais({ titulo, onConfirmar }: { titulo: string; onConfirmar(): void }) {
+  const aparecio = useRef(0);
+  useEffect(() => {
+    aparecio.current = performance.now();
+  }, []);
+  return (
+    <div className="botones-circulo solo-confirmar" aria-hidden="true">
+      <button
+        type="button"
+        className="circulo-boton circulo-confirmar"
+        title={titulo}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => {
+          if (performance.now() - aparecio.current >= ESPERA_FANTASMA_MS) onConfirmar();
+        }}
+      >
+        ✓
+      </button>
+    </div>
+  );
+}
+
 export function RuedaPais({
   color,
   total,

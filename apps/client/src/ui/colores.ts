@@ -13,7 +13,7 @@ export interface InfoColor {
 /** En el orden en que el motor asigna los colores (`PlayerColor`). */
 export const COLORES: readonly InfoColor[] = [
   { id: "red", nombre: "Azul", css: "var(--jugador-1)", emblema: "●" },
-  { id: "blue", nombre: "Bermellón", css: "var(--jugador-2)", emblema: "▲" },
+  { id: "blue", nombre: "Rojo", css: "var(--jugador-2)", emblema: "▲" },
   { id: "green", nombre: "Verde", css: "var(--jugador-3)", emblema: "■" },
   { id: "yellow", nombre: "Rosa", css: "var(--jugador-4)", emblema: "◆" },
   { id: "purple", nombre: "Naranja", css: "var(--jugador-5)", emblema: "★" },

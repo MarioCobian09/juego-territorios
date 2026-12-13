@@ -42,6 +42,12 @@ export async function pulsar(page: Page, nombre: string | RegExp): Promise<void>
   await page.getByRole("button", { name: nombre }).first().click();
 }
 
+/** Con un territorio elegido, pulsa el ✓ que sale junto a él (ignora toques recién abierto). */
+export async function confirmarEnMapa(page: Page): Promise<void> {
+  await page.waitForTimeout(450);
+  await page.locator(".circulo-confirmar").click({ timeout: 8000 });
+}
+
 /** Con un territorio elegido, coloca todo lo que queda con el selector que sale junto a él. */
 async function colocarTodos(page: Page): Promise<void> {
   // Con un solo ejército por colocar el selector no ofrece «Todos»: basta «+».
@@ -223,11 +229,11 @@ export async function jugarUnPaso(
   switch (paso) {
     case "reclamar":
       await tocarTerritorio(page, primero as string);
-      await pulsar(page, /^Reclamar /);
+      await confirmarEnMapa(page);
       break;
     case "elegir-cuartel":
       await tocarTerritorio(page, primero as string);
-      await pulsar(page, "Elegir cuartel");
+      await confirmarEnMapa(page);
       break;
     case "colocar-inicial": {
       // Mientras se muestra el cálculo de ejércitos iniciales el contador marca 0 y aún no son elegibles

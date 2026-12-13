@@ -117,6 +117,12 @@ function accionValida(a: unknown): a is Action {
       return clavesExactas(a, ["type", "count"]) && esEntero(a.count);
     case "REMOVE_PLAYER":
       return clavesExactas(a, ["type", "player"]) && esCadena(a.player);
+    case "VOTE_ABSENT":
+      return (
+        clavesExactas(a, ["type", "player", "choice"]) &&
+        esCadena(a.player) &&
+        (a.choice === "bot" || a.choice === "skip")
+      );
     case "CLAIM":
     case "PLACE_NEUTRAL":
     case "CHOOSE_HQ":

@@ -184,6 +184,7 @@ export function montar(
     codigo?: string;
     limite?: OpcionesLimite;
     reconnectSeconds?: number;
+    graciaAusenciaMs?: number;
     registro?: (mensaje: string, error: unknown) => void;
     alEliminar?: () => void;
   } = {},
@@ -203,6 +204,8 @@ export function montar(
     ...(opciones.reconnectSeconds !== undefined
       ? { reconnectSeconds: opciones.reconnectSeconds }
       : {}),
+    // Por defecto no se vota (ADR-0031): así cada prueba mira un solo plazo.
+    graciaAusenciaMs: opciones.graciaAusenciaMs ?? Infinity,
     ...(opciones.registro ? { registro: opciones.registro } : {}),
     ...(opciones.alEliminar ? { alEliminar: opciones.alEliminar } : {}),
   });

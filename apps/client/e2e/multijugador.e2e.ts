@@ -1,7 +1,7 @@
 // Prueba de punta a punta multijugador (Fase 2, Tarea 10): servidor REAL como proceso (SQLite en
 // una carpeta temporal, puerto efímero), tres humanos + 1 bot en navegadores independientes, un
 // espectador, recarga, reinicio del servidor, acciones basura y privacidad en la red.
-// Uso: `corepack pnpm e2e:multi` (compila el cliente en `dist/` antes de arrancar).
+// Uso: `corepack pnpm e2e:multi` (compila el cliente en `dist-e2e/` antes de arrancar).
 //
 // Cubre: SPEC-PRD-001 CA-1 (partida completa con 3 humanos + bot), CA-2 (espectador), CA-3 (recarga),
 // CA-4 (acciones inválidas a mano); SPEC-ARQ-001 CA-3 (reinicio con partida en curso);
@@ -334,8 +334,14 @@ async function enviarBasura(codigo: string, invitado: Jugador): Promise<Resultad
 
 async function principal(): Promise<void> {
   mkdirSync(CAPTURAS, { recursive: true });
-  log("compilando el cliente (apps/client/dist)");
-  await build({ root: RAIZ_CLIENTE, logLevel: "warn" });
+  log("compilando el cliente (apps/client/dist-e2e)");
+  // En `dist-e2e/`: así no se pisa el cliente de una partida que esté en marcha.
+  await build({
+    root: RAIZ_CLIENTE,
+    logLevel: "warn",
+    build: { outDir: "dist-e2e", emptyOutDir: true },
+  });
+  process.env["CLIENTE_DIST"] = join(RAIZ_CLIENTE, "dist-e2e");
   const base = `file:${join(carpeta, "partidas.sqlite").replaceAll("\\", "/")}`;
   servidor = await arrancarServidor({ puerto: 0, base, reconnectSeconds: RECONNECT_SECONDS });
   const puerto = servidor.puerto;

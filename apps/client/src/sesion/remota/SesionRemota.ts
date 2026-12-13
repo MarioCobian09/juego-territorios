@@ -237,6 +237,11 @@ export class SesionRemota implements Sesion {
     return { restante: Math.max(0, limite - (this.reloj() + this.desfase)) };
   }
 
+  /** Ms que faltan para `hora` (del servidor), p. ej. el cierre de una votación. */
+  restanteHasta(hora: number): number {
+    return Math.max(0, hora - (this.reloj() + this.desfase));
+  }
+
   vista(para: PlayerId): Vista {
     const e = this.espejo;
     if (e.publico === null) throw new Error("SesionRemota: aún no hay estado del servidor");
@@ -306,6 +311,15 @@ export class SesionRemota implements Sesion {
       e.publico.players[jugador]?.isHost !== true
     ) {
       return { ok: false, error: "NOT_HOST" };
+    }
+    // Votar sobre un ausente (ADR-0031) vale en cualquier momento: ni cerrojo ni turno.
+    if (accion.type === "VOTE_ABSENT") {
+      this.enlace.enviar({
+        type: "action",
+        ref: this.siguienteRef++,
+        action: structuredClone(accion),
+      });
+      return { ok: true, eventos: [] };
     }
     if (this.cerrojo !== null && !this.enLote) return { ok: true, eventos: [], descartada: true };
 
@@ -396,7 +410,8 @@ export class SesionRemota implements Sesion {
     if (c === null || m.type !== "events" || this.espejo.seq < c.seqEnvio + c.esperadas)
       return false;
     if (c.lobby) return true;
-    if (m.events.some((e) => e.type !== "PLAYER_CONNECTION")) return true;
+    if (m.events.some((e) => e.type !== "PLAYER_CONNECTION" && e.type !== "PLAYER_SUBSTITUTED"))
+      return true;
     return JSON.stringify(this.vista(this.yo()).acciones) !== c.accionesAlEnviar;
   }
 

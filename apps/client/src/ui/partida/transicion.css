@@ -390,3 +390,111 @@
   width: auto;
   min-width: 0;
 }
+
+/* Votación sobre un jugador ausente (ADR-0031): bajo la barra de fases, sin tapar el mapa. */
+.votacion-ausente {
+  position: absolute;
+  top: 104px;
+  left: 50%;
+  z-index: 42;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 24px));
+  padding: 10px 14px 12px;
+  transform: translateX(-50%);
+  border: 2px solid #fff;
+  border-left: 8px solid var(--c);
+  border-radius: 14px;
+  background: rgb(10 20 34 / 0.94);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+.votacion-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.votacion-detalle {
+  margin: 2px 0 8px;
+  font-size: 0.85rem;
+}
+.votacion-tiempo {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.votacion-opciones {
+  display: flex;
+  gap: 8px;
+}
+.votacion-boton {
+  flex: 1;
+  min-height: var(--toque);
+  padding: 4px 8px;
+  border: 2px solid rgb(255 255 255 / 0.5);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.votacion-boton[aria-pressed="true"] {
+  border-color: #4fd36b;
+  background: #1a7a32;
+}
+.votacion-boton:disabled {
+  cursor: default;
+}
+.votacion-cuenta {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/* Lo que decidió el servidor (plazo agotado, un bot juega por alguien), unos segundos. */
+.noticia-partida {
+  position: absolute;
+  top: 104px;
+  left: 50%;
+  z-index: 41;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgb(10 20 34 / 0.92);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+@media (max-height: 500px) {
+  .votacion-ausente {
+    top: 52px;
+    width: 320px;
+    padding: 4px 8px 6px;
+  }
+  .votacion-titulo,
+  .votacion-detalle {
+    display: inline;
+    margin: 0 3px;
+    font-size: 0.8rem;
+  }
+  .votacion-opciones {
+    margin-top: 4px;
+  }
+  .votacion-boton {
+    min-height: 40px;
+    padding: 2px 6px;
+    font-size: 0.8rem;
+  }
+  .votacion-cuenta {
+    font-size: 0.7rem;
+  }
+  .noticia-partida {
+    top: 62px;
+    font-size: 0.82rem;
+  }
+}

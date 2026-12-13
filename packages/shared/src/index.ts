@@ -36,6 +36,14 @@ export {
 export { validActions } from "./engine/acciones-validas";
 export { joinLobby, leaveLobby, setConnection, setSpectators } from "./engine/sala";
 export type { ResultadoSala } from "./engine/sala";
+export {
+  absenceVoteResult,
+  castAbsenceVote,
+  clearAbsence,
+  openAbsenceVote,
+  substitutePlayer,
+  votersFor,
+} from "./engine/ausencias";
 export { estadoDeMirada, snapshotPrivado } from "./engine/mirada";
 export { colocacionPendiente, colocacionRetirable } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";

@@ -13,7 +13,9 @@ const tunel = args.has("--tunel");
 const sinCliente = args.has("--sin-cliente");
 
 const config = leerConfig(entornoDeArranque(process.env, tunel));
-const carpetaCliente = fileURLToPath(new URL("../../client/dist", import.meta.url));
+// `CLIENTE_DIST`: otra compilación del cliente (la usan las pruebas, para no tocar `dist`).
+const carpetaCliente =
+  process.env["CLIENTE_DIST"] ?? fileURLToPath(new URL("../../client/dist", import.meta.url));
 
 try {
   const servidor = await iniciarServidor({

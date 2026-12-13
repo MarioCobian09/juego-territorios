@@ -104,6 +104,7 @@ type GameEvent =
   | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
   | { type: "TURN_TIMED_OUT"; player: PlayerId; phase: Phase | null } // null en preparación; en simultánea y cuartel, uno por jugador pendiente
   | { type: "PLAYER_CONNECTION"; player: PlayerId; status: "connected" | "reconnecting" | "away" }
+  | { type: "PLAYER_SUBSTITUTED"; player: PlayerId; by: "bot" | "skip" } // resultado de la votación (ADR-0031)
   | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number } // dispara la cámara de batalla
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number } // defensor elige dados
   | { type: "HQ_REVEALED"; headquarters: Record<PlayerId, TerritoryId> }
@@ -141,8 +142,10 @@ interface PublicGameState {
       eliminated: boolean;
       cardCount: number;
       armiesToPlace: number;
+      substitute?: "bot" | "skip"; // ausente ya votado (ADR-0031); desaparece al volver
     }
   >;
+  absences?: Record<PlayerId, { deadline: number; votes: Record<PlayerId, "bot" | "skip"> }>; // votaciones abiertas
   turnOrder: PlayerId[];
   currentPlayer: PlayerId | null;
   phase: "REINFORCE" | "ATTACK" | "FORTIFY" | null;
@@ -221,3 +224,4 @@ interface PrivateSnapshot {
 | 2026-12-07 | Fase 2 (Tarea 6): persistencia. Cada cambio se guarda antes de transmitirse; si falla, la jugada se revierte y el emisor recibe `error` `INVALID_ACTION` con su `actionRef`. Tras un reinicio los humanos quedan `reconnecting` y los plazos se alargan (D10). Un `token` desconocido con la partida empezada devuelve el mensaje `token` con `token: ""` (el cliente borra el suyo). Reglas del cliente remoto en §6. |
 | 2026-12-08 | Fase 2 (Tarea 7, ronda 1): código de cierre «asiento reemplazado» pasa de 4001 a 4009 (4001 es de Colyseus); `sync` descarta siempre el `private` anterior; reglas del cerrojo y de los cierres en §6. |
 | 2026-12-12 | Acción `UNPLACE` (no la lista `validActions`; lo retirable va en `setupHidden`, que ahora también se llena en la colocación por turnos) y evento `ARMIES_REMOVED` (no se emite en la simultánea). Un `sync` idéntico al estado que ya tiene el cliente no reinicia nada (ADR-0029). |
+| 2026-12-13 | Votación sobre un ausente (ADR-0031): acción `VOTE_ABSENT { player, choice: "bot" \| "skip" }` (no la lista `validActions`; la atiende el servidor en cualquier turno), evento `PLAYER_SUBSTITUTED` y campos `substitute` y `absences` |

@@ -12,6 +12,7 @@ import {
   validarPreparacion,
 } from "../../sesion/local/preparacion";
 import { modoDeAjustes, type AjustesPartida, type AjustesSala } from "../../sesion/comun/lobby";
+import { VistaMapa } from "../VistaMapa";
 
 const TIPOS_MODO: GameMode["type"][] = [
   "world-conquest",
@@ -98,7 +99,10 @@ export function ConfiguracionPartida({
         <h2>Configuración</h2>
         <dl className="datos">
           <dt>Mapa</dt>
-          <dd>{mapa?.nombre ?? ajustes.mapa}</dd>
+          <dd>
+            {mapa?.nombre ?? ajustes.mapa}
+            <VistaMapa mapa={ajustes.mapa} nombre={mapa?.nombre ?? ajustes.mapa} />
+          </dd>
           <dt>Reglas</dt>
           <dd>{preset?.nombre ?? "Personalizadas"}</dd>
           <dt>Modo de victoria</dt>
@@ -194,6 +198,7 @@ export function ConfiguracionPartida({
               );
             })}
           </div>
+          <VistaMapa mapa={ajustes.mapa} nombre={mapa?.nombre ?? ajustes.mapa} />
         </fieldset>
       )}
 

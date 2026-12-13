@@ -1,0 +1,60 @@
+/* Miniatura del mapa elegido (Preparar y sala en línea). */
+.vista-mapa {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1600 / 937;
+  max-height: 46vh;
+  margin-top: var(--espacio-3);
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: linear-gradient(180deg, #1b6fa8, #124a78);
+}
+.vista-mapa svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  animation: vista-mapa-entra 0.35s ease-out both;
+}
+.vista-mapa-tierra {
+  stroke: rgb(8 24 40 / 0.75);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.vista-mapa-tierra.tono-1 {
+  fill: #e8b64c;
+}
+.vista-mapa-tierra.tono-2 {
+  fill: #7cbf5a;
+}
+.vista-mapa-tierra.tono-3 {
+  fill: #d9744a;
+}
+.vista-mapa-tierra.tono-4 {
+  fill: #a98ad6;
+}
+.vista-mapa-tierra.tono-5 {
+  fill: #e48aa7;
+}
+.vista-mapa-tierra.tono-6 {
+  fill: #5fc4b5;
+}
+.vista-mapa-tierra.tono-7 {
+  fill: #c9cf6a;
+}
+.vista-mapa-tierra.tono-8 {
+  fill: #c7a27e;
+}
+.config-lectura .vista-mapa {
+  max-width: 420px;
+}
+@keyframes vista-mapa-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vista-mapa svg {
+    animation: none;
+  }
+}

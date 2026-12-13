@@ -29,9 +29,12 @@ export class Bots {
     this.#rng = restoreRng(estado);
   }
 
-  /** Primer bot al que le toca decidir ahora, o `null`. */
+  /** Primer bot (o ausente por el que juega un bot, ADR-0031) al que le toca decidir, o `null`. */
   quienJuega(estado: GameState): PlayerId | null {
-    for (const p of nextActors(estado)) if (estado.players[p]?.isBot === true) return p;
+    for (const p of nextActors(estado)) {
+      const j = estado.players[p];
+      if (j?.isBot === true || j?.substitute === "bot") return p;
+    }
     return null;
   }
 

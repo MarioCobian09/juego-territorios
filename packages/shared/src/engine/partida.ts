@@ -287,6 +287,7 @@ export function toPublicState(state: GameState): PublicGameState {
       eliminated: p.eliminated,
       cardCount: state.hands[id]?.length ?? 0,
       armiesToPlace: p.armiesToPlace,
+      ...(p.substitute ? { substitute: p.substitute } : {}),
     };
   }
   return structuredClone({
@@ -305,6 +306,9 @@ export function toPublicState(state: GameState): PublicGameState {
     tradesCount: state.tradesCount,
     conqueredThisTurn: state.conqueredThisTurn,
     spectators: state.spectators,
+    ...(state.absences && Object.keys(state.absences).length > 0
+      ? { absences: state.absences }
+      : {}),
   });
 }
 

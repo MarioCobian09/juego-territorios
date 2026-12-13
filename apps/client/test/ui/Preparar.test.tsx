@@ -32,9 +32,9 @@ describe("Preparar", () => {
         .getByRole("img", { name: new RegExp(`Color de ${nombre}:`) })
         .getAttribute("aria-label");
     expect(color("Jugador 1")).toBe("Color de Jugador 1: Azul");
-    expect(color("Bot 1")).toBe("Color de Bot 1: Bermellón");
+    expect(color("Bot 1")).toBe("Color de Bot 1: Rojo");
     await userEvent.click(screen.getByRole("button", { name: "Color siguiente de Jugador 1" }));
-    expect(color("Jugador 1")).toBe("Color de Jugador 1: Verde"); // salta Bermellón, que usa el bot
+    expect(color("Jugador 1")).toBe("Color de Jugador 1: Verde"); // salta Rojo, que usa el bot
     await userEvent.click(screen.getByRole("button", { name: "Color anterior de Bot 1" }));
     expect(color("Bot 1")).toBe("Color de Bot 1: Azul"); // el color que dejó libre el jugador 1
   });

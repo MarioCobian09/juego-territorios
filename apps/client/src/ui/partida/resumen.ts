@@ -123,6 +123,10 @@ export function lineaRegistro(e: GameEvent, n: Nombrador): string | null {
       return e.player === n.yo ? "Robaste una carta." : `${n.jugador(e.player)} robó una carta.`;
     case "PLAYER_ELIMINATED":
       return `${n.jugador(e.by)} eliminó a ${n.jugador(e.player)} y heredó ${plural(e.cardsTransferred, "carta", "cartas")}.`;
+    case "PLAYER_SUBSTITUTED":
+      return e.by === "bot"
+        ? `Un bot juega por ${n.jugador(e.player)} hasta que vuelva.`
+        : `Se saltan los turnos de ${n.jugador(e.player)} hasta que vuelva.`;
     case "TURN_TIMED_OUT":
       return `Se acabó el tiempo de ${n.jugador(e.player)}.`;
     case "GAME_OVER":

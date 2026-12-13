@@ -56,6 +56,9 @@ export interface GameConfig {
   fogOfWar: boolean; // variante futura
 }
 
+/** Qué se hace con un jugador ausente: juega un bot por él o se saltan sus turnos (ADR-0031). */
+export type Substitute = "bot" | "skip";
+
 export type GameMode =
   | { type: "world-conquest" }
   | { type: "secret-missions" }
@@ -74,6 +77,8 @@ export type Action =
   | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo
   // Anfitrión, en partida
   | { type: "SKIP_TURN" } // solo el anfitrión: el servidor resuelve lo pendiente como si venciera el plazo
+  // Cualquier jugador, en partida (lo atiende el servidor, no el motor)
+  | { type: "VOTE_ABSENT"; player: PlayerId; choice: Substitute }
   // Preparación
   | { type: "CLAIM"; territory: TerritoryId } // modo draft
   | { type: "PLACE"; territory: TerritoryId; count: number }
@@ -145,6 +150,7 @@ export type GameEvent =
       player: PlayerId;
       status: "connected" | "reconnecting" | "away";
     }
+  | { type: "PLAYER_SUBSTITUTED"; player: PlayerId; by: Substitute } // resultado de la votación
   | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number } // dispara la cámara de batalla
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number } // defensor elige dados
   | { type: "HQ_REVEALED"; headquarters: Record<PlayerId, TerritoryId> }
@@ -180,8 +186,12 @@ export interface PublicGameState {
       eliminated: boolean;
       cardCount: number;
       armiesToPlace: number;
+      /** Está ausente y los demás ya decidieron (ADR-0031); desaparece al volver. */
+      substitute?: Substitute;
     }
   >;
+  /** Votaciones abiertas por cada ausente (ADR-0031). */
+  absences?: Record<PlayerId, { deadline: number; votes: Record<PlayerId, Substitute> }>;
   turnOrder: PlayerId[];
   currentPlayer: PlayerId | null;
   phase: "REINFORCE" | "ATTACK" | "FORTIFY" | null;

@@ -245,6 +245,58 @@ describe("Partida en línea: jugador eliminado", () => {
   });
 });
 
+describe("Partida en línea: votación sobre un ausente (ADR-0031)", () => {
+  const abrir = (s: ServidorFalso, ausente: string) =>
+    act(() =>
+      s.mutarPublico((st) => ({
+        ...st,
+        players: {
+          ...st.players,
+          [ausente]: { ...st.players[ausente]!, connection: "reconnecting" },
+        },
+        absences: { [ausente]: { deadline: s.reloj + 15_000, votes: {} } },
+      })),
+    );
+
+  it("los conectados votan aunque no sea su turno, y la tarjeta se quita al decidir", async () => {
+    const s = servidor();
+    const yo = sinTurno(s);
+    const ausente = conTurno(s);
+    const { sesion } = montar(s, yo);
+    const enviar = vi.spyOn(sesion, "enviar");
+    expect(screen.queryByRole("region", { name: /^Votación/ })).toBeNull();
+    abrir(s, ausente);
+    const nombre = s.state.players[ausente]?.name as string;
+    const tarjeta = screen.getByRole("region", { name: `Votación sobre ${nombre}` });
+    expect(tarjeta).toHaveTextContent("15 s");
+    await userEvent.click(within(tarjeta).getByRole("button", { name: /Que juegue un bot/ }));
+    expect(enviar).toHaveBeenCalledWith(yo, {
+      type: "VOTE_ABSENT",
+      player: ausente,
+      choice: "bot",
+    });
+    expect(enviar.mock.results[0]?.value).toMatchObject({ ok: true });
+    act(() => {
+      s.mutarPublico((st) => ({
+        ...st,
+        absences: {},
+        players: { ...st.players, [ausente]: { ...st.players[ausente]!, substitute: "bot" } },
+      }));
+      s.inyectarEventos([{ type: "PLAYER_SUBSTITUTED", player: ausente, by: "bot" }]);
+    });
+    expect(screen.queryByRole("region", { name: /^Votación/ })).toBeNull();
+    expect(screen.getAllByText(`Un bot juega por ${nombre} hasta que vuelva.`)).not.toHaveLength(0);
+  });
+
+  it("un espectador la ve pero no puede votar", () => {
+    const s = servidor();
+    montar(s, null);
+    abrir(s, conTurno(s));
+    const tarjeta = screen.getByRole("region", { name: /^Votación/ });
+    for (const b of within(tarjeta).getAllByRole("button")) expect(b).toBeDisabled();
+  });
+});
+
 describe("Partida en línea: plazo", () => {
   it("muestra la cuenta atrás con el reloj del servidor y baja cada segundo", () => {
     vi.useFakeTimers();

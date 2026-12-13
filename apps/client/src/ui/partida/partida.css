@@ -1668,6 +1668,22 @@ button.hud-despues.listo {
   }
 }
 
+/* Elegir territorio o cuartel: solo el ✓, a la derecha del círculo del territorio. */
+.botones-circulo.solo-confirmar {
+  left: 22px;
+  top: -22px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.solo-confirmar .circulo-confirmar {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 2px solid #fff;
+  font-size: 1.4rem;
+}
+
 /* Ataque sin menú: solo la pista; «Atacar / Mover / Terminar» quedan para lectores y pruebas. */
 .pantalla.partida .oculto-en-mapa {
   position: absolute !important;

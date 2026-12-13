@@ -39,6 +39,12 @@ export function PanelJugadores({ vista, actual }: { vista: Vista; actual?: strin
               ) : (
                 <span className="detalle">
                   {t} territorios · {e} ejércitos · {p.cardCount} cartas
+                  {p.substitute === "bot" && " · juega un bot"}
+                  {p.substitute === "skip" && " · se saltan sus turnos"}
+                  {p.substitute === undefined &&
+                    !p.isBot &&
+                    p.connection !== "connected" &&
+                    " · sin conexión"}
                 </span>
               )}
             </li>
