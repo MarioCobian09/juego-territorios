@@ -19,9 +19,11 @@ import { desbordes, pasoEnPantalla, type EstadoJugador } from "./ayudas";
 import {
   arrancarServidor,
   avisoDeRed,
+  defenderTodos,
   agotadosEnRegistro,
   esperar,
   insignias,
+  insigniasQuietas,
   jugarPasoRemoto,
   MonitorRed,
   plazoSegundos,
@@ -31,11 +33,11 @@ import {
 
 const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
 const RAIZ_CLIENTE = fileURLToPath(new URL("..", import.meta.url));
-/** Segundos del plazo de turno que elige el anfitrión (la lista de la interfaz arranca en 30). */
-const PLAZO_TURNO = 30;
+/** Segundos del plazo de turno que elige el anfitrión (con 30 las animaciones se comen el turno). */
+const PLAZO_TURNO = 60;
 const RECONNECT_SECONDS = 30;
 /** Plazo mínimo (s) restante para abrir una «ventana» en la que nadie juega (basura, reinicio). */
-const VENTANA_MIN = 18;
+const VENTANA_MIN = 35;
 
 interface Jugador {
   nombre: string;
@@ -59,6 +61,8 @@ const resumen: string[] = [];
 const log = (t: string) =>
   console.log(`[${((Date.now() - T0) / 1000).toFixed(0).padStart(3)} s] ${t}`);
 const T0 = Date.now();
+/** Todos los que entraron, para la captura de un fallo. */
+const jugadores: Jugador[] = [];
 
 async function nuevoJugador(
   nombre: string,
@@ -77,12 +81,16 @@ async function nuevoJugador(
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (ventanaDeRed && /WebSocket|ERR_|Failed to load resource|fetch/i.test(m.text())) return;
-    errores.push(`${etiqueta} console: ${m.text()}`);
+    const url = m.location().url;
+    // La música se descarga por partes: el reinicio del servidor corta la descarga en curso.
+    if (/\/audio\/musica\.mp3/.test(url) && /ERR_/.test(m.text()))
+      return log(`descarga de la música cortada en ${etiqueta}`);
+    errores.push(`${etiqueta} console: ${m.text()} (${url})`);
   });
   page.on("pageerror", (e) => errores.push(`${etiqueta} pageerror: ${e.message}`));
   const monitor = new MonitorRed(etiqueta);
   monitor.adjuntar(page);
-  return {
+  const jugador: Jugador = {
     nombre,
     etiqueta,
     ctx,
@@ -93,6 +101,8 @@ async function nuevoJugador(
     pasosVistos: new Set(),
     n: 0,
   };
+  jugadores.push(jugador);
+  return jugador;
 }
 
 const captura = (j: Jugador, que: string) =>
@@ -101,6 +111,10 @@ const captura = (j: Jugador, que: string) =>
   });
 
 async function sinDesbordes(j: Jugador, donde: string): Promise<void> {
+  // La franja del cambio de turno entra desde un lado (recortada por la página): se deja acabar.
+  await esperar(async () => (await desbordes(j.page)).length === 0, { ms: 5000 }).catch(
+    () => undefined,
+  );
   assert.deepEqual(
     await desbordes(j.page),
     [],
@@ -328,9 +342,9 @@ async function principal(): Promise<void> {
   log(`servidor real en ${servidor.url}`);
 
   navegador = await chromium.launch({ channel: "chrome" });
-  const anf = await nuevoJugador("Ana", "anfitrion-390", 390, 844, true);
+  const anf = await nuevoJugador("Ana", "anfitrion-844", 844, 390, true);
   const inv1 = await nuevoJugador("Beto", "invitado-1280", 1280, 800, false);
-  const inv2 = await nuevoJugador("Carla", "invitado-360", 360, 740, true);
+  const inv2 = await nuevoJugador("Carla", "invitado-740", 740, 360, true);
   const humanos = [anf, inv1, inv2];
 
   // (1)-(3) lobby
@@ -343,7 +357,7 @@ async function principal(): Promise<void> {
     const cfg = await inv.page.locator(".config-lectura").innerText();
     assert.match(cfg, /Clásico|clasico/i, "el invitado ve el mapa");
     assert.match(cfg, /\(2 rondas\)/, "el invitado ve las 2 rondas");
-    assert.match(cfg, /30 segundos/, "el invitado ve el plazo de 30 s");
+    assert.match(cfg, /1 minuto/, "el invitado ve el plazo de 1 minuto");
     await captura(inv, "lobby");
   }
   await esperar(async () => await anf.page.getByRole("button", { name: "Empezar" }).isEnabled(), {
@@ -351,8 +365,11 @@ async function principal(): Promise<void> {
   });
   await captura(anf, "lobby-listos");
   await anf.page.getByRole("button", { name: "Empezar" }).click();
-  for (const j of humanos) await j.page.locator(".barra-jugador").waitFor();
+  for (const j of humanos) await j.page.locator(".hud-superior .hud-jugador").waitFor();
   log("partida empezada");
+  // El registro empieza plegado: se abre una vez para leer en él los plazos agotados.
+  // (Mientras esperas turno va oculto con el resto del panel: el clic se hace en el DOM.)
+  await inv1.page.evaluate(() => document.querySelector<HTMLElement>(".registro-boton")?.click());
 
   // (4)-(7) primer turno completo de cada humano solo con toques
   const agotadosA = new Set<string>();
@@ -368,7 +385,13 @@ async function principal(): Promise<void> {
       Date.now() < limite,
       `el primer turno no terminó a tiempo (${anf.est.pasos.slice(-6)})`,
     );
-    for (const n of await agotadosEnRegistro(inv1.page)) agotadosA.add(n);
+    for (const n of await agotadosEnRegistro(inv1.page)) {
+      if (!agotadosA.has(n)) {
+        log(`plazo agotado de ${n}; en turno: ${(await quienJuega(anf.page))?.texto}`);
+        for (const h of humanos) await captura(h, `agotado-${n}`);
+      }
+      agotadosA.add(n);
+    }
     const v = await ventanaHumano(anf, humanos);
     if (v && v.plazo >= VENTANA_MIN && !basuraHecha && v.jugador !== inv2) {
       basuraHecha = true;
@@ -393,6 +416,7 @@ async function principal(): Promise<void> {
       continue;
     }
     for (const j of pendientes()) {
+      await defenderTodos(humanos.map((h) => h.page));
       const paso = await pasoEnPantalla(j.page);
       if (paso && !j.pasosVistos.has(paso)) {
         j.pasosVistos.add(paso);
@@ -400,7 +424,12 @@ async function principal(): Promise<void> {
         if (["refuerzo", "ataque-menu", "colocar-inicial"].includes(paso)) await captura(j, paso);
       }
       const t1 = Date.now();
-      await jugarPasoRemoto(j.page, j.est, 1);
+      await jugarPasoRemoto(
+        j.page,
+        j.est,
+        1,
+        humanos.filter((h) => h !== j).map((h) => h.page),
+      );
       if (process.env["E2E_TRAZA"] && Date.now() - t1 > 400)
         log(`  traza: ${j.nombre} paso ${paso} tardó ${Date.now() - t1} ms`);
     }
@@ -420,7 +449,7 @@ async function principal(): Promise<void> {
 
   // (8) la segunda ronda: nadie toca nada y el temporizador juega por los humanos hasta GAME_OVER
   const todosVen = [...humanos, espectador as Jugador];
-  const finLimite = Date.now() + 5 * 60_000;
+  const finLimite = Date.now() + 8 * 60_000;
   const agotadosB = new Set<string>();
   await esperar(
     async () => {
@@ -469,7 +498,7 @@ async function pasoBasuraYRecarga(
   log(
     `ventana: le toca a ${enTurno.nombre}; basura desde un cliente de Node con el asiento de ${inv.nombre}`,
   );
-  const antes = { q: await quienJuega(anf.page), mapa: await insignias(anf.page) };
+  const antes = { q: await quienJuega(anf.page) };
   const r = await enviarBasura(codigo, inv);
   log(
     `basura: ${r.enviados} mensajes, ${r.errores} rechazos (${[...new Set(r.codigosError)].join(", ")})`,
@@ -493,9 +522,9 @@ async function pasoBasuraYRecarga(
   );
   await captura(inv, "recargada");
   await sinDesbordes(inv, "tras recargar");
-  // El estado es el mismo que antes de la basura.
-  await esperar(async () => (await insignias(inv.page)) === antes.mapa, {
-    mensaje: "el mapa tras la recarga coincide con el de antes de la basura",
+  // Ve el mismo mapa que los demás (que la basura no lo cambió ya lo dicen los eventos recibidos).
+  await esperar(async () => (await insignias(inv.page)) === (await insignias(anf.page)), {
+    mensaje: "el mapa tras la recarga coincide con el del anfitrión",
   });
   const despues = await quienJuega(anf.page);
   assert.equal(despues?.texto, antes.q?.texto, "no cambió el turno ni el jugador");
@@ -509,7 +538,7 @@ async function pasoEspectador(enlace: string, codigo: string, anf: Jugador): Pro
   await page.getByLabel("Tu apodo").fill(esp.nombre);
   await page.getByRole("button", { name: "Unirse", exact: true }).click();
   await page.getByRole("button", { name: "Mirar como espectador" }).click();
-  await page.locator(".barra-jugador").waitFor();
+  await page.locator(".hud-superior .hud-jugador").waitFor();
   await esperar(
     async () => (await quienJuega(page))?.turno === (await quienJuega(anf.page))?.turno,
     { mensaje: "el espectador ve el mismo turno que los jugadores" },
@@ -544,7 +573,7 @@ async function pasoReinicio(
 ): Promise<void> {
   const puerto = servidor!.puerto;
   const q0 = await quienJuega(anf.page);
-  const mapa0 = await insignias(anf.page);
+  const mapa0 = await insigniasQuietas(anf.page);
   log(`reinicio: se detiene el servidor con ${q0?.texto} en turno`);
   ventanaDeRed = true;
   await servidor!.detener();
@@ -627,6 +656,7 @@ try {
   await principal();
 } catch (e) {
   fallo = e;
+  for (const j of jugadores) await captura(j, "fallo").catch(() => undefined);
 } finally {
   await navegador?.close().catch(() => undefined);
   if (fallo && servidor) console.error(`--- registro del servidor ---\n${servidor.registro()}`);

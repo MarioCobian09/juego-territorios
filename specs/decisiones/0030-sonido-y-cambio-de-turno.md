@@ -27,6 +27,10 @@ Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos f
 - **Final de la partida:** la última batalla termina de verse y el mapa final queda a la vista 1,6 s antes de pasar a resultados; en el modo de misiones, los resultados revelan la misión de cada jugador.
 - **Cuarteles a la vista** (SPEC-REG-003 §4): estrella sobre el círculo, con el color de quien lo fundó. Faltaba: el modo se podía jugar, pero nadie veía qué capturar.
 - **Prueba `corepack pnpm e2e:modos`:** juega misiones, cuartel general y límite de rondas hasta la pantalla final en un navegador real.
+- **Jugador eliminado** (SPEC-UX-002): al acabar la batalla, franja «Beto ha sido eliminado», quién lo hizo y cuántas cartas se lleva, con un golpe grave; no detiene la partida. Al eliminado se le abre además una ventana con «Seguir mirando» y «Salir al inicio». En un mismo dispositivo, la ventana sale solo cuando ya no queda ningún humano. Si la eliminación acaba la partida, se pasa directo a resultados.
+- **«Detener»** (ataque «Hasta ganar») va encima de los controles de zoom y de los nombres de los territorios; en el teléfono, más abajo que antes, para no tapar los dados. Mientras hay nombres de ataque no se muestra «Turno de …», que en línea se pintaba encima.
+- **Ventana «Jugadores» en línea:** si el turno cambiaba antes de que se cerrara sola, quedaba abierta tapando el mapa. Ahora se cierra siempre.
+- **Prueba `e2e:multi`** al día con el diseño de ADR-0029 (horizontal, HUD nuevo) y plazo de 1 minuto: con 30 s las animaciones se comían buena parte del turno.
 
 ## Consecuencias
 - Quien instale el juego pone su propia música en esa carpeta.

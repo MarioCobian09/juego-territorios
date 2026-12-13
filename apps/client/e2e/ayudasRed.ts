@@ -109,13 +109,14 @@ export async function arrancarServidor(o: {
 
 // --- Lectura de la interfaz en línea ---
 
-/** Quién juega ahora y el turno, según la barra de fase (`Nombre · Turno 7` o `Nombre · Preparación`). */
+/** Quién juega ahora y el turno, según la tarjeta del jugador (`Nombre · Turno 7` o `Nombre · Preparación`). */
 export const quienJuega = (page: Page): Promise<{ texto: string; turno: number | null } | null> =>
   page.evaluate(() => {
-    const t = document.querySelector(".barra-jugador")?.textContent?.trim() ?? null;
-    if (!t) return null;
-    const m = /Turno (\d+)/.exec(t);
-    return { texto: t, turno: m ? Number(m[1]) : null };
+    const t = document.querySelector(".hud-superior .hud-jugador");
+    const nombre = t?.querySelector(".hud-nombre")?.textContent?.trim();
+    if (!t || !nombre) return null;
+    const m = /Turno (\d+)/.exec(t.textContent ?? "");
+    return { texto: `${nombre} · ${m ? m[0] : "Preparación"}`, turno: m ? Number(m[1]) : null };
   });
 
 /** Segundos que quedan del plazo vigente (`Plazo: 0:28`), o null si no se muestra. */
@@ -137,6 +138,18 @@ export const insignias = (page: Page): Promise<string> =>
       .sort()
       .join(";"),
   );
+
+/** Como `insignias`, cuando los números ya no corren (tras colocar cuentan hasta el nuevo valor). */
+export async function insigniasQuietas(page: Page): Promise<string> {
+  let antes = await insignias(page);
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(500);
+    const ahora = await insignias(page);
+    if (ahora === antes) return ahora;
+    antes = ahora;
+  }
+  return antes;
+}
 
 /** ¿Hay una banda de aviso de red («Conectando…», «Reconectando…» o caída)? */
 export const avisoDeRed = (page: Page): Promise<string | null> =>
@@ -175,8 +188,22 @@ const firmaDePantalla = (page: Page): Promise<string> =>
     () =>
       `${document.querySelector(".panel-acciones")?.getAttribute("data-paso") ?? "-"}|` +
       `${document.querySelector(".barra-estado")?.textContent ?? ""}|` +
-      `${document.querySelector(".barra-jugador")?.textContent ?? ""}`,
+      `${document.querySelector(".hud-superior .hud-jugador")?.textContent ?? ""}`,
   );
+
+/** Elige dados en cada página a la que están atacando (también a quien ya terminó su turno). */
+export async function defenderTodos(paginas: Page[]): Promise<void> {
+  for (const p of paginas)
+    if ((await pasoEnPantalla(p)) === "defensa") {
+      const queda = await plazoSegundos(p);
+      const ok = await pulsar(p, (await hayBoton(p, "2 dados")) ? "2 dados" : "1 dado").then(
+        () => "respondió",
+        (e: Error) => `NO pudo: ${e.message.slice(0, 300)}`,
+      );
+      if (process.env["E2E_TRAZA"])
+        console.log(`  defensa en ${p.viewportSize()?.width}: quedaban ${queda} s; ${ok}`);
+    }
+}
 
 /**
  * Un paso del ayudante de la Fase 1 (`jugarUnPaso`) contra el servidor real. En línea la respuesta
@@ -187,17 +214,34 @@ export async function jugarPasoRemoto(
   page: Page,
   est: EstadoJugador,
   ataquesPorTurno: number,
+  /** Las páginas de los demás humanos: eligen sus dados de defensa mientras este ataca. */
+  demas: Page[] = [],
 ): Promise<void> {
   const antes = await firmaDePantalla(page);
   const paso = await pasoEnPantalla(page);
   if (paso === "ataque-opciones") {
     est.pasos.push(paso);
     await pulsar(page, (await hayBoton(page, "Hasta ganar")) ? "Hasta ganar" : "Tirar una vez");
-    const cambio = await esperar(async () => (await pasoEnPantalla(page)) !== "ataque-opciones", {
-      ms: 2500,
-      mensaje: "respuesta del ataque",
-    }).catch(() => false);
-    if (!cambio && (await hayBoton(page, "Cancelar")))
+    // «Hasta ganar» encadena tiradas: se miran unos segundos y, si sigue, se pulsa «Detener».
+    const acabo = async () =>
+      (await defenderTodos(demas), await page.locator(".batalla-lienzo").count()) === 0 &&
+      !(await hayBoton(page, /Detener/)) &&
+      (await page.waitForTimeout(600), (await page.locator(".batalla-lienzo").count()) === 0);
+    await page.waitForTimeout(1000);
+    const detener = page.locator(".boton-detener");
+    if (process.env["E2E_TRAZA"] && (await detener.count()))
+      await page.screenshot({
+        path: `e2e/capturas/multi-detener-${page.viewportSize()?.width}.png`,
+      });
+    await esperar(acabo, { ms: 8000, mensaje: "fin del combate" }).catch(async () => {
+      if (await hayBoton(page, /Detener/))
+        await page
+          .getByRole("button", { name: /Detener/ })
+          .first()
+          .dispatchEvent("click");
+      await esperar(acabo, { ms: 12_000, mensaje: "el combate se detiene" });
+    });
+    if ((await pasoEnPantalla(page)) === "ataque-opciones" && (await hayBoton(page, "Cancelar")))
       await pulsar(page, "Cancelar").catch(() => undefined);
     return;
   }

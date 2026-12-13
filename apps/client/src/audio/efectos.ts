@@ -22,6 +22,7 @@ export type Sonido =
   | "perdida"
   | "conquista"
   | "premio"
+  | "eliminado"
   | "victoria"
   | "derrota";
 
@@ -279,6 +280,11 @@ const RECETAS: Record<Sonido, (m: Motor, n: number) => void> = {
       vol: 0.025,
       eco: 0.4,
     });
+  },
+  // Golpe grave con cola: cae un jugador.
+  eliminado: (m) => {
+    nota(m, { f: 110, hasta: 32, dura: 1.1, sube: 0.006, vol: 0.5, eco: 0.5 });
+    nota(m, { f: 98, en: 0.28, dura: 1.2, sube: 0.02, vol: 0.12, onda: "triangle", eco: 0.6 });
   },
   victoria: (m) => {
     for (const [i, f] of [392, 523, 659, 784, 1047].entries())

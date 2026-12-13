@@ -44,6 +44,7 @@ import { useSiluetasCartas } from "./cartas/siluetasCartas";
 import { estadoMapa, resaltarPelea } from "./estadoMapa";
 import { FuerzasCombate } from "./FuerzasCombate";
 import { PanelAjustes } from "./PanelAjustes";
+import { CartelEliminado, useEliminaciones, VentanaEliminado } from "./Eliminacion";
 import { hayTransicion, TransicionTurno, type JugadorTransicion } from "./TransicionTurno";
 import { useSonidos } from "./useSonidos";
 import { BotonPrincipal } from "./BotonPrincipal";
@@ -250,10 +251,17 @@ function PartidaActiva({
     anunciado.current = actorAhora;
     if (vista.publico.status === "IN_TURN" && hayTransicion()) return;
     const abre = setTimeout(() => setPanel("jugadores"), 0);
-    const cierra = setTimeout(() => setPanel((p) => (p === "jugadores" ? null : p)), 2200);
+    let pendiente = true;
+    const cerrar = () => {
+      pendiente = false;
+      setPanel((p) => (p === "jugadores" ? null : p));
+    };
+    const cierra = setTimeout(cerrar, 2200);
     return () => {
       clearTimeout(abre);
       clearTimeout(cierra);
+      // Si el turno cambia antes de que se cierre sola, se cierra ya: si no, se quedaba tapando el mapa.
+      if (pendiente) cerrar();
     };
   }, [remoto, enJuego, actorAhora, vista.publico.status]);
 
@@ -321,6 +329,17 @@ function PartidaActiva({
     },
   });
   const hayBatalla = batalla !== null;
+  // Eliminaciones (ADR-0030): el cartel sale al acabar de verse la batalla. «Es mía» en línea si es mi
+  // asiento; en un mismo dispositivo, si ya no queda ningún humano jugando.
+  const eliminaciones = useEliminaciones(registro, vista.publico, (id) =>
+    remoto
+      ? id === visor
+      : humanos.some((h) => h.id === id) &&
+        humanos.every((h) => vista.publico.players[h.id]?.eliminated),
+  );
+  const cartelEliminado = !hayBatalla && !fin ? eliminaciones.pendiente : null;
+  const nombreDe = (id: PlayerId): string => vista.publico.players[id]?.name ?? id;
+  const yoEliminado = remoto && !espectador && vista.publico.players[visor]?.eliminated === true;
   useEffect(() => {
     // Primero acaba la última batalla y se ve un momento el mapa final; después, los resultados.
     if (!fin || hayBatalla) return;
@@ -1027,7 +1046,25 @@ function PartidaActiva({
           />
         )}
       </div>
-      {enTransicion && cambio && (
+      {cartelEliminado && (
+        <CartelEliminado
+          key={cartelEliminado.player}
+          nombre={nombreDe(cartelEliminado.player)}
+          color={publico.players[cartelEliminado.player]?.color ?? "red"}
+          por={nombreDe(cartelEliminado.by)}
+          cartas={cartelEliminado.cardsTransferred}
+          esMio={remoto && cartelEliminado.player === visor}
+          alTerminar={() => eliminaciones.anunciada(cartelEliminado)}
+        />
+      )}
+      {eliminaciones.caido && !fin && (
+        <VentanaEliminado
+          por={nombreDe(eliminaciones.caido.by)}
+          alSeguir={eliminaciones.cerrar}
+          alSalir={irAInicio}
+        />
+      )}
+      {enTransicion && cambio && !cartelEliminado && (
         <TransicionTurno
           key={cambio.clave}
           jugadores={publico.turnOrder.map(jugadorTransicion)}
@@ -1268,7 +1305,7 @@ function PartidaActiva({
                   : null
               }
             />
-            {activo && tarjetaAbajo && !enTransicion && (
+            {activo && tarjetaAbajo && !enTransicion && etiquetaOrigen === null && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}
                 texto={tarjetaAbajo.texto}
@@ -1319,9 +1356,11 @@ function PartidaActiva({
                   {aviso}
                 </p>
               )}
-              {espectador ? (
+              {espectador || yoEliminado ? (
                 <section aria-label="Estado de la partida">
-                  <h2 className="panel-titulo">Mirando como espectador</h2>
+                  <h2 className="panel-titulo">
+                    {espectador ? "Mirando como espectador" : "Has sido eliminado: sigues mirando"}
+                  </h2>
                   <p>{esperaA ? `Está jugando ${esperaA}.` : "Esperando a los jugadores."}</p>
                 </section>
               ) : (

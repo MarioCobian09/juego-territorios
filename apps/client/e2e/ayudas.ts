@@ -91,7 +91,7 @@ export async function tocarTerritorio(page: Page, id: string): Promise<void> {
       }
       const r = p.getBoundingClientRect();
       return {
-        diag: `bbox en pantalla ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
+        diag: `bbox en pantalla ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}; encima: ${((e) => `${e?.tagName}.${e?.getAttribute("class")}`)(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))}`,
       };
     }, id);
     if (!punto || punto.x === undefined || punto.y === undefined) {
@@ -266,14 +266,19 @@ export async function jugarUnPaso(
         est.ataques--;
         await tocarTerritorio(page, primero);
       } else {
-        const texto =
-          (await page
-            .getByRole("button", { name: /^Finalizar/ })
-            .first()
-            .textContent()) ?? "";
-        if (/Mover/.test(texto)) est.movio = true;
-        else est.terminados++;
+        // «Finalizar» pasa a mover tropas o, si no hay nada que mover, termina el turno: se ve después.
         await pulsar(page, /^Finalizar/);
+        await page
+          .waitForFunction(
+            () =>
+              document.querySelector(".panel-acciones")?.getAttribute("data-paso") !==
+              "ataque-menu",
+            undefined,
+            { timeout: 2500 },
+          )
+          .catch(() => undefined);
+        if ((await pasoEnPantalla(page))?.startsWith("mover")) est.movio = true;
+        else est.terminados++;
       }
       break;
     case "ataque-origen":
@@ -304,6 +309,7 @@ export async function jugarUnPaso(
       break;
     case "conquista":
       // Se confirma con el ✓ junto al − / + del territorio conquistado (espera a que acaben los dados).
+      await page.waitForTimeout(450);
       await page.locator(".circulo-confirmar").click({ timeout: 15_000 });
       break;
     case "defensa":
@@ -324,6 +330,7 @@ export async function jugarUnPaso(
     case "mover-cantidad":
       est.terminados++; // mover tropas cierra el turno
       // El ✓ junto al − / + del destino confirma el movimiento.
+      await page.waitForTimeout(450); // el selector ignora toques recién abierto (toque fantasma)
       await page.locator(".circulo-confirmar").click({ timeout: 15_000 });
       break;
     default:

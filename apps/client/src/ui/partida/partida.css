@@ -2587,11 +2587,11 @@ button.carta-juego:hover {
   transform: rotate(8deg) scale(0.92);
 }
 
-/* «Detener» del ataque automático: abajo al centro, encima de la batalla. */
+/* Encima de los controles de zoom y de los nombres de los dos territorios, sin tapar los dados. */
 .boton-detener {
   position: fixed;
   left: 50%;
-  bottom: 132px;
+  bottom: 134px;
   z-index: 40;
   transform: translateX(-50%);
   padding: 10px 22px;
@@ -2906,4 +2906,10 @@ button.carta-juego:hover {
 .espera-defensor span {
   font-size: 0.9rem;
   opacity: 0.8;
+}
+@media (max-height: 500px) {
+  .boton-detener {
+    bottom: 92px;
+    padding: 6px 18px;
+  }
 }

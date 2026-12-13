@@ -53,7 +53,7 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 - Probabilidades, panel de objetivo, mensajes de ayuda.
 - Audio, chat y pantalla de resultados.
 
-**Estado (2026-12-12):** adelantada en parte dentro del rediseño (ADR-0029 y ADR-0030): batalla con dados 3D, probabilidades, misión, sonido, música y cambio de turno. Faltan la pintura de la conquista desde el borde de ataque, tropas que viajan al moverse, el canje de cartas animado, el cartel de jugador eliminado, el final con confeti, los mensajes de ayuda y el chat.
+**Estado (2026-12-12):** adelantada en parte dentro del rediseño (ADR-0029 y ADR-0030): batalla con dados 3D, probabilidades, misión, sonido, música y cambio de turno. Faltan la pintura de la conquista desde el borde de ataque, tropas que viajan al moverse, el canje de cartas animado, el final con confeti, los mensajes de ayuda y el chat.
 
 **Salida:** primera "noche de juego" oficial con amigos. 🎉
 

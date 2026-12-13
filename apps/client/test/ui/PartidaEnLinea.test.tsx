@@ -178,6 +178,73 @@ describe("Partida en línea", () => {
   });
 });
 
+describe("Partida en línea: ventana «Jugadores» automática", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("se cierra aunque el turno empiece mientras está abierta", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      matches: false,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const s = servidor({ enPreparacion: true });
+    montar(s, sinTurno(s));
+    // Al cerrarse, el contenido sigue montado dentro del cajón: lo que cuenta es que no esté abierto.
+    const abierta = () => document.querySelector(".partida-lateral.ventana-jugadores");
+    act(() => void vi.advanceTimersByTime(500));
+    expect(abierta()).not.toBeNull();
+    act(() => s.mutarPublico((st) => ({ ...st, status: "IN_TURN" })));
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(abierta()).toBeNull();
+  });
+});
+
+describe("Partida en línea: jugador eliminado", () => {
+  /** Beto (o quien sea) pierde todo a manos de `por`. */
+  const eliminar = (s: ServidorFalso, id: string, por: string) => {
+    act(() => {
+      s.mutarPublico((st) => ({
+        ...st,
+        players: { ...st.players, [id]: { ...st.players[id]!, eliminated: true } },
+      }));
+      s.inyectarEventos([{ type: "PLAYER_ELIMINATED", player: id, by: por, cardsTransferred: 2 }]);
+    });
+  };
+
+  it("al eliminado se le avisa y puede seguir mirando", () => {
+    vi.useFakeTimers();
+    const s = servidor();
+    const yo = sinTurno(s);
+    const por = conTurno(s);
+    montar(s, yo);
+    eliminar(s, yo, por);
+    expect(screen.getByText("Has sido eliminado")).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(3000));
+    const ventana = screen.getByRole("dialog", { name: "Has sido eliminado" });
+    act(() => within(ventana).getByRole("button", { name: "Seguir mirando" }).click());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText(/sigues mirando/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Mapa" })).toBeInTheDocument();
+  });
+
+  it("los demás ven el cartel, sin ventana, y no se repite", () => {
+    vi.useFakeTimers();
+    const s = servidor();
+    const por = conTurno(s);
+    const caido = sinTurno(s);
+    const yo = ["j1", "j2", "j3"].find((id) => id !== por && id !== caido) as string;
+    montar(s, yo);
+    eliminar(s, caido, por);
+    const texto = `${s.state.players[caido]?.name} ha sido eliminado`;
+    expect(screen.getByText(texto)).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(screen.queryByText(texto)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("Partida en línea: plazo", () => {
   it("muestra la cuenta atrás con el reloj del servidor y baja cada segundo", () => {
     vi.useFakeTimers();

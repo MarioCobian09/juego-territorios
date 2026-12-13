@@ -125,6 +125,16 @@
   opacity: 0.35;
 }
 
+/* Jugador eliminado: la franja del turno, apagada y con borde rojo. */
+.transicion-eliminado .turno-franja {
+  border-block: 3px solid #d64545;
+  filter: saturate(0.7);
+}
+.eliminado-texto {
+  margin: 0;
+  text-align: center;
+}
+
 @keyframes transicion-velo {
   0%,
   100% {
