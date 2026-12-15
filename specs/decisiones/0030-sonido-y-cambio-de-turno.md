@@ -12,7 +12,7 @@ Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos f
 ## Decisión
 - **Efectos por código** (`src/audio/efectos.ts`, Web Audio) en vez de archivos con Howler.js: sin descargas, sin licencias y cada sonido se ajusta con números. Cada uno es una receta de tonos y ruido filtrado; las explosiones llevan un eco compartido.
 - **Cuándo suena:** lo que nace de un gesto, donde ocurre (tocar, colocar, dados); lo que pasa solo (fase, menús, bots), en `useSonidos.ts`. El audio se activa con el primer toque y se calla con la pestaña oculta. El sonido nunca detiene el juego: si falla, se ignora.
-- **Música:** `apps/client/public/audio/musica.mp3`, fuera del repositorio (89 MB, repositorio público y licencia sin confirmar). Si no está, el juego funciona igual. Se lee por partes, en bucle, y sigue donde iba al recargar.
+- **Música:** `apps/client/public/audio/musica.mp3`, dentro del repositorio (89 MB; decisión del dueño el 2026-12-14, aunque el repositorio es público y la licencia no está confirmada). Si no está, el juego funciona igual. Se lee por partes, en bucle, y sigue donde iba al recargar.
 - **Ajustes (⚙)** sustituye al botón ✕: volumen de música (25 %) y efectos (60 %), silencio y «Salir al inicio». Se guardan en el navegador. No detiene la partida.
 - **Sin relieve:** se probó levantar los dos territorios como piezas 3D y se descartó; el usuario los prefiere al nivel del mapa, con lo demás oscurecido.
 - **Giro e inclinación cuadro a cuadro** (`mapa/postura.ts`), con la curva de la cámara, en vez de una transición de CSS: el primer tramo del zoom se veía borroso.
@@ -33,5 +33,5 @@ Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos f
 - **Prueba `e2e:multi`** al día con el diseño de ADR-0029 (horizontal, HUD nuevo) y plazo de 1 minuto: con 30 s las animaciones se comían buena parte del turno.
 
 ## Consecuencias
-- Quien instale el juego pone su propia música en esa carpeta.
+- La música viaja con el repositorio: cada clon descarga 89 MB más, y quitarla después del historial exige reescribirlo.
 - Antes de publicarlo fuera de casa hay que confirmar la licencia de la música y conviene un archivo más corto o comprimido.
