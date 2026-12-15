@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { GameMode, PlayerColor } from "@territorios/shared";
+import type { GameConfig, GameMode, PlayerColor } from "@territorios/shared";
 import { useApp } from "../estado/app";
 import {
   construirConfig,
@@ -67,6 +67,9 @@ export function Preparar() {
   const [rondas, setRondas] = useState("20");
   const [cuartelCorto, setCuartelCorto] = useState(false);
   const [etapa, setEtapa] = useState(0);
+  // Reparto elegido a mano; mientras sea null manda el reglamento elegido.
+  const [reparto, setReparto] = useState<GameConfig["territoryDistribution"] | null>(null);
+  const [colocacion, setColocacion] = useState<GameConfig["initialPlacement"] | null>(null);
 
   const mapa = mapas.find((m) => m.id === mapaId);
   const minJug = mapa?.jugadoresMin ?? 2;
@@ -85,12 +88,18 @@ export function Preparar() {
       preset,
       modo: modoDeAjustes({ ...ajustes, modo: tipo }),
       jugadores: jugadores.length,
+      ...(reparto ? { reparto } : {}),
+      ...(colocacion ? { colocacion } : {}),
     });
   const validacion = validarPreparacion(configDe(tipoModo), jugadores);
 
   function alCambiarAjustes(c: Partial<AjustesPartida>) {
     if (c.mapa !== undefined) elegirMapa(c.mapa);
-    if (c.preset !== undefined && c.preset !== "custom") setPreset(c.preset);
+    if (c.preset !== undefined && c.preset !== "custom") {
+      setPreset(c.preset);
+      setReparto(null);
+      setColocacion(null);
+    }
     if (c.modo !== undefined) setTipoModo(c.modo);
     if (c.rondas !== undefined) setRondas(c.rondas);
     if (c.cuartelCorto !== undefined) setCuartelCorto(c.cuartelCorto);
@@ -127,7 +136,23 @@ export function Preparar() {
   }
 
   const ultima = etapa === ETAPAS.length - 1;
-  const propsConfig = { ajustes, alCambiar: alCambiarAjustes, jugadores };
+  const efectiva = configDe(tipoModo);
+  const propsConfig = {
+    ajustes,
+    alCambiar: alCambiarAjustes,
+    jugadores,
+    reparto: {
+      territorios: efectiva.territoryDistribution,
+      colocacion: efectiva.initialPlacement,
+      alCambiar: (c: {
+        territorios?: GameConfig["territoryDistribution"];
+        colocacion?: GameConfig["initialPlacement"];
+      }) => {
+        if (c.territorios) setReparto(c.territorios);
+        if (c.colocacion) setColocacion(c.colocacion);
+      },
+    },
+  };
 
   const jugadoresUI = (
     <fieldset>

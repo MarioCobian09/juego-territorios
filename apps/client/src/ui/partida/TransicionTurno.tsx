@@ -37,12 +37,15 @@ export function TransicionTurno({
   turno,
   esMio,
   premio,
+  rotulo,
   alTerminar,
 }: {
   jugadores: readonly JugadorTransicion[];
   siguiente: PlayerId;
   turno: number;
   esMio: boolean;
+  /** Texto de encima del nombre (sin él, «Turno N»): p. ej. «Colocación de ejércitos». */
+  rotulo?: string;
   premio: {
     jugador: JugadorTransicion;
     esMio: boolean;
@@ -117,7 +120,7 @@ export function TransicionTurno({
       }
     >
       <div className="turno-franja">
-        <p className="transicion-rotulo">Turno {turno}</p>
+        <p className="transicion-rotulo">{rotulo ?? `Turno ${turno}`}</p>
         <p className="turno-nombre">{esMio ? "Tu turno" : (entra?.nombre ?? "")}</p>
         <ol className="turno-orden">
           {jugadores.map((j) => (

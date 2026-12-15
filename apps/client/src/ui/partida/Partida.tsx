@@ -53,6 +53,7 @@ import { PanelCartas } from "./PanelCartas";
 import { PanelAnfitrion } from "./PanelAnfitrion";
 import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
+import { PanelBonos } from "./PanelBonos";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
 import { Registro } from "./Registro";
@@ -67,7 +68,7 @@ import { crearNombres, lineaEstado } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
-type PanelLateral = "jugadores" | "cartas" | "mision" | "anfitrion";
+type PanelLateral = "jugadores" | "bonos" | "cartas" | "mision" | "anfitrion";
 
 /** La sesión local, si es capaz de mover a los bots (la de pruebas puede no serlo). */
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
@@ -251,29 +252,26 @@ function PartidaActiva({
   const cambio = useMemo(() => ultimoCambioTurno(registro), [registro]);
   const [turnoVisto, setTurnoVisto] = useState(() => cambio?.clave ?? null);
   const siluetas = useSiluetasCartas(partida.mapa);
-  // En línea, mientras se colocan los ejércitos por turnos se abre un momento la ventana de jugadores
-  // con el actual resaltado, igual en todas las pantallas (ADR-0029); después lo dice la franja.
-  const anunciado = useRef<PlayerId | null>(null);
+  // En línea, al cambiar de jugador durante la preparación (territorios, cuartel, ejércitos por turnos) sale
+  // la misma franja central del cambio de turno, con el rótulo de lo que toca (ya no se abre la ventana de jugadores).
   const enJuego = vista.publico.status !== "LOBBY" && !fin;
-  useEffect(() => {
-    if (!remoto || !enJuego) return;
-    if (anunciado.current === actorAhora) return;
-    anunciado.current = actorAhora;
-    if (vista.publico.status === "IN_TURN" && hayTransicion()) return;
-    const abre = setTimeout(() => setPanel("jugadores"), 0);
-    let pendiente = true;
-    const cerrar = () => {
-      pendiente = false;
-      setPanel((p) => (p === "jugadores" ? null : p));
-    };
-    const cierra = setTimeout(cerrar, 2200);
-    return () => {
-      clearTimeout(abre);
-      clearTimeout(cierra);
-      // Si el turno cambia antes de que se cierre sola, se cierra ya: si no, se quedaba tapando el mapa.
-      if (pendiente) cerrar();
-    };
-  }, [remoto, enJuego, actorAhora, vista.publico.status]);
+  const claveAviso = `${vista.publico.status}-${actorAhora}`;
+  const [avisoVisto, setAvisoVisto] = useState<string | null>(null);
+  const avisoPreparacion =
+    remoto &&
+    enJuego &&
+    avisoVisto !== claveAviso &&
+    !(vista.publico.status === "IN_TURN" && hayTransicion())
+      ? { clave: claveAviso, jugador: actorAhora }
+      : null;
+  const rotuloPreparacion =
+    vista.publico.status === "SETUP_CLAIM"
+      ? "Elegir territorios"
+      : vista.publico.status === "SETUP_HQ"
+        ? "Elegir cuartel general"
+        : vista.publico.status === "SETUP_PLACE"
+          ? "Colocar ejércitos"
+          : undefined;
 
   // Partida en línea: el servidor no devuelve los eventos al enviar, llegan después. Una carta
   // robada por mi asiento (solo el hecho, nunca cuál) activa «Robaste una carta»; el contador de
@@ -1113,6 +1111,18 @@ function PartidaActiva({
           alSalir={irAInicio}
         />
       )}
+      {avisoPreparacion && !enTransicion && !cartelEliminado && (
+        <TransicionTurno
+          key={avisoPreparacion.clave}
+          jugadores={publico.turnOrder.map(jugadorTransicion)}
+          siguiente={avisoPreparacion.jugador}
+          turno={publico.turn}
+          esMio={avisoPreparacion.jugador === visor && !espectador}
+          premio={null}
+          {...(rotuloPreparacion ? { rotulo: rotuloPreparacion } : {})}
+          alTerminar={() => setAvisoVisto(claveAviso)}
+        />
+      )}
       {enTransicion && cambio && !cartelEliminado && (
         <TransicionTurno
           key={cambio.clave}
@@ -1194,6 +1204,7 @@ function PartidaActiva({
         {(
           [
             ["jugadores", "Jugadores", "👥"],
+            ["bonos", "Bonos por zona", "🏅"],
             ...(espectador ? [] : ([["cartas", "Mis cartas", "🃏"]] as const)),
             ...(hayMisiones && !espectador ? ([["mision", "Misión", "🎯"]] as const) : []),
             ...(esAnfitrion ? ([["anfitrion", "Panel del anfitrión", "🛠"]] as const) : []),
@@ -1243,13 +1254,13 @@ function PartidaActiva({
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
         {panel !== null && (
           <div
-            className={`velo-panel${panel === "jugadores" ? " sin-tinte" : ""}`}
+            className={`velo-panel${panel === "jugadores" || panel === "bonos" ? " sin-tinte" : ""}`}
             aria-hidden="true"
             onClick={() => setPanel(null)}
           />
         )}
         <aside
-          className={`partida-lateral${panel !== null ? " abierto" : ""}${panel === "jugadores" ? " ventana-jugadores" : ""}`}
+          className={`partida-lateral${panel !== null ? " abierto" : ""}${panel === "jugadores" || panel === "bonos" ? " ventana-jugadores" : ""}`}
         >
           {panel !== null && (
             <button type="button" className="boton cerrar-lateral" onClick={() => setPanel(null)}>
@@ -1260,6 +1271,7 @@ function PartidaActiva({
             </button>
           )}
           {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
+          {tipoPanel === "bonos" && <PanelBonos vista={vista} />}
           {tipoPanel === "anfitrion" && esAnfitrion && (
             <PanelAnfitrion
               vista={vista}

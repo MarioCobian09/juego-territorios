@@ -60,3 +60,22 @@ export function borrarAsiento(codigo: string): void {
     /* sin almacenamiento: nada que borrar */
   }
 }
+
+/** Los asientos guardados en este navegador (salas a las que se puede volver con el token). */
+export function asientosGuardados(): { codigo: string; nombre: string }[] {
+  const s = almacenamiento();
+  if (!s) return [];
+  const lista: { codigo: string; nombre: string }[] = [];
+  try {
+    for (let i = 0; i < s.length; i++) {
+      const clave = s.key(i);
+      if (clave === null || !clave.startsWith(PREFIJO)) continue;
+      const codigo = clave.slice(PREFIJO.length);
+      const asiento = leerAsiento(codigo);
+      if (asiento) lista.push({ codigo, nombre: asiento.nombre });
+    }
+  } catch {
+    /* sin almacenamiento */
+  }
+  return lista;
+}

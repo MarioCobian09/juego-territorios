@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { MAPA, leerSvg, leerDatos, rutaSvg, extraerGrupo, atributos, pathsDeGrupo, parsearD, puntoDentro, distanciaMinima, areaAnillo, anguloEnVertice, extremosRuta, autoproximidades, cercanoEnSegmento, rejillaDeSegmentos, segmentosCerca, segmentosDeAnillo, aguaEncerrada } from "./svg.mjs";
-const { territories: defTerritorios } = await import(`../${MAPA}.def.mjs`);
+const { territories: defTerritorios, estilo = {} } = await import(`../${MAPA}.def.mjs`);
+// Un mapa de una sola región (México) está muy ampliado: sus fronteras rectas son más largas.
+const SEGMENTO_MAX = estilo.segmentoMaximo ?? 160;
 
 const svg = leerSvg();
 const datos = leerDatos();
@@ -66,7 +68,7 @@ test("no hay segmentos espurios (los largos solo si son frontera compartida) ni 
     for (const a of anillos) {
       for (let i = 0; i < a.length; i++) {
         const p = a[i], q = a[(i + 1) % a.length];
-        if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 160) largos.push({ id, p, q });
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) > SEGMENTO_MAX) largos.push({ id, p, q });
         if (p[0] < -2 || p[0] > W + 2 || p[1] < -2 || p[1] > H + 2) fuera.push(id);
       }
     }
@@ -75,7 +77,7 @@ test("no hay segmentos espurios (los largos solo si son frontera compartida) ni 
   const cerca = (u, v) => Math.abs(u[0] - v[0]) <= 1 && Math.abs(u[1] - v[1]) <= 1;
   const espurios = largos.filter((s) => !largos.some((o) => o.id !== s.id && ((cerca(s.p, o.p) && cerca(s.q, o.q)) || (cerca(s.p, o.q) && cerca(s.q, o.p)))))
     .map((s) => `${s.id} (${Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]).toFixed(0)} px, de ${s.p} a ${s.q})`);
-  assert.deepEqual(espurios, [], `segmentos de más de 160 px no compartidos: ${espurios.join("; ")}`);
+  assert.deepEqual(espurios, [], `segmentos de más de ${SEGMENTO_MAX} px no compartidos: ${espurios.join("; ")}`);
   assert.deepEqual([...new Set(fuera)], [], `coordenadas fuera de [-2, W+2]×[-2, H+2] en: ${[...new Set(fuera)].join(", ")}`);
 });
 

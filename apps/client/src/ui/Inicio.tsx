@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { asientosGuardados } from "../net/identidad";
+import { GuiaInicial, guiaVista } from "./GuiaInicial";
 import { descartarPartida, hayPartidaGuardada } from "../almacen/almacen";
 import { useApp } from "../estado/app";
 
@@ -12,6 +14,10 @@ export function Inicio() {
   const [hayGuardada, setHayGuardada] = useState(hayPartidaGuardada);
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guia, setGuia] = useState(() => !guiaVista());
+  const usarSalaEnLinea = useApp((s) => s.usarSalaEnLinea);
+  // Salas de las que saliste sin terminar: se vuelve con el mismo asiento (el servidor reconoce el token).
+  const [salas] = useState(asientosGuardados);
 
   function nueva() {
     if (hayGuardada) setConfirmando(true);
@@ -49,12 +55,27 @@ export function Inicio() {
         <button type="button" className="boton" onClick={irAEnLinea}>
           Partida en línea
         </button>
+        {salas.map((x) => (
+          <button
+            key={x.codigo}
+            type="button"
+            className="boton"
+            onClick={() => usarSalaEnLinea(x.codigo, { nombre: x.nombre, reentrada: true })}
+          >
+            Volver a la sala {x.codigo}
+          </button>
+        ))}
+        <button type="button" className="boton" onClick={() => setGuia(true)}>
+          Cómo se juega
+        </button>
         {hayGuardada && (
           <button type="button" className="boton" onClick={continuarPartida}>
             Continuar partida
           </button>
         )}
       </div>
+
+      {guia && <GuiaInicial alCerrar={() => setGuia(false)} />}
 
       {confirmando && (
         <section className="aviso" role="alertdialog" aria-labelledby="titulo-descartar">

@@ -21,6 +21,8 @@ export const continents = [
 const CAMERUN_NORTE = [8, 8.2, 17, 14];
 const KATANGA_SUR = [26.5, -14, 31, -11.3];
 const CABINDA = [11, -6, 13.5, -4];
+// Frontera Norte Andino / Andes Centrales en línea recta: el norte de Perú pasa al Norte Andino (sin el gancho de Tumbes).
+const PERU_NORTE = [-82, -4.7, -68, 1];
 
 const all = (...names) => names.map((c) => ({ c }));
 const cut = (c, box) => ({ c, box });
@@ -44,9 +46,9 @@ export const territories = [
     src: [...all("Cuba", "Jamaica", "Haiti", "Dominican Rep.", "Puerto Rico", "Bahamas", "Turks and Caicos Is.", "Cayman Is.", "Trinidad and Tobago", "Barbados", "Grenada", "St. Vin. and Gren.", "Saint Lucia", "Dominica", "Antigua and Barb.", "St. Kitts and Nevis", "Montserrat", "Anguilla", "British Virgin Is.", "U.S. Virgin Is.", "Aruba", "Curaçao", "Sint Maarten", "St-Martin", "St-Barthélemy"), cut("France", [-62, 14, -60, 17]), cut("Netherlands", [-70, 11, -62, 19])],
   },
   // América del Sur
-  { id: "norte-andino", name: "Norte Andino", continent: "sudamerica", src: [...all("Colombia", "Venezuela"), cut("Ecuador", [-82, -6, -75, 2])] },
+  { id: "norte-andino", name: "Norte Andino", continent: "sudamerica", src: [...all("Colombia", "Venezuela"), cut("Ecuador", [-82, -6, -75, 2]), cut("Peru", PERU_NORTE)] },
   { id: "amazonia", name: "Amazonía", continent: "sudamerica", src: [...all("Guyana", "Suriname"), cut("France", [-55, 1, -51, 6.5]), { c: "Brazil", poly: AMAZONIA }] },
-  { id: "andes-centrales", name: "Andes Centrales", continent: "sudamerica", src: all("Peru", "Bolivia") },
+  { id: "andes-centrales", name: "Andes Centrales", continent: "sudamerica", src: [{ c: "Peru", minus: PERU_NORTE }, ...all("Bolivia")] },
   { id: "brasil", name: "Brasil Atlántico", continent: "sudamerica", src: [{ c: "Brazil", minusPoly: AMAZONIA }] },
   { id: "cono-sur", name: "Cono Sur", continent: "sudamerica", src: [...all("Argentina", "Uruguay", "Paraguay", "Falkland Is."), cut("Chile", [-80, -56, -66, -17])] },
   // Europa
@@ -56,8 +58,8 @@ export const territories = [
   { id: "iberia", name: "Península Ibérica", continent: "europa", src: [cut("Spain", [-10, 35, 5, 44]), cut("Portugal", [-10, 36, -6, 42.5]), ...all("Andorra")] },
   { id: "europa-occidental", name: "Europa Occidental", continent: "europa", src: [cut("France", [-5.5, 41, 10, 51.5]), cut("Netherlands", [3, 50, 8, 54]), ...all("Belgium", "Luxembourg", "Monaco")] },
   { id: "europa-central", name: "Europa Central", continent: "europa", src: all("Germany", "Poland", "Czechia", "Austria", "Switzerland", "Liechtenstein", "Slovakia", "Hungary") },
-  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Greece", "Bulgaria", "Romania") },
-  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [...all("Ukraine", "Belarus", "Estonia", "Latvia", "Lithuania", "Moldova"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
+  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Greece", "Bulgaria", "Romania", "Moldova") },
+  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [...all("Ukraine", "Belarus", "Estonia", "Latvia", "Lithuania"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
   // África
   { id: "magreb", name: "Magreb", continent: "africa", src: all("Morocco", "W. Sahara", "Algeria", "Tunisia") },
   { id: "egipto", name: "Egipto y Libia", continent: "africa", src: all("Egypt", "Libya") },

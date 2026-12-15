@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consultarSala, crearSala, ErrorApi } from "../../src/net/api";
-import { borrarAsiento, claveAsiento, guardarAsiento, leerAsiento } from "../../src/net/identidad";
+import {
+  asientosGuardados,
+  borrarAsiento,
+  claveAsiento,
+  guardarAsiento,
+  leerAsiento,
+} from "../../src/net/identidad";
 import { urlServidor } from "../../src/net/url";
 
 const LOC = { protocol: "http:", hostname: "192.168.1.20", origin: "http://192.168.1.20:5173" };
@@ -39,6 +45,18 @@ describe("identidad del asiento", () => {
     expect(leerAsiento("OTRA22")).toBeNull();
     borrarAsiento("ABC234");
     expect(leerAsiento("ABC234")).toBeNull();
+  });
+
+  it("lista los asientos guardados para poder volver a sus salas", () => {
+    expect(asientosGuardados()).toEqual([]);
+    guardarAsiento("ABC234", { token: "a", nombre: "Ana" });
+    guardarAsiento("XYZ789", { token: "b", nombre: "Beto" });
+    localStorage.setItem("otra-cosa", "x");
+    localStorage.setItem(claveAsiento("MALO22"), "no json");
+    expect(asientosGuardados().sort((p, q) => p.codigo.localeCompare(q.codigo))).toEqual([
+      { codigo: "ABC234", nombre: "Ana" },
+      { codigo: "XYZ789", nombre: "Beto" },
+    ]);
   });
 
   it("un valor corrupto o con la forma equivocada es null", () => {

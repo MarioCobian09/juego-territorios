@@ -38,7 +38,9 @@ try {
       viewport: { width: 844, height: 390 },
       hasTouch: true,
     });
-    await ctx.addInitScript("window.__name = (f) => f;");
+    await ctx.addInitScript(
+      "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+    );
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);
     const errores: string[] = [];

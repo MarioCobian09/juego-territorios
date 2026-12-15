@@ -37,7 +37,9 @@ async function abrir(ancho: number, alto: number, url: string): Promise<Page> {
     viewport: { width: ancho, height: alto },
     hasTouch: ancho < 1000,
   });
-  await ctx.addInitScript("window.__name = (f) => f;"); // tsx compila con keepNames
+  await ctx.addInitScript(
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+  ); // tsx compila con keepNames
   const page = await ctx.newPage();
   page.setDefaultTimeout(10_000);
   page.on("pageerror", (e) => errores.push(e.message));

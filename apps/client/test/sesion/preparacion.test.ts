@@ -17,7 +17,7 @@ const cfg = (modo: Parameters<typeof construirConfig>[0]["modo"], jugadores: num
 describe("preparación local", () => {
   it("lista los mapas con territorios y jugadores permitidos, y dos presets", () => {
     const mapas = opcionesDeMapa();
-    expect(mapas.map((m) => m.id)).toEqual(["clasico", "mundo"]);
+    expect(mapas.map((m) => m.id)).toEqual(["clasico", "mundo", "mexico"]);
     expect(mapas[0]).toMatchObject({ territorios: 43, jugadoresMin: 2, jugadoresMax: 6 });
     expect(presets().map((p) => p.id)).toEqual(["recommended", "official-2016"]);
   });
@@ -99,5 +99,28 @@ describe("validarPreparacion: al menos un humano", () => {
   it("con un humano o más es válida", () => {
     expect(validarPreparacion(config, jugadores([false, true, true])).ok).toBe(true);
     expect(validarPreparacion(config, jugadores([false, false, false])).ok).toBe(true);
+  });
+});
+
+describe("reparto elegido a mano", () => {
+  it("territorios al azar y ejércitos automáticos a la vez", () => {
+    const base = {
+      mapa: "mexico",
+      preset: "recommended",
+      modo: { type: "world-conquest" },
+      jugadores: 3,
+    } as const;
+    const c = construirConfig({ ...base, reparto: "random", colocacion: "automatic" });
+    expect(c.territoryDistribution).toBe("random");
+    expect(c.initialPlacement).toBe("automatic");
+  });
+  it("sin elegir, manda el reglamento", () => {
+    const c = construirConfig({
+      mapa: "clasico",
+      preset: "official-2016",
+      modo: { type: "world-conquest" },
+      jugadores: 3,
+    });
+    expect(c.territoryDistribution).toBe("draft");
   });
 });

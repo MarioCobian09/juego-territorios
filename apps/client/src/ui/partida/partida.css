@@ -1562,10 +1562,8 @@ button.hud-despues.listo {
 }
 @keyframes parpadeo-territorio {
   50% {
-    /* Blanco suave: se aclara hacia el blanco y el borde se vuelve blanco, sin deslumbrar. */
+    /* Solo el color del territorio se aclara hacia el blanco; el borde no cambia. */
     filter: brightness(1.9) saturate(0.35);
-    stroke: #fff;
-    stroke-width: 3px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

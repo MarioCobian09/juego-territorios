@@ -2,7 +2,7 @@
 // validación en vivo. La usan `Preparar` (partida local) y el lobby (solo el anfitrión la edita;
 // los demás la ven en lectura, sin controles).
 import { useMemo, type ReactNode } from "react";
-import type { GameMode, PlayerColor } from "@territorios/shared";
+import type { GameConfig, GameMode, PlayerColor } from "@territorios/shared";
 import {
   construirConfig,
   MAX_RONDAS,
@@ -62,6 +62,15 @@ export interface ConfiguracionPartidaProps {
   alConfirmarRondas?: () => void;
   /** Contenido propio de la pantalla que va entre el mapa y las reglas (la lista de jugadores de Preparar). */
   entreMapaYReglas?: ReactNode;
+  /** Reparto de territorios y ejércitos iniciales (partida local; en línea lo pone la sala). */
+  reparto?: {
+    territorios: GameConfig["territoryDistribution"];
+    colocacion: GameConfig["initialPlacement"];
+    alCambiar(c: {
+      territorios?: GameConfig["territoryDistribution"];
+      colocacion?: GameConfig["initialPlacement"];
+    }): void;
+  };
   /** Muestra solo esa parte (las etapas de Preparar); sin él, todo junto (el lobby). */
   solo?: "mapa" | "reglas" | "modo";
 }
@@ -83,6 +92,7 @@ export function ConfiguracionPartida({
   jugadores,
   soloLectura = false,
   sala,
+  reparto,
   alConfirmarRondas,
   entreMapaYReglas,
   solo,
@@ -224,6 +234,41 @@ export function ConfiguracionPartida({
           ))}
           {ajustes.preset === "custom" && (
             <p className="detalle">Reglas personalizadas: elige un preset para volver a uno.</p>
+          )}
+          {reparto && (
+            <>
+              <label className="campo">
+                <span>Territorios</span>
+                <select
+                  value={reparto.territorios}
+                  onChange={(e) =>
+                    reparto.alCambiar({
+                      territorios: e.target.value as GameConfig["territoryDistribution"],
+                    })
+                  }
+                >
+                  <option value="random">Se reparten al azar</option>
+                  <option value="draft">Cada quien elige los suyos, por turnos</option>
+                </select>
+              </label>
+              <label className="campo">
+                <span>Ejércitos iniciales</span>
+                <select
+                  value={reparto.colocacion}
+                  onChange={(e) =>
+                    reparto.alCambiar({
+                      colocacion: e.target.value as GameConfig["initialPlacement"],
+                    })
+                  }
+                >
+                  {(Object.keys(TEXTO_COLOCACION) as AjustesSala["colocacion"][]).map((k) => (
+                    <option key={k} value={k}>
+                      {TEXTO_COLOCACION[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
           )}
         </fieldset>
       )}

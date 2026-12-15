@@ -39,7 +39,7 @@ function anillos(d: string): { puntos: Punto[]; cerrado: boolean }[] | null {
 }
 
 /** 0 = polígono recto, 1 = curva completa: las fronteras quedan más rectas y menos redondeadas. */
-const SUAVIDAD = 0.5;
+const SUAVIDAD_BASE = 0.5;
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -49,7 +49,11 @@ const llave = (q: Punto) => `${q[0]},${q[1]}`;
  * Curva suave (Bézier cúbicas) que pasa por los vértices del `d` dado; el mismo `d` si no aplica.
  * En los vértices con `esquina` la curva no se dobla hacia los vecinos (tangente propia del tramo).
  */
-export function suavizarD(d: string, esquina: (q: Punto) => boolean = () => false): string {
+export function suavizarD(
+  d: string,
+  esquina: (q: Punto) => boolean = () => false,
+  suavidad = SUAVIDAD_BASE,
+): string {
   const lista = anillos(d);
   if (!lista) return d;
   let out = "";
@@ -68,10 +72,10 @@ export function suavizarD(d: string, esquina: (q: Punto) => boolean = () => fals
       const p2 = en(i + 1);
       const p0 = esquina(p1) ? p1 : en(i - 1);
       const p3 = esquina(p2) ? p2 : en(i + 2);
-      const c1x = p1[0] + ((p2[0] - p0[0]) * SUAVIDAD) / 6;
-      const c1y = p1[1] + ((p2[1] - p0[1]) * SUAVIDAD) / 6;
-      const c2x = p2[0] - ((p3[0] - p1[0]) * SUAVIDAD) / 6;
-      const c2y = p2[1] - ((p3[1] - p1[1]) * SUAVIDAD) / 6;
+      const c1x = p1[0] + ((p2[0] - p0[0]) * suavidad) / 6;
+      const c1y = p1[1] + ((p2[1] - p0[1]) * suavidad) / 6;
+      const c2x = p2[0] - ((p3[0] - p1[0]) * suavidad) / 6;
+      const c2y = p2[1] - ((p3[1] - p1[1]) * suavidad) / 6;
       out += `C${r1(c1x)},${r1(c1y)} ${r1(c2x)},${r1(c2y)} ${r1(p2[0])},${r1(p2[1])}`;
     }
     if (cerrado) out += "Z";
@@ -122,10 +126,14 @@ export function suavizarContornos(raiz: SVGSVGElement): void {
   const territorios = [...raiz.querySelectorAll<SVGPathElement>("path.territorio")];
   const esquinas = uniones(territorios.map((c) => c.getAttribute("d") ?? ""));
   const esquina = (q: Punto) => esquinas.has(llave(q));
+  // Cada mapa puede pedir su propia suavidad (`data-suavidad` en el SVG): 0 = fronteras rectas.
+  const pedida = Number(raiz.getAttribute("data-suavidad"));
+  const suavidad =
+    raiz.hasAttribute("data-suavidad") && Number.isFinite(pedida) ? pedida : SUAVIDAD_BASE;
   for (const camino of raiz.querySelectorAll<SVGPathElement>(
     "path.territorio, #costa path, #continentes path",
   )) {
     const d = camino.getAttribute("d");
-    if (d) camino.setAttribute("d", suavizarD(d, esquina));
+    if (d) camino.setAttribute("d", suavizarD(d, esquina, suavidad));
   }
 }

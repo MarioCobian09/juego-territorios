@@ -150,6 +150,37 @@ function menorGrupo(
  * propios, recalculando tras cada uno. Desempate por id. Devuelve las cantidades por
  * territorio en el orden de la primera colocación. Uso interno (también applyTimeout).
  */
+/**
+ * Reparto parejo para la preparación: cada territorio recibe ejércitos en proporción a su peso (1 si es
+ * interior; hasta 2,5 si es de frontera, según cuánta amenaza tiene). Sin esto, todo el montón caía en el
+ * territorio más amenazado (17 ejércitos en uno y 1 en los demás).
+ */
+function repartirInicial(
+  state: GameState,
+  propios: TerritoryId[],
+  n: number,
+): { territory: TerritoryId; count: number }[] {
+  const amenazas = propios.map((t) => threat(state, t));
+  const maxima = Math.max(1, ...amenazas);
+  const peso = new Map(propios.map((t, i) => [t, 1 + 1.5 * ((amenazas[i] as number) / maxima)]));
+  const ejercitos = new Map(propios.map((t) => [t, state.territories[t]?.armies ?? 0]));
+  const reparto = new Map<TerritoryId, number>();
+  for (let i = 0; i < n; i++) {
+    let mejor = propios[0] as TerritoryId;
+    let mejorValor = Infinity;
+    for (const t of propios) {
+      const valor = (ejercitos.get(t) as number) / (peso.get(t) as number);
+      if (valor < mejorValor) {
+        mejor = t;
+        mejorValor = valor;
+      }
+    }
+    ejercitos.set(mejor, (ejercitos.get(mejor) as number) + 1);
+    reparto.set(mejor, (reparto.get(mejor) ?? 0) + 1);
+  }
+  return [...reparto].map(([territory, count]) => ({ territory, count }));
+}
+
 export function repartirRefuerzos(
   state: GameState,
   p: PlayerId,
@@ -157,6 +188,7 @@ export function repartirRefuerzos(
 ): { territory: TerritoryId; count: number }[] {
   const propios = ownedBy(state, p).sort(compararIds);
   if (n <= 0 || propios.length === 0) return [];
+  if (state.status.startsWith("SETUP")) return repartirInicial(state, propios, n);
   const fronterizos = propios.filter((t) => tieneVecinoAjeno(state, t));
   const candidatos = fronterizos.length > 0 ? fronterizos : propios;
   const amenaza = new Map(candidatos.map((t) => [t, threat(state, t)]));

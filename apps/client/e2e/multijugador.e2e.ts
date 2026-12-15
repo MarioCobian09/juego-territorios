@@ -75,7 +75,9 @@ async function nuevoJugador(
     viewport: { width: ancho, height: alto },
     hasTouch: tactil,
   });
-  await ctx.addInitScript("window.__name = (f) => f;"); // tsx compila con keepNames
+  await ctx.addInitScript(
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+  ); // tsx compila con keepNames
   const page = await ctx.newPage();
   page.setDefaultTimeout(10_000);
   page.on("console", (m) => {

@@ -1,0 +1,14 @@
+{
+  "camera": { "initialZoom": 1, "maxZoom": 5 },
+  "continentLabel": "Región",
+  "missions": [
+    { "id": "mx-noroeste-sur", "type": "conquer-continents", "continents": ["noroeste", "sur"] },
+    { "id": "mx-noreste-occidente", "type": "conquer-continents", "continents": ["noreste", "occidente"] },
+    { "id": "mx-centro-peninsula", "type": "conquer-continents", "continents": ["centro", "peninsula"] },
+    { "id": "mx-occidente-peninsula", "type": "conquer-continents", "continents": ["occidente", "peninsula"], "plusAny": 1 },
+    { "id": "mx-noreste-sur", "type": "conquer-continents", "continents": ["noreste", "sur"], "plusAny": 1 },
+    { "id": "mx-ocupar-20", "type": "occupy-territories", "count": 20 },
+    { "id": "mx-fortificar-14", "type": "occupy-fortified", "count": 14, "minArmies": 2 }
+  ],
+  "defaultOccupyMission": { "count": 20 }
+}

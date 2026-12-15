@@ -1,0 +1,399 @@
+{
+  "id": "mexico",
+  "name": "México",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "viewBox": [0, 0, 1600, 1395],
+  "territories": [
+    {
+      "id": "baja-california",
+      "name": "Baja California",
+      "continent": "noroeste",
+      "labelPos": [193.6, 247.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "baja-california-sur",
+      "name": "Baja California Sur",
+      "continent": "noroeste",
+      "labelPos": [302.6, 559.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "sonora",
+      "name": "Sonora",
+      "continent": "noroeste",
+      "labelPos": [439.8, 284.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "chihuahua",
+      "name": "Chihuahua",
+      "continent": "noroeste",
+      "labelPos": [653.1, 334.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "sinaloa",
+      "name": "Sinaloa",
+      "continent": "noroeste",
+      "labelPos": [543.1, 585.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "durango",
+      "name": "Durango",
+      "continent": "noroeste",
+      "labelPos": [677.5, 587.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "coahuila",
+      "name": "Coahuila",
+      "continent": "noreste",
+      "labelPos": [861.2, 434.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "nuevo-leon",
+      "name": "Nuevo León",
+      "continent": "noreste",
+      "labelPos": [935.2, 522.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "tamaulipas",
+      "name": "Tamaulipas",
+      "continent": "noreste",
+      "labelPos": [990, 609.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "san-luis-potosi",
+      "name": "San Luis Potosí",
+      "continent": "noreste",
+      "labelPos": [891.2, 741.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "nayarit",
+      "name": "Nayarit",
+      "continent": "occidente",
+      "labelPos": [620.4, 763.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "zacatecas",
+      "name": "Zacatecas",
+      "continent": "occidente",
+      "labelPos": [775.1, 678.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "aguascalientes",
+      "name": "Aguascalientes",
+      "continent": "occidente",
+      "labelPos": [755.7, 754.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "jalisco",
+      "name": "Jalisco",
+      "continent": "occidente",
+      "labelPos": [672.4, 853.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "colima",
+      "name": "Colima",
+      "continent": "occidente",
+      "labelPos": [643.4, 940.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "michoacan",
+      "name": "Michoacán",
+      "continent": "occidente",
+      "labelPos": [755.4, 946],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "guanajuato",
+      "name": "Guanajuato",
+      "continent": "centro",
+      "labelPos": [809.9, 833.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "queretaro",
+      "name": "Querétaro",
+      "continent": "centro",
+      "labelPos": [877.8, 849],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "hidalgo",
+      "name": "Hidalgo",
+      "continent": "centro",
+      "labelPos": [930.9, 857.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "mexico",
+      "name": "Estado de México",
+      "continent": "centro",
+      "labelPos": [862.5, 928.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cdmx",
+      "name": "CDMX",
+      "continent": "centro",
+      "labelPos": [898.1, 930.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "morelos",
+      "name": "Morelos",
+      "continent": "centro",
+      "labelPos": [895.5, 971.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "puebla",
+      "name": "Puebla",
+      "continent": "centro",
+      "labelPos": [966.2, 970.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "tlaxcala",
+      "name": "Tlaxcala",
+      "continent": "centro",
+      "labelPos": [958.3, 926.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "guerrero",
+      "name": "Guerrero",
+      "continent": "sur",
+      "labelPos": [845.5, 1041.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "oaxaca",
+      "name": "Oaxaca",
+      "continent": "sur",
+      "labelPos": [1017.3, 1085.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "chiapas",
+      "name": "Chiapas",
+      "continent": "sur",
+      "labelPos": [1226.7, 1114.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "veracruz",
+      "name": "Veracruz",
+      "continent": "sur",
+      "labelPos": [1039.1, 925.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "tabasco",
+      "name": "Tabasco",
+      "continent": "peninsula",
+      "labelPos": [1232.3, 1017.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "campeche",
+      "name": "Campeche",
+      "continent": "peninsula",
+      "labelPos": [1367.7, 958.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "yucatan",
+      "name": "Yucatán",
+      "continent": "peninsula",
+      "labelPos": [1440.2, 853.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "quintana-roo",
+      "name": "Quintana Roo",
+      "continent": "peninsula",
+      "labelPos": [1468.9, 947],
+      "cardSymbol": "cavalry"
+    }
+  ],
+  "adjacency": [
+    ["baja-california", "baja-california-sur"],
+    ["baja-california", "sonora"],
+    [
+      "baja-california-sur",
+      "sinaloa",
+      {
+        "sea": true
+      }
+    ],
+    ["sonora", "chihuahua"],
+    ["sonora", "sinaloa"],
+    ["chihuahua", "sinaloa"],
+    ["chihuahua", "durango"],
+    ["chihuahua", "coahuila"],
+    ["sinaloa", "durango"],
+    ["sinaloa", "nayarit"],
+    ["durango", "nayarit"],
+    ["durango", "zacatecas"],
+    ["durango", "coahuila"],
+    ["coahuila", "nuevo-leon"],
+    ["coahuila", "zacatecas"],
+    ["nuevo-leon", "tamaulipas"],
+    ["nuevo-leon", "san-luis-potosi"],
+    ["nuevo-leon", "zacatecas"],
+    ["tamaulipas", "san-luis-potosi"],
+    ["tamaulipas", "veracruz"],
+    ["san-luis-potosi", "zacatecas"],
+    ["san-luis-potosi", "guanajuato"],
+    ["san-luis-potosi", "queretaro"],
+    ["san-luis-potosi", "hidalgo"],
+    ["san-luis-potosi", "veracruz"],
+    ["nayarit", "zacatecas"],
+    ["nayarit", "jalisco"],
+    ["zacatecas", "aguascalientes"],
+    ["zacatecas", "jalisco"],
+    ["zacatecas", "guanajuato"],
+    ["aguascalientes", "jalisco"],
+    ["jalisco", "colima"],
+    ["jalisco", "michoacan"],
+    ["jalisco", "guanajuato"],
+    ["colima", "michoacan"],
+    ["michoacan", "guanajuato"],
+    ["michoacan", "queretaro"],
+    ["michoacan", "mexico"],
+    ["michoacan", "guerrero"],
+    ["guanajuato", "queretaro"],
+    ["queretaro", "hidalgo"],
+    ["queretaro", "mexico"],
+    ["hidalgo", "mexico"],
+    ["hidalgo", "tlaxcala"],
+    ["hidalgo", "puebla"],
+    ["hidalgo", "veracruz"],
+    ["mexico", "cdmx"],
+    ["mexico", "morelos"],
+    ["mexico", "tlaxcala"],
+    ["mexico", "puebla"],
+    ["mexico", "guerrero"],
+    ["cdmx", "morelos"],
+    ["morelos", "puebla"],
+    ["morelos", "guerrero"],
+    ["tlaxcala", "puebla"],
+    ["puebla", "veracruz"],
+    ["puebla", "oaxaca"],
+    ["puebla", "guerrero"],
+    ["guerrero", "oaxaca"],
+    ["oaxaca", "veracruz"],
+    ["oaxaca", "chiapas"],
+    ["veracruz", "chiapas"],
+    ["veracruz", "tabasco"],
+    ["chiapas", "tabasco"],
+    ["tabasco", "campeche"],
+    ["campeche", "yucatan"],
+    ["campeche", "quintana-roo"],
+    ["yucatan", "quintana-roo"]
+  ],
+  "continents": [
+    {
+      "id": "noroeste",
+      "name": "Noroeste",
+      "bonus": 5,
+      "color": "#d8a63a"
+    },
+    {
+      "id": "noreste",
+      "name": "Noreste",
+      "bonus": 3,
+      "color": "#c9674b"
+    },
+    {
+      "id": "occidente",
+      "name": "Occidente",
+      "bonus": 4,
+      "color": "#4f9a63"
+    },
+    {
+      "id": "centro",
+      "name": "Centro",
+      "bonus": 6,
+      "color": "#5b84c4"
+    },
+    {
+      "id": "sur",
+      "name": "Sur",
+      "bonus": 3,
+      "color": "#a06ab4"
+    },
+    {
+      "id": "peninsula",
+      "name": "Península",
+      "bonus": 2,
+      "color": "#3fa7a3"
+    }
+  ],
+  "missions": [
+    {
+      "id": "mx-noroeste-sur",
+      "type": "conquer-continents",
+      "continents": ["noroeste", "sur"]
+    },
+    {
+      "id": "mx-noreste-occidente",
+      "type": "conquer-continents",
+      "continents": ["noreste", "occidente"]
+    },
+    {
+      "id": "mx-centro-peninsula",
+      "type": "conquer-continents",
+      "continents": ["centro", "peninsula"]
+    },
+    {
+      "id": "mx-occidente-peninsula",
+      "type": "conquer-continents",
+      "continents": ["occidente", "peninsula"],
+      "plusAny": 1
+    },
+    {
+      "id": "mx-noreste-sur",
+      "type": "conquer-continents",
+      "continents": ["noreste", "sur"],
+      "plusAny": 1
+    },
+    {
+      "id": "mx-ocupar-20",
+      "type": "occupy-territories",
+      "count": 20
+    },
+    {
+      "id": "mx-fortificar-14",
+      "type": "occupy-fortified",
+      "count": 14,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 20
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/mexico.png",
+  "continentLabel": "Región"
+}

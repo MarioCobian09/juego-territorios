@@ -178,10 +178,10 @@ describe("Partida en línea", () => {
   });
 });
 
-describe("Partida en línea: ventana «Jugadores» automática", () => {
+describe("Partida en línea: aviso de turno en la preparación", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("se cierra aunque el turno empiece mientras está abierta", () => {
+  it("sale la franja central (no la ventana de jugadores) y se va sola", () => {
     vi.useFakeTimers();
     vi.stubGlobal("matchMedia", (media: string) => ({
       matches: false,
@@ -191,13 +191,11 @@ describe("Partida en línea: ventana «Jugadores» automática", () => {
     }));
     const s = servidor({ enPreparacion: true });
     montar(s, sinTurno(s));
-    // Al cerrarse, el contenido sigue montado dentro del cajón: lo que cuenta es que no esté abierto.
-    const abierta = () => document.querySelector(".partida-lateral.ventana-jugadores");
     act(() => void vi.advanceTimersByTime(500));
-    expect(abierta()).not.toBeNull();
-    act(() => s.mutarPublico((st) => ({ ...st, status: "IN_TURN" })));
-    act(() => void vi.advanceTimersByTime(5000));
-    expect(abierta()).toBeNull();
+    expect(document.querySelector(".transicion-turno")).not.toBeNull();
+    expect(document.querySelector(".partida-lateral.ventana-jugadores")).toBeNull();
+    act(() => void vi.advanceTimersByTime(6000));
+    expect(document.querySelector(".transicion-turno")).toBeNull();
   });
 });
 

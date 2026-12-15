@@ -23,7 +23,7 @@ export interface OpcionPreset {
 export type ResultadoValidacion = { ok: true } | { ok: false; motivo: string };
 
 /** Mapas que se ofrecen al jugar (el mapa de pruebas queda fuera). */
-const MAPAS_OFRECIDOS: readonly MapId[] = ["clasico", "mundo"];
+const MAPAS_OFRECIDOS: readonly MapId[] = ["clasico", "mundo", "mexico"];
 
 export const MAX_RONDAS = 500;
 
@@ -69,6 +69,10 @@ export interface AjustesPreparacion {
   modo: GameMode;
   /** Número de jugadores (2 a 6). */
   jugadores: number;
+  /** Cómo se reparten los territorios; sin valor, lo que diga el preset. */
+  reparto?: GameConfig["territoryDistribution"];
+  /** Cómo se ponen los ejércitos iniciales; sin valor, lo que diga el preset. */
+  colocacion?: GameConfig["initialPlacement"];
 }
 
 /**
@@ -90,7 +94,10 @@ export function construirConfig(a: AjustesPreparacion): GameConfig {
     allowSpectators: false,
     fogOfWar: false,
   };
-  return { ...applyPreset(base, a.preset), turnTimerSeconds: null };
+  const config = { ...applyPreset(base, a.preset), turnTimerSeconds: null };
+  if (a.reparto !== undefined) config.territoryDistribution = a.reparto;
+  if (a.colocacion !== undefined) config.initialPlacement = a.colocacion;
+  return config;
 }
 
 const NOMBRE_MODO: Record<GameMode["type"], string> = {

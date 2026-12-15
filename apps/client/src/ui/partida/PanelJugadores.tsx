@@ -1,5 +1,4 @@
 import type { Vista } from "../../sesion/tipos";
-import { continentesDelMapa } from "../../sesion/comun/continentes";
 import { infoColor } from "../colores";
 
 /** Estado público de cada jugador: territorios, ejércitos y cartas (solo cuántas). Eliminados atenuados. */
@@ -17,8 +16,6 @@ export function PanelJugadores({ vista, actual }: { vista: Vista; actual?: strin
     }
     return { t, e };
   };
-  const continentes = continentesDelMapa(vista.publico.config.mapId);
-  const miNombre = vista.yo;
   return (
     <section className="panel-lateral" aria-label="Jugadores">
       <h2>Jugadores</h2>
@@ -54,46 +51,6 @@ export function PanelJugadores({ vista, actual }: { vista: Vista; actual?: strin
           );
         })}
       </ul>
-      {continentes.length > 0 && (
-        <>
-          <h2 className="panel-subtitulo">Bonos por continente</h2>
-          <p className="detalle">
-            Controla todos sus territorios al inicio de tu turno y recibes el bono.
-          </p>
-          <ul className="lista-plana bonos-lista">
-            {continentes.map((c) => {
-              const mios = c.territorios.filter(
-                (t) => territories[t.id]?.owner === miNombre,
-              ).length;
-              return (
-                <li key={c.id} className="bono-fila">
-                  <details>
-                    <summary>
-                      <span
-                        className="bono-punto"
-                        aria-hidden="true"
-                        style={c.color ? { background: c.color } : undefined}
-                      />
-                      <strong>{c.nombre}</strong> · +{c.bono}
-                      <span className="detalle">
-                        {" "}
-                        ({mios}/{c.territorios.length} tuyos)
-                      </span>
-                    </summary>
-                    <p className="detalle">
-                      {c.territorios
-                        .map((t) =>
-                          territories[t.id]?.owner === miNombre ? `✓ ${t.nombre}` : t.nombre,
-                        )
-                        .join(" · ")}
-                    </p>
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

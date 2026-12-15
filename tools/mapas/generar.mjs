@@ -109,7 +109,9 @@ function projectRing(ring) {
 // fronteras dobles. Sobre esa rejilla se cierran rendijas, se quitan islas pequeñas, se engrosan las costas, se abren los
 // estrechos entre territorios sin frontera y se vectorizan los contornos sobre las aristas entre píxeles (las fronteras
 // compartidas quedan con coordenadas idénticas). Después topojson simplifica y se suaviza con Chaikin.
-const AREA_MIN = 112, MIN_WEIGHT = 12;
+// Estilo opcional del mapa (`export const estilo` en su definición): chaikin, suavidad, pesoMinimo, tolFrontera.
+const estilo = def.estilo ?? {};
+const AREA_MIN = 112, MIN_WEIGHT = estilo.pesoMinimo ?? 12;
 const K = 4, WK = W * K, HK = H * K, NPIX = WK * HK;
 const D_COSTA = 1.7;          // px que se engrosan las costas
 const GAP_RENDIJA = 2;        // px raster: un mar de ≤ 2 px entre tierra a ambos lados es una rendija
@@ -656,7 +658,7 @@ if (topoSimp.transform) throw new Error('La topología tiene transform: el suavi
 // Fronteras internas más limpias (ADR-0029): los tramos entre dos territorios (no la costa) se simplifican más, con
 // Douglas-Peucker y los extremos (uniones) fijos, para quitar los picos de las fronteras políticas (Andes, África…).
 // Cada arco es compartido por los dos vecinos: la frontera sigue idéntica en ambos.
-const TOL_FRONTERA = 3.2; // px
+const TOL_FRONTERA = estilo.tolFrontera ?? 3.2; // px
 const ANCHO_TIERRA = 6; // px: margen frente al ancho mínimo de tierra (4,5 px) de las pruebas
 {
   const duenos = new Map();
@@ -761,7 +763,7 @@ function chaikin(arc) {
   if (libre) out.push(out[0]);
   return out;
 }
-topoSimp.arcs = topoSimp.arcs.map(chaikin);
+if (estilo.chaikin !== false) topoSimp.arcs = topoSimp.arcs.map(chaikin);
 
 const sinRepetidos = (r) => { const o = []; for (const p of r) { const u = o[o.length - 1]; if (!u || u[0] !== p[0] || u[1] !== p[1]) o.push(p); } return o; };
 const limpiarPoly = (rings) => rings.map(sinRepetidos).filter((r, i) => r.length >= 4 && (i === 0 || Math.abs(ringArea(r)) >= AREA_MIN));
@@ -824,7 +826,7 @@ for (let y = MARGIN + 40; y < H - MARGIN - 20; y += 66) {
 }
 
 const svg = [];
-svg.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Trebuchet MS', 'Segoe UI', sans-serif">`);
+svg.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${estilo.suavidad !== undefined ? ` data-suavidad="${estilo.suavidad}"` : ""} font-family="'Trebuchet MS', 'Segoe UI', sans-serif">`);
 svg.push(`<title>${esc(def.meta.name)}</title>`);
 svg.push(`<defs>
   <radialGradient id="mar" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${r1(H * 0.45)}" r="${W * 0.62}">

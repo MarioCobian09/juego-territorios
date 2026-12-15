@@ -1,0 +1,609 @@
+{
+ "id": "mexico",
+ "name": "México",
+ "width": 1600,
+ "height": 1395,
+ "continents": [
+  {
+   "id": "noroeste",
+   "name": "Noroeste",
+   "bonus": 5,
+   "color": "#d8a63a"
+  },
+  {
+   "id": "noreste",
+   "name": "Noreste",
+   "bonus": 3,
+   "color": "#c9674b"
+  },
+  {
+   "id": "occidente",
+   "name": "Occidente",
+   "bonus": 4,
+   "color": "#4f9a63"
+  },
+  {
+   "id": "centro",
+   "name": "Centro",
+   "bonus": 6,
+   "color": "#5b84c4"
+  },
+  {
+   "id": "sur",
+   "name": "Sur",
+   "bonus": 3,
+   "color": "#a06ab4"
+  },
+  {
+   "id": "peninsula",
+   "name": "Península",
+   "bonus": 2,
+   "color": "#3fa7a3"
+  }
+ ],
+ "territories": [
+  {
+   "id": "baja-california",
+   "name": "Baja California",
+   "continent": "noroeste",
+   "anchor": [
+    193.6,
+    247.1
+   ]
+  },
+  {
+   "id": "baja-california-sur",
+   "name": "Baja California Sur",
+   "continent": "noroeste",
+   "anchor": [
+    302.6,
+    559.8
+   ]
+  },
+  {
+   "id": "sonora",
+   "name": "Sonora",
+   "continent": "noroeste",
+   "anchor": [
+    439.8,
+    284.6
+   ]
+  },
+  {
+   "id": "chihuahua",
+   "name": "Chihuahua",
+   "continent": "noroeste",
+   "anchor": [
+    653.1,
+    334.7
+   ]
+  },
+  {
+   "id": "sinaloa",
+   "name": "Sinaloa",
+   "continent": "noroeste",
+   "anchor": [
+    543.1,
+    585.7
+   ]
+  },
+  {
+   "id": "durango",
+   "name": "Durango",
+   "continent": "noroeste",
+   "anchor": [
+    677.5,
+    587.8
+   ]
+  },
+  {
+   "id": "coahuila",
+   "name": "Coahuila",
+   "continent": "noreste",
+   "anchor": [
+    861.2,
+    434.7
+   ]
+  },
+  {
+   "id": "nuevo-leon",
+   "name": "Nuevo León",
+   "continent": "noreste",
+   "anchor": [
+    935.2,
+    522.3
+   ]
+  },
+  {
+   "id": "tamaulipas",
+   "name": "Tamaulipas",
+   "continent": "noreste",
+   "anchor": [
+    990,
+    609.8
+   ]
+  },
+  {
+   "id": "san-luis-potosi",
+   "name": "San Luis Potosí",
+   "continent": "noreste",
+   "anchor": [
+    891.2,
+    741.2
+   ]
+  },
+  {
+   "id": "nayarit",
+   "name": "Nayarit",
+   "continent": "occidente",
+   "anchor": [
+    620.4,
+    763.4
+   ]
+  },
+  {
+   "id": "zacatecas",
+   "name": "Zacatecas",
+   "continent": "occidente",
+   "anchor": [
+    775.1,
+    678.7
+   ]
+  },
+  {
+   "id": "aguascalientes",
+   "name": "Aguascalientes",
+   "continent": "occidente",
+   "anchor": [
+    755.7,
+    754.2
+   ]
+  },
+  {
+   "id": "jalisco",
+   "name": "Jalisco",
+   "continent": "occidente",
+   "anchor": [
+    672.4,
+    853.6
+   ]
+  },
+  {
+   "id": "colima",
+   "name": "Colima",
+   "continent": "occidente",
+   "anchor": [
+    643.4,
+    940.6
+   ]
+  },
+  {
+   "id": "michoacan",
+   "name": "Michoacán",
+   "continent": "occidente",
+   "anchor": [
+    755.4,
+    946
+   ]
+  },
+  {
+   "id": "guanajuato",
+   "name": "Guanajuato",
+   "continent": "centro",
+   "anchor": [
+    809.9,
+    833.2
+   ]
+  },
+  {
+   "id": "queretaro",
+   "name": "Querétaro",
+   "continent": "centro",
+   "anchor": [
+    877.8,
+    849
+   ]
+  },
+  {
+   "id": "hidalgo",
+   "name": "Hidalgo",
+   "continent": "centro",
+   "anchor": [
+    930.9,
+    857.5
+   ]
+  },
+  {
+   "id": "mexico",
+   "name": "Estado de México",
+   "continent": "centro",
+   "anchor": [
+    862.5,
+    928.2
+   ]
+  },
+  {
+   "id": "cdmx",
+   "name": "CDMX",
+   "continent": "centro",
+   "anchor": [
+    898.1,
+    930.1
+   ]
+  },
+  {
+   "id": "morelos",
+   "name": "Morelos",
+   "continent": "centro",
+   "anchor": [
+    895.5,
+    971.6
+   ]
+  },
+  {
+   "id": "puebla",
+   "name": "Puebla",
+   "continent": "centro",
+   "anchor": [
+    966.2,
+    970.5
+   ]
+  },
+  {
+   "id": "tlaxcala",
+   "name": "Tlaxcala",
+   "continent": "centro",
+   "anchor": [
+    958.3,
+    926.6
+   ]
+  },
+  {
+   "id": "guerrero",
+   "name": "Guerrero",
+   "continent": "sur",
+   "anchor": [
+    845.5,
+    1041.6
+   ]
+  },
+  {
+   "id": "oaxaca",
+   "name": "Oaxaca",
+   "continent": "sur",
+   "anchor": [
+    1017.3,
+    1085.2
+   ]
+  },
+  {
+   "id": "chiapas",
+   "name": "Chiapas",
+   "continent": "sur",
+   "anchor": [
+    1226.7,
+    1114.9
+   ]
+  },
+  {
+   "id": "veracruz",
+   "name": "Veracruz",
+   "continent": "sur",
+   "anchor": [
+    1039.1,
+    925.4
+   ]
+  },
+  {
+   "id": "tabasco",
+   "name": "Tabasco",
+   "continent": "peninsula",
+   "anchor": [
+    1232.3,
+    1017.6
+   ]
+  },
+  {
+   "id": "campeche",
+   "name": "Campeche",
+   "continent": "peninsula",
+   "anchor": [
+    1367.7,
+    958.1
+   ]
+  },
+  {
+   "id": "yucatan",
+   "name": "Yucatán",
+   "continent": "peninsula",
+   "anchor": [
+    1440.2,
+    853.4
+   ]
+  },
+  {
+   "id": "quintana-roo",
+   "name": "Quintana Roo",
+   "continent": "peninsula",
+   "anchor": [
+    1468.9,
+    947
+   ]
+  }
+ ],
+ "links": [
+  [
+   "baja-california",
+   "baja-california-sur"
+  ],
+  [
+   "baja-california",
+   "sonora"
+  ],
+  [
+   "baja-california-sur",
+   "sinaloa",
+   "mar"
+  ],
+  [
+   "sonora",
+   "chihuahua"
+  ],
+  [
+   "sonora",
+   "sinaloa"
+  ],
+  [
+   "chihuahua",
+   "sinaloa"
+  ],
+  [
+   "chihuahua",
+   "durango"
+  ],
+  [
+   "chihuahua",
+   "coahuila"
+  ],
+  [
+   "sinaloa",
+   "durango"
+  ],
+  [
+   "sinaloa",
+   "nayarit"
+  ],
+  [
+   "durango",
+   "nayarit"
+  ],
+  [
+   "durango",
+   "zacatecas"
+  ],
+  [
+   "durango",
+   "coahuila"
+  ],
+  [
+   "coahuila",
+   "nuevo-leon"
+  ],
+  [
+   "coahuila",
+   "zacatecas"
+  ],
+  [
+   "nuevo-leon",
+   "tamaulipas"
+  ],
+  [
+   "nuevo-leon",
+   "san-luis-potosi"
+  ],
+  [
+   "nuevo-leon",
+   "zacatecas"
+  ],
+  [
+   "tamaulipas",
+   "san-luis-potosi"
+  ],
+  [
+   "tamaulipas",
+   "veracruz"
+  ],
+  [
+   "san-luis-potosi",
+   "zacatecas"
+  ],
+  [
+   "san-luis-potosi",
+   "guanajuato"
+  ],
+  [
+   "san-luis-potosi",
+   "queretaro"
+  ],
+  [
+   "san-luis-potosi",
+   "hidalgo"
+  ],
+  [
+   "san-luis-potosi",
+   "veracruz"
+  ],
+  [
+   "nayarit",
+   "zacatecas"
+  ],
+  [
+   "nayarit",
+   "jalisco"
+  ],
+  [
+   "zacatecas",
+   "aguascalientes"
+  ],
+  [
+   "zacatecas",
+   "jalisco"
+  ],
+  [
+   "zacatecas",
+   "guanajuato"
+  ],
+  [
+   "aguascalientes",
+   "jalisco"
+  ],
+  [
+   "jalisco",
+   "colima"
+  ],
+  [
+   "jalisco",
+   "michoacan"
+  ],
+  [
+   "jalisco",
+   "guanajuato"
+  ],
+  [
+   "colima",
+   "michoacan"
+  ],
+  [
+   "michoacan",
+   "guanajuato"
+  ],
+  [
+   "michoacan",
+   "queretaro"
+  ],
+  [
+   "michoacan",
+   "mexico"
+  ],
+  [
+   "michoacan",
+   "guerrero"
+  ],
+  [
+   "guanajuato",
+   "queretaro"
+  ],
+  [
+   "queretaro",
+   "hidalgo"
+  ],
+  [
+   "queretaro",
+   "mexico"
+  ],
+  [
+   "hidalgo",
+   "mexico"
+  ],
+  [
+   "hidalgo",
+   "tlaxcala"
+  ],
+  [
+   "hidalgo",
+   "puebla"
+  ],
+  [
+   "hidalgo",
+   "veracruz"
+  ],
+  [
+   "mexico",
+   "cdmx"
+  ],
+  [
+   "mexico",
+   "morelos"
+  ],
+  [
+   "mexico",
+   "tlaxcala"
+  ],
+  [
+   "mexico",
+   "puebla"
+  ],
+  [
+   "mexico",
+   "guerrero"
+  ],
+  [
+   "cdmx",
+   "morelos"
+  ],
+  [
+   "morelos",
+   "puebla"
+  ],
+  [
+   "morelos",
+   "guerrero"
+  ],
+  [
+   "tlaxcala",
+   "puebla"
+  ],
+  [
+   "puebla",
+   "veracruz"
+  ],
+  [
+   "puebla",
+   "oaxaca"
+  ],
+  [
+   "puebla",
+   "guerrero"
+  ],
+  [
+   "guerrero",
+   "oaxaca"
+  ],
+  [
+   "oaxaca",
+   "veracruz"
+  ],
+  [
+   "oaxaca",
+   "chiapas"
+  ],
+  [
+   "veracruz",
+   "chiapas"
+  ],
+  [
+   "veracruz",
+   "tabasco"
+  ],
+  [
+   "chiapas",
+   "tabasco"
+  ],
+  [
+   "tabasco",
+   "campeche"
+  ],
+  [
+   "campeche",
+   "yucatan"
+  ],
+  [
+   "campeche",
+   "quintana-roo"
+  ],
+  [
+   "yucatan",
+   "quintana-roo"
+  ]
+ ]
+}

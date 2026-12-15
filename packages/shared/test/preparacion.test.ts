@@ -544,6 +544,20 @@ describe("colocación inicial automática (ADR-0029)", () => {
   }
 });
 
+describe("colocación inicial automática: reparto parejo", () => {
+  for (const n of [3, 4, 6]) {
+    it(`con ${n} jugadores ningún territorio acumula más del triple del promedio de su dueño`, () => {
+      const auto = iniciar(n, { initialPlacement: "automatic" }).state;
+      for (const p of auto.turnOrder) {
+        const mios = ownedBy(auto, p).map((t) => auto.territories[t]?.armies ?? 0);
+        const promedio = mios.reduce((a, b) => a + b, 0) / mios.length;
+        expect(Math.max(...mios)).toBeLessThanOrEqual(Math.ceil(promedio * 3));
+        expect(Math.min(...mios)).toBeGreaterThanOrEqual(1);
+      }
+    });
+  }
+});
+
 describe("UNPLACE: retirar lo colocado", () => {
   for (const placement of ["one-by-one", "simultaneous"] as const) {
     it(`devuelve lo propio y lo neutral, y solo lo que puso uno mismo (${placement})`, () => {

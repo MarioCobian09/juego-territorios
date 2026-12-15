@@ -61,7 +61,9 @@ async function partida(
     hasTouch: pantalla.nombre === "movil",
   });
   // tsx compila con keepNames: las funciones que se evalúan en la página necesitan `__name`.
-  await ctx.addInitScript("window.__name = (f) => f;");
+  await ctx.addInitScript(
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+  );
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const errores: string[] = [];
