@@ -119,7 +119,7 @@ export async function tocarTerritorio(page: Page, id: string): Promise<void> {
 }
 
 /** Desbordes horizontales (`scrollWidth > clientWidth`) de la página y de sus zonas principales. */
-export const desbordes = (page: Page): Promise<string[]> =>
+const medirDesbordes = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const malos: string[] = [];
     const de = document.documentElement;
@@ -348,4 +348,11 @@ export async function jugarUnPaso(
     default:
       await page.waitForTimeout(60);
   }
+}
+
+/** Los desbordes que siguen ahí al acabar las animaciones de entrada (una franja que entra no cuenta). */
+export async function desbordes(page: Page): Promise<string[]> {
+  if ((await medirDesbordes(page)).length === 0) return [];
+  await page.waitForTimeout(900);
+  return medirDesbordes(page);
 }

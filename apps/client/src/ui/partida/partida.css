@@ -24,6 +24,7 @@
   min-height: 0;
   gap: 0;
   overflow: hidden;
+  overflow: clip; /* que un foco no pueda desplazarla por dentro */
 }
 .plazo {
   align-self: center;
