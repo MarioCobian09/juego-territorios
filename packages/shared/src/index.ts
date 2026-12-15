@@ -45,7 +45,7 @@ export {
   votersFor,
 } from "./engine/ausencias";
 export { estadoDeMirada, snapshotPrivado } from "./engine/mirada";
-export { colocacionPendiente, colocacionRetirable } from "./engine/preparacion";
+export { colocacionOculta, colocacionPendiente, colocacionRetirable } from "./engine/preparacion";
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
 export type { OpcionesBot, OpcionesPartida, ResultadoPartida } from "./bots/bot";

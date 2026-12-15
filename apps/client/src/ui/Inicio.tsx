@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { asientosGuardados } from "../net/identidad";
+import { useEffect, useState } from "react";
+import { consultarSala } from "../net/api";
+import { asientosGuardados, borrarAsiento } from "../net/identidad";
 import { GuiaInicial, guiaVista } from "./GuiaInicial";
 import { descartarPartida, hayPartidaGuardada } from "../almacen/almacen";
 import { useApp } from "../estado/app";
@@ -17,7 +18,24 @@ export function Inicio() {
   const [guia, setGuia] = useState(() => !guiaVista());
   const usarSalaEnLinea = useApp((s) => s.usarSalaEnLinea);
   // Salas de las que saliste sin terminar: se vuelve con el mismo asiento (el servidor reconoce el token).
-  const [salas] = useState(asientosGuardados);
+  // Solo se ofrecen las que el servidor confirma que siguen vivas; las que ya no existen se olvidan.
+  const [salas, setSalas] = useState<{ codigo: string; nombre: string }[]>([]);
+  useEffect(() => {
+    let vigente = true;
+    for (const x of asientosGuardados()) {
+      consultarSala(x.codigo)
+        .then((sala) => {
+          if (sala === null || sala.fase === "terminada") borrarAsiento(x.codigo);
+          else if (vigente) setSalas((s) => [...s.filter((y) => y.codigo !== x.codigo), x]);
+        })
+        .catch(() => {
+          /* sin red: se conserva el asiento, pero no se ofrece un botón que no funcionaría */
+        });
+    }
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   function nueva() {
     if (hayGuardada) setConfirmando(true);

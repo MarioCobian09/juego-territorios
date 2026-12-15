@@ -49,7 +49,13 @@ export async function iniciarServidor(o: OpcionesServidor): Promise<ServidorEnMa
   const repo = typeof o.base === "string" ? await crearRepositorioSqlite(o.base) : o.base;
   const propia = typeof o.base === "string";
   const gestor = new GestorSalasColyseus(o.maxSalas, o.reconnectSeconds, repo);
-  const transport = new WebSocketTransport({ maxPayload: MAX_PAYLOAD_BYTES });
+  // Tolerancia al latido: con datos móviles o el túnel, un tirón de varios segundos no debe sacar a nadie
+  // (por defecto Colyseus corta a los 6–9 s; aquí a los ~35 s sin respuesta).
+  const transport = new WebSocketTransport({
+    maxPayload: MAX_PAYLOAD_BYTES,
+    pingInterval: 5000,
+    pingMaxRetries: 7,
+  });
   const server = new Server({
     transport,
     greet: false,

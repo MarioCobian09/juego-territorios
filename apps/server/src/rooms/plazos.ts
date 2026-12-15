@@ -12,7 +12,7 @@ export const ESPERA_AUSENTE_MS = 5000;
 export const ESPERA_SALTO_MS = 1000;
 
 /** ADR-0031: margen para volver (recargar, cambiar de red) antes de abrir la votación. */
-export const GRACIA_AUSENCIA_MS = 10_000;
+export const GRACIA_AUSENCIA_MS = 20_000;
 
 /** ADR-0031: cuánto dura la votación sobre un ausente. */
 export const VOTACION_MS = 20_000;

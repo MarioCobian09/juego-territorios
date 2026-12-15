@@ -50,6 +50,8 @@ export interface AjustesSala {
   /** Segundos por turno; `null` = sin límite. */
   temporizador: number | null;
   espectadores: boolean;
+  /** Cómo se reparten los territorios: al azar o cada quien elige los suyos. */
+  reparto: GameConfig["territoryDistribution"];
   /** Cómo se colocan los ejércitos iniciales: sola, por turnos o todos a la vez. */
   colocacion: GameConfig["initialPlacement"];
   /** Si el defensor elige 1 o 2 dados, o siempre tira el máximo. */
@@ -73,6 +75,7 @@ export function ajustesDeSala(c: GameConfig): AjustesSala {
     cupo: c.maxPlayers,
     temporizador: c.turnTimerSeconds,
     espectadores: c.allowSpectators,
+    reparto: c.territoryDistribution,
     colocacion: c.initialPlacement,
     dadosDefensor: c.defenderDice,
   };
@@ -137,6 +140,7 @@ export function accionDeCambio(
   if (cambio.cupo !== undefined) config.maxPlayers = cambio.cupo as GameConfig["maxPlayers"];
   if (cambio.temporizador !== undefined) config.turnTimerSeconds = cambio.temporizador;
   if (cambio.espectadores !== undefined) config.allowSpectators = cambio.espectadores;
+  if (cambio.reparto !== undefined) config.territoryDistribution = cambio.reparto;
   if (cambio.colocacion !== undefined) config.initialPlacement = cambio.colocacion;
   if (cambio.dadosDefensor !== undefined) config.defenderDice = cambio.dadosDefensor;
   return Object.keys(config).length === 0 ? null : { type: "UPDATE_CONFIG", config };

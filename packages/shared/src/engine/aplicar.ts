@@ -2,7 +2,7 @@
 // Función pura: no muta `state`, nunca lanza ante entradas del cliente y escribe
 // `rngState` solo cuando la acción se acepta.
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
-import { pickColor, setReady, startGame, updateConfig } from "./partida";
+import { pickColor, setDefenderDice, setReady, startGame, updateConfig } from "./partida";
 import {
   chooseHq,
   claim,
@@ -109,6 +109,9 @@ function aplicarUna(
       break;
     case "UPDATE_CONFIG":
       r = updateConfig(state, playerId, action, rng, now);
+      break;
+    case "SET_DEFENDER_DICE":
+      r = setDefenderDice(state, playerId, action, rng, now);
       break;
     case "ADD_BOT":
       r = addBot(state, playerId, action, rng, now);

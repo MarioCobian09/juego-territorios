@@ -415,6 +415,18 @@ export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action
 };
 
 /**
+ * SET_DEFENDER_DICE (solo el anfitrión, en vivo): cambia cómo se eligen los dados del defensor sin tocar
+ * lo demás. No se acepta con una defensa pendiente (el defensor está decidiendo) ni al terminar la partida.
+ */
+export const setDefenderDice: Manejador<"SET_DEFENDER_DICE"> = (state, playerId, action) => {
+  if (!state.players[playerId]?.isHost) return { ok: false, error: "NOT_HOST" };
+  if (state.status === "GAME_OVER") return { ok: false, error: "WRONG_PHASE" };
+  if (state.pendingDefense) return { ok: false, error: "WRONG_PHASE" };
+  if (!DADOS_DEFENSOR.includes(action.mode)) return { ok: false, error: "INVALID_CONFIG" };
+  return aceptada({ ...state, config: { ...state.config, defenderDice: action.mode } });
+};
+
+/**
  * START_GAME (solo el anfitrión): exige que todos los demás estén listos y una configuración
  * válida para el número real de jugadores. Sortea el orden de turno, arma y baraja el mazo
  * completo (Ruling C: los comodines no se apartan) y empieza la preparación.

@@ -1,5 +1,6 @@
 // Construcción de la Vista de un jugador a partir del estado completo (solo SesionLocal la usa).
 import {
+  colocacionOculta,
   colocacionPendiente,
   colocacionRetirable,
   toPublicState,
@@ -23,7 +24,11 @@ export function construirVista(state: GameState, p: PlayerId, canjeTurno: number
     acciones: validActions(state, p),
     colocacion:
       state.status === "SETUP_PLACE"
-        ? { ...colocacionPendiente(state, p), retirables: colocacionRetirable(state, p) }
+        ? {
+            ...colocacionPendiente(state, p),
+            retirables: colocacionRetirable(state, p),
+            ocultos: colocacionOculta(state, p),
+          }
         : null,
     ayudas: crearAyudas(state, p, canjeTurno),
   };

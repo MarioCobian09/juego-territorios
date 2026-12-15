@@ -111,7 +111,7 @@ try {
 
   await carla.close();
   for (const p of [ana, beto]) {
-    await p.locator(".votacion-ausente").waitFor({ timeout: 20_000 });
+    await p.locator(".votacion-ausente").waitFor({ timeout: 40_000 });
     await captura(p, "votacion");
     assert.deepEqual(await desbordes(p), [], "la votación cabe en la pantalla");
   }

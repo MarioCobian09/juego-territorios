@@ -325,8 +325,9 @@ export class SesionRemota implements Sesion {
 
     if (!this.enLote) {
       const lobby = e.publico.status === "LOBBY" && ACCIONES_LOBBY.has(accion.type);
-      // SKIP_TURN (anfitrión) no está en `validActions`: el servidor decide.
-      if (!lobby && accion.type !== "SKIP_TURN") {
+      // SKIP_TURN y SET_DEFENDER_DICE (anfitrión) no están en `validActions`: el servidor decide.
+      const delAnfitrion = accion.type === "SKIP_TURN" || accion.type === "SET_DEFENDER_DICE";
+      if (!lobby && !delAnfitrion) {
         const { acciones, colocacion } = this.vista(jugador);
         // UNPLACE tampoco está en `validActions`: lo retirable va en `colocacion`.
         const vale =

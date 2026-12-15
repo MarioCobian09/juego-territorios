@@ -57,6 +57,8 @@ export interface Vista {
     propios: number;
     neutrales: number;
     retirables?: Record<TerritoryId, number>;
+    /** Colocación en secreto: lo mío que aún no está en el conteo público (también tras confirmar). */
+    ocultos?: Record<TerritoryId, number>;
   } | null;
   ayudas: Ayudas;
 }

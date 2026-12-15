@@ -91,9 +91,12 @@ export interface OpcionesConexion {
   intentosSalaNoDisponible?: number;
   /** Intentos fallidos de la primera conexión antes de rendirse. */
   intentosIniciales?: number;
-  /** Ms que se espera el `sync` tras pedirlo al volver a la página (4000 por defecto). */
+  /** Ms que se espera el `sync` tras pedirlo al volver a la página (10 000 por defecto). */
   esperaSyncMs?: number;
 }
+
+/** Con datos móviles una respuesta puede tardar varios segundos: antes de 10 s no se da por muerta. */
+const ESPERA_SYNC_MS = 10_000;
 
 const retardoPorDefecto = (n: number): number => Math.min(10_000, 500 * 2 ** n);
 
@@ -118,7 +121,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
     let temporizador: ReturnType<typeof setTimeout> | null = null;
     /** Espera del `sync` que pidió `comprobarConexion`. */
     let esperandoSync: ReturnType<typeof setTimeout> | null = null;
-    const esperaSyncMs = op.esperaSyncMs ?? 4000;
+    const esperaSyncMs = op.esperaSyncMs ?? ESPERA_SYNC_MS;
 
     const dejarDeEsperarSync = (): void => {
       if (esperandoSync !== null) clearTimeout(esperandoSync);
@@ -141,7 +144,9 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
         room = null;
         if (estable !== null) clearTimeout(estable);
         estable = null;
-        void r.leave().catch(() => {});
+        // `false`: es un corte, no una salida. Un `leave()` a secas le decía al servidor que el jugador se
+        // fue a propósito (votación inmediata; en el lobby, perdía el asiento) solo por tener la red lenta.
+        void r.leave(false).catch(() => {});
         reintentar();
       };
       try {
@@ -221,7 +226,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
       for (const tipo of ["sync", "events", "private", "error"] as const) {
         r.onMessage(tipo, (m: unknown) => {
           ultimoMensaje = Date.now();
-          if (tipo === "sync") dejarDeEsperarSync();
+          dejarDeEsperarSync(); // cualquier mensaje demuestra que la conexión sigue viva
           if (esObjeto(m)) oyentes.mensaje({ ...m, type: tipo } as unknown as MensajeServidor);
         });
       }

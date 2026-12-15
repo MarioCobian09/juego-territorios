@@ -11,6 +11,8 @@ const falso = vi.hoisted(() => {
     alSalir: ((codigo: number, razon?: string) => void)[] = [];
     enviados: [string, unknown][] = [];
     salio = false;
+    /** Con qué se llamó a `leave`: `false` es un corte; lo demás, salir a propósito. */
+    consentido: boolean | undefined;
     onMessage(tipo: string, cb: (m: unknown) => void) {
       this.manejadores[tipo] = cb;
     }
@@ -21,8 +23,9 @@ const falso = vi.hoisted(() => {
     send(tipo: string, m: unknown) {
       this.enviados.push([tipo, m]);
     }
-    async leave() {
+    async leave(consentido = true) {
       this.salio = true;
+      this.consentido = consentido;
     }
     /** El servidor (o la red) cierra la conexión. */
     cerrarCon(codigo: number) {
@@ -363,6 +366,8 @@ describe("volver a la página: resync y conexión muerta (revisión final, I2)",
       evento();
       await esperar(() => falso.estado.uniones.length === 2 && estados.at(-1) === "conectada");
       expect(muerta.salio).toBe(true);
+      // Red lenta no es «salir»: el servidor no debe abrir la votación ni quitar el asiento.
+      expect(muerta.consentido).toBe(false);
       expect(estados).toEqual(["conectando", "conectada", "reconectando", "conectada"]);
       expect(falso.estado.uniones[1]?.opciones).toEqual({ nombre: "Ana", token: "tok-1" });
       // La conexión vieja ya no cuenta: su cierre tardío no provoca otro reintento.

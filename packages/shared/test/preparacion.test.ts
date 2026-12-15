@@ -595,3 +595,17 @@ describe("UNPLACE: retirar lo colocado", () => {
     expect(error(x, p, { type: "UNPLACE", territory: t, count: 1 })).toBe("NOT_YOUR_TURN");
   });
 });
+
+describe("SET_DEFENDER_DICE: el anfitrión cambia los dados del defensor en vivo", () => {
+  it("solo el anfitrión, y se aplica sin tocar lo demás", () => {
+    const s = iniciar(3, { initialPlacement: "automatic", defenderDice: "auto-max" }).state;
+    const anfitrion = s.turnOrder.find((p) => s.players[p]?.isHost) as PlayerId;
+    const otro = s.turnOrder.find((p) => p !== anfitrion) as PlayerId;
+    const cambio: Action = { type: "SET_DEFENDER_DICE", mode: "defender-chooses" };
+    expect(error(s, otro, cambio)).toBe("NOT_HOST");
+    const x = aplicarOk(s, anfitrion, cambio, rngFijo([])).state;
+    expect(x.config.defenderDice).toBe("defender-chooses");
+    expect(x.config.initialPlacement).toBe("automatic");
+    expect(x.territories).toEqual(s.territories);
+  });
+});

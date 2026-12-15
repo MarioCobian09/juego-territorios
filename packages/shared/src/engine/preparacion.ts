@@ -333,6 +333,15 @@ export function colocacionRetirable(state: GameState, p: PlayerId): Record<Terri
   return puede ? { ...(setup.hidden[p] ?? {}) } : {};
 }
 
+/**
+ * Colocación simultánea: lo que `p` lleva puesto en secreto, por territorio, también después de confirmar
+ * (aún no está en `territories` hasta que confirman todos). Vacío en los demás modos.
+ */
+export function colocacionOculta(state: GameState, p: PlayerId): Record<TerritoryId, number> {
+  if (state.status !== "SETUP_PLACE" || state.config.initialPlacement !== "simultaneous") return {};
+  return { ...(state.setup?.hidden[p] ?? {}) };
+}
+
 /** Uno por uno: si el jugador actual completó su ronda, pasa el turno de colocación. */
 function quizaPasarTurno(state: GameState): { state: GameState; events: GameEvent[] } {
   const setup = state.setup as Setup;

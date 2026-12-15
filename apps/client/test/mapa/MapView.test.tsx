@@ -286,7 +286,10 @@ describe.each(["mundo", "clasico"])("mapa real «%s»", (id) => {
       estado[t.id] = { color: "#123456", ejercitos: 3, emblema: "●" };
     }
     const r = render(<MapView mapaId={id} estado={estado} onToque={() => {}} />);
-    await vi.waitFor(() => expect(r.container.querySelector("svg")).not.toBeNull());
+    // Leer y suavizar un mapa real tarda más de 1 s (el plazo por defecto) con toda la suite en marcha.
+    await vi.waitFor(() => expect(r.container.querySelector("svg")).not.toBeNull(), {
+      timeout: 20_000,
+    });
     expect(r.container.querySelectorAll(".insignia")).toHaveLength(def.territories.length);
     expect(r.container.querySelectorAll("path.territorio")).toHaveLength(def.territories.length);
   });

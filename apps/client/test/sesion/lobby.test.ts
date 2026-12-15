@@ -103,8 +103,16 @@ describe("ajustes y UPDATE_CONFIG", () => {
       cupo: 4,
       temporizador: 60,
       espectadores: true,
+      reparto: lim.territoryDistribution,
       colocacion: lim.initialPlacement,
       dadosDefensor: lim.defenderDice,
+    });
+  });
+
+  it("elegir cómo se reparten los territorios envía solo esa opción", () => {
+    expect(accionDeCambio({ reparto: "draft" }, CONFIG, null, 3)).toEqual({
+      type: "UPDATE_CONFIG",
+      config: { territoryDistribution: "draft" },
     });
   });
 

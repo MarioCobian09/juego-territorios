@@ -22,9 +22,15 @@ export interface Batalla {
   defensor: PlayerId | "neutral" | undefined;
 }
 
+/** Tiradas que pueden esperar a que acabe la que se anima. */
+const MAX_COLA = 2;
+
 export function useBatalla(sesion: Sesion, visor: PlayerId) {
   const [batalla, setBatalla] = useState<Batalla | null>(null);
   const contador = useRef(0);
+  // Una tirada que llega mientras otra se anima espera su turno (antes la cortaba y se volvía a tirar).
+  const activa = useRef(false);
+  const cola = useRef<Batalla[]>([]);
 
   /** Abre la animación (sin WebGL no hay: el mapa pasa directo al estado nuevo). */
   function abrir(
@@ -37,17 +43,37 @@ export function useBatalla(sesion: Sesion, visor: PlayerId) {
     const jugadores = sesion.vista(visor).publico.players;
     const jugadorAt = jugadores[atacante];
     const jugadorDef = defensor && defensor !== "neutral" ? jugadores[defensor] : undefined;
-    setBatalla({
+    const nueva: Batalla = {
       clave: ++contador.current,
       resumen,
       colorAtacante: jugadorAt ? infoColor(jugadorAt.color).css : "#4aa3e8",
       colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
       estadoAntes,
       defensor: defensor ?? undefined,
-    });
+    };
+    if (activa.current) {
+      cola.current.push(nueva);
+      // Si el otro tira más rápido de lo que aquí se anima, se saltan las más viejas: no se acumula retraso.
+      if (cola.current.length > MAX_COLA) cola.current.shift();
+      return;
+    }
+    activa.current = true;
+    setBatalla(nueva);
   }
 
-  return { batalla, abrir, cerrar: () => setBatalla(null) };
+  function cerrar(): void {
+    const siguiente = cola.current.shift();
+    activa.current = siguiente !== undefined;
+    setBatalla(siguiente ?? null);
+  }
+
+  /** Cambiar de fase deja de mirar el combate: también se olvida lo que esperaba. */
+  function cerrarTodo(): void {
+    cola.current = [];
+    cerrar();
+  }
+
+  return { batalla, abrir, cerrar, cerrarTodo };
 }
 
 /**

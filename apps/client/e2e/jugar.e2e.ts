@@ -25,7 +25,7 @@ const PANTALLAS = [
   { nombre: "movil", width: 844, height: 390 }, // en horizontal: en vertical se pide girar el teléfono
   { nombre: "escritorio", width: 1280, height: 800 },
 ] as const;
-const MAPAS = ["mundo", "clasico"] as const;
+const MAPAS = ["mundo", "clasico", "mexico"] as const;
 /** Tiempo máximo (ms) para que una partida llegue a GAME_OVER una vez en «auto». */
 const MAX_FIN_MS = 5 * 60_000;
 

@@ -24,3 +24,13 @@ Estado: aceptada (2026-12-15)
 - Inicio: «Volver a la sala XXXXXX» para cada asiento guardado (el servidor reconoce el token).
 - Guía de primera vez en el inicio (6 pasos, se guarda en `localStorage` «territorios:guia-vista»; reabrible con «Cómo se juega»).
 - Mundo: frontera Norte Andino / Andes Centrales en línea recta (el norte de Perú, hasta 4,7° S, pasa al Norte Andino; antes había un gancho en la costa) y Moldavia pasa a «Italia y Balcanes» para limpiar el saliente en Ucrania.
+
+## Ronda 2 (2026-12-15)
+- **Dados del defensor en vivo:** acción `SET_DEFENDER_DICE` (solo anfitrión, cualquier fase salvo fin de partida y con defensa pendiente); selector en «Panel del anfitrión». Sin cambiar el resto de la configuración.
+- **Lobby en línea:** nuevo selector «Territorios» (al azar / por turnos), independiente de «Ejércitos iniciales».
+- **Dados que se cancelaban:** quien ataca tira de nuevo al acabar su animación; en el dispositivo del otro (más lento) la anterior seguía rodando y la nueva la reemplazaba. Ahora esperan en cola (`useBatalla`, máximo 2: si se acumulan se saltan las más viejas) y cambiar de fase la vacía.
+- **Salidas sin querer (red lenta):** si un `sync` tardaba más de 4 s, el cliente cerraba con `leave()`, que el servidor entiende como salida voluntaria: votación inmediata y, en el lobby, asiento perdido. Ahora es un corte (`leave(false)`), se esperan 10 s y cualquier mensaje cuenta como señal de vida. Además: latido del servidor de 5 s × 7 fallos (antes 3 s × 2) y 20 s de margen antes de votar (antes 10 s).
+- **Colocación en secreto:** `vista.colocacion.ocultos` conserva lo propio también después de confirmar; antes el número volvía a 1 hasta que confirmaban todos.
+- **Volver a una sala:** Inicio solo ofrece las salas que el servidor confirma vivas.
+- **Ventana de bonos:** reúne ejércitos por turno, bonos por zona y tabla de canje.
+- México entra al e2e de partida completa.

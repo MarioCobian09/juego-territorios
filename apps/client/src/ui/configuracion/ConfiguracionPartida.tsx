@@ -81,6 +81,11 @@ const TEXTO_COLOCACION: Record<AjustesSala["colocacion"], string> = {
   simultaneous: "Todos a la vez (en secreto hasta que todos confirmen)",
 };
 
+const TEXTO_REPARTO: Record<AjustesSala["reparto"], string> = {
+  random: "Se reparten al azar",
+  draft: "Cada quien elige los suyos, por turnos",
+};
+
 const TEXTO_DADOS_DEFENSOR: Record<AjustesSala["dadosDefensor"], string> = {
   "defender-chooses": "El defensor elige (1 o 2 dados)",
   "auto-max": "Siempre el máximo (2 dados si puede)",
@@ -127,6 +132,8 @@ export function ConfiguracionPartida({
               <dd>{sala.ajustes.cupo}</dd>
               <dt>Tiempo por turno</dt>
               <dd>{textoTemporizador(sala.ajustes.temporizador)}</dd>
+              <dt>Territorios</dt>
+              <dd>{TEXTO_REPARTO[sala.ajustes.reparto]}</dd>
               <dt>Ejércitos iniciales</dt>
               <dd>{TEXTO_COLOCACION[sala.ajustes.colocacion]}</dd>
               <dt>Dados del defensor</dt>
@@ -341,6 +348,21 @@ export function ConfiguracionPartida({
               {cupos.map((n) => (
                 <option key={n} value={n}>
                   {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>Territorios</span>
+            <select
+              value={sala.ajustes.reparto}
+              onChange={(e) =>
+                sala.alCambiar({ reparto: e.target.value as AjustesSala["reparto"] })
+              }
+            >
+              {(Object.keys(TEXTO_REPARTO) as AjustesSala["reparto"][]).map((k) => (
+                <option key={k} value={k}>
+                  {TEXTO_REPARTO[k]}
                 </option>
               ))}
             </select>

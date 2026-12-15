@@ -77,9 +77,6 @@ export function estadoMapa(
   const cuarteles = new Map(
     Object.entries(vista.publico.headquarters ?? {}).map(([p, t]) => [t, p] as const),
   );
-  const secretos =
-    vista.publico.status === "SETUP_PLACE" &&
-    vista.publico.config.initialPlacement === "simultaneous";
   for (const [id, t] of Object.entries(vista.publico.territories)) {
     const fundador = vista.publico.players[cuarteles.get(id) ?? ""];
     const dueno =
@@ -87,7 +84,7 @@ export function estadoMapa(
     const c = dueno ? infoColor(dueno.color) : null;
     const cambio = (ui.pendientes[id] ?? 0) + (ui.neutrales[id] ?? 0);
     // Colocación en secreto: lo ya enviado no está en el conteo público hasta que todos confirman.
-    const secreto = secretos ? (vista.colocacion?.retirables?.[id] ?? 0) : 0;
+    const secreto = vista.colocacion?.ocultos?.[id] ?? 0;
     let r: ResaltadoMapa | undefined = resaltado[id];
     // Oscurecer el resto solo al colocar ejércitos o cuando ya se está atacando.
     if (r === "atenuado" && !atenuar) r = undefined;

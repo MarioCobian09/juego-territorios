@@ -5,9 +5,19 @@ import { continentesDelMapa } from "../../sesion/comun/continentes";
 export function PanelBonos({ vista }: { vista: Vista }) {
   const { territories, players } = vista.publico;
   const continentes = continentesDelMapa(vista.publico.config.mapId);
+  const hechos = vista.publico.tradesCount;
+  const valores = Array.from({ length: Math.max(6, hechos + 1) }, (_, i) =>
+    vista.ayudas.valorCanje(i),
+  );
   return (
     <section className="panel-lateral" aria-label="Bonos">
       <h2>Bonos</h2>
+      <h3>Ejércitos por turno</h3>
+      <p className="detalle">
+        Al empezar tu turno recibes uno por cada 3 territorios que tengas (mínimo 3), más el bono de
+        cada zona completa y lo que canjees con cartas.
+      </p>
+      <h3>Zonas</h3>
       <p className="detalle">
         Si al empezar tu turno controlas todos los territorios de una zona, recibes su bono en
         ejércitos. Las placas «+N» del mapa marcan cada zona.
@@ -46,6 +56,20 @@ export function PanelBonos({ vista }: { vista: Vista }) {
           );
         })}
       </ul>
+      <h3>Canje de cartas</h3>
+      <p className="detalle">
+        Cada canje vale más que el anterior (tres iguales o una de cada tipo; las de territorios
+        tuyos dan +2 en ese territorio).
+      </p>
+      <ol className="lista-plana tabla-canje">
+        {valores.map((v, i) => (
+          <li key={i} className={i === hechos ? "actual" : undefined}>
+            {i + 1}.º canje: <strong>{v}</strong>
+            {i === hechos ? " ← el siguiente" : ""}
+          </li>
+        ))}
+        <li className="detalle">Después, +5 en cada canje.</li>
+      </ol>
     </section>
   );
 }

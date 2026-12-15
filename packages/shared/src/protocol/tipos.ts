@@ -76,6 +76,7 @@ export type Action =
   | { type: "ADD_BOT" } // solo el anfitrión, solo en LOBBY (Fase 2)
   | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo
   // Anfitrión, en partida
+  | { type: "SET_DEFENDER_DICE"; mode: GameConfig["defenderDice"] } // solo el anfitrión, en vivo (no con una defensa pendiente)
   | { type: "SKIP_TURN" } // solo el anfitrión: el servidor resuelve lo pendiente como si venciera el plazo
   // Cualquier jugador, en partida (lo atiende el servidor, no el motor)
   | { type: "VOTE_ABSENT"; player: PlayerId; choice: Substitute }

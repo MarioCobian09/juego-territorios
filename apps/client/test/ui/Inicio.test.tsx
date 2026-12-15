@@ -3,6 +3,7 @@ import { ErrorBoundary } from "../../src/ui/ErrorBoundary";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../src/App";
+import { guardarAsiento, leerAsiento } from "../../src/net/identidad";
 import { useApp } from "../../src/estado/app";
 import { crearSesionLocal, SesionLocal } from "../../src/sesion/local/SesionLocal";
 import { hayPartidaGuardada, CLAVE_PARTIDA } from "../../src/almacen/almacen";
@@ -31,6 +32,34 @@ beforeEach(() => {
 });
 
 describe("Inicio", () => {
+  it("ofrece volver solo a las salas que siguen vivas y olvida las que ya no existen", async () => {
+    for (const c of ["VVVAAA", "MMMAAA"]) guardarAsiento(c, { token: "t", nombre: "Ana" });
+    const fetchFalso = vi.fn(async (url: string) =>
+      String(url).includes("VVVAAA")
+        ? new Response(
+            JSON.stringify({
+              roomId: "R1",
+              fase: "en-curso",
+              jugadores: 3,
+              maxPlayers: 6,
+              admiteEspectadores: true,
+            }),
+            { status: 200 },
+          )
+        : new Response("{}", { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchFalso);
+    try {
+      render(<App />);
+      expect(await screen.findByRole("button", { name: "Volver a la sala VVVAAA" })).toBeVisible();
+      await vi.waitFor(() => expect(leerAsiento("MMMAAA")).toBeNull());
+      expect(screen.queryByRole("button", { name: /MMMAAA/ })).toBeNull();
+      expect(leerAsiento("VVVAAA")).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("SPEC-UX-001 §2: sin partida guardada no ofrece «Continuar»", () => {
     render(<App />);
     expect(screen.getByRole("button", { name: "Partida local" })).toBeInTheDocument();

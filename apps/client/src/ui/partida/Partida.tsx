@@ -261,6 +261,8 @@ function PartidaActiva({
     remoto &&
     enJuego &&
     avisoVisto !== claveAviso &&
+    // Todos a la vez (en secreto) no hay turnos: solo se avisa a quien mira de que le toca colocar.
+    (actorAhora === visor || vista.publico.config.initialPlacement !== "simultaneous") &&
     !(vista.publico.status === "IN_TURN" && hayTransicion())
       ? { clave: claveAviso, jugador: actorAhora }
       : null;
@@ -336,7 +338,12 @@ function PartidaActiva({
   const estado = estadoMapa(vista, ui, paso, resalte);
 
   // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
-  const { batalla, abrir: abrirBatalla, cerrar: cerrarBatalla } = useBatalla(sesion, visor);
+  const {
+    batalla,
+    abrir: abrirBatalla,
+    cerrar: cerrarBatalla,
+    cerrarTodo: cerrarBatallas,
+  } = useBatalla(sesion, visor);
   useBatallaRemota({
     contadorEventos,
     registro,
@@ -861,7 +868,7 @@ function PartidaActiva({
         : undefined;
   function avanzar(modo: "principal" | "mover" | "terminar") {
     // Siempre activo (también a mitad de un ataque): cierra la batalla si estaba abierta.
-    if (modo !== "principal") cerrarBatalla();
+    if (modo !== "principal") cerrarBatallas();
     if (modo === "principal") principal.current?.();
     else despachar({ tipo: modo === "mover" ? "elegirMoverTropas" : "terminarTurno" });
   }
@@ -1278,6 +1285,9 @@ function PartidaActiva({
               actual={actorAhora}
               alTerminarTurno={() => {
                 sesion.enviar(visor, { type: "SKIP_TURN" });
+              }}
+              alCambiarDados={(modo) => {
+                sesion.enviar(visor, { type: "SET_DEFENDER_DICE", mode: modo });
               }}
             />
           )}
