@@ -63,6 +63,8 @@ export interface CapaInsignias {
   estallar(id: string): void;
   /** «+n» que sube desde la insignia y se desvanece, con un destello del color del dueño. */
   sumar(id: string, n: number): void;
+  /** Ficha con `n` ejércitos que va de `desde` a `hasta`, con un pequeño arco. */
+  viajar(desde: string, hasta: string, n: number, corrimiento?: number): void;
 }
 
 /** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
@@ -237,6 +239,32 @@ export function crearCapaInsignias(
         g.remove();
         texto.remove();
       }, ms + 50);
+    },
+    viajar(desde, hasta, n, corrimiento = 0) {
+      const a = anclas[desde];
+      const b = anclas[hasta];
+      if (!a || !b || n <= 0 || !puedeAnimar()) return;
+      const ms = dur(700);
+      const g = el("g", { class: "viaje" });
+      const punto = el("circle", { class: "viaje-ficha", r: "13" });
+      punto.style.fill = insignias.get(hasta)?.fondo.style.fill || "#fff";
+      const texto = el("text", { class: "viaje-texto", "text-anchor": "middle", y: "5" });
+      texto.textContent = String(n);
+      g.append(punto, texto);
+      capa.appendChild(g);
+      const t0 = performance.now();
+      const paso = (ahora: number) => {
+        if (!g.isConnected) return;
+        const t = Math.min(1, Math.max(0, (ahora - t0) / ms));
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const x = a[0] + (b[0] + corrimiento - a[0]) * e;
+        const salto = Math.sin(Math.PI * t) * 16 * contra; // un pequeño arco: se lee como movimiento
+        const y = a[1] + (b[1] - a[1]) * e - salto;
+        g.setAttribute("transform", `translate(${x} ${y}) rotate(${giro}) scale(${contra})`);
+        if (t < 1) requestAnimationFrame(paso);
+        else g.remove();
+      };
+      paso(t0);
     },
     desplazar(d) {
       corridas = d;

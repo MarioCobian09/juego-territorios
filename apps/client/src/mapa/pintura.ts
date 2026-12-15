@@ -1,5 +1,5 @@
 // Pintura de conquista: cuando un territorio cambia de color (cambia de dueño), el color nuevo lo
-// cubre poco a poco, en un círculo que crece desde su centro. Mientras dura, el territorio conserva
+// cubre poco a poco, en un círculo que crece desde el lado por el que lo atacaron (o su centro). Mientras dura, el territorio conserva
 // el color de antes y encima va una copia con el nuevo, recortada por ese círculo.
 
 const NS = "http://www.w3.org/2000/svg";
@@ -28,7 +28,28 @@ export interface Pintura {
     /** Tono (apagado, aclarado…) que lleva ahora el territorio: se aplica también al color de antes. */
     tono?: (color: string) => string,
   ): string | undefined;
+  /** De dónde viene el ataque a cada territorio (puntos del mapa): por ese lado entra el color. */
+  origenes(puntos: ReadonlyMap<string, readonly [number, number]>): void;
   destruir(): void;
+}
+
+/**
+ * Centro del círculo que pinta la caja de un territorio y radio para cubrirla entera: el punto de la caja
+ * más cercano a `desde` (el borde de ataque) o, sin ataque, su centro.
+ */
+export function entrada(
+  caja: { x: number; y: number; width: number; height: number },
+  desde?: readonly [number, number],
+): { x: number; y: number; radio: number } {
+  const x1 = caja.x + caja.width;
+  const y1 = caja.y + caja.height;
+  const x = desde ? Math.min(x1, Math.max(caja.x, desde[0])) : caja.x + caja.width / 2;
+  const y = desde ? Math.min(y1, Math.max(caja.y, desde[1])) : caja.y + caja.height / 2;
+  return {
+    x,
+    y,
+    radio: Math.hypot(Math.max(x - caja.x, x1 - x), Math.max(y - caja.y, y1 - y)) + 2,
+  };
 }
 
 export function crearPintura(
@@ -39,6 +60,7 @@ export function crearPintura(
   const ultimo = new Map<string, string>();
   const enCurso = new Map<string, EnCurso>();
   const marcos = new Set<number>();
+  let origenes: ReadonlyMap<string, readonly [number, number]> = new Map();
   let n = 0;
 
   const empezar = (id: string, color: string, anterior: string): boolean => {
@@ -54,9 +76,7 @@ export function crearPintura(
     const clip = document.createElementNS(NS, "clipPath");
     clip.setAttribute("id", idClip);
     const circulo = document.createElementNS(NS, "circle");
-    const cx = caja.x + caja.width / 2;
-    const cy = caja.y + caja.height / 2;
-    const radio = Math.hypot(caja.width, caja.height) / 2 + 2;
+    const { x: cx, y: cy, radio } = entrada(caja, origenes.get(id));
     circulo.setAttribute("cx", String(cx));
     circulo.setAttribute("cy", String(cy));
     circulo.setAttribute("r", "0");
@@ -111,6 +131,9 @@ export function crearPintura(
       )
         return tono(previo);
       return relleno;
+    },
+    origenes(puntos) {
+      origenes = puntos;
     },
     destruir() {
       for (const m of marcos) cancelAnimationFrame(m);

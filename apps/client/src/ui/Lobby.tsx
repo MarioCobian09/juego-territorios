@@ -15,6 +15,7 @@ import {
   type AjustesSala,
 } from "../sesion/comun/lobby";
 import { opcionesDeMapa } from "../sesion/local/preparacion";
+import { Chat } from "./Chat";
 import { infoColor } from "./colores";
 import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
@@ -187,7 +188,7 @@ export function Lobby() {
         <h2 id="titulo-asientos">
           Jugadores ({asientos.length} de {config.maxPlayers})
         </h2>
-        <ul className="lista-jugadores">
+        <ul className="lista-jugadores" aria-label="Jugadores">
           {asientos.map(({ id, p }) => {
             const c = infoColor(p.color);
             const conexion = p.connection === "connected" ? null : TEXTO_CONEXION[p.connection];
@@ -276,6 +277,8 @@ export function Lobby() {
         </section>
       )}
       {espectador && <p className="aviso">Estás mirando como espectador.</p>}
+
+      <Chat sesion={remota} jugadores={publico.players} />
 
       <ConfiguracionPartida
         ajustes={ajustes}

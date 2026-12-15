@@ -17,7 +17,8 @@ Definir qué mapas tendrá el juego, en qué orden se hacen y qué reglas de dis
 | 0 | `prueba` | Mapa de prueba | 9–12 | 2–4 | 0 | Solo para pruebas del motor; sin arte; no se ofrece en el lobby |
 | 1 | `mundo` | El Mundo | 45 | 2–6 | 1 | **Primer mapa jugable**; geografía real con división propia. Diseño: [SPEC-MAP-003](mundo.md) |
 | 1b | `clasico` | El Mundo Clásico | 43 | 2–6 | 1 | Variante de 6 continentes con las regiones tradicionales (Ontario, Urales, Siberia…), sin copiar el tablero oficial (ADR-0021, ADR-0023). Diseño: [SPEC-MAP-004](clasico.md) |
-| 2 | `europa` | Europa | 30–40 | 2–6 | 4 | "Continentes" = regiones (Iberia, Balcanes, Escandinavia, …) |
+| 2 | `europa` | Europa | 39 | 2–6 | 4 | 8 regiones (Iberia, Balcanes, Países Nórdicos…). Diseño: [SPEC-MAP-006](europa.md) |
+| 2b | `mexico` | México | 32 | 2–6 | 4 | Los 32 estados en 6 regiones. Diseño: [SPEC-MAP-005](mexico.md) |
 | 3 | por definir | América / Asia / Fantasía | — | — | 4+ | Según lo pida el grupo |
 
 ## 3. Reglas de diseño de un mapa
@@ -62,3 +63,4 @@ Definir qué mapas tendrá el juego, en qué orden se hacen y qué reglas de dis
 | 2026-12-05 | Creación |
 | 2026-12-05 | `mundo` definido en SPEC-MAP-003 (45 territorios); criterio de bonos expresado como rango. |
 | 2026-12-05 | Estilo visual común a todos los mapas: «tablero animado» (ADR-0019). |
+| 2026-12-15 | `europa` y `mexico` en el catálogo, cada uno con 8 misiones. |

@@ -1,7 +1,7 @@
 // Repositorio de partidas (ADR-0008, ADR-0027): la única puerta del servidor a la base. La
 // interfaz `Repositorio` no menciona SQLite, así que el paso a PostgreSQL consiste en otra
 // implementación (con `drizzle-orm/pg-core`) sin tocar el núcleo de la sala ni `recuperar.ts`.
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, lt } from "drizzle-orm";
 import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
 import { abrirBase, type Base, type BaseAbierta } from "./db";
 import { ESQUEMA_ESTADO, acciones, asientos, partidas, type EstadoPartida } from "./esquema";
@@ -134,6 +134,11 @@ export interface Repositorio {
    * Sirve a `GET /api/salas/:codigo` para las terminadas que ya no están en memoria.
    */
   consultarPartida(codigo: string): Promise<ResumenGuardado | null>;
+  /**
+   * Eventos públicos, en orden, de una partida **terminada** (estadísticas y repetición), o `null` si no
+   * existe o no ha acabado.
+   */
+  cronica(codigo: string): Promise<GameEvent[] | null>;
   /** ¿Algún registro (en cualquier estado) usa ya este código de sala? */
   existeCodigo(codigo: string): Promise<boolean>;
   /** Borra las partidas sin cambios desde antes de `antesDe` (ms). Devuelve cuántas. */
@@ -340,6 +345,22 @@ class RepositorioSqlite implements Repositorio {
     };
   }
 
+  async cronica(codigo: string): Promise<GameEvent[] | null> {
+    const f = await this.#db
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(eq(partidas.codigo, codigo), eq(partidas.estado, "terminada")))
+      .limit(1);
+    const id = f[0]?.id;
+    if (id === undefined) return null;
+    const filas = await this.#db
+      .select({ eventos: acciones.eventos })
+      .from(acciones)
+      .where(eq(acciones.partidaId, id))
+      .orderBy(asc(acciones.seq));
+    return filas.flatMap((x) => JSON.parse(x.eventos) as GameEvent[]);
+  }
+
   async existeCodigo(codigo: string): Promise<boolean> {
     const f = await this.#db
       .select({ id: partidas.id })
@@ -387,6 +408,7 @@ function sinDatosEnErrores(repo: Repositorio): Repositorio {
     "marcarAbandonada",
     "borrar",
     "consultarPartida",
+    "cronica",
     "existeCodigo",
     "purgar",
   ];

@@ -53,6 +53,8 @@ const geo = {};
 for (const t of def.territories) {
   const parts = [];
   for (const s of t.src) {
+    // tierra: polígono [lon, lat] que se añade tal cual (rellena un mar diminuto)
+    if (s.tierra) { parts.push([[cerrarAnillo(s.tierra)]]); continue; }
     const g = countries.get(s.c);
     if (!g) throw new Error(`País no encontrado: "${s.c}" (territorio ${t.id})`);
     let m = cortarAntimeridiano(asMulti(g));

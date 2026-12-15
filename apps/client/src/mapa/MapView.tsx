@@ -10,6 +10,7 @@ import {
   esDobleToque,
   pellizcar,
   superaUmbral,
+  meterEnZonaLibre,
   vistaGeneral,
   zoomPorFactor,
   type ParDePuntos,
@@ -62,6 +63,10 @@ export interface MapViewProps {
   estallidos?: { clave: number; ids: readonly string[] } | null;
   /** «+n» flotante sobre una insignia: cada `clave` nueva lo muestra una vez. */
   colocacion?: { clave: number; id: string; n: number } | null;
+  /** De qué territorio viene el último ataque a cada uno: la conquista se pinta desde ese lado. */
+  origenesAtaque?: Readonly<Record<TerritoryId, TerritoryId>>;
+  /** Ejércitos que viajan de un territorio a otro: cada `clave` nueva se ve una sola vez. */
+  viaje?: { clave: number; desde: string; hasta: string; n: number } | null;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
   /**
@@ -121,6 +126,8 @@ export function MapView({
   flechas,
   estallidos,
   colocacion,
+  origenesAtaque,
+  viaje = null,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -192,6 +199,20 @@ export function MapView({
       const pos = centroEnPantalla(escena, idSuper);
       if (!el || !pos) return;
       el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+      // Junto a un borde quedaba fuera de la pantalla o bajo los botones (Nueva Zelanda, Groenlandia).
+      const vista = vistaRef.current?.getBoundingClientRect();
+      const caja = el.firstElementChild?.getBoundingClientRect();
+      if (!vista || !caja) return;
+      const [dx, dy] = meterEnZonaLibre(
+        {
+          x: caja.left - vista.left,
+          y: caja.top - vista.top,
+          ancho: caja.width,
+          alto: caja.height,
+        },
+        { ancho: vista.width, alto: vista.height },
+      );
+      if (dx !== 0 || dy !== 0) el.style.transform = `translate(${pos.x + dx}px, ${pos.y + dy}px)`;
     };
     let marco = 0;
     const hasta = performance.now() + 1100;
@@ -331,9 +352,27 @@ export function MapView({
     };
   }, [escena, clavesParpadeo]);
 
+  // Antes de aplicar el estado: el cambio de color ya sabe por dónde entra.
+  useEffect(() => {
+    if (origenesAtaque) escena?.origenesAtaque(origenesAtaque);
+  }, [escena, origenesAtaque]);
+
   useEffect(() => {
     escena?.aplicarEstado(estado);
   }, [escena, estado]);
+
+  // Lo que ya había pasado al abrir la pantalla no se repite, ni lo que se tapó durante una batalla.
+  const viajeVisto = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!escena) return;
+    if (viajeVisto.current === undefined) {
+      viajeVisto.current = viaje?.clave ?? null;
+      return;
+    }
+    if (!viaje || viaje.clave === viajeVisto.current) return;
+    viajeVisto.current = viaje.clave;
+    escena.viajar(viaje.desde, viaje.hasta, viaje.n);
+  }, [escena, viaje]);
 
   // Tamaño de la vista.
   useEffect(() => {

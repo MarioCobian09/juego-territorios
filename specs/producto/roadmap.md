@@ -53,7 +53,7 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 - Probabilidades, panel de objetivo, mensajes de ayuda.
 - Audio, chat y pantalla de resultados.
 
-**Estado (2026-12-13):** adelantada en parte dentro del rediseño (ADR-0029, ADR-0030 y ADR-0031): batalla con dados 3D, probabilidades, misión, sonido, música, cambio de turno, vista del mapa al elegirlo y votación sobre ausentes. Faltan la pintura de la conquista desde el borde de ataque, tropas que viajan al moverse, el canje de cartas animado, el final con confeti, los mensajes de ayuda y el chat.
+**Estado (2026-12-15):** implementada (ADR-0029 a ADR-0033): batalla con dados 3D, probabilidades, misión, sonido, música, cambio de turno, votación sobre ausentes, pintura de la conquista desde el borde de ataque, tropas que viajan, canje animado, confeti, mensajes de ayuda y chat. Falta la noche de juego oficial.
 
 **Salida:** primera "noche de juego" oficial con amigos. 🎉
 
@@ -62,6 +62,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 - Franja de combate en la vista de batalla.
 - Bots, repeticiones, inicio de sesión con Discord y estadísticas.
 - Migración a la nube (ADR-0009), con PostgreSQL.
+
+**Estado (2026-12-15):** hechos `europa` (y `mexico`), la franja de combate, los bots, las repeticiones y las estadísticas (ADR-0033). **Pendientes**, porque necesitan cuentas y credenciales del usuario: inicio de sesión con Discord y migración a la nube con PostgreSQL. Aparte: personajes animados y el modo «Risk Europa».
 
 ## Historial
 | Fecha | Cambio |

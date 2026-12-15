@@ -23,7 +23,7 @@ export interface OpcionPreset {
 export type ResultadoValidacion = { ok: true } | { ok: false; motivo: string };
 
 /** Mapas que se ofrecen al jugar (el mapa de pruebas queda fuera). */
-const MAPAS_OFRECIDOS: readonly MapId[] = ["clasico", "mundo", "mexico"];
+const MAPAS_OFRECIDOS: readonly MapId[] = ["clasico", "mundo", "europa", "mexico"];
 
 export const MAX_RONDAS = 500;
 

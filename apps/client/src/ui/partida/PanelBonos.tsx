@@ -26,6 +26,13 @@ export function PanelBonos({ vista }: { vista: Vista }) {
         {continentes.map((c) => {
           const duenos = new Set(c.territorios.map((t) => territories[t.id]?.owner));
           const unico = duenos.size === 1 ? [...duenos][0] : undefined;
+          // Quien está a un territorio de completar la zona: es a quien hay que vigilar (SPEC-UX-003 §3).
+          const casi = Object.keys(players).find(
+            (id) =>
+              c.territorios.length > 1 &&
+              c.territorios.filter((t) => territories[t.id]?.owner === id).length ===
+                c.territorios.length - 1,
+          );
           const mios = c.territorios.filter((t) => territories[t.id]?.owner === vista.yo).length;
           return (
             <li key={c.id} className="bono-fila">
@@ -43,6 +50,14 @@ export function PanelBonos({ vista }: { vista: Vista }) {
                       ? `(la tiene ${players[unico]?.name ?? "alguien"})`
                       : `(${mios}/${c.territorios.length} tuyos)`}
                   </span>
+                  {!unico && casi !== undefined && (
+                    <span className="bono-casi">
+                      {" "}
+                      {casi === vista.yo
+                        ? "Te falta 1"
+                        : `⚠ A ${players[casi]?.name ?? "alguien"} le falta 1`}
+                    </span>
+                  )}
                 </summary>
                 <p className="detalle">
                   {c.territorios

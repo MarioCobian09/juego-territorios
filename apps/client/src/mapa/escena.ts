@@ -64,6 +64,10 @@ export interface Escena {
   pelea(si: boolean): void;
   /** Explosión en la insignia de un territorio (perdió ejércitos en una batalla). */
   estallar(id: string): void;
+  /** De qué territorio viene el último ataque a cada uno (la conquista se pinta desde ese lado). */
+  origenesAtaque(origenes: Readonly<Record<string, string>>): void;
+  /** Una ficha con `n` ejércitos viaja de un territorio a otro. */
+  viajar(desde: string, hasta: string, n: number): void;
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
@@ -503,6 +507,18 @@ export function crearEscena(
     },
     sumar(id, n) {
       insignias.sumar(id, n);
+    },
+    origenesAtaque(origenes) {
+      const puntos = new Map<string, readonly [number, number]>();
+      for (const [id, desde] of Object.entries(origenes)) {
+        const a = recursos.anclas[desde];
+        // Entre bordes opuestos del mapa (Alaska ↔ Kamchatka) el ataque entra por el lado contrario.
+        if (a) puntos.set(id, [a[0] + escena.ladoEnvolver(id, desde) * recursos.ancho, a[1]]);
+      }
+      pintura.origenes(puntos);
+    },
+    viajar(desde, hasta, n) {
+      insignias.viajar(desde, hasta, n, escena.ladoEnvolver(desde, hasta) * recursos.ancho);
     },
     girarInsignias(grados) {
       insignias.girar(grados);

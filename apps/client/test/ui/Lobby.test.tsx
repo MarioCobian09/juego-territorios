@@ -61,7 +61,7 @@ describe("Lobby: asientos", () => {
     const { servidor } = montar(3, "j2");
     const user = userEvent.setup();
     await user.click(boton("Listo"));
-    const filas = within(screen.getByRole("list")).getAllByRole("listitem");
+    const filas = within(screen.getByRole("list", { name: "Jugadores" })).getAllByRole("listitem");
     expect(filas).toHaveLength(3);
     expect(filas[0]).toHaveTextContent("Ana");
     expect(
@@ -88,7 +88,7 @@ describe("Lobby: asientos", () => {
         },
       })),
     );
-    const filas = within(screen.getByRole("list")).getAllByRole("listitem");
+    const filas = within(screen.getByRole("list", { name: "Jugadores" })).getAllByRole("listitem");
     expect(filas[0]).not.toHaveTextContent(/Reconectando|Ausente/);
     expect(filas[1]).toHaveTextContent("Reconectando…");
     expect(filas[2]).toHaveTextContent("Ausente");
@@ -213,7 +213,7 @@ describe("Lobby: anfitrión y no anfitrión", () => {
     const { servidor } = montar(2, "j1", { ...CONFIG, maxPlayers: 3 });
     const user = userEvent.setup();
     await user.click(boton("Añadir bot"));
-    const filas = within(screen.getByRole("list")).getAllByRole("listitem");
+    const filas = within(screen.getByRole("list", { name: "Jugadores" })).getAllByRole("listitem");
     expect(filas).toHaveLength(3);
     expect(filas[2]).toHaveTextContent("Bot");
     expect(servidor.state.players["j3"]?.isBot).toBe(true);

@@ -49,6 +49,7 @@ import {
 import type { Reloj } from "./reloj";
 import type { Plaza } from "./asientos";
 import { Bots } from "./bots";
+import { Chat } from "./chat";
 import {
   ESPERA_AUSENTE_MS,
   ESPERA_SALTO_MS,
@@ -173,6 +174,8 @@ const REINTENTO_MAX_MS = 5 * 60 * 1000;
 interface Conexion {
   rol: Rol;
   player: PlayerId | null;
+  /** Nombre con el que entró un espectador (para el chat). */
+  nombre?: string;
   /** Fichas y descartes de un espectador (los de un jugador viven en su asiento). */
   limite: LimiteTasa;
   descartes: { registrar(): boolean };
@@ -242,6 +245,7 @@ export class NucleoSala {
   readonly #reconexionMs: number;
   readonly #graciaMs: number;
   readonly #bots: Bots;
+  readonly #chat: Chat;
   /** Único temporizador de plazos activo (turno, defensa, bot o ausente). */
   #cancelarPlan: (() => void) | null = null;
   /** Ms en que mueve el bot pendiente (se fija al aparecer y se limpia al mover). */
@@ -288,6 +292,7 @@ export class NucleoSala {
     this.#reconexionMs = segundos * 1000;
     this.#graciaMs = o.graciaAusenciaMs ?? GRACIA_AUSENCIA_MS;
     this.#bots = new Bots(o.semilla);
+    this.#chat = new Chat(o.reloj);
     this.#estado = createGame(o.config, [], o.semilla);
     if (o.recuperada) this.#restaurar(o.recuperada);
     // Una sala que nadie ocupa tampoco debe vivir para siempre (cuenta contra MAX_SALAS).
@@ -504,8 +509,14 @@ export class NucleoSala {
       r = this.#reconectar(conn, existente, o.token);
     } else if (o.rol === "spectator" || this.#estado.status !== "LOBBY") {
       r = this.#entrarEspectador(conn);
+      const c = this.#conexiones.get(conn);
+      if (c) c.nombre = normalizarNombre(o.nombre) ?? "Espectador";
     } else {
       r = this.#sentarNuevo(conn, o.nombre);
+    }
+    const historial = this.#chat.historial;
+    if (r.ok && historial.length > 0) {
+      this.#salida.enviar(conn, { type: "chat", mensajes: [...historial], historial: true });
     }
     this.#vigilarLobbyVacio();
     return r;
@@ -653,6 +664,7 @@ export class NucleoSala {
     this.#conexiones.delete(conn);
 
     if (c.rol === "spectator") {
+      this.#chat.olvidar(conn);
       this.#publicar(
         setSpectators(this.#estado, this.#contarEspectadores()),
         [],
@@ -746,6 +758,15 @@ export class NucleoSala {
     this.#cuandoLibre(() => this.#procesar(conn, crudo));
   }
 
+  /** Chat: lo ven todos, también los espectadores y después de terminar la partida. */
+  #recibirChat(conn: ConexionId, c: Conexion, texto: string): void {
+    const nombre =
+      (c.player !== null ? this.#estado.players[c.player]?.name : c.nombre) ?? "Espectador";
+    const m = this.#chat.escribir(c.player ?? conn, { player: c.player, nombre, texto });
+    if (m === null) this.#error(conn, "RATE_LIMITED");
+    else this.#salida.difundir({ type: "chat", mensajes: [m] });
+  }
+
   #procesar(conn: ConexionId, crudo: unknown): void {
     const c = this.#conexiones.get(conn);
     if (!c) return;
@@ -768,6 +789,11 @@ export class NucleoSala {
 
     if (m.type === "resync") {
       this.#sincronizar(conn, { role: c.rol, player: c.player });
+      return;
+    }
+
+    if (m.type === "chat") {
+      this.#recibirChat(conn, c, m.text);
       return;
     }
 

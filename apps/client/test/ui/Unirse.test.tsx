@@ -141,7 +141,8 @@ describe("Unirse", () => {
     render(<App />);
     expect(crear).toHaveBeenCalledWith({ codigo: "ABC234", nombre: "Beto" });
     expect(screen.getByRole("heading", { name: "Sala ABC234" })).toBeInTheDocument();
-    expect(fetchFalso).not.toHaveBeenCalled();
+    // Inicio consulta si la sala sigue abierta («Volver a la sala»); nunca crea ni pide otra cosa.
+    for (const [, init] of fetchFalso.mock.calls) expect(init).toEqual({ method: "GET" });
   });
 
   it("escribir en minúsculas o pegar con espacios y guiones deja el código en mayúsculas", async () => {

@@ -2,7 +2,7 @@
 // resuelve el código (D5) al `roomId` interno, que nunca se comparte por otro medio.
 import { randomBytes } from "node:crypto";
 import { matchMaker } from "@colyseus/core";
-import { applyPreset, type GameConfig } from "@territorios/shared";
+import { applyPreset, type GameConfig, type GameEvent } from "@territorios/shared";
 import { CLAVE_CREACION, NOMBRE_SALA, salasVivas, type OpcionesCreacion } from "../rooms/GameRoom";
 import { generarCodigo } from "../rooms/codigo";
 import type { PartidaGuardada, Repositorio } from "../persistence/repositorio";
@@ -85,6 +85,11 @@ export class GestorSalasColyseus implements GestorSalas {
       this.#reservados.delete(codigo);
     }
     return { codigo };
+  }
+
+  /** Eventos públicos de una partida terminada (null si no existe, no acabó o no hay base de datos). */
+  async cronica(codigo: string): Promise<GameEvent[] | null> {
+    return (await this.#repo?.cronica(codigo)) ?? null;
   }
 
   /** Recrea la sala de una partida guardada (arranque del servidor). */

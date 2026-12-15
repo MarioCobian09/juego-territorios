@@ -298,6 +298,7 @@ export function toPublicState(state: GameState): PublicGameState {
     currentPlayer: state.currentPlayer,
     phase: state.phase,
     turn: state.turn,
+    round: state.round,
     turnDeadline: state.turnDeadline,
     territories: state.territories,
     pendingConquestMove: state.pendingConquestMove,

@@ -4,7 +4,14 @@
 export const VERSION_MOTOR = "0.1.0";
 
 export type * from "./protocol/index";
-export { MAX_NOMBRE, MAX_PAYLOAD_BYTES, normalizarNombre, validarMensaje } from "./protocol/index";
+export {
+  MAX_CHAT,
+  MAX_NOMBRE,
+  MAX_PAYLOAD_BYTES,
+  normalizarChat,
+  normalizarNombre,
+  validarMensaje,
+} from "./protocol/index";
 export { createRng, restoreRng } from "./engine/rng";
 export type * from "./maps/definicion";
 export { getMap, neighbors } from "./maps/registro";
@@ -49,3 +56,11 @@ export { colocacionOculta, colocacionPendiente, colocacionRetirable } from "./en
 export { applyTimeout } from "./engine/tiempo";
 export { botAction, nextActors, playGame } from "./bots/bot";
 export type { OpcionesBot, OpcionesPartida, ResultadoPartida } from "./bots/bot";
+export {
+  aplicarAlTablero,
+  cuadrosDe,
+  estadisticasDe,
+  type Cuadro,
+  type EstadisticasJugador,
+  type Tablero,
+} from "./engine/cronica";

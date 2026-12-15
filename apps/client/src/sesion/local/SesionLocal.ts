@@ -54,6 +54,8 @@ export class SesionLocal implements Sesion {
   private readonly jugadores: JugadorGuardado[];
   private rngBots: Rng;
   private registro: GameEvent[];
+  /** Todo lo ocurrido desde el principio; null si la partida se restauró (el guardado no lo trae). */
+  private completa: GameEvent[] | null;
   private canjeTurno: number;
   private readonly oyentes = new Set<() => void>();
   private botsActivos = false;
@@ -68,11 +70,14 @@ export class SesionLocal implements Sesion {
     rngBots: Rng;
     eventos?: GameEvent[];
     canjeTurno?: number;
+    /** Todos los eventos desde el principio (ausente en una partida restaurada). */
+    cronica?: GameEvent[];
   }) {
     this.state = datos.state;
     this.jugadores = datos.jugadores;
     this.rngBots = datos.rngBots;
     this.registro = (datos.eventos ?? []).slice(-MAX_EVENTOS);
+    this.completa = datos.cronica ?? null;
     this.canjeTurno = datos.canjeTurno ?? 0;
   }
 
@@ -91,6 +96,7 @@ export class SesionLocal implements Sesion {
       }
     }
     this.registro = [...this.registro, ...r.events].slice(-MAX_EVENTOS);
+    this.completa?.push(...r.events);
     this.guardar();
     for (const cb of [...this.oyentes]) {
       try {
@@ -112,6 +118,10 @@ export class SesionLocal implements Sesion {
 
   eventos(): GameEvent[] {
     return [...this.registro];
+  }
+
+  cronica(): GameEvent[] | null {
+    return this.completa === null ? null : [...this.completa];
   }
 
   /** Jugadores con algo pendiente: el defensor, los que no confirmaron/eligieron cuartel o el jugador actual. */
@@ -249,10 +259,12 @@ export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
   };
 
   const ahora = Date.now();
+  const cronica: GameEvent[] = [];
   const aplicar = (p: PlayerId, a: Action): void => {
     const r = applyAction(state, p, a, restoreRng(state.rngState), ahora);
     if (!r.ok) throw new Error(`crearSesionLocal: ${a.type} rechazado (${r.error})`);
     state = r.state;
+    cronica.push(...r.events);
   };
   const anfitrion = jugadores[0];
   if (!anfitrion) throw new RangeError("crearSesionLocal: sin jugadores");
@@ -263,8 +275,9 @@ export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
     state,
     jugadores: jugadores.map((j) => ({ ...j })),
     rngBots: crearRngBots(semilla),
+    cronica,
   });
-  // Los eventos de arranque (GAME_STARTED…) no se registran: la partida arranca "limpia".
+  // Los eventos de arranque (GAME_STARTED…) van a la crónica, no al registro visible.
   sesion.guardar();
   return sesion;
 }

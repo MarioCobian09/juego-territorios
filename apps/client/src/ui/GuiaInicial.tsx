@@ -43,12 +43,12 @@ const PASOS: readonly { titulo: string; texto: string }[] = [
   {
     titulo: "Botones del mapa",
     texto:
-      "👥 jugadores y turno · 🏅 bonos por zona · 🃏 tus cartas · 🎯 tu misión (si hay). Con dos dedos acercas el mapa; ⌂ lo encuadra entero.",
+      "👥 jugadores y turno · 🏅 bonos por zona · 🃏 tus cartas · 🎯 tu misión (si hay) · 💬 chat de la sala. Con dos dedos acercas el mapa; ⌂ lo encuadra entero.",
   },
   {
     titulo: "Si te sales",
     texto:
-      "En una partida en línea puedes cerrar la pestaña o perder la señal: al volver a abrir el juego aparece «Volver a la sala» en el inicio y entras con tu mismo lugar. Si tardas, un bot juega por ti hasta que regreses.",
+      "En una partida en línea puedes cerrar la pestaña o perder la señal: al volver a abrir el juego aparece «Volver a la sala» en el inicio y entras con tu mismo lugar. Si tardas, los demás votan si un bot juega por ti o se saltan tus turnos hasta que regreses.",
   },
 ];
 

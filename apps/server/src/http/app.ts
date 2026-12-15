@@ -1,6 +1,7 @@
 // API HTTP del servidor (Express): crear una sala y resolver su código al `roomId` de Colyseus.
 // Nada de esto revela más que lo público de una sala (SPEC-ARQ-001 §7).
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import type { GameEvent } from "@territorios/shared";
 import { esCodigoValido } from "../rooms/codigo";
 import { relojReal, type Reloj } from "../rooms/reloj";
 import type { ResumenSala } from "../rooms/tipos";
@@ -19,6 +20,8 @@ export interface GestorSalas {
   consultar(
     codigo: string,
   ): (ResumenSala & { roomId: string }) | null | Promise<(ResumenSala & { roomId: string }) | null>;
+  /** Eventos públicos de una partida terminada, o null. */
+  cronica?(codigo: string): Promise<GameEvent[] | null>;
 }
 
 /** Cuerpo de `GET /api/salas/:codigo`. */
@@ -92,6 +95,18 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
     };
     res.json(cuerpo);
   });
+
+  // Estadísticas y repetición: solo eventos públicos y solo cuando la partida ya terminó.
+  app.get(
+    "/api/salas/:codigo/cronica",
+    frenarConsultas,
+    async (req: Request, res: Response) => {
+      const codigo = String(req.params["codigo"] ?? "").toUpperCase();
+      const eventos = esCodigoValido(codigo) ? ((await gestor.cronica?.(codigo)) ?? null) : null;
+      if (eventos === null) res.status(404).json({ error: "Partida no encontrada o sin terminar" });
+      else res.json({ eventos });
+    },
+  );
 
   // Cualquier otra ruta de la API: 404 sin detalles.
   app.use("/api", (_req: Request, res: Response) => {

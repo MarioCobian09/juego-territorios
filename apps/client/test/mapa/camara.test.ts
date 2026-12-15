@@ -9,12 +9,14 @@ import {
   factorInsignia,
   esDobleToque,
   escalaBase,
+  escalaPantalla,
   escalaContraria,
   TAMANO_INSIGNIA,
   tamanoInsignia,
   limitar,
   pellizcar,
   superaUmbral,
+  meterEnZonaLibre,
   vistaGeneral,
   zoomHacia,
   zoomPorFactor,
@@ -235,5 +237,37 @@ describe("cámara: encuadrar (ir a mis territorios)", () => {
     expect(
       encuadrarEnPostura([], g, { x: 0, sup: 0, inf: 0 }, { giro: 0, inclinacion: 0 }),
     ).toEqual(vistaGeneral(g));
+  });
+});
+
+describe("meterEnZonaLibre", () => {
+  const vista = { ancho: 1280, alto: 800 };
+  it("no mueve lo que ya se ve entero", () => {
+    expect(meterEnZonaLibre({ x: 600, y: 400, ancho: 44, alto: 44 }, vista)).toEqual([0, 0]);
+  });
+  it("saca el selector de debajo de los botones, del borde y de la barra de arriba", () => {
+    expect(meterEnZonaLibre({ x: 1330, y: 613, ancho: 44, alto: 44 }, vista)).toEqual([-206, 0]);
+    expect(meterEnZonaLibre({ x: -30, y: 20, ancho: 120, alto: 40 }, vista)).toEqual([38, 110]);
+    expect(
+      meterEnZonaLibre({ x: 400, y: 380, ancho: 44, alto: 44 }, { ancho: 844, alto: 390 }),
+    ).toEqual([0, -42]);
+  });
+});
+
+describe("vista general en pantalla ancha", () => {
+  it.each([
+    ["mundo", 937],
+    ["europa", 1112],
+    ["mexico", 1395],
+  ])("%s se ve casi entero y centrado, aunque el mapa llene la vista", (_, mapaAlto) => {
+    const g = { mapaAncho: 1600, mapaAlto, vistaAncho: 1280, vistaAlto: 800, cubrir: true };
+    for (const margenMar of [0, 0.3]) {
+      const c = vistaGeneral({ ...g, margenMar });
+      const s = escalaPantalla(c, g);
+      const [ancho, alto] = [1600 * s, mapaAlto * s];
+      expect(c.x).toBeCloseTo((1280 - ancho) / 2);
+      expect(c.y).toBeCloseTo((800 - alto) / 2);
+      expect(Math.max(ancho / 1280, alto / 800)).toBeLessThanOrEqual(1.031); // recorta solo mar
+    }
   });
 });

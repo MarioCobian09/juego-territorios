@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright-core";
 import { build, preview } from "vite";
 import {
+  cerrarNavegador,
   desbordes,
   guardado,
   hayBoton,
@@ -25,7 +26,7 @@ const PANTALLAS = [
   { nombre: "movil", width: 844, height: 390 }, // en horizontal: en vertical se pide girar el teléfono
   { nombre: "escritorio", width: 1280, height: 800 },
 ] as const;
-const MAPAS = ["mundo", "clasico", "mexico"] as const;
+const MAPAS = ["mundo", "clasico", "europa", "mexico"] as const;
 /** Tiempo máximo (ms) para que una partida llegue a GAME_OVER una vez en «auto». */
 const MAX_FIN_MS = 5 * 60_000;
 
@@ -247,7 +248,8 @@ try {
 } catch (e) {
   fallo = e;
 } finally {
-  await navegador?.close();
+  if (fallo) console.error(fallo);
+  await cerrarNavegador(navegador);
   await servidor.close();
 }
 for (const l of resumen) console.log(l);

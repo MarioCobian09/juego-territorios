@@ -1,0 +1,563 @@
+{
+  "id": "europa",
+  "name": "Europa",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 6
+  },
+  "viewBox": [0, 0, 1600, 1112],
+  "territories": [
+    {
+      "id": "islandia",
+      "name": "Islandia",
+      "continent": "islas",
+      "labelPos": [128.5, 219.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "irlanda",
+      "name": "Irlanda",
+      "continent": "islas",
+      "labelPos": [308.2, 497.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "escocia",
+      "name": "Escocia",
+      "continent": "islas",
+      "labelPos": [387.6, 415.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "inglaterra",
+      "name": "Inglaterra",
+      "continent": "islas",
+      "labelPos": [435.7, 521.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "portugal",
+      "name": "Portugal",
+      "continent": "iberia",
+      "labelPos": [294.2, 855.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "espana-norte",
+      "name": "Castilla",
+      "continent": "iberia",
+      "labelPos": [359.6, 789.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "espana-este",
+      "name": "Aragón",
+      "continent": "iberia",
+      "labelPos": [461.2, 811.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "espana-sur",
+      "name": "Andalucía",
+      "continent": "iberia",
+      "labelPos": [373.4, 886.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "francia-norte",
+      "name": "Norte de Francia",
+      "continent": "galia",
+      "labelPos": [505.2, 625.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "francia-sur",
+      "name": "Sur de Francia",
+      "continent": "galia",
+      "labelPos": [518.3, 718.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "benelux",
+      "name": "Benelux",
+      "continent": "galia",
+      "labelPos": [564, 545.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "alemania-norte",
+      "name": "Norte de Alemania",
+      "continent": "centro",
+      "labelPos": [665.4, 514.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "alemania-sur",
+      "name": "Baviera",
+      "continent": "centro",
+      "labelPos": [669.1, 593.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "polonia",
+      "name": "Polonia",
+      "continent": "centro",
+      "labelPos": [842.3, 531.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "chequia",
+      "name": "Bohemia",
+      "continent": "centro",
+      "labelPos": [799.4, 601.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "alpes",
+      "name": "Alpes",
+      "continent": "centro",
+      "labelPos": [745.6, 650.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "hungria",
+      "name": "Hungría",
+      "continent": "centro",
+      "labelPos": [856.5, 656.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "dinamarca",
+      "name": "Dinamarca",
+      "continent": "nordicos",
+      "labelPos": [653.4, 433.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "noruega",
+      "name": "Noruega",
+      "continent": "nordicos",
+      "labelPos": [628.7, 306.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "suecia",
+      "name": "Suecia",
+      "continent": "nordicos",
+      "labelPos": [745.6, 277.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "finlandia",
+      "name": "Finlandia",
+      "continent": "nordicos",
+      "labelPos": [932.8, 235.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "italia-norte",
+      "name": "Norte de Italia",
+      "continent": "italia",
+      "labelPos": [680.9, 713.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "italia-sur",
+      "name": "Sur de Italia",
+      "continent": "italia",
+      "labelPos": [788.2, 817.1],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cerdena",
+      "name": "Cerdeña y Córcega",
+      "continent": "italia",
+      "labelPos": [652.2, 824.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "croacia",
+      "name": "Croacia y Bosnia",
+      "continent": "balcanes",
+      "labelPos": [815, 718],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "serbia",
+      "name": "Serbia",
+      "continent": "balcanes",
+      "labelPos": [886.1, 744.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "albania",
+      "name": "Albania y Macedonia",
+      "continent": "balcanes",
+      "labelPos": [893.5, 807.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "grecia",
+      "name": "Grecia",
+      "continent": "balcanes",
+      "labelPos": [922.7, 859],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "bulgaria",
+      "name": "Bulgaria",
+      "continent": "balcanes",
+      "labelPos": [985.9, 772.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "rumania",
+      "name": "Rumania",
+      "continent": "balcanes",
+      "labelPos": [985.4, 688.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "turquia",
+      "name": "Turquía",
+      "continent": "balcanes",
+      "labelPos": [1104.3, 869.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "baltico",
+      "name": "Países Bálticos",
+      "continent": "este",
+      "labelPos": [927.2, 417.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "bielorrusia",
+      "name": "Bielorrusia",
+      "continent": "este",
+      "labelPos": [1006.9, 496.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "ucrania-oeste",
+      "name": "Kiev",
+      "continent": "este",
+      "labelPos": [1034.6, 598.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "ucrania-este",
+      "name": "Crimea y Donbás",
+      "continent": "este",
+      "labelPos": [1178.9, 629.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "rusia-oeste",
+      "name": "Moscú",
+      "continent": "este",
+      "labelPos": [1185.1, 447.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "rusia-norte",
+      "name": "Arcángel",
+      "continent": "este",
+      "labelPos": [1232.2, 240.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "volga",
+      "name": "Volga",
+      "continent": "este",
+      "labelPos": [1431, 453.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "caucaso",
+      "name": "Cáucaso Norte",
+      "continent": "este",
+      "labelPos": [1345.9, 684.9],
+      "cardSymbol": "artillery"
+    }
+  ],
+  "adjacency": [
+    [
+      "islandia",
+      "escocia",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "islandia",
+      "noruega",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "irlanda",
+      "escocia",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "irlanda",
+      "inglaterra",
+      {
+        "sea": true
+      }
+    ],
+    ["escocia", "inglaterra"],
+    [
+      "escocia",
+      "noruega",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "inglaterra",
+      "francia-norte",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "inglaterra",
+      "benelux",
+      {
+        "sea": true
+      }
+    ],
+    ["portugal", "espana-norte"],
+    ["portugal", "espana-sur"],
+    ["espana-norte", "espana-sur"],
+    ["espana-norte", "espana-este"],
+    ["espana-este", "espana-sur"],
+    ["espana-norte", "francia-sur"],
+    ["espana-este", "francia-sur"],
+    ["francia-norte", "francia-sur"],
+    ["francia-norte", "benelux"],
+    ["francia-norte", "alemania-sur"],
+    ["francia-norte", "alpes"],
+    ["francia-sur", "alpes"],
+    ["francia-sur", "italia-norte"],
+    [
+      "francia-sur",
+      "cerdena",
+      {
+        "sea": true
+      }
+    ],
+    ["benelux", "alemania-norte"],
+    ["benelux", "alemania-sur"],
+    ["alemania-norte", "alemania-sur"],
+    ["alemania-norte", "polonia"],
+    ["alemania-norte", "dinamarca"],
+    ["alemania-sur", "chequia"],
+    ["alemania-sur", "polonia"],
+    ["alemania-sur", "alpes"],
+    ["polonia", "chequia"],
+    ["polonia", "baltico"],
+    ["polonia", "bielorrusia"],
+    ["polonia", "ucrania-oeste"],
+    ["chequia", "alpes"],
+    ["chequia", "hungria"],
+    ["chequia", "ucrania-oeste"],
+    ["alpes", "hungria"],
+    ["alpes", "italia-norte"],
+    ["alpes", "croacia"],
+    ["hungria", "croacia"],
+    ["hungria", "serbia"],
+    ["hungria", "rumania"],
+    ["hungria", "ucrania-oeste"],
+    [
+      "dinamarca",
+      "noruega",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "dinamarca",
+      "suecia",
+      {
+        "sea": true
+      }
+    ],
+    ["noruega", "suecia"],
+    ["noruega", "finlandia"],
+    ["noruega", "rusia-norte"],
+    ["suecia", "finlandia"],
+    ["finlandia", "rusia-norte"],
+    [
+      "finlandia",
+      "baltico",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "suecia",
+      "baltico",
+      {
+        "sea": true
+      }
+    ],
+    ["italia-norte", "italia-sur"],
+    ["italia-norte", "croacia"],
+    [
+      "italia-sur",
+      "cerdena",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "italia-sur",
+      "grecia",
+      {
+        "sea": true
+      }
+    ],
+    ["croacia", "serbia"],
+    ["serbia", "albania"],
+    ["serbia", "bulgaria"],
+    ["serbia", "rumania"],
+    ["albania", "grecia"],
+    ["albania", "bulgaria"],
+    ["grecia", "bulgaria"],
+    ["grecia", "turquia"],
+    ["bulgaria", "rumania"],
+    ["bulgaria", "turquia"],
+    [
+      "turquia",
+      "ucrania-este",
+      {
+        "sea": true
+      }
+    ],
+    ["rumania", "ucrania-oeste"],
+    ["baltico", "bielorrusia"],
+    ["baltico", "rusia-oeste"],
+    ["bielorrusia", "ucrania-oeste"],
+    ["bielorrusia", "rusia-oeste"],
+    ["ucrania-oeste", "ucrania-este"],
+    ["ucrania-oeste", "rusia-oeste"],
+    ["ucrania-este", "rusia-oeste"],
+    ["ucrania-este", "caucaso"],
+    ["rusia-oeste", "rusia-norte"],
+    ["rusia-oeste", "volga"],
+    ["rusia-oeste", "caucaso"],
+    ["rusia-norte", "volga"],
+    ["volga", "caucaso"]
+  ],
+  "continents": [
+    {
+      "id": "islas",
+      "name": "Islas del Norte",
+      "bonus": 3,
+      "color": "#3fa7a3"
+    },
+    {
+      "id": "iberia",
+      "name": "Iberia",
+      "bonus": 2,
+      "color": "#d8a63a"
+    },
+    {
+      "id": "galia",
+      "name": "Galia",
+      "bonus": 3,
+      "color": "#5b84c4"
+    },
+    {
+      "id": "centro",
+      "name": "Europa Central",
+      "bonus": 5,
+      "color": "#a06ab4"
+    },
+    {
+      "id": "nordicos",
+      "name": "Países Nórdicos",
+      "bonus": 3,
+      "color": "#7fa8cf"
+    },
+    {
+      "id": "italia",
+      "name": "Italia",
+      "bonus": 2,
+      "color": "#4f9a63"
+    },
+    {
+      "id": "balcanes",
+      "name": "Balcanes",
+      "bonus": 5,
+      "color": "#c9674b"
+    },
+    {
+      "id": "este",
+      "name": "Europa del Este",
+      "bonus": 6,
+      "color": "#8f9a4a"
+    }
+  ],
+  "missions": [
+    {
+      "id": "eu-este-iberia",
+      "type": "conquer-continents",
+      "continents": ["este", "iberia"]
+    },
+    {
+      "id": "eu-centro-islas",
+      "type": "conquer-continents",
+      "continents": ["centro", "islas"]
+    },
+    {
+      "id": "eu-balcanes-nordicos",
+      "type": "conquer-continents",
+      "continents": ["balcanes", "nordicos"]
+    },
+    {
+      "id": "eu-galia-iberia",
+      "type": "conquer-continents",
+      "continents": ["galia", "iberia"],
+      "plusAny": 1
+    },
+    {
+      "id": "eu-italia-nordicos",
+      "type": "conquer-continents",
+      "continents": ["italia", "nordicos"],
+      "plusAny": 1
+    },
+    {
+      "id": "eu-centro-italia",
+      "type": "conquer-continents",
+      "continents": ["centro", "italia"]
+    },
+    {
+      "id": "eu-ocupar-22",
+      "type": "occupy-territories",
+      "count": 22
+    },
+    {
+      "id": "eu-fortificar-16",
+      "type": "occupy-fortified",
+      "count": 16,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 22
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/europa.png",
+  "continentLabel": "Región"
+}

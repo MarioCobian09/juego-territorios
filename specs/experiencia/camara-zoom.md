@@ -85,3 +85,4 @@ Al confirmar un ataque:
 | 2026-12-05 | §4 y CA-4: las insignias crecen con √zoom y los nombres se mantienen legibles (el tamaño constante dejaba el número diminuto con zoom 4×; observación del usuario). |
 | 2026-12-13 | §4 y CA-4: tope de 1,35 al crecer (los círculos se quedaban enormes; observación del usuario). |
 | 2026-12-07 | CA-4 verificado con pruebas; CA-1, CA-2, CA-3 y CA-5 (cámara de batalla, Fase 3) siguen sin implementar. |
+| 2026-12-15 | §3.6 Franja de combate implementada (ADR-0033). |

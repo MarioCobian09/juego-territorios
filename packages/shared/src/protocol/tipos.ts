@@ -197,6 +197,8 @@ export interface PublicGameState {
   currentPlayer: PlayerId | null;
   phase: "REINFORCE" | "ATTACK" | "FORTIFY" | null;
   turn: number;
+  /** Rondas completas jugadas (opcional: un servidor anterior no la manda). */
+  round?: number;
   turnDeadline: number | null; // epoch en ms
   territories: Record<TerritoryId, { owner: PlayerId | "neutral" | null; armies: number }>;
   pendingConquestMove: { from: TerritoryId; to: TerritoryId; min: number; max: number } | null;

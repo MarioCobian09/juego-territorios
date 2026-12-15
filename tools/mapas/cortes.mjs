@@ -37,3 +37,11 @@ export const OESTE_EEUU = [[-130, 20], [-130, 52]];
 export const ESTE_EEUU = [[-60, 20], [-60, 52]];
 // Amazonía brasileña (Acre, Amazonas, Roraima, Rondônia, Pará, Amapá), aproximada: contorno irregular, no una caja.
 export const AMAZONIA = [[-75, -12], [-69, -12], [-66, -13], [-63, -14.8], [-60.3, -14.8], [-60.2, -10.5], [-58, -9], [-56.5, -9.5], [-51, -8], [-50.2, -9.8], [-49.2, -7.5], [-48.5, -4.5], [-47.5, -1.5], [-46, -0.5], [-46, 6], [-75, 6]];
+
+// Balcanes limpios (ADR-0032). Islas griegas del Egeo y Creta: pegadas a Turquía, al engrosarse quedaban como un borrón.
+export const EGEO = [[22.9, 34], [22.9, 36.2], [24.5, 36.9], [24.75, 38.2], [24.6, 40.35], [30, 40.35], [30, 34]];
+// Besarabia del sur (Ucrania al oeste del Dniéster): va con Moldavia y Rumania, sin el entrante en la costa del mar Negro.
+export const BESARABIA = [[28, 45], [31, 45], [30.7, 46.1], [30, 46.7], [28, 46.7]];
+
+// Norte Andino / Andes Centrales en línea recta: el norte de Perú pasa al Norte Andino (sin el gancho de Tumbes). Es una caja.
+export const PERU_NORTE = [-82, -4.7, -68, 1];

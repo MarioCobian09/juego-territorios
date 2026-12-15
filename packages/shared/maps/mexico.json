@@ -376,6 +376,11 @@
       "plusAny": 1
     },
     {
+      "id": "mx-centro-sur",
+      "type": "conquer-continents",
+      "continents": ["centro", "sur"]
+    },
+    {
       "id": "mx-ocupar-20",
       "type": "occupy-territories",
       "count": 20

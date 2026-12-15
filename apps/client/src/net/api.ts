@@ -1,4 +1,5 @@
 // API HTTP del servidor (`apps/server/README.md`): crear una sala y resolver su código.
+import type { GameEvent } from "@territorios/shared";
 import { urlServidorActual } from "./url";
 
 export interface ResumenSala {
@@ -111,4 +112,15 @@ export async function consultarSala(
     maxPlayers: c.maxPlayers,
     admiteEspectadores: c.admiteEspectadores,
   };
+}
+
+/** Todos los eventos públicos de una partida terminada (`GET /api/salas/:codigo/cronica`); null si no hay. */
+export async function pedirCronica(
+  codigo: string,
+  op: OpcionesApi = {},
+): Promise<GameEvent[] | null> {
+  const r = await pedir(`/api/salas/${encodeURIComponent(codigo)}/cronica`, { method: "GET" }, op);
+  if (r.status !== 200) return null;
+  const c = await json(r);
+  return esObjeto(c) && Array.isArray(c.eventos) ? (c.eventos as GameEvent[]) : null;
 }

@@ -285,7 +285,7 @@ describe("NucleoSala: acciones y seq", () => {
       "[]",
       [],
       {},
-      { type: "chat", text: "hola" },
+      { type: "chat", text: "" },
       { type: "action" },
       { type: "action", ref: -1, action: { type: "START_GAME" } },
       { type: "action", ref: 1, action: { type: "NOPE" } },

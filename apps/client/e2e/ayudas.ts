@@ -2,9 +2,15 @@
 // Nunca miran el estado interno de la aplicación (solo, para CA-6 de ARQ-005, el guardado en
 // localStorage, que es lo que persiste el navegador).
 import assert from "node:assert/strict";
-import type { Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 
 export const CLAVE_GUARDADO = "territorios:partida";
+
+/** Cierra el navegador sin quedarse colgado: Chrome a veces no contesta al cierre. */
+export const cerrarNavegador = async (n: Browser | null | undefined): Promise<void> => {
+  if (!n) return;
+  await Promise.race([n.close().catch(() => undefined), new Promise((r) => setTimeout(r, 5000))]);
+};
 
 /** Paso que muestra el panel de acciones (`data-paso`), o null si no hay panel (relevo, aviso…). */
 export const pasoEnPantalla = (page: Page): Promise<string | null> =>

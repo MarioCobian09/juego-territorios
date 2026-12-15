@@ -115,7 +115,8 @@ export const quienJuega = (page: Page): Promise<{ texto: string; turno: number |
     const t = document.querySelector(".hud-superior .hud-jugador");
     const nombre = t?.querySelector(".hud-nombre")?.textContent?.trim();
     if (!t || !nombre) return null;
-    const m = /Turno (\d+)/.exec(t.textContent ?? "");
+    // Con límite de rondas la tarjeta dice «Ronda 1 de 2» en vez de «Turno 7».
+    const m = /(?:Turno|Ronda) (\d+)/.exec(t.textContent ?? "");
     return { texto: `${nombre} · ${m ? m[0] : "Preparación"}`, turno: m ? Number(m[1]) : null };
   });
 

@@ -1,0 +1,55 @@
+{
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "eu-este-iberia",
+      "type": "conquer-continents",
+      "continents": ["este", "iberia"]
+    },
+    {
+      "id": "eu-centro-islas",
+      "type": "conquer-continents",
+      "continents": ["centro", "islas"]
+    },
+    {
+      "id": "eu-balcanes-nordicos",
+      "type": "conquer-continents",
+      "continents": ["balcanes", "nordicos"]
+    },
+    {
+      "id": "eu-galia-iberia",
+      "type": "conquer-continents",
+      "continents": ["galia", "iberia"],
+      "plusAny": 1
+    },
+    {
+      "id": "eu-italia-nordicos",
+      "type": "conquer-continents",
+      "continents": ["italia", "nordicos"],
+      "plusAny": 1
+    },
+    {
+      "id": "eu-centro-italia",
+      "type": "conquer-continents",
+      "continents": ["centro", "italia"]
+    },
+    {
+      "id": "eu-ocupar-22",
+      "type": "occupy-territories",
+      "count": 22
+    },
+    {
+      "id": "eu-fortificar-16",
+      "type": "occupy-fortified",
+      "count": 16,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 22
+  }
+}

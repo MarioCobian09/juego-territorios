@@ -54,14 +54,14 @@
       "id": "eeuu-oeste",
       "name": "Oeste de EE. UU.",
       "continent": "america-norte",
-      "labelPos": [279.8, 284.3],
+      "labelPos": [279.7, 284.2],
       "cardSymbol": "infantry"
     },
     {
       "id": "eeuu-este",
       "name": "Este de EE. UU.",
       "continent": "america-norte",
-      "labelPos": [380.3, 296.6],
+      "labelPos": [380.5, 296.5],
       "cardSymbol": "cavalry"
     },
     {
@@ -82,21 +82,21 @@
       "id": "andes-centrales",
       "name": "Andes Centrales",
       "continent": "sudamerica",
-      "labelPos": [436.2, 579.4],
+      "labelPos": [439.7, 586.3],
       "cardSymbol": "cavalry"
     },
     {
       "id": "brasil",
       "name": "Brasil",
       "continent": "sudamerica",
-      "labelPos": [519.7, 569.7],
+      "labelPos": [519.8, 569.6],
       "cardSymbol": "artillery"
     },
     {
       "id": "cono-sur",
       "name": "Cono Sur",
       "continent": "sudamerica",
-      "labelPos": [476.1, 707],
+      "labelPos": [476.3, 706.9],
       "cardSymbol": "infantry"
     },
     {
@@ -131,7 +131,7 @@
       "id": "europa-central",
       "name": "Europa Central",
       "continent": "europa",
-      "labelPos": [834.1, 227.9],
+      "labelPos": [833.9, 227.9],
       "cardSymbol": "artillery"
     },
     {
@@ -152,42 +152,42 @@
       "id": "magreb",
       "name": "Magreb",
       "continent": "africa",
-      "labelPos": [772.3, 348.3],
+      "labelPos": [772.4, 348.8],
       "cardSymbol": "artillery"
     },
     {
       "id": "egipto",
       "name": "Egipto y Libia",
       "continent": "africa",
-      "labelPos": [877.1, 358.5],
+      "labelPos": [876.9, 358.4],
       "cardSymbol": "infantry"
     },
     {
       "id": "africa-occidental",
       "name": "África Occidental",
       "continent": "africa",
-      "labelPos": [780.7, 427.7],
+      "labelPos": [780.9, 428],
       "cardSymbol": "cavalry"
     },
     {
       "id": "africa-central",
       "name": "Cuenca del Congo",
       "continent": "africa",
-      "labelPos": [868.3, 509.9],
+      "labelPos": [868.3, 510.2],
       "cardSymbol": "artillery"
     },
     {
       "id": "africa-oriental",
       "name": "África Oriental",
       "continent": "africa",
-      "labelPos": [941.4, 469.4],
+      "labelPos": [941.5, 469.1],
       "cardSymbol": "infantry"
     },
     {
       "id": "africa-austral",
       "name": "África Austral",
       "continent": "africa",
-      "labelPos": [887, 619.7],
+      "labelPos": [887.1, 619.7],
       "cardSymbol": "cavalry"
     },
     {
@@ -208,7 +208,7 @@
       "id": "asia-central",
       "name": "Asia Central",
       "continent": "asia",
-      "labelPos": [1058.3, 263],
+      "labelPos": [1058.2, 262.9],
       "cardSymbol": "cavalry"
     },
     {
@@ -243,7 +243,7 @@
       "id": "mongolia",
       "name": "Mongolia",
       "continent": "asia",
-      "labelPos": [1209, 246.8],
+      "labelPos": [1209.4, 247.1],
       "cardSymbol": "infantry"
     },
     {
@@ -264,14 +264,14 @@
       "id": "india",
       "name": "Subcontinente Indio",
       "continent": "asia",
-      "labelPos": [1136.6, 376.5],
+      "labelPos": [1136.2, 376.8],
       "cardSymbol": "infantry"
     },
     {
       "id": "sudeste-asiatico",
       "name": "Sudeste Asiático",
       "continent": "asia",
-      "labelPos": [1251.5, 419.1],
+      "labelPos": [1251.4, 419.1],
       "cardSymbol": "cavalry"
     },
     {

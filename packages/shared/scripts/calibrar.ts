@@ -22,7 +22,8 @@ import {
   type Control,
 } from "./estadisticas";
 
-const MAPAS = ["mundo", "clasico"] as const;
+/** Mapas por calibrar (`MAPAS=europa,mexico` para otros; el informe versionado es el de estos dos). */
+const MAPAS = (process.env.MAPAS ?? "mundo,clasico").split(",");
 const JUGADORES = [3, 4, 5, 6] as const;
 const MAX_TURNOS = 600;
 const MODOS: { clave: "conquista" | "misiones"; nombre: string; modo: GameMode }[] = [

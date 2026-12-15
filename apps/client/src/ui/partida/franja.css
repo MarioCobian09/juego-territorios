@@ -1,0 +1,82 @@
+/* Franja de combate: siluetas propias de los dos ejércitos al pie de la vista de batalla. */
+.franja-combate {
+  position: absolute;
+  right: 0;
+  /* Encima de los nombres «origen → destino» y de los botones del mapa. */
+  bottom: 132px;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  pointer-events: none;
+  animation: franja-entra 0.35s ease-out both;
+}
+.franja-bando {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+/* La primera línea de cada bando queda junto al centro. */
+.franja-atacante {
+  flex-direction: row-reverse;
+}
+.franja-bando svg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  fill: var(--c);
+  stroke: #fff;
+  stroke-width: 1.3;
+  paint-order: stroke;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45));
+}
+.franja-bando .hueco {
+  fill: #fff;
+}
+/* Los dibujos miran a un lado: el otro bando los espeja para quedar cara a cara. */
+.franja-defensor svg {
+  transform: scaleX(-1);
+}
+.franja-bando svg.caida {
+  animation: franja-cae 0.55s ease-in both;
+}
+.franja-defensor svg.caida {
+  animation-name: franja-cae-espejo;
+}
+@keyframes franja-entra {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+@keyframes franja-cae {
+  to {
+    opacity: 0.12;
+    transform: translateY(10px) rotate(-85deg);
+  }
+}
+@keyframes franja-cae-espejo {
+  from {
+    transform: scaleX(-1);
+  }
+  to {
+    opacity: 0.12;
+    transform: scaleX(-1) translateY(10px) rotate(-85deg);
+  }
+}
+@media (max-height: 500px) {
+  .franja-bando svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .franja-combate {
+    animation: none;
+  }
+  .franja-bando svg.caida {
+    animation: none;
+    opacity: 0.12;
+  }
+}

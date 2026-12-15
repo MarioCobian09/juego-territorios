@@ -16,7 +16,7 @@ export interface AtaqueBot {
 const ids = new WeakMap<object, number>();
 let siguiente = 1;
 /** Identificador estable de un evento (el mismo objeto → el mismo número). */
-function idDe(e: object): number {
+export function idDe(e: object): number {
   let id = ids.get(e);
   if (id === undefined) {
     id = siguiente++;

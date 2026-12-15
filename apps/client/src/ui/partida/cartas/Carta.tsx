@@ -4,7 +4,7 @@
 import type { Card } from "@territorios/shared";
 import type { SiluetaCarta } from "./siluetasCartas";
 
-const UNIDAD: Record<Card["symbol"], { nombre: string; clase: string }> = {
+export const UNIDAD: Record<Card["symbol"], { nombre: string; clase: string }> = {
   infantry: { nombre: "Infantería", clase: "infanteria" },
   cavalry: { nombre: "Caballería", clase: "caballeria" },
   artillery: { nombre: "Artillería", clase: "artilleria" },
@@ -12,7 +12,7 @@ const UNIDAD: Record<Card["symbol"], { nombre: string; clase: string }> = {
 };
 
 /** Íconos propios (24×24) de cada unidad. */
-function Icono({ simbolo }: { simbolo: Card["symbol"] }) {
+export function Icono({ simbolo }: { simbolo: Card["symbol"] }) {
   switch (simbolo) {
     case "infantry": // soldado con casco
       return (

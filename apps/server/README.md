@@ -58,6 +58,7 @@ Variables de entorno (ver `.env.example`): `PORT` (2567), `MAX_SALAS` (50), `REC
 |---|---|
 | `POST /api/salas` | `201 { codigo }`; `503` si se alcanzó `MAX_SALAS` |
 | `GET /api/salas/:codigo` | `200 { roomId, fase: "lobby" \| "en-curso" \| "terminada", jugadores, maxPlayers, admiteEspectadores }`; `404 { error }` si el código no existe o no tiene el formato de D5 (sin más detalle) |
+| `GET /api/salas/:codigo/cronica` | `200 { eventos }` con todos los eventos públicos, solo si la partida terminó; si no, `404` |
 
 ## Protocolo sobre Colyseus
 

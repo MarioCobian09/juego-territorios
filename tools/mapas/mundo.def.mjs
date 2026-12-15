@@ -2,7 +2,7 @@
 // Cada territorio se arma con países de Natural Earth (nombre en world-atlas), completos
 // o recortados con una caja [lonMin, latMin, lonMax, latMax]. Lo que queda fuera de todas
 // las cajas (Hawái, islas remotas del Pacífico, la Antártida, …) no se dibuja.
-import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA, EEUU_OESTE_CENTRO, MISISIPI, OESTE_EEUU, ESTE_EEUU, AMAZONIA } from "./cortes.mjs";
+import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA, EEUU_OESTE_CENTRO, MISISIPI, OESTE_EEUU, ESTE_EEUU, AMAZONIA, EGEO, BESARABIA, PERU_NORTE } from "./cortes.mjs";
 
 export const meta = { id: "mundo", name: "El Mundo", version: 1 };
 
@@ -21,8 +21,6 @@ export const continents = [
 const CAMERUN_NORTE = [8, 8.2, 17, 14];
 const KATANGA_SUR = [26.5, -14, 31, -11.3];
 const CABINDA = [11, -6, 13.5, -4];
-// Frontera Norte Andino / Andes Centrales en línea recta: el norte de Perú pasa al Norte Andino (sin el gancho de Tumbes).
-const PERU_NORTE = [-82, -4.7, -68, 1];
 
 const all = (...names) => names.map((c) => ({ c }));
 const cut = (c, box) => ({ c, box });
@@ -58,8 +56,8 @@ export const territories = [
   { id: "iberia", name: "Península Ibérica", continent: "europa", src: [cut("Spain", [-10, 35, 5, 44]), cut("Portugal", [-10, 36, -6, 42.5]), ...all("Andorra")] },
   { id: "europa-occidental", name: "Europa Occidental", continent: "europa", src: [cut("France", [-5.5, 41, 10, 51.5]), cut("Netherlands", [3, 50, 8, 54]), ...all("Belgium", "Luxembourg", "Monaco")] },
   { id: "europa-central", name: "Europa Central", continent: "europa", src: all("Germany", "Poland", "Czechia", "Austria", "Switzerland", "Liechtenstein", "Slovakia", "Hungary") },
-  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Greece", "Bulgaria", "Romania", "Moldova") },
-  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [...all("Ukraine", "Belarus", "Estonia", "Latvia", "Lithuania"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
+  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: [...all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Bulgaria", "Romania", "Moldova"), { c: "Greece", minusPoly: EGEO }, { c: "Ukraine", poly: BESARABIA }] },
+  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [{ c: "Ukraine", minusPoly: BESARABIA }, ...all("Belarus", "Estonia", "Latvia", "Lithuania"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
   // África
   { id: "magreb", name: "Magreb", continent: "africa", src: all("Morocco", "W. Sahara", "Algeria", "Tunisia") },
   { id: "egipto", name: "Egipto y Libia", continent: "africa", src: all("Egypt", "Libya") },

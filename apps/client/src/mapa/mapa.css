@@ -6,7 +6,9 @@
   width: 100%;
   height: 100%;
   min-height: 240px;
+  /* `clip` y no `hidden`: así nada (un foco, por ejemplo) puede desplazar el mapa por dentro. */
   overflow: hidden;
+  overflow: clip;
   background: #0a2a35;
   /* El navegador no debe robar los gestos: el zoom y el arrastre los maneja el mapa. */
   touch-action: none;
@@ -363,6 +365,17 @@
   font-weight: 900;
   font-size: 17px;
   animation: suma-sube var(--dur, 1100ms) ease-out forwards;
+}
+.viaje-ficha {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.viaje-texto {
+  fill: #fff;
+  font: 900 14px var(--fuente, sans-serif);
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.6);
+  stroke-width: 3px;
 }
 @keyframes suma-sube {
   0% {

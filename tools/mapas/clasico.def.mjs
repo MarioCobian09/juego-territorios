@@ -3,7 +3,7 @@
 // clásicos de conquista, pero con división, nombres y conexiones propios (ADR-0010, ADR-0021):
 // las fronteras siguen agrupaciones de países reales y los estrechos reales.
 // Mismo formato que mundo.def.mjs: países de Natural Earth completos o recortados con cajas.
-import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA, PAPUA } from "./cortes.mjs";
+import { O19, URAL, OB, YENISEI, OJOTSK, E180, entre, NUEVA_ZEMBLA, ALTAI, UNGAVA, PAPUA, EGEO, BESARABIA, PERU_NORTE } from "./cortes.mjs";
 
 export const meta = { id: "clasico", name: "El Mundo Clásico", version: 1 };
 
@@ -34,8 +34,8 @@ export const territories = [
     src: all("Mexico", "Guatemala", "Belize", "El Salvador", "Honduras", "Nicaragua", "Costa Rica", "Panama", "Cuba", "Jamaica", "Haiti", "Dominican Rep.", "Puerto Rico", "Bahamas"),
   },
   // América del Sur (4)
-  { id: "norte-andino", name: "Norte Andino", continent: "sudamerica", src: [...all("Colombia", "Venezuela", "Ecuador", "Guyana", "Suriname", "Trinidad and Tobago"), cut("France", [-55, 1, -51, 6.5])] },
-  { id: "andes-centrales", name: "Andes Centrales", continent: "sudamerica", src: all("Peru", "Bolivia") },
+  { id: "norte-andino", name: "Norte Andino", continent: "sudamerica", src: [cut("Peru", PERU_NORTE), ...all("Colombia", "Venezuela", "Ecuador", "Guyana", "Suriname", "Trinidad and Tobago"), cut("France", [-55, 1, -51, 6.5])] },
+  { id: "andes-centrales", name: "Andes Centrales", continent: "sudamerica", src: [{ c: "Peru", minus: PERU_NORTE }, ...all("Bolivia")] },
   { id: "brasil", name: "Brasil", continent: "sudamerica", src: all("Brazil") },
   { id: "cono-sur", name: "Cono Sur", continent: "sudamerica", src: [...all("Argentina", "Uruguay", "Paraguay", "Falkland Is."), cut("Chile", [-80, -56, -66, -17])] },
   // Europa (7)
@@ -47,8 +47,8 @@ export const territories = [
     src: [cut("France", [-5.5, 41, 10, 51.5]), cut("Spain", [-10, 35, 5, 44]), cut("Portugal", [-10, 36, -6, 42.5]), cut("Netherlands", [3, 50, 8, 54]), ...all("Belgium", "Luxembourg", "Monaco", "Andorra")],
   },
   { id: "europa-central", name: "Europa Central", continent: "europa", src: all("Germany", "Poland", "Czechia", "Austria", "Switzerland", "Liechtenstein", "Slovakia", "Hungary") },
-  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Greece", "Bulgaria", "Romania") },
-  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [...all("Ukraine", "Belarus", "Estonia", "Latvia", "Lithuania", "Moldova"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
+  { id: "europa-sur", name: "Italia y Balcanes", continent: "europa", src: [...all("Italy", "San Marino", "Vatican", "Malta", "Slovenia", "Croatia", "Bosnia and Herz.", "Serbia", "Montenegro", "Kosovo", "Albania", "Macedonia", "Bulgaria", "Romania", "Moldova"), { c: "Greece", minusPoly: EGEO }, { c: "Ukraine", poly: BESARABIA }] },
+  { id: "europa-oriental", name: "Europa Oriental", continent: "europa", src: [{ c: "Ukraine", minusPoly: BESARABIA }, ...all("Belarus", "Estonia", "Latvia", "Lithuania"), { c: "Russia", poly: entre(O19, URAL), minus: NUEVA_ZEMBLA }] },
   // África (7)
   { id: "magreb", name: "Magreb", continent: "africa", src: all("Morocco", "W. Sahara", "Algeria", "Tunisia") },
   { id: "egipto", name: "Egipto y Libia", continent: "africa", src: all("Egypt", "Libya") },

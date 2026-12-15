@@ -3,6 +3,10 @@ import { useRef, useState } from "react";
 import { useApp } from "../estado/app";
 import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
+import { Confeti } from "./Confeti";
+import { Estadisticas } from "./Estadisticas";
+import { Repeticion } from "./Repeticion";
+import { useCronica } from "./useCronica";
 import { crearNombres, describirMision } from "./partida/textos";
 import { comoRemota } from "./usarSesion";
 
@@ -26,6 +30,9 @@ export function Resultados() {
   const [creando, setCreando] = useState(false);
   const enCurso = useRef(false);
   const [errorRevancha, setErrorRevancha] = useState<string | null>(null);
+
+  const cronica = useCronica(sesion, sala?.codigo ?? null);
+  const [repitiendo, setRepitiendo] = useState(false);
 
   // Solo se lee estado público: vale cualquier jugador como punto de vista (se usa el primero).
   const yo: PlayerId | undefined = partida?.jugadores[0]?.id;
@@ -88,6 +95,9 @@ export function Resultados() {
 
   return (
     <main className="pantalla resultados">
+      {infoGanador && (
+        <Confeti colores={[infoColor(infoGanador.color).css, "#ffffff", "#f4c542"]} />
+      )}
       <h1>Fin de la partida</h1>
       <div aria-live="polite">
         {ganador && infoGanador ? (
@@ -140,6 +150,14 @@ export function Resultados() {
         </table>
       </div>
 
+      {cronica && (
+        <Estadisticas
+          eventos={cronica}
+          jugadores={publico.players}
+          orden={filas.map((f) => f.id)}
+        />
+      )}
+
       <div aria-live="polite">
         {errorRevancha && (
           <p className="aviso error" role="alert">
@@ -163,10 +181,23 @@ export function Resultados() {
             {creando ? "Creando la sala…" : "Revancha"}
           </button>
         )}
+        {cronica && partida && (
+          <button type="button" className="boton" onClick={() => setRepitiendo(true)}>
+            Ver repetición
+          </button>
+        )}
         <button type="button" className="boton" onClick={volver}>
           Volver al inicio
         </button>
       </div>
+      {repitiendo && cronica && partida && (
+        <Repeticion
+          eventos={cronica}
+          mapa={partida.mapa}
+          jugadores={publico.players}
+          alCerrar={() => setRepitiendo(false)}
+        />
+      )}
     </main>
   );
 }

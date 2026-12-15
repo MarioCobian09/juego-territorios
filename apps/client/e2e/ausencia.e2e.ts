@@ -8,7 +8,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright-core";
 import { build } from "vite";
-import { confirmarEnMapa, desbordes, pasoEnPantalla, resaltados, tocarTerritorio } from "./ayudas";
+import {
+  cerrarNavegador,
+  confirmarEnMapa,
+  desbordes,
+  pasoEnPantalla,
+  resaltados,
+  tocarTerritorio,
+} from "./ayudas";
 import { arrancarServidor, esperar } from "./ayudasRed";
 
 const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
@@ -147,7 +154,8 @@ try {
     for (const p of c.pages()) await captura(p, "fallo").catch(() => undefined);
   process.exitCode = 1;
 } finally {
-  await navegador.close();
+  await cerrarNavegador(navegador);
   await servidor.detener();
   rmSync(carpeta, { recursive: true, force: true });
 }
+process.exit();

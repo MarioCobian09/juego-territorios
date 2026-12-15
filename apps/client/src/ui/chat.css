@@ -1,0 +1,78 @@
+/* Chat de la sala (lobby y partida) y globo del mensaje recién llegado. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+.chat-mensajes {
+  min-height: 60px;
+  max-height: min(46vh, 340px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-mensajes li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.chat-escribir {
+  display: flex;
+  gap: var(--espacio-2);
+}
+.chat-escribir input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--toque);
+  /* Con menos de 16 px, el iPhone hace zoom al enfocar. */
+  font-size: 1rem;
+}
+.hud-boton .sin-leer {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #d64545;
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 18px;
+}
+.hud-boton.con-cuenta {
+  position: relative;
+}
+.chat-globo {
+  position: absolute;
+  right: calc(var(--toque) + var(--espacio-4));
+  bottom: 84px;
+  z-index: 26;
+  max-width: min(320px, 60vw);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px 14px 2px 14px;
+  background: rgb(10 20 34 / 0.92);
+  color: #fff;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: chat-globo 0.2s ease-out;
+}
+@keyframes chat-globo {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.chat-escribir input {
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font: inherit;
+}
+.chat-escribir input::placeholder {
+  color: rgb(255 255 255 / 0.6);
+}

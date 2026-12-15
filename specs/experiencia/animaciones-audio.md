@@ -55,3 +55,4 @@ Que cada acción se **vea y se escuche**, al estilo de un tablero animado, sin q
 |---|---|
 | 2026-12-05 | Creación |
 | 2026-12-12 | Sonido, música y cambio de turno (ADR-0030). |
+| 2026-12-15 | Catálogo de §2 completo en el cliente, con animaciones propias en SVG y CSS (sin PixiJS ni GSAP) (ADR-0033). |

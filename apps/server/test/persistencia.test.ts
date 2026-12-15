@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   botAction,
   createRng,
+  cuadrosDe,
   estadoDeMirada,
   nextActors,
   snapshotPrivado,
@@ -1173,6 +1174,11 @@ describe("cerrar() y eliminación de la sala", () => {
     for (let i = 0; i < 20_000 && m.completo().status !== "GAME_OVER"; i++) await paso(m, rng);
     expect(m.completo().status).toBe("GAME_OVER");
     expect((await repo.cargarActivas()).length).toBe(0); // ya no es «activa»: está terminada
+    // Su crónica reconstruye el tablero final (estadísticas y repetición).
+    const cronica = await repo.cronica("ABC234");
+    expect(cuadrosDe(cronica ?? []).at(-1)?.tablero).toEqual(
+      m.nucleo.instantanea().estado.territories,
+    );
     expect(await repo.existeCodigo("ABC234")).toBe(true);
     // c1 sigue conectado: pasa el tiempo y no se elimina.
     m.reloj.avanzar(60 * 60 * 1000);

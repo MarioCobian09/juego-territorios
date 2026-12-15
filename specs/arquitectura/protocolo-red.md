@@ -14,12 +14,13 @@ Todos los mensajes son objetos con un campo `type` (tipos en `packages/shared/sr
 | Dirección | Mensaje | Contenido |
 | --- | --- | --- |
 | Cliente → Servidor | `action` | `{ ref: number, action: Action }` (§2); `ref` lo elige el cliente y vuelve en el `error` como `actionRef` |
+| Cliente → Servidor | `chat` | `{ text: string }`, 300 caracteres como máximo; 5 seguidos y luego uno cada 2 s (`RATE_LIMITED`) |
 | Cliente → Servidor | `resync` | `{}`: pide el estado completo (tras un salto de `seq`) |
-| Cliente → Servidor | `chat` | `{ text: string }` (máximo 300 caracteres). **Fase 3:** hasta entonces el servidor lo rechaza con `INVALID_ACTION` (D16) |
 | Servidor → Cliente | `sync` | `{ seq, t, state: PublicGameState, you }`: estado completo al entrar, al reconectar y tras un `resync`. `you = { role: "player" \| "spectator", player: PlayerId \| null }`; `t` es el reloj del servidor en ms (el cliente calcula el desfase para mostrar los plazos) |
 | Servidor → Sala | `events` | `{ seq, t, events: GameEvent[], state: PublicGameState }` (§3): lo que pasó y el estado público resultante, atómicos |
 | Servidor → Cliente | `private` | `{ seq, snapshot: PrivateSnapshot, events: PrivateEvent[] }` (§4.1): solo al dueño del asiento; **nunca a un espectador** |
 | Servidor → Cliente | `error` | `{ code: ErrorCode, message: string, actionRef?: number }`, solo al emisor |
+| Servidor → Cliente | `chat` | `{ mensajes: { id, player, nombre, texto, t }[], historial?: true }`; `historial` al entrar (últimos 50). `player` es `null` si escribe un espectador |
 | Servidor → Cliente | `token` | `{ token, role, player }`: solo al crear un asiento (el token no se vuelve a enviar); `token: ""` indica espectador (§6) |
 
 `seq` es creciente por partida. El cliente lo usa para detectar si le faltan eventos (un salto) y, en ese caso, envía `resync` y se resincroniza con el estado completo.
@@ -225,3 +226,4 @@ interface PrivateSnapshot {
 | 2026-12-08 | Fase 2 (Tarea 7, ronda 1): código de cierre «asiento reemplazado» pasa de 4001 a 4009 (4001 es de Colyseus); `sync` descarta siempre el `private` anterior; reglas del cerrojo y de los cierres en §6. |
 | 2026-12-12 | Acción `UNPLACE` (no la lista `validActions`; lo retirable va en `setupHidden`, que ahora también se llena en la colocación por turnos) y evento `ARMIES_REMOVED` (no se emite en la simultánea). Un `sync` idéntico al estado que ya tiene el cliente no reinicia nada (ADR-0029). |
 | 2026-12-13 | Votación sobre un ausente (ADR-0031): acción `VOTE_ABSENT { player, choice: "bot" \| "skip" }` (no la lista `validActions`; la atiende el servidor en cualquier turno), evento `PLAYER_SUBSTITUTED` y campos `substitute` y `absences` |
+| 2026-12-15 | Mensaje `chat` en los dos sentidos y `round` en el estado público (ADR-0033). |

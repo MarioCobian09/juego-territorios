@@ -24,7 +24,10 @@ import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
+import { Chat, useChatNuevo } from "../Chat";
 import { Relevo } from "../Relevo";
+import { comoRemota } from "../usarSesion";
+import { Pistas } from "./Pistas";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
 import { guardarUIs, leerUIs } from "./persistirUI";
@@ -33,6 +36,8 @@ import { BotonVelocidad } from "./BotonVelocidad";
 import { dur } from "../../estado/velocidad";
 import { GirarTelefono } from "./GirarTelefono";
 import { ataqueBot } from "./ataqueBot";
+import { CanjeCartas } from "./CanjeCartas";
+import { origenesDeAtaque, ultimoCanje, ultimoViaje } from "./efectosMapa";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
@@ -42,6 +47,7 @@ import { sonar } from "../../audio/efectos";
 import { ultimoCambioTurno } from "./cambioTurno";
 import { useSiluetasCartas } from "./cartas/siluetasCartas";
 import { estadoMapa, resaltarPelea } from "./estadoMapa";
+import { FranjaCombate } from "./FranjaCombate";
 import { FuerzasCombate } from "./FuerzasCombate";
 import { PanelAjustes } from "./PanelAjustes";
 import { CartelEliminado, useEliminaciones, VentanaEliminado } from "./Eliminacion";
@@ -68,7 +74,7 @@ import { crearNombres, lineaEstado } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
-type PanelLateral = "jugadores" | "bonos" | "cartas" | "mision" | "anfitrion";
+type PanelLateral = "chat" | "jugadores" | "bonos" | "cartas" | "mision" | "anfitrion";
 
 /** La sesión local, si es capaz de mover a los bots (la de pruebas puede no serlo). */
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
@@ -185,6 +191,8 @@ function PartidaActiva({
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  const remota = comoRemota(sesion);
+  const chat = useChatNuevo(remota, panel === "chat");
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
@@ -251,6 +259,10 @@ function PartidaActiva({
   // turno con el que se abre la pantalla no se anuncia.
   const cambio = useMemo(() => ultimoCambioTurno(registro), [registro]);
   const [turnoVisto, setTurnoVisto] = useState(() => cambio?.clave ?? null);
+  const origenes = useMemo(() => origenesDeAtaque(registro), [registro]);
+  const viaje = useMemo(() => ultimoViaje(registro), [registro]);
+  const canje = useMemo(() => ultimoCanje(registro), [registro]);
+  const [canjeVisto, setCanjeVisto] = useState(() => canje?.clave ?? null);
   const siluetas = useSiluetasCartas(partida.mapa);
   // En línea, al cambiar de jugador durante la preparación (territorios, cuartel, ejércitos por turnos) sale
   // la misma franja central del cambio de turno, con el rótulo de lo que toca (ya no se abre la ventana de jugadores).
@@ -645,6 +657,13 @@ function PartidaActiva({
 
   const publico = vista.publico;
   const enPreparacion = publico.status.startsWith("SETUP");
+  // Con límite de rondas, lo que importa es cuánto queda de partida.
+  const modo = publico.config.mode;
+  const textoTurno = enPreparacion
+    ? "Preparación"
+    : modo.type === "turn-limit" && publico.round !== undefined
+      ? `Ronda ${Math.min((publico.round ?? 0) + 1, modo.rounds)} de ${modo.rounds}`
+      : `Turno ${publico.turn}`;
   const idActivo = actorAhora;
   const activo = publico.players[idActivo] ?? publico.players[visor];
   const esperaA =
@@ -1065,11 +1084,11 @@ function PartidaActiva({
         {activo && (
           <TarjetaJugador
             jugador={{ nombre: activo.name, color: activo.color }}
-            turno={enPreparacion ? "Preparación" : `Turno ${publico.turn}`}
+            turno={textoTurno}
             cartas={activo.cardCount}
             detalle={
               colocando && !mostrandoCalculo && ((faltan ?? 0) > 0 || neutralesFaltan > 0)
-                ? `${enPreparacion ? "Preparación" : `Turno ${publico.turn}`} · ${(faltan ?? 0) > 0 ? `${faltan} por colocar${neutralesFaltan > 0 ? ` · ${neutralesFaltan} neutrales` : ""}` : `${neutralesFaltan} neutrales por colocar`}`
+                ? `${textoTurno} · ${(faltan ?? 0) > 0 ? `${faltan} por colocar${neutralesFaltan > 0 ? ` · ${neutralesFaltan} neutrales` : ""}` : `${neutralesFaltan} neutrales por colocar`}`
                 : undefined
             }
             alTocar={espectador ? undefined : () => setPanel(panel === "cartas" ? null : "cartas")}
@@ -1158,6 +1177,16 @@ function PartidaActiva({
           alTerminar={() => setTurnoVisto(cambio.clave)}
         />
       )}
+      {canje && canje.clave !== canjeVisto && !enTransicion && !hayBatalla && hayTransicion() && (
+        <CanjeCartas
+          key={canje.clave}
+          canje={canje}
+          nombre={nombreDe(canje.jugador)}
+          color={infoColor(publico.players[canje.jugador]?.color ?? "red").css}
+          esMio={canje.jugador === visor && !espectador}
+          alTerminar={() => setCanjeVisto(canje.clave)}
+        />
+      )}
       {ajustes && <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio} />}
       {etiquetaOrigen !== null && (
         <div className="etiquetas-ataque" aria-hidden="true">
@@ -1239,6 +1268,23 @@ function PartidaActiva({
         >
           <span aria-hidden="true">Aa</span>
         </button>
+        {remota && (
+          <button
+            type="button"
+            className="hud-boton con-cuenta"
+            aria-label={chat.sinLeer > 0 ? `Chat, ${chat.sinLeer} sin leer` : "Chat"}
+            title="Chat"
+            aria-pressed={panel === "chat"}
+            onClick={() => setPanel(panel === "chat" ? null : "chat")}
+          >
+            <span aria-hidden="true">💬</span>
+            {chat.sinLeer > 0 && (
+              <span className="sin-leer" aria-hidden="true">
+                {chat.sinLeer}
+              </span>
+            )}
+          </button>
+        )}
         <BotonVelocidad />
         {remoto && <Plazo sesion={sesion} />}
         {auto && !remoto && humano !== null && (
@@ -1257,6 +1303,17 @@ function PartidaActiva({
           <span aria-hidden="true">⚙</span>
         </button>
       </nav>
+      {chat.globo && (
+        <p className="chat-globo" role="status">
+          <strong>{chat.globo.nombre}:</strong> {chat.globo.texto}
+        </p>
+      )}
+      {!espectador &&
+        !mostrandoCalculo &&
+        !enTransicion &&
+        !hayBatalla &&
+        ataqueAuto === null &&
+        panel === null && <Pistas paso={paso} />}
       <div className="partida-cuerpo">
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
         {panel !== null && (
@@ -1277,6 +1334,7 @@ function PartidaActiva({
               </kbd>
             </button>
           )}
+          {tipoPanel === "chat" && remota && <Chat sesion={remota} jugadores={publico.players} />}
           {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
           {tipoPanel === "bonos" && <PanelBonos vista={vista} />}
           {tipoPanel === "anfitrion" && esAnfitrion && (
@@ -1326,6 +1384,8 @@ function PartidaActiva({
               flechas={flechas}
               estallidos={deBot.estallidos}
               colocacion={deBot.colocacion}
+              origenesAtaque={origenes}
+              viaje={hayBatalla ? null : viaje}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])
@@ -1366,6 +1426,12 @@ function PartidaActiva({
                   : null
               }
             />
+            {batalla && parAtaque && (
+              <FranjaCombate
+                atacante={fuerza(parAtaque.origen, "a")}
+                defensor={fuerza(parAtaque.destino, "d")}
+              />
+            )}
             {activo && tarjetaAbajo && !enTransicion && etiquetaOrigen === null && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}

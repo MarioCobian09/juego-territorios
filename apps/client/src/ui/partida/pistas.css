@@ -1,0 +1,45 @@
+/* Pista de primera partida: abajo a la izquierda, sin tapar los botones ni atrapar toques del mapa. */
+.pista-fase {
+  position: absolute;
+  left: var(--espacio-3);
+  bottom: calc(var(--espacio-3) + env(safe-area-inset-bottom));
+  z-index: 13;
+  box-sizing: border-box;
+  width: min(290px, 52vw);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgb(10 20 34 / 0.93);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.pista-fase p {
+  margin: 0 0 6px;
+}
+.pista-fase div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+}
+.pista-fase button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.75);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pista-fase .entendido {
+  background: var(--acento);
+  color: #1b1200;
+  font-weight: 800;
+}
+.bono-casi {
+  color: var(--acento);
+  font-weight: 700;
+}

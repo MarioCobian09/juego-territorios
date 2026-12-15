@@ -47,12 +47,19 @@ export interface Geometria {
   zoomMax?: number;
 }
 
+/**
+ * Cuánto puede crecer el mapa para llenar la vista: solo el mar del borde. Sin tope, en una pantalla ancha
+ * a México se le recortaba todo el sur.
+ */
+const MAX_CUBRIR = 1.03;
+
 /** Escala que encaja el mapa completo en la vista. Con una vista vacía (sin medir) vale 1. */
 export function escalaBase(g: Geometria): number {
   if (g.vistaAncho <= 0 || g.vistaAlto <= 0) return 1;
   const a = g.vistaAncho / g.mapaAncho;
   const b = g.vistaAlto / g.mapaAlto;
-  return g.cubrir ? Math.max(a, b) : Math.min(a, b);
+  const entero = Math.min(a, b);
+  return g.cubrir ? Math.min(Math.max(a, b), entero * MAX_CUBRIR) : entero;
 }
 
 /** Píxeles de pantalla por unidad del mapa con esta cámara. */
@@ -99,7 +106,16 @@ export function limitar(c: Camara, g: Geometria, holgura = 0): Camara {
 
 /** Vista general: el mapa completo, centrado. */
 export function vistaGeneral(g: Geometria): Camara {
-  return limitar({ zoom: ZOOM_MIN, x: 0, y: 0 }, g);
+  // Centrada a propósito: con `margenMar` cualquier esquina sería válida para `limitar`.
+  const s = escalaBase(g) * ZOOM_MIN;
+  return limitar(
+    {
+      zoom: ZOOM_MIN,
+      x: (g.vistaAncho - g.mapaAncho * s) / 2,
+      y: (g.vistaAlto - g.mapaAlto * s) / 2,
+    },
+    g,
+  );
 }
 
 /** Punto del mapa que está bajo el punto `p` de la vista. */
@@ -341,4 +357,21 @@ export function encuadrarEnPostura(
     },
     g,
   );
+}
+
+/**
+ * Cuánto hay que correr una caja (el selector − / + / ✓) para que no quede fuera de la pantalla ni bajo
+ * la barra de arriba o la columna de botones de la derecha.
+ */
+export function meterEnZonaLibre(
+  caja: { x: number; y: number; ancho: number; alto: number },
+  vista: { ancho: number; alto: number },
+): [number, number] {
+  const arriba = vista.alto > 500 ? 130 : 96; // con «Finalizar» y las pestañas
+  const eje = (v: number, largo: number, min: number, max: number): number =>
+    largo > max - min || v < min ? min - v : v + largo > max ? max - largo - v : 0;
+  return [
+    eje(caja.x, caja.ancho, 8, vista.ancho - 112),
+    eje(caja.y, caja.alto, arriba, vista.alto - 8),
+  ];
 }

@@ -6,7 +6,14 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
-import { hayBoton, jugarUnPaso, pasoEnPantalla, pulsar, type EstadoJugador } from "./ayudas";
+import {
+  cerrarNavegador,
+  hayBoton,
+  jugarUnPaso,
+  pasoEnPantalla,
+  pulsar,
+  type EstadoJugador,
+} from "./ayudas";
 
 const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
@@ -106,7 +113,8 @@ try {
 } catch (e) {
   fallo = e;
 } finally {
-  await navegador.close();
+  if (fallo) console.error(fallo);
+  await cerrarNavegador(navegador);
   await servidor.close();
 }
 if (fallo) {

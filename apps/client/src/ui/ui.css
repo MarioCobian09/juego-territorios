@@ -246,6 +246,10 @@ td {
   border-bottom: 1px solid var(--borde);
   text-align: left;
 }
+.estadisticas :is(th, td) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
 .ganador {
   margin: 0;
   font-size: 1.2rem;

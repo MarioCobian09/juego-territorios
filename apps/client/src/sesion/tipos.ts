@@ -81,6 +81,11 @@ export interface Sesion {
   contadorEventos?(): number;
   /** Jugadores que pueden actuar ahora (uno, o varios en la colocación simultánea). */
   quienDecide(): PlayerId[];
+  /**
+   * Todos los eventos públicos de la partida, desde el principio (estadísticas y repetición); null si no se
+   * tienen completos. La partida en línea los pide al servidor cuando termina.
+   */
+  cronica?(): GameEvent[] | null;
   /** ¿Se está guardando bien la partida? (opcional: la sesión local sí lo informa; false si el navegador no deja guardar). */
   guardadoOk?(): boolean;
 }

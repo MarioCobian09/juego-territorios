@@ -223,7 +223,7 @@ export function conectarColyseus(op: OpcionesConexion): Conectar {
         estable = null;
         fallos = 0;
       }, estableMs);
-      for (const tipo of ["sync", "events", "private", "error"] as const) {
+      for (const tipo of ["sync", "events", "private", "error", "chat"] as const) {
         r.onMessage(tipo, (m: unknown) => {
           ultimoMensaje = Date.now();
           dejarDeEsperarSync(); // cualquier mensaje demuestra que la conexión sigue viva

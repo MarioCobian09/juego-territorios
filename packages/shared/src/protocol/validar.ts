@@ -1,7 +1,7 @@
 // Validación estructural de lo que llega del cliente (SPEC-ARQ-002, foco de revisión 2):
 // ningún mensaje toca el motor sin pasar por `validarMensaje`. Es una validación de forma, no
 // de reglas: las reglas las comprueba el motor. Nunca lanza, sea cual sea la entrada.
-import { MAX_NOMBRE, type MensajeCliente } from "./mensajes";
+import { MAX_CHAT, MAX_NOMBRE, type MensajeCliente } from "./mensajes";
 import type { Action, ErrorCode, PlayerColor } from "./tipos";
 
 /** Longitud máxima de cualquier cadena de un mensaje (ids de territorio, carta, jugador…). */
@@ -175,9 +175,8 @@ function accionValida(a: unknown): a is Action {
 }
 
 /**
- * Valida un mensaje del cliente. Acepta `{type:"action", ref, action}` y `{type:"resync"}`;
- * todo lo demás (incluido `chat`, que queda para la Fase 3: D16) se rechaza con
- * `INVALID_ACTION`. Rechaza claves de más y tipos erróneos. No lanza nunca.
+ * Valida un mensaje del cliente. Acepta `{type:"action", ref, action}`, `{type:"resync"}` y
+ * `{type:"chat", text}` (devuelve el texto ya limpio); todo lo demás se rechaza con `INVALID_ACTION`. Rechaza claves de más y tipos erróneos. No lanza nunca.
  */
 export function validarMensaje(
   x: unknown,
@@ -187,6 +186,10 @@ export function validarMensaje(
     if (!esObjeto(x)) return invalido;
     if (x.type === "resync") {
       return clavesExactas(x, ["type"]) ? { ok: true, mensaje: { type: "resync" } } : invalido;
+    }
+    if (x.type === "chat") {
+      const text = clavesExactas(x, ["type", "text"]) ? normalizarChat(x.text) : null;
+      return text === null ? invalido : { ok: true, mensaje: { type: "chat", text } };
     }
     if (x.type !== "action" || !clavesExactas(x, ["type", "ref", "action"])) return invalido;
     const ref = x.ref;
@@ -202,6 +205,17 @@ export function validarMensaje(
 
 /** Caracteres de control y separadores de línea o párrafo (se eliminan de los nombres). */
 const CONTROL = /[\p{Cc}\u2028\u2029]/gu;
+
+/**
+ * Limpia un mensaje del chat: NFC, los saltos de línea y demás controles pasan a espacio, recortado.
+ * Null si no es una cadena, queda vacío o pasa de `MAX_CHAT` caracteres.
+ */
+export function normalizarChat(x: unknown): string | null {
+  if (typeof x !== "string" || x.length > MAX_CHAT * 4) return null;
+  const limpio = x.normalize("NFC").replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+  if (limpio.length === 0 || [...limpio].length > MAX_CHAT) return null;
+  return limpio;
+}
 
 /**
  * Normaliza el nombre de un jugador: NFC, sin caracteres de control, recortado. Devuelve null

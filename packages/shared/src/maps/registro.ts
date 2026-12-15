@@ -4,6 +4,7 @@
 import type { TerritoryId } from "../protocol/tipos";
 import type { MapDefinition } from "./definicion";
 import clasico from "../../maps/clasico.json" with { type: "json" };
+import europa from "../../maps/europa.json" with { type: "json" };
 import mexico from "../../maps/mexico.json" with { type: "json" };
 import mundo from "../../maps/mundo.json" with { type: "json" };
 import prueba from "../../maps/prueba.json" with { type: "json" };
@@ -22,6 +23,7 @@ const MAPAS: Readonly<Record<string, MapDefinition>> = congelarProfundo({
   prueba: prueba as unknown as MapDefinition,
   mundo: mundo as unknown as MapDefinition,
   clasico: clasico as unknown as MapDefinition,
+  europa: europa as unknown as MapDefinition,
   mexico: mexico as unknown as MapDefinition,
 });
 

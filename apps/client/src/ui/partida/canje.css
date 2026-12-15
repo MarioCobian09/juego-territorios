@@ -1,0 +1,84 @@
+/* Canje de cartas: tres cartas se abren, se juntan y dejan paso a los ejércitos. No atrapa toques. */
+.canje-animado {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--espacio-2);
+  color: #fff;
+  font-weight: 900;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
+  background: radial-gradient(circle, rgb(4 12 18 / 0.6), transparent 60%);
+  animation: canje-velo var(--dura) ease both;
+}
+.canje-animado p {
+  margin: 0;
+}
+.canje-cartas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 260px;
+  height: 130px;
+}
+.canje-carta {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 108px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 70%, #04121a);
+  animation: canje-junta var(--dura) cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.canje-carta svg {
+  width: 46px;
+  fill: #fff;
+}
+.canje-total {
+  font-size: 4rem;
+  line-height: 1;
+  animation: canje-total var(--dura) cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes canje-velo {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+}
+@keyframes canje-junta {
+  0% {
+    transform: translate(calc(var(--i) * 20px), 60px) scale(0.5);
+    opacity: 0;
+  }
+  22%,
+  45% {
+    transform: translate(calc(var(--i) * 84px), 0) rotate(calc(var(--i) * 6deg));
+    opacity: 1;
+  }
+  62%,
+  100% {
+    transform: translate(0, 0) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes canje-total {
+  0%,
+  55% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  72%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

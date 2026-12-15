@@ -314,6 +314,7 @@ test("sin agua encerrada: todo mar rodeado de tierra (≥ 4 px²) es un mar inte
     // Báltico (≈ 20° E, 58° N): cerrado en el mapa por los estrechos daneses (877,178).
     [877, 178, 30],
   ];
+  if (estilo.mares) permitidas.splice(0, Infinity, ...estilo.mares);
   const sobran = encerradas.filter((c) => !permitidas.some(([x, y, r]) => Math.hypot(c.cx - x, c.cy - y) <= r));
   const lista = sobran.map((c) => `(${c.cx.toFixed(1)},${c.cy.toFixed(1)}) ${c.area} px² entre ${c.vecinos.join(", ")}`);
   assert.deepEqual(lista, [], `${lista.length} masas de agua encerradas por tierra (no son lagos permitidos): ${lista.slice(0, 15).join("; ")}`);

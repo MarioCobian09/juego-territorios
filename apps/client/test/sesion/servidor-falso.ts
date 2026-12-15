@@ -149,6 +149,11 @@ export class ServidorFalso {
       this.sincronizar(c);
       return;
     }
+    if (m.type === "chat") {
+      const jugador = c.player !== null ? this.state.players[c.player] : undefined;
+      this.chat(m.text, c.player, jugador?.name ?? "Espectador");
+      return;
+    }
     if (c.player === null) {
       this.error(c, "INVALID_ACTION", m.ref);
       return;
@@ -171,6 +176,13 @@ export class ServidorFalso {
       return;
     }
     this.aceptar(r.state, r.events);
+  }
+
+  private idChat = 0;
+  /** Un mensaje del chat, difundido a todos como en el servidor real. */
+  chat(texto: string, player: PlayerId | null, nombre: string): void {
+    const mensaje = { id: ++this.idChat, player, nombre, texto, t: this.reloj };
+    for (const c of this.clientes) this.entregar(c, { type: "chat", mensajes: [mensaje] });
   }
 
   /** Aplica una jugada de bot del servidor (los bots no tienen sesión) y la difunde. */

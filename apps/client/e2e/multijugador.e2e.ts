@@ -15,7 +15,7 @@ import { Client } from "@colyseus/sdk";
 import { getMap } from "@territorios/shared";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { build } from "vite";
-import { desbordes, pasoEnPantalla, type EstadoJugador } from "./ayudas";
+import { cerrarNavegador, desbordes, pasoEnPantalla, type EstadoJugador } from "./ayudas";
 import {
   arrancarServidor,
   avisoDeRed,
@@ -448,7 +448,11 @@ async function principal(): Promise<void> {
   log(
     `los tres humanos jugaron su primer turno completo (plazos agotados en la primera vuelta: ${[...agotadosA].join(", ") || "ninguno"})`,
   );
-  for (const h of humanos) log(`  ${h.nombre}: ${h.est.pasos.length} pasos propios`);
+  for (const h of humanos) {
+    const veces: Record<string, number> = {};
+    for (const p of h.est.pasos) veces[p] = (veces[p] ?? 0) + 1;
+    log(`  ${h.nombre}: ${h.est.pasos.length} pasos propios ${JSON.stringify(veces)}`);
+  }
   assert.deepEqual(
     [...agotadosA],
     [],
@@ -666,7 +670,7 @@ try {
   fallo = e;
   for (const j of jugadores) await captura(j, "fallo").catch(() => undefined);
 } finally {
-  await navegador?.close().catch(() => undefined);
+  await cerrarNavegador(navegador);
   if (fallo && servidor) console.error(`--- registro del servidor ---\n${servidor.registro()}`);
   await servidor?.detener().catch(() => undefined);
   try {

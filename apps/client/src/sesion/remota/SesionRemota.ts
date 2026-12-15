@@ -9,6 +9,7 @@ import type {
   ErrorCode,
   GameEvent,
   GameState,
+  MensajeChat,
   MensajeServidor,
   PlayerId,
 } from "@territorios/shared";
@@ -40,6 +41,9 @@ const SIN_AYUDAS: Ayudas = {
 export const ESPERA_CERROJO_MS = 6000;
 /** Cuánto se espera un `sync` pedido antes de volver a pedirlo (ms). */
 const ESPERA_RESYNC_MS = 3000;
+
+/** Mensajes del chat que se conservan en pantalla. */
+const MAX_CHAT_VISIBLE = 100;
 
 /** Un aviso de red para el usuario: el último error del servidor o un fallo de la sesión. */
 export interface ErrorRed {
@@ -166,6 +170,7 @@ export class SesionRemota implements Sesion {
   private desfase = 0;
   private cache: { espejo: Espejo; para: PlayerId; vista: Vista } | null = null;
   private cacheEstado: { espejo: Espejo; estado: GameState } | null = null;
+  private mensajesChat: readonly MensajeChat[] = [];
   private readonly oyentes = new Set<() => void>();
   private readonly reloj: () => number;
   private readonly esperaCerrojoMs: number;
@@ -286,6 +291,18 @@ export class SesionRemota implements Sesion {
     };
   }
 
+  /** Mensajes del chat de la sala, del más viejo al más nuevo. */
+  chat(): readonly MensajeChat[] {
+    return this.mensajesChat;
+  }
+
+  /** Escribe en el chat; false si ahora no hay conexión (el texto no se pierde: sigue en el campo). */
+  enviarChat(texto: string): boolean {
+    if (this.estadoConexion !== "conectada" || this.enlace === null) return false;
+    this.enlace.enviar({ type: "chat", text: texto });
+    return true;
+  }
+
   // --- Envío ---
 
   /**
@@ -377,6 +394,13 @@ export class SesionRemota implements Sesion {
   private recibir(m: MensajeServidor): void {
     if (m.type === "error") {
       this.recibirError(m);
+      return;
+    }
+    if (m.type === "chat") {
+      this.mensajesChat = (m.historial ? m.mensajes : [...this.mensajesChat, ...m.mensajes]).slice(
+        -MAX_CHAT_VISIBLE,
+      );
+      this.notificar();
       return;
     }
     const habiaPartida = this.lista();

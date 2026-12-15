@@ -92,3 +92,4 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 | 2026-12-05 | Creación |
 | 2026-12-05 | **Aceptada** para la Fase 0. `attackOdds(ejércitosOrigen, ejércitosDestino, stopAt = 1)`: el origen incluye el ejército que se queda; el defensor tira siempre el máximo. |
 | 2026-12-05 | Cierre de la Fase 0: CA-2 a CA-5 en verde con pruebas del motor. CA-1 es una prueba de usabilidad de la interfaz: queda para la Fase 1. |
+| 2026-12-15 | Mensajes de ayuda de §7: una pista por fase la primera vez, guía inicial y aviso de zonas a las que les falta un territorio (ADR-0033). |

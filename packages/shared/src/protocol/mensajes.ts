@@ -18,6 +18,21 @@ export const MAX_NOMBRE = 20;
 /** Tamaño máximo de un mensaje entrante (`maxPayload` de Colyseus). */
 export const MAX_PAYLOAD_BYTES = 8192;
 
+/** Longitud máxima de un mensaje del chat (en caracteres Unicode). */
+export const MAX_CHAT = 300;
+
+/** Un mensaje del chat de la sala, ya validado por el servidor. */
+export interface MensajeChat {
+  /** Creciente en la sala: sirve para saber cuáles no se han leído. */
+  id: number;
+  /** Quién lo escribió (`null`: un espectador). */
+  player: PlayerId | null;
+  nombre: string;
+  texto: string;
+  /** Reloj del servidor, en ms. */
+  t: number;
+}
+
 /** Papel de una conexión en la sala. */
 export type Rol = "player" | "spectator";
 
@@ -59,7 +74,10 @@ export interface PrivateSnapshot {
 
 // --- Cliente → servidor ---
 
-export type MensajeCliente = { type: "action"; ref: number; action: Action } | { type: "resync" };
+export type MensajeCliente =
+  | { type: "action"; ref: number; action: Action }
+  | { type: "resync" }
+  | { type: "chat"; text: string };
 
 // --- Servidor → cliente ---
 
@@ -68,5 +86,7 @@ export type MensajeServidor =
   | { type: "events"; seq: number; t: number; events: GameEvent[]; state: PublicGameState }
   | { type: "private"; seq: number; snapshot: PrivateSnapshot; events: PrivateEvent[] }
   | { type: "error"; code: ErrorCode; message: string; actionRef?: number }
+  /** Mensajes nuevos del chat; con `historial`, los últimos de la sala (al entrar o volver). */
+  | { type: "chat"; mensajes: MensajeChat[]; historial?: true }
   /** Solo al cliente que acaba de crear un asiento; el token no se vuelve a enviar. */
   | { type: "token"; token: string; role: Rol; player: PlayerId | null };
