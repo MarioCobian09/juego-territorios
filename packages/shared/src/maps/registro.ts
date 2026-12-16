@@ -3,10 +3,13 @@
 // compartido por todas las partidas.
 import type { TerritoryId } from "../protocol/tipos";
 import type { MapDefinition } from "./definicion";
+import archipielago from "../../maps/archipielago.json" with { type: "json" };
 import clasico from "../../maps/clasico.json" with { type: "json" };
+import corona from "../../maps/corona.json" with { type: "json" };
 import europa from "../../maps/europa.json" with { type: "json" };
 import mexico from "../../maps/mexico.json" with { type: "json" };
 import mundo from "../../maps/mundo.json" with { type: "json" };
+import pangea from "../../maps/pangea.json" with { type: "json" };
 import prueba from "../../maps/prueba.json" with { type: "json" };
 
 /** Congela un valor en profundidad (Object.freeze recursivo) y lo devuelve. */
@@ -25,6 +28,9 @@ const MAPAS: Readonly<Record<string, MapDefinition>> = congelarProfundo({
   clasico: clasico as unknown as MapDefinition,
   europa: europa as unknown as MapDefinition,
   mexico: mexico as unknown as MapDefinition,
+  archipielago: archipielago as unknown as MapDefinition,
+  pangea: pangea as unknown as MapDefinition,
+  corona: corona as unknown as MapDefinition,
 });
 
 /** Devuelve la definición del mapa (congelada en profundidad), o undefined si no existe. */

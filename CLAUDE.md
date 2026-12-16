@@ -14,5 +14,5 @@ Juego de conquista de territorios en el navegador, multijugador. Responde al usu
 ## Comandos
 - Instalar: `corepack pnpm install`. Pruebas: `npx vitest run` dentro de `packages/shared`, `apps/server` o `apps/client`; tipos con `npx tsc --noEmit -p .`; lint con `npx eslint packages apps`.
 - Formato: `npx prettier --write src test e2e` en `apps/client` (en `apps/server` solo los archivos que cambies).
-- Mapas: `node tools/mapas/generar.mjs <id>`, `corepack pnpm --filter @territorios/shared export:maps`, `corepack pnpm validate:maps`.
-- Partidas de punta a punta: `npx tsx e2e/jugar.e2e.ts` (también `modos`, `ausencia`, `multijugador`) en `apps/client`; necesitan Chrome.
+- Mapas: `node tools/mapas/generar.mjs <id>`, `corepack pnpm --filter @territorios/shared export:maps`, `corepack pnpm validate:maps`. Mapas inventados: `specs/mapas/inventados.md`.
+- Partidas de punta a punta: `npx tsx e2e/jugar.e2e.ts` (también `modos`, `ausencia`, `multijugador`, `tutorial`) en `apps/client`; necesitan Chrome.

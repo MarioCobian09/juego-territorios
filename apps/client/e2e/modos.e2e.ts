@@ -46,7 +46,7 @@ try {
       hasTouch: true,
     });
     await ctx.addInitScript(
-      "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+      "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true })); } catch {}",
     );
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);

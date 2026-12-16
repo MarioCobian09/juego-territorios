@@ -1,0 +1,52 @@
+{
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "corona-m1",
+      "type": "conquer-continents",
+      "continents": ["cenit", "ojo"]
+    },
+    {
+      "id": "corona-m2",
+      "type": "conquer-continents",
+      "continents": ["ocaso", "rio"]
+    },
+    {
+      "id": "corona-m3",
+      "type": "conquer-continents",
+      "continents": ["alba", "noche"]
+    },
+    {
+      "id": "corona-m5",
+      "type": "conquer-continents",
+      "continents": ["alba", "ojo"]
+    },
+    {
+      "id": "corona-m6",
+      "type": "conquer-continents",
+      "continents": ["noche", "cenit"]
+    },
+    {
+      "id": "corona-ocupar",
+      "type": "occupy-territories",
+      "count": 21
+    },
+    {
+      "id": "corona-fortificar",
+      "type": "occupy-fortified",
+      "count": 16,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 21
+  }
+}

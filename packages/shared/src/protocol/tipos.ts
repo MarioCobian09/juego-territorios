@@ -7,7 +7,11 @@ export type PlayerId = string;
 export type TerritoryId = string;
 export type CardId = string;
 
-export type PlayerColor = "red" | "blue" | "green" | "yellow" | "purple" | "orange";
+export type PlayerColor =
+  "red" | "blue" | "green" | "yellow" | "purple" | "orange" | "gold" | "violet" | "brown" | "lime";
+
+/** Tope de jugadores de una partida (ADR-0034); cada mapa pone además el suyo. */
+export const MAX_JUGADORES = 10;
 
 export type CardSymbol = "infantry" | "cavalry" | "artillery" | "wild";
 
@@ -42,7 +46,7 @@ export interface MissionProgress {
 export interface GameConfig {
   preset: "recommended" | "official-2016" | "custom";
   mapId: string;
-  maxPlayers: 2 | 3 | 4 | 5 | 6;
+  maxPlayers: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   mode: GameMode; // SPEC-REG-003
   // Comodidades en línea (no cambian las reglas)
   territoryDistribution: "random" | "draft"; // SPEC-REG-001 §3.2

@@ -75,6 +75,36 @@ export interface ConfiguracionPartidaProps {
   solo?: "mapa" | "reglas" | "modo";
 }
 
+/** Un apartado de la configuración; plegable (la sala) enseña lo elegido y se abre al tocarlo. */
+function Apartado({
+  titulo,
+  valor,
+  plegable,
+  children,
+}: {
+  titulo: string;
+  valor: string;
+  plegable: boolean;
+  children: ReactNode;
+}) {
+  const campos = (
+    <fieldset>
+      <legend className={plegable ? "solo-lector" : undefined}>{titulo}</legend>
+      {children}
+    </fieldset>
+  );
+  if (!plegable) return campos;
+  return (
+    <details className="apartado" name="configuracion-sala">
+      <summary>
+        <span className="apartado-titulo">{titulo}</span>
+        <span className="apartado-valor">{valor}</span>
+      </summary>
+      {campos}
+    </details>
+  );
+}
+
 const TEXTO_COLOCACION: Record<AjustesSala["colocacion"], string> = {
   automatic: "Se reparten solos (cada quien empieza con sus ejércitos ya puestos)",
   "one-by-one": "Cada quien los coloca, por turnos (todos lo ven)",
@@ -168,7 +198,7 @@ export function ConfiguracionPartida({
   };
 
   const cupoMin = Math.max(2, mapa?.jugadoresMin ?? 2, jugadores.length);
-  const cupoMax = Math.min(6, mapa?.jugadoresMax ?? 6);
+  const cupoMax = mapa?.jugadoresMax ?? 6;
   const cupos = Array.from({ length: Math.max(0, cupoMax - cupoMin + 1) }, (_, i) => cupoMin + i);
   const temporizadores = TEMPORIZADORES.some((t) => t.valor === sala?.ajustes.temporizador)
     ? TEMPORIZADORES
@@ -180,11 +210,11 @@ export function ConfiguracionPartida({
         },
       ];
 
+  const plegable = sala !== undefined && solo === undefined;
   return (
     <>
       {ver("mapa") && (
-        <fieldset>
-          <legend>Mapa</legend>
+        <Apartado titulo="Mapa" valor={mapa?.nombre ?? ajustes.mapa} plegable={plegable}>
           <div className="tarjetas">
             {mapas.map((m) => {
               const excede = sala !== undefined && m.jugadoresMax < jugadores.length;
@@ -208,7 +238,7 @@ export function ConfiguracionPartida({
                   </span>
                   {excede && (
                     <span className="tarjeta-detalle motivo-tarjeta">
-                      Hay más jugadores en la sala de los que admite este mapa.
+                      No caben todos los de la sala.
                     </span>
                   )}
                 </label>
@@ -216,14 +246,17 @@ export function ConfiguracionPartida({
             })}
           </div>
           <VistaMapa mapa={ajustes.mapa} nombre={mapa?.nombre ?? ajustes.mapa} />
-        </fieldset>
+        </Apartado>
       )}
 
       {solo === undefined && entreMapaYReglas}
 
       {ver("reglas") && (
-        <fieldset>
-          <legend>Reglas</legend>
+        <Apartado
+          titulo="Reglas"
+          valor={listaPresets.find((p) => p.id === ajustes.preset)?.nombre ?? "Personalizadas"}
+          plegable={plegable}
+        >
           {listaPresets.map((p) => (
             <label key={p.id} className="opcion">
               <input
@@ -277,12 +310,15 @@ export function ConfiguracionPartida({
               </label>
             </>
           )}
-        </fieldset>
+        </Apartado>
       )}
 
       {ver("modo") && (
-        <fieldset>
-          <legend>Modo de victoria</legend>
+        <Apartado
+          titulo="Modo de victoria"
+          valor={`${nombreDeModo(ajustes.modo)}${ajustes.modo === "turn-limit" ? ` · ${ajustes.rondas} rondas` : ""}`}
+          plegable={plegable}
+        >
           {TIPOS_MODO.map((t) => {
             const motivo = motivoDeModo(t);
             const idMotivo = `motivo-${t}`;
@@ -333,12 +369,15 @@ export function ConfiguracionPartida({
               <span>Objetivo reducido (partida más corta)</span>
             </label>
           )}
-        </fieldset>
+        </Apartado>
       )}
 
       {sala && solo === undefined && (
-        <fieldset>
-          <legend>Sala</legend>
+        <Apartado
+          titulo="Turnos y reparto"
+          valor={`Hasta ${sala.ajustes.cupo} · ${textoTemporizador(sala.ajustes.temporizador)}`}
+          plegable={plegable}
+        >
           <label className="campo">
             <span>Máximo de jugadores</span>
             <select
@@ -422,7 +461,7 @@ export function ConfiguracionPartida({
             />
             <span>Permitir espectadores</span>
           </label>
-        </fieldset>
+        </Apartado>
       )}
     </>
   );

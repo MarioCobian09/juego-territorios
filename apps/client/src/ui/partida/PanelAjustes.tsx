@@ -6,11 +6,18 @@ import {
   preferenciasAudio,
   type PreferenciasAudio,
 } from "../../audio/preferencias";
+import {
+  alCambiarTutorial,
+  memoriaTutorial,
+  repetirTutorial,
+  saltarTutorial,
+} from "../tutorial/memoria";
 import "./transicion.css";
 
 /** Menú de la partida: volumen de la música y de los efectos, silencio y salir (ADR-0030). */
 export function PanelAjustes({ alCerrar, alSalir }: { alCerrar(): void; alSalir(): void }) {
   const p = useSyncExternalStore(alCambiarAudio, preferenciasAudio, preferenciasAudio);
+  const tutorial = useSyncExternalStore(alCambiarTutorial, memoriaTutorial, memoriaTutorial);
   const barra = (clave: "musica" | "efectos", texto: string) => (
     <label>
       {texto}
@@ -48,6 +55,17 @@ export function PanelAjustes({ alCerrar, alSalir }: { alCerrar(): void; alSalir(
           onClick={() => cambiarAudio({ silencio: !p.silencio })}
         >
           {p.silencio ? "Activar el sonido" : "Silenciar todo"}
+        </button>
+        <button
+          type="button"
+          className="boton"
+          onClick={() => {
+            if (tutorial.sabeJugar) repetirTutorial();
+            else saltarTutorial();
+            alCerrar();
+          }}
+        >
+          {tutorial.sabeJugar ? "Ver el tutorial en mi turno" : "Saltar el tutorial"}
         </button>
         <div className="ajustes-fila">
           <button type="button" className="boton" onClick={alSalir}>

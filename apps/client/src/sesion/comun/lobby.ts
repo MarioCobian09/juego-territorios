@@ -1,6 +1,6 @@
 // Lógica pura del lobby (SPEC-UX-001 §8.1): por qué no se puede empezar y cómo pasar la
 // configuración de la sala a los ajustes de la pantalla y de vuelta a un `UPDATE_CONFIG`.
-import { MAX_NOMBRE } from "@territorios/shared";
+import { getMap, MAX_NOMBRE } from "@territorios/shared";
 import type { Action, GameConfig, GameMode, PublicGameState } from "@territorios/shared";
 import { MAX_RONDAS, validarPreparacion, type PresetId } from "../local/preparacion";
 
@@ -119,10 +119,12 @@ export function accionDeCambio(
     config.mapId = cambio.mapa;
     if (limitesMapa) {
       const piso = Math.max(2, limitesMapa.min, jugadoresPresentes);
-      const tope = Math.min(6, limitesMapa.max);
+      const tope = limitesMapa.max;
+      // Con el cupo lleno hasta el tope del mapa de antes, se sigue yendo al tope del nuevo.
+      const alTope = actual.maxPlayers >= (getMap(actual.mapId)?.players.max ?? 6);
       config.maxPlayers = Math.min(
         tope,
-        Math.max(piso, actual.maxPlayers),
+        alTope ? tope : Math.max(piso, actual.maxPlayers),
       ) as GameConfig["maxPlayers"];
     }
   }

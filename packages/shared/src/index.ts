@@ -12,6 +12,7 @@ export {
   normalizarNombre,
   validarMensaje,
 } from "./protocol/index";
+export { MAX_JUGADORES } from "./protocol/tipos";
 export { createRng, restoreRng } from "./engine/rng";
 export type * from "./maps/definicion";
 export { getMap, neighbors } from "./maps/registro";

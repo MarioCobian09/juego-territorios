@@ -1,0 +1,37 @@
+/** Zona iluminada, en píxeles de pantalla. */
+export interface Caja {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+  redondo?: boolean;
+}
+
+const MARGEN = 12;
+
+/** Dónde va la explicación: el sitio que menos tapa lo iluminado; si empatan, el más cercano a ello. */
+export function colocarGlobo(
+  tam: { ancho: number; alto: number },
+  cajas: readonly Caja[],
+  pantalla: { ancho: number; alto: number },
+): { x: number; y: number } {
+  const xs = [MARGEN, (pantalla.ancho - tam.ancho) / 2, pantalla.ancho - tam.ancho - MARGEN];
+  const ys = [(pantalla.alto - tam.alto) / 2, pantalla.alto - tam.alto - MARGEN, MARGEN];
+  if (cajas.length === 0) return { x: xs[1]!, y: ys[0]! };
+  const cx = cajas.reduce((n, c) => n + c.x + c.ancho / 2, 0) / cajas.length;
+  const cy = cajas.reduce((n, c) => n + c.y + c.alto / 2, 0) / cajas.length;
+  let mejor = { x: xs[1]!, y: ys[0]!, nota: Infinity };
+  for (const x of xs)
+    for (const y of ys) {
+      let tapa = 0;
+      for (const c of cajas) {
+        const w = Math.min(x + tam.ancho, c.x + c.ancho) - Math.max(x, c.x);
+        const h = Math.min(y + tam.alto, c.y + c.alto) - Math.max(y, c.y);
+        if (w > 0 && h > 0) tapa += w * h;
+      }
+      const lejos = Math.hypot(x + tam.ancho / 2 - cx, y + tam.alto / 2 - cy);
+      const nota = tapa * 100 + lejos;
+      if (nota < mejor.nota) mejor = { x, y, nota };
+    }
+  return { x: mejor.x, y: mejor.y };
+}

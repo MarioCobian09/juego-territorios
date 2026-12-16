@@ -8,6 +8,7 @@ import { useApp } from "../../src/estado/app";
 import { guardarAsiento, leerAsiento } from "../../src/net/identidad";
 import { SesionRemota } from "../../src/sesion/remota/SesionRemota";
 import { Lobby } from "../../src/ui/Lobby";
+import { BarraSuperior } from "../../src/ui/BarraSuperior";
 import { ServidorFalso } from "../sesion/servidor-falso";
 
 const CONFIG: GameConfig = applyPreset(
@@ -96,7 +97,7 @@ describe("Lobby: asientos", () => {
 
   it("cuenta los espectadores", () => {
     const { servidor } = montar(2, "j1");
-    expect(screen.getByText("Espectadores: 0")).toBeInTheDocument();
+    expect(screen.queryByText(/Espectadores:/)).toBeNull();
     act(() => servidor.mutarPublico((s) => ({ ...s, spectators: 2 })));
     expect(screen.getByText("Espectadores: 2")).toBeInTheDocument();
   });
@@ -209,7 +210,7 @@ describe("Lobby: anfitrión y no anfitrión", () => {
     expect(servidor.state.config.allowSpectators).toBe(false);
   });
 
-  it("«Añadir bot» agrega un bot con etiqueta «Bot» y «Quitar» lo saca; con la sala llena se deshabilita", async () => {
+  it("«Añadir bot» agrega un bot con etiqueta «Bot» y «Quitar» lo saca; con la sala llena no se ofrece", async () => {
     const { servidor } = montar(2, "j1", { ...CONFIG, maxPlayers: 3 });
     const user = userEvent.setup();
     await user.click(boton("Añadir bot"));
@@ -217,8 +218,7 @@ describe("Lobby: anfitrión y no anfitrión", () => {
     expect(filas).toHaveLength(3);
     expect(filas[2]).toHaveTextContent("Bot");
     expect(servidor.state.players["j3"]?.isBot).toBe(true);
-    expect(boton("Añadir bot")).toBeDisabled();
-    expect(screen.getByText("La sala está llena.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Añadir bot" })).toBeNull();
     await user.click(within(filas[2] as HTMLElement).getByRole("button", { name: /Quitar/ }));
     expect(servidor.state.players["j3"]).toBeUndefined();
     expect(boton("Añadir bot")).toBeEnabled();
@@ -232,9 +232,11 @@ describe("Lobby: anfitrión y no anfitrión", () => {
 });
 
 describe("Lobby: invitación", () => {
-  it("muestra el código y el enlace con ?sala=", () => {
+  it("muestra el código; si no se puede copiar, deja el enlace a la vista", async () => {
     montar(2, "j1");
     expect(screen.getByRole("heading", { name: "Sala ABC234" })).toBeInTheDocument();
+    vi.stubGlobal("navigator", {});
+    await userEvent.click(boton("Copiar enlace"));
     expect(screen.getByRole("textbox", { name: "Enlace de invitación" })).toHaveValue(
       `${window.location.origin}${window.location.pathname}?sala=ABC234`,
     );
@@ -296,7 +298,8 @@ describe("Lobby: conexión, salida y revancha", () => {
     guardarAsiento("ABC234", { token: "t", nombre: "Ana" });
     const { sesion } = montar(2, "j2");
     const cerrar = vi.spyOn(sesion, "cerrar");
-    await userEvent.click(boton("Salir"));
+    render(<BarraSuperior pantalla="sala" />);
+    await userEvent.click(boton("Salir de la sala"));
     expect(cerrar).toHaveBeenCalled();
     expect(leerAsiento("ABC234")).toBeNull();
     expect(useApp.getState().pantalla).toBe("inicio");

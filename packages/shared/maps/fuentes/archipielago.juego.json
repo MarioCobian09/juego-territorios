@@ -1,0 +1,64 @@
+{
+  "players": {
+    "min": 2,
+    "max": 10
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "archipielago-m1",
+      "type": "conquer-continents",
+      "continents": ["corona", "faros"]
+    },
+    {
+      "id": "archipielago-m2",
+      "type": "conquer-continents",
+      "continents": ["vinas", "selva"]
+    },
+    {
+      "id": "archipielago-m3",
+      "type": "conquer-continents",
+      "continents": ["dunas", "coral"]
+    },
+    {
+      "id": "archipielago-m4",
+      "type": "conquer-continents",
+      "continents": ["jade", "ceniza"]
+    },
+    {
+      "id": "archipielago-m5",
+      "type": "conquer-continents",
+      "continents": ["escarcha", "pinares"]
+    },
+    {
+      "id": "archipielago-m6",
+      "type": "conquer-continents",
+      "continents": ["vinas", "ceniza"],
+      "plusAny": 1
+    },
+    {
+      "id": "archipielago-m8",
+      "type": "conquer-continents",
+      "continents": ["jade", "selva"],
+      "plusAny": 1
+    },
+    {
+      "id": "archipielago-ocupar",
+      "type": "occupy-territories",
+      "count": 28
+    },
+    {
+      "id": "archipielago-fortificar",
+      "type": "occupy-fortified",
+      "count": 21,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 28
+  }
+}

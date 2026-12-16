@@ -17,11 +17,21 @@ type Resultado = { state: GameState; events: GameEvent[] };
 // --- Cuartel general ---
 
 /** Objetivo corto de SPEC-REG-003 §4.2 (cuarteles enemigos), por número de jugadores. */
-const OBJETIVO_CORTO: Readonly<Record<number, number>> = { 3: 2, 4: 2, 5: 3, 6: 3 };
+const OBJETIVO_CORTO: Readonly<Record<number, number>> = {
+  3: 2,
+  4: 2,
+  5: 3,
+  6: 3,
+  // ADR-0034: sigue el mismo patrón, la mitad de los jugadores.
+  7: 4,
+  8: 4,
+  9: 5,
+  10: 5,
+};
 
 /**
  * Cuarteles enemigos que hay que controlar (además del propio) para ganar, según la tabla de
- * SPEC-REG-003 §4.2. Normal: todos los rivales (n − 1). Corto: 3→2, 4→2, 5 y 6→3.
+ * SPEC-REG-003 §4.2. Normal: todos los rivales (n − 1). Corto: la mitad de los jugadores.
  */
 export function hqTarget(playerCount: number, short: boolean): number {
   const todos = Math.max(0, playerCount - 1);

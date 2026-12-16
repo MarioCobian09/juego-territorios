@@ -16,7 +16,7 @@ import {
   resaltados,
   tocarTerritorio,
 } from "./ayudas";
-import { arrancarServidor, esperar } from "./ayudasRed";
+import { abrirApartado, arrancarServidor, esperar } from "./ayudasRed";
 
 const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
 const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
@@ -45,7 +45,7 @@ async function abrir(ancho: number, alto: number, url: string): Promise<Page> {
     hasTouch: ancho < 1000,
   });
   await ctx.addInitScript(
-    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true })); } catch {}",
   ); // tsx compila con keepNames
   const page = await ctx.newPage();
   page.setDefaultTimeout(10_000);
@@ -82,11 +82,13 @@ try {
   await ana.getByLabel("Tu apodo").fill("Ana");
   await ana.getByRole("button", { name: "Crear sala" }).click();
   await ana.locator(".codigo-grande").waitFor();
-  const enlace = await ana.locator("input[readonly]").inputValue();
-  for (const [name, value] of [
-    ["mapa", "clasico"],
-    ["preset", "official-2016"],
-  ]) {
+  const codigo = (await ana.locator(".codigo-grande").innerText()).trim();
+  const enlace = `${servidor.url}/?sala=${codigo}`;
+  for (const [name, value, titulo] of [
+    ["mapa", "clasico", "Mapa"],
+    ["preset", "official-2016", "Reglas"],
+  ] as const) {
+    await abrirApartado(ana, titulo);
     const radio = ana.locator(`input[name="${name}"][value="${value}"]`);
     await radio.click();
     await esperar(() => radio.isChecked(), { mensaje: `${name}=${value}` });
@@ -104,9 +106,7 @@ try {
     invitados.push(p);
   }
   const [beto, carla] = invitados as [Page, Page];
-  await ana.locator(".vista-mapa").scrollIntoViewIfNeeded();
   await captura(ana, "lobby");
-  await beto.locator(".vista-mapa").scrollIntoViewIfNeeded();
   await captura(beto, "lobby");
   const empezar = ana.getByRole("button", { name: "Empezar" });
   await esperar(() => empezar.isEnabled(), { mensaje: "todos listos" });

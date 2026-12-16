@@ -27,7 +27,12 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Chat, useChatNuevo } from "../Chat";
 import { Relevo } from "../Relevo";
 import { comoRemota } from "../usarSesion";
-import { Pistas } from "./Pistas";
+import { Tutorial } from "../tutorial/Tutorial";
+import { leccionDePaso } from "../tutorial/lecciones";
+import { aprender } from "../tutorial/memoria";
+import { continentesDelMapa } from "../../sesion/comun/continentes";
+import { BarraZonas } from "./BarraZonas";
+import { estadoPorZonas } from "./zonas";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
 import { guardarUIs, leerUIs } from "./persistirUI";
@@ -191,6 +196,9 @@ function PartidaActiva({
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  /** Vista de zonas (el mapa pintado por bono) y la zona elegida en ella. */
+  const [zonas, setZonas] = useState<{ elegida: string | null } | null>(null);
+  const listaZonas = useMemo(() => continentesDelMapa(partida.mapa), [partida.mapa]);
   const remota = comoRemota(sesion);
   const chat = useChatNuevo(remota, panel === "chat");
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
@@ -367,6 +375,8 @@ function PartidaActiva({
     },
   });
   const hayBatalla = batalla !== null;
+  // Una batalla se ve siempre con el mapa normal.
+  const viendoZonas = zonas !== null && !hayBatalla && !fin;
   // Eliminaciones (ADR-0030): el cartel sale al acabar de verse la batalla. «Es mía» en línea si es mi
   // asiento; en un mismo dispositivo, si ya no queda ningún humano jugando.
   const eliminaciones = useEliminaciones(registro, vista.publico, (id) =>
@@ -556,7 +566,19 @@ function PartidaActiva({
     setAuto(null);
   }
 
+  /** Abre la vista de zonas (o cambia la elegida). */
+  function verZona(id: string | null): void {
+    aprender("zonas");
+    setPanel(null);
+    setZonas({ elegida: id });
+  }
+
   function alToque(id: string | null): void {
+    if (viendoZonas) {
+      const z = id === null ? null : nombres.continenteDe(id);
+      setZonas({ elegida: z === zonas?.elegida ? null : z });
+      return;
+    }
     if (id === null) {
       despachar({ tipo: "tocarTerritorio", id: null });
       return;
@@ -572,6 +594,7 @@ function PartidaActiva({
 
   const cancelar = (): void => {
     if (ajustes) setAjustes(false);
+    else if (viendoZonas) setZonas(null);
     else if (panel !== null) setPanel(null);
     else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
     else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
@@ -825,8 +848,9 @@ function PartidaActiva({
 
   // Mapa de la pelea: el de antes de la tirada, con solo los dos territorios en color.
   const base = batalla?.estadoAntes ?? estado;
-  const estadoVisible =
-    parAtaque && (luchando || esperandoDefensa)
+  const estadoVisible = viendoZonas
+    ? estadoPorZonas(base, listaZonas, zonas.elegida)
+    : parAtaque && (luchando || esperandoDefensa)
       ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
       : base;
   const fuerza = (id: string, bando: "a" | "d") => ({
@@ -1002,77 +1026,82 @@ function PartidaActiva({
   const limMover = movimiento ? limitesCantidad(movimiento, vista) : null;
   const cantidadMover = movimiento ? (cantidadActual(movimiento, ui, vista) ?? 0) : 0;
   // Durante la animación de los dados no hay selector: la conquista empieza cuando terminan.
-  const superposicion = batalla
-    ? null
-    : eligiendo && ui.seleccion !== null
-      ? {
-          territorio: ui.seleccion,
-          contenido: (
-            <ConfirmarPais
-              key={ui.seleccion}
-              titulo={paso.tipo === "reclamar" ? "Elegir este territorio" : "Elegir este cuartel"}
-              onConfirmar={() => despachar({ tipo: "confirmar" })}
-            />
-          ),
-        }
-      : movimiento && limMover
+  const superposicion =
+    batalla || viendoZonas
+      ? null
+      : eligiendo && ui.seleccion !== null
         ? {
-            territorio: movimiento.destino,
+            territorio: ui.seleccion,
             contenido: (
-              <RuedaPais
-                color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
-                todoAqui={false}
-                puedeSubir={cantidadMover < limMover.max}
-                puedeBajar={cantidadMover > limMover.min}
-                onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
-                onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
-                onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
-                onConfirmar={() => despachar({ tipo: "confirmarMover" })}
+              <ConfirmarPais
+                key={ui.seleccion}
+                titulo={paso.tipo === "reclamar" ? "Elegir este territorio" : "Elegir este cuartel"}
+                onConfirmar={() => despachar({ tipo: "confirmar" })}
               />
             ),
           }
-        : conquista
+        : movimiento && limMover
           ? {
-              territorio: conquista.to,
+              territorio: movimiento.destino,
               contenido: (
                 <RuedaPais
                   color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                  total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                  total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
                   todoAqui={false}
-                  puedeSubir={cantidadConquista < conquista.max}
-                  puedeBajar={cantidadConquista > conquista.min}
-                  onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
-                  onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
-                  onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                  puedeSubir={cantidadMover < limMover.max}
+                  puedeBajar={cantidadMover > limMover.min}
+                  onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
+                  onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
+                  onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
                   onConfirmar={() => despachar({ tipo: "confirmarMover" })}
                 />
               ),
             }
-          : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+          : conquista
             ? {
-                territorio: idRueda,
+                territorio: conquista.to,
                 contenido: (
                   <RuedaPais
-                    color={
-                      esNeutralRueda ? "#8e98a3" : activo ? infoColor(activo.color).css : "#4aa3e8"
-                    }
-                    total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
-                    todoAqui={
-                      restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
-                    }
-                    puedeSubir={restoRueda > 0}
-                    puedeBajar={valorRueda > 0}
-                    onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
-                    onBajar={() => despachar({ tipo: "restar", id: idRueda })}
-                    onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                    color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                    total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                    todoAqui={false}
+                    puedeSubir={cantidadConquista < conquista.max}
+                    puedeBajar={cantidadConquista > conquista.min}
+                    onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
+                    onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
+                    onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                    onConfirmar={() => despachar({ tipo: "confirmarMover" })}
                   />
                 ),
               }
-            : null;
+            : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+              ? {
+                  territorio: idRueda,
+                  contenido: (
+                    <RuedaPais
+                      color={
+                        esNeutralRueda
+                          ? "#8e98a3"
+                          : activo
+                            ? infoColor(activo.color).css
+                            : "#4aa3e8"
+                      }
+                      total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
+                      todoAqui={
+                        restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
+                      }
+                      puedeSubir={restoRueda > 0}
+                      puedeBajar={valorRueda > 0}
+                      onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+                      onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                      onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                    />
+                  ),
+                }
+              : null;
 
   return (
-    <main className="pantalla partida">
+    <main className={`pantalla partida${viendoZonas ? " viendo-zonas" : ""}`}>
       <h1 className="solo-lector">Partida</h1>
       <GirarTelefono />
       {ataqueAuto && (
@@ -1252,8 +1281,16 @@ function PartidaActiva({
             className="hud-boton"
             aria-label={texto}
             title={texto}
-            aria-pressed={panel === id}
-            onClick={() => setPanel(panel === id ? null : id)}
+            aria-pressed={id === "bonos" ? viendoZonas : panel === id}
+            onClick={() => {
+              if (id === "bonos") {
+                if (viendoZonas) setZonas(null);
+                else verZona(null);
+                return;
+              }
+              setZonas(null);
+              setPanel(panel === id ? null : id);
+            }}
           >
             <span aria-hidden="true">{icono}</span>
           </button>
@@ -1313,7 +1350,26 @@ function PartidaActiva({
         !enTransicion &&
         !hayBatalla &&
         ataqueAuto === null &&
-        panel === null && <Pistas paso={paso} />}
+        panel === null &&
+        !ajustes &&
+        !viendoZonas &&
+        avisoPreparacion === null &&
+        cartelEliminado === null && (
+          <Tutorial modo={modo} leccion={leccionDePaso(paso, ui, resalte)} />
+        )}
+      {viendoZonas && panel === null && (
+        <BarraZonas
+          zonas={listaZonas}
+          elegida={zonas.elegida}
+          vista={vista}
+          alElegir={(id) => setZonas({ elegida: id })}
+          alDetalles={() => {
+            setZonas(null);
+            setPanel("bonos");
+          }}
+          alCerrar={() => setZonas(null)}
+        />
+      )}
       <div className="partida-cuerpo">
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
         {panel !== null && (
@@ -1368,6 +1424,7 @@ function PartidaActiva({
               mapaId={partida.mapa}
               estado={estadoVisible}
               onToque={alToque}
+              onZona={verZona}
               camaraRef={camara}
               misTerritorios={misTerritorios}
               mostrarNombres={verNombres}
@@ -1376,12 +1433,18 @@ function PartidaActiva({
               onHover={(id, circulo) => {
                 setHover(id === null ? null : { id, circulo });
                 // Al colocar, el − / + se muda al territorio bajo el cursor y se queda en él.
-                if (id !== null && id !== selRueda && !batalla && objetivosRueda.includes(id))
+                if (
+                  id !== null &&
+                  id !== selRueda &&
+                  !batalla &&
+                  !viendoZonas &&
+                  objetivosRueda.includes(id)
+                )
                   despachar({ tipo: "tocarTerritorio", id });
               }}
               superposicion={superposicion}
-              enfoque3d={enfoque3d}
-              flechas={flechas}
+              enfoque3d={viendoZonas ? null : enfoque3d}
+              flechas={viendoZonas ? [] : flechas}
               estallidos={deBot.estallidos}
               colocacion={deBot.colocacion}
               origenesAtaque={origenes}
@@ -1432,7 +1495,7 @@ function PartidaActiva({
                 defensor={fuerza(parAtaque.destino, "d")}
               />
             )}
-            {activo && tarjetaAbajo && !enTransicion && etiquetaOrigen === null && (
+            {activo && tarjetaAbajo && !viendoZonas && !enTransicion && etiquetaOrigen === null && (
               <TarjetaInferior
                 color={tarjetaAbajo.color}
                 texto={tarjetaAbajo.texto}

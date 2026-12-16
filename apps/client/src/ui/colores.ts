@@ -18,6 +18,10 @@ export const COLORES: readonly InfoColor[] = [
   { id: "yellow", nombre: "Rosa", css: "var(--jugador-4)", emblema: "◆" },
   { id: "purple", nombre: "Naranja", css: "var(--jugador-5)", emblema: "★" },
   { id: "orange", nombre: "Celeste", css: "var(--jugador-6)", emblema: "✚" },
+  { id: "gold", nombre: "Amarillo", css: "var(--jugador-7)", emblema: "▼" },
+  { id: "violet", nombre: "Morado", css: "var(--jugador-8)", emblema: "◐" },
+  { id: "brown", nombre: "Café", css: "var(--jugador-9)", emblema: "◢" },
+  { id: "lime", nombre: "Lima", css: "var(--jugador-10)", emblema: "◎" },
 ];
 
 export function infoColor(c: PlayerColor): InfoColor {

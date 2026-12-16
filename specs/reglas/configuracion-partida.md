@@ -16,7 +16,7 @@ Las reglas son siempre las del **reglamento 2016** (ADR-0017). Lo que cambia ent
 interface GameConfig {
   preset: "recommended" | "official-2016" | "custom";
   mapId: string;
-  maxPlayers: 2 | 3 | 4 | 5 | 6;
+  maxPlayers: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // el tope lo pone el mapa (ADR-0034)
   mode: GameMode;                                       // SPEC-REG-003
   // Comodidades en línea (no cambian las reglas)
   territoryDistribution: "random" | "draft";            // SPEC-REG-001 §3.2

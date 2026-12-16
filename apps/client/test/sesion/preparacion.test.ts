@@ -17,7 +17,15 @@ const cfg = (modo: Parameters<typeof construirConfig>[0]["modo"], jugadores: num
 describe("preparación local", () => {
   it("lista los mapas con territorios y jugadores permitidos, y dos presets", () => {
     const mapas = opcionesDeMapa();
-    expect(mapas.map((m) => m.id)).toEqual(["clasico", "mundo", "europa", "mexico"]);
+    expect(mapas.map((m) => m.id)).toEqual([
+      "clasico",
+      "mundo",
+      "europa",
+      "mexico",
+      "archipielago",
+      "pangea",
+      "corona",
+    ]);
     expect(mapas[0]).toMatchObject({ territorios: 43, jugadoresMin: 2, jugadoresMax: 6 });
     expect(presets().map((p) => p.id)).toEqual(["recommended", "official-2016"]);
   });

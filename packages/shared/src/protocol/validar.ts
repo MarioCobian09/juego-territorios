@@ -16,6 +16,10 @@ const COLORES: readonly unknown[] = [
   "yellow",
   "purple",
   "orange",
+  "gold",
+  "violet",
+  "brown",
+  "lime",
 ] satisfies PlayerColor[];
 
 /** Claves que nunca se aceptan en un objeto del cliente (contaminación de prototipos). */
@@ -117,7 +121,8 @@ function accionValida(a: unknown): a is Action {
       return clavesExactas(a, ["type", "count"]) && esEntero(a.count);
     case "SET_DEFENDER_DICE":
       return (
-        clavesExactas(a, ["type", "mode"]) && (a.mode === "auto-max" || a.mode === "defender-chooses")
+        clavesExactas(a, ["type", "mode"]) &&
+        (a.mode === "auto-max" || a.mode === "defender-chooses")
       );
     case "REMOVE_PLAYER":
       return clavesExactas(a, ["type", "player"]) && esCadena(a.player);

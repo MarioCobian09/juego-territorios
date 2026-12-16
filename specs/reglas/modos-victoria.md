@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | **Conquista mundial** | 2–6 | Controlar todos los territorios | Larga | 2016 ("Clásico" y "2 jugadores") |
 | **Objetivos secretos** | 3–6 | Cumplir una misión oculta | Media | 2016 ("Misión secreta"); **misiones de diseño propio** |
-| **Cuartel General** | 3–6 | Capturar cuarteles enemigos conservando el propio | Corta | 2016 ("Capital") |
+| **Cuartel General** | 3–10 | Capturar cuarteles enemigos conservando el propio | Corta | 2016 ("Capital") |
 | **Límite de rondas** | 2–6 | Tener más territorios al final de la ronda R | Fija | Propio |
 
 **Regla común:** en todos los modos, quien controle todos los territorios (en partidas de 2, quien elimine al rival) gana de inmediato.

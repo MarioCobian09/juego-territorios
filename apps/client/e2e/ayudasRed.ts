@@ -266,3 +266,14 @@ export const agotadosEnRegistro = (page: Page): Promise<string[]> =>
       .map((li) => /^Se acabó el tiempo de (.+)\.$/.exec(li.textContent?.trim() ?? "")?.[1])
       .filter((n): n is string => n !== undefined),
   );
+
+/** Sala: abre la pestaña «Partida» y el apartado pedido de la configuración. */
+export async function abrirApartado(page: Page, titulo: string): Promise<void> {
+  const tab = page.locator("#pestana-partida");
+  if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
+  const apartado = page.locator("details.apartado", {
+    has: page.locator(".apartado-titulo", { hasText: titulo }),
+  });
+  if (!(await apartado.evaluate((d) => (d as HTMLDetailsElement).open)))
+    await apartado.locator("summary").click();
+}

@@ -24,6 +24,10 @@
   --jugador-4: #e8399f; /* rosa */
   --jugador-5: #ff9800; /* naranja */
   --jugador-6: #22bdf2; /* celeste */
+  --jugador-7: #f5d90a; /* amarillo */
+  --jugador-8: #7a35d8; /* morado */
+  --jugador-9: #8a5a33; /* café */
+  --jugador-10: #9be015; /* lima */
 
   /* Emblemas (uno por jugador, para usar como contenido de texto o aria) */
   --emblema-1: "●";
@@ -32,6 +36,10 @@
   --emblema-4: "◆";
   --emblema-5: "★";
   --emblema-6: "✚";
+  --emblema-7: "▼";
+  --emblema-8: "◐";
+  --emblema-9: "◢";
+  --emblema-10: "◎";
 
   /* Superficies y texto (modo claro) */
   --fondo: #f6f7f9;
@@ -50,6 +58,10 @@
     --jugador-4: #ff58b4;
     --jugador-5: #ffa620;
     --jugador-6: #4fd0ff;
+    --jugador-7: #ffe436;
+    --jugador-8: #9a5cf5;
+    --jugador-9: #a8733f;
+    --jugador-10: #b2f233;
 
     --fondo: #12151a;
     --superficie: #1c2128;

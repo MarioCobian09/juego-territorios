@@ -23,7 +23,18 @@ type Territorios = GameState["territories"];
 const NEUTRAL = "neutral";
 
 /** Ejércitos iniciales por número de jugadores (SPEC-REG-001 §3.3). */
-const TABLA_EJERCITOS: Readonly<Record<number, number>> = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 25 };
+const TABLA_EJERCITOS: Readonly<Record<number, number>> = {
+  2: 40,
+  3: 35,
+  4: 30,
+  5: 25,
+  6: 25,
+  // Más de 6 (ADR-0034): no viene en el reglamento; sigue bajando para que la preparación no se alargue.
+  7: 22,
+  8: 20,
+  9: 20,
+  10: 20,
+};
 
 /** Total inicial de cada jugador (y del neutral con 2 jugadores): el del mapa o el de la tabla. */
 function totalInicial(state: GameState): number {

@@ -63,7 +63,9 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 - Bots, repeticiones, inicio de sesión con Discord y estadísticas.
 - Migración a la nube (ADR-0009), con PostgreSQL.
 
-**Estado (2026-12-15):** hechos `europa` (y `mexico`), la franja de combate, los bots, las repeticiones y las estadísticas (ADR-0033). **Pendientes**, porque necesitan cuentas y credenciales del usuario: inicio de sesión con Discord y migración a la nube con PostgreSQL. Aparte: personajes animados y el modo «Risk Europa».
+**Estado (2026-12-15):** hechos `europa` (y `mexico`), la franja de combate, los bots, las repeticiones y las estadísticas (ADR-0033). **Pendientes**, porque necesitan cuentas y credenciales del usuario: inicio de sesión con Discord y migración a la nube con PostgreSQL. Aparte: personajes animados y el modo «Reinos» (SPEC-REG-004).
+
+**Añadido (ADR-0034):** tutorial en el turno, sala por pestañas, zonas con bono en el mapa, hasta 10 jugadores y tres mapas inventados.
 
 ## Historial
 | Fecha | Cambio |

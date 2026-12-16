@@ -23,7 +23,7 @@ import { CIERRE, type ConexionId, type OpcionesUnirse, type Salida } from "./tip
 /** Nombre con el que se registra la sala en Colyseus. */
 export const NOMBRE_SALA = "partida";
 
-/** Jugadores (6) más espectadores. */
+/** Jugadores (hasta 10) más espectadores. */
 export const MAX_CLIENTES_SALA = 40;
 
 /**

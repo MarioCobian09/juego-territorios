@@ -1,0 +1,210 @@
+/* Sala en línea: cabecera con el código, pestañas y pie fijo con «Empezar» o «Listo». Nada obliga a bajar
+   por toda la página: cada sección se desplaza por dentro. */
+.pantalla.lobby {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  box-sizing: border-box;
+  flex: 1;
+  max-width: 1080px;
+  min-height: 0;
+  margin-block: 0;
+  padding-block: 0;
+}
+.cascaron.app:has(> .lobby) {
+  box-sizing: border-box;
+  height: 100dvh;
+  overflow: hidden;
+  /* Aquí el pie no flota: sin el hueco que se deja para él en las demás pantallas. */
+  padding-bottom: var(--espacio-3);
+}
+.cascaron:has(> .lobby) .marca {
+  width: min(36vw, 190px);
+  margin-bottom: 0;
+}
+.lobby-cabecera,
+.lobby-invitar,
+.lobby-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+.lobby-cabecera,
+.lobby-pie {
+  justify-content: space-between;
+}
+.lobby-cabecera .codigo-grande {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  line-height: 1.1;
+}
+.lobby-pestanas {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(6 18 36 / 0.6);
+}
+.lobby-pestanas .pestana {
+  position: relative;
+  flex: 1;
+  min-height: var(--toque);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.78);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lobby-pestanas .pestana[aria-selected="true"] {
+  background: var(--acento);
+  color: #1b1200;
+}
+.lobby-pestanas .sin-leer {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #d64545;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 20px;
+}
+.lobby-cuerpo {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+.lobby-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: 16px;
+  background: rgb(8 24 46 / 0.72);
+}
+.lobby-cuerpo[data-pestana="jugadores"] > :is(.lobby-partida, .lobby-chat),
+.lobby-cuerpo[data-pestana="partida"] > :is(.lobby-jugadores, .lobby-chat),
+.lobby-cuerpo[data-pestana="chat"] > :is(.lobby-partida, .lobby-jugadores) {
+  display: none;
+}
+.lobby-pie {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.lobby-pie .motivo-empezar {
+  flex: 1 1 160px;
+  min-height: 0;
+}
+.lobby-pie .boton.grande {
+  min-width: 180px;
+}
+.lobby-panel .fila-jugador.libre {
+  min-height: 44px;
+  padding-block: 6px;
+}
+.lobby-chat .chat {
+  height: 100%;
+}
+.lobby-chat .chat-mensajes {
+  flex: 1;
+  max-height: none;
+}
+.lobby-panel .config-lectura {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Apartados de la configuración: una fila con lo elegido; al tocarla se abre (y se cierra la otra). */
+.apartado {
+  border-bottom: 1px solid rgb(255 255 255 / 0.14);
+}
+.apartado:last-child {
+  border-bottom: 0;
+}
+.apartado summary {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+.apartado summary::-webkit-details-marker {
+  display: none;
+}
+.apartado-titulo {
+  font-weight: 700;
+}
+.apartado-valor {
+  flex: 1;
+  color: var(--texto-suave);
+  text-align: right;
+}
+.apartado summary::after {
+  content: "▾";
+  color: var(--texto-suave);
+  transition: transform 0.2s;
+}
+.apartado[open] summary::after {
+  transform: rotate(180deg);
+}
+.cascaron .apartado fieldset {
+  padding: 0 0 var(--espacio-3);
+  border: 0;
+  background: none;
+}
+
+/* Ancha: jugadores siempre a la izquierda; a la derecha, la partida o el chat. */
+@media (min-width: 900px) {
+  .lobby-cuerpo {
+    grid-template-columns: minmax(320px, 5fr) 7fr;
+    gap: var(--espacio-3);
+  }
+  .lobby-pestanas {
+    align-self: flex-end;
+    width: calc((100% - var(--espacio-3)) * 7 / 12);
+  }
+  .lobby-pestanas .pestana-jugadores {
+    display: none;
+  }
+  .lobby-cuerpo > .lobby-jugadores,
+  .lobby-cuerpo[data-pestana="jugadores"] > .lobby-partida {
+    display: block !important;
+  }
+  .lobby-pestanas:has(.pestana-jugadores[aria-selected="true"]) .pestana-partida {
+    background: var(--acento);
+    color: #1b1200;
+  }
+}
+/* Teléfono acostado: todo en una cabecera baja. */
+@media (max-height: 480px) {
+  .pantalla.lobby {
+    gap: var(--espacio-2);
+    padding-block: 0;
+  }
+  .cascaron:has(> .lobby) .marca {
+    display: none;
+  }
+  .lobby-cabecera {
+    padding-right: 100px;
+  }
+  .lobby-pie .boton.grande {
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .lobby-panel {
+    padding-block: 8px;
+  }
+  .lobby-cabecera .detalle {
+    display: none;
+  }
+  .lobby-cabecera .codigo-grande {
+    font-size: 1.3rem;
+  }
+  .lobby-pestanas .pestana {
+    min-height: 38px;
+  }
+}

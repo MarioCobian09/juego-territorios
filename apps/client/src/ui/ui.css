@@ -383,7 +383,7 @@ td {
   color: var(--texto-suave);
 }
 .motivo-tarjeta {
-  color: #b3261e;
+  color: #ffb0a6;
 }
 /* En columnas, los campos no deben crecer a lo alto (su flex-basis es para las filas). */
 .en-linea > .campo,

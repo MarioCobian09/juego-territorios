@@ -1,0 +1,57 @@
+{
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "pangea-m1",
+      "type": "conquer-continents",
+      "continents": ["altiplano", "costa"]
+    },
+    {
+      "id": "pangea-m2",
+      "type": "conquer-continents",
+      "continents": ["marismas", "levante"]
+    },
+    {
+      "id": "pangea-m3",
+      "type": "conquer-continents",
+      "continents": ["pampa", "praderas"]
+    },
+    {
+      "id": "pangea-m4",
+      "type": "conquer-continents",
+      "continents": ["marismas", "praderas"]
+    },
+    {
+      "id": "pangea-m5",
+      "type": "conquer-continents",
+      "continents": ["pampa", "levante"]
+    },
+    {
+      "id": "pangea-m6",
+      "type": "conquer-continents",
+      "continents": ["fiordos", "costa"]
+    },
+    {
+      "id": "pangea-ocupar",
+      "type": "occupy-territories",
+      "count": 23
+    },
+    {
+      "id": "pangea-fortificar",
+      "type": "occupy-fortified",
+      "count": 17,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 23
+  }
+}

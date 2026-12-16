@@ -9,6 +9,8 @@ export type ResaltadoMapa = "elegible" | "destino" | "seleccionado" | "atenuado"
 export interface EstadoTerritorio {
   /** Color CSS del dueño (relleno del territorio e insignia). */
   color: string;
+  /** Relleno del territorio si no es el del dueño (vista de zonas); la insignia conserva `color`. */
+  relleno?: string;
   ejercitos: number;
   /** Emblema del dueño (un carácter) para no depender solo del color. */
   emblema: string;

@@ -1,0 +1,846 @@
+{
+ "id": "pangea",
+ "name": "Pangea",
+ "width": 1600,
+ "height": 1003,
+ "continents": [
+  {
+   "id": "fiordos",
+   "name": "Fiordos",
+   "bonus": 4,
+   "color": "#6fa8dc"
+  },
+  {
+   "id": "praderas",
+   "name": "Praderas",
+   "bonus": 4,
+   "color": "#7fa83a"
+  },
+  {
+   "id": "altiplano",
+   "name": "Altiplano",
+   "bonus": 5,
+   "color": "#a06ab4"
+  },
+  {
+   "id": "levante",
+   "name": "Levante",
+   "bonus": 4,
+   "color": "#e08e45"
+  },
+  {
+   "id": "marismas",
+   "name": "Marismas",
+   "bonus": 5,
+   "color": "#3fa7a3"
+  },
+  {
+   "id": "pampa",
+   "name": "Pampa Roja",
+   "bonus": 5,
+   "color": "#c9674b"
+  },
+  {
+   "id": "costa",
+   "name": "Costa Brava",
+   "bonus": 3,
+   "color": "#d8a63a"
+  }
+ ],
+ "territories": [
+  {
+   "id": "runa",
+   "name": "Runa",
+   "continent": "fiordos",
+   "anchor": [
+    277.5,
+    213.8
+   ]
+  },
+  {
+   "id": "salmonera",
+   "name": "Salmonera",
+   "continent": "fiordos",
+   "anchor": [
+    120.1,
+    275.8
+   ]
+  },
+  {
+   "id": "drakar",
+   "name": "Drakar",
+   "continent": "fiordos",
+   "anchor": [
+    405.2,
+    318.7
+   ]
+  },
+  {
+   "id": "colmillo",
+   "name": "Colmillo",
+   "continent": "fiordos",
+   "anchor": [
+    552.9,
+    252.2
+   ]
+  },
+  {
+   "id": "bosque-gris",
+   "name": "Bosque Gris",
+   "continent": "fiordos",
+   "anchor": [
+    434.3,
+    162.5
+   ]
+  },
+  {
+   "id": "acantilado",
+   "name": "Acantilado",
+   "continent": "fiordos",
+   "anchor": [
+    186.8,
+    383.5
+   ]
+  },
+  {
+   "id": "trigal",
+   "name": "Trigal",
+   "continent": "praderas",
+   "anchor": [
+    142.8,
+    523.7
+   ]
+  },
+  {
+   "id": "molino",
+   "name": "Molino",
+   "continent": "praderas",
+   "anchor": [
+    315,
+    418.8
+   ]
+  },
+  {
+   "id": "granero",
+   "name": "Granero",
+   "continent": "praderas",
+   "anchor": [
+    500.8,
+    425.1
+   ]
+  },
+  {
+   "id": "amapola",
+   "name": "Amapola",
+   "continent": "praderas",
+   "anchor": [
+    324.8,
+    599.6
+   ]
+  },
+  {
+   "id": "potrero",
+   "name": "Potrero",
+   "continent": "praderas",
+   "anchor": [
+    235,
+    557.6
+   ]
+  },
+  {
+   "id": "vado",
+   "name": "Vado",
+   "continent": "praderas",
+   "anchor": [
+    416.1,
+    547.4
+   ]
+  },
+  {
+   "id": "salar",
+   "name": "Salar",
+   "continent": "altiplano",
+   "anchor": [
+    941.4,
+    158.3
+   ]
+  },
+  {
+   "id": "viento-alto",
+   "name": "Viento Alto",
+   "continent": "altiplano",
+   "anchor": [
+    870.4,
+    355.9
+   ]
+  },
+  {
+   "id": "cantera",
+   "name": "Cantera",
+   "continent": "altiplano",
+   "anchor": [
+    960.7,
+    280
+   ]
+  },
+  {
+   "id": "concavo",
+   "name": "Cóncavo",
+   "continent": "altiplano",
+   "anchor": [
+    1068.9,
+    179.4
+   ]
+  },
+  {
+   "id": "condor",
+   "name": "Cóndor",
+   "continent": "altiplano",
+   "anchor": [
+    678.2,
+    276.7
+   ]
+  },
+  {
+   "id": "mirador",
+   "name": "Mirador",
+   "continent": "altiplano",
+   "anchor": [
+    752.3,
+    412.6
+   ]
+  },
+  {
+   "id": "roca-partida",
+   "name": "Roca Partida",
+   "continent": "altiplano",
+   "anchor": [
+    797.1,
+    208
+   ]
+  },
+  {
+   "id": "zoco",
+   "name": "Zoco",
+   "continent": "levante",
+   "anchor": [
+    1284.1,
+    319.3
+   ]
+  },
+  {
+   "id": "canela",
+   "name": "Canela",
+   "continent": "levante",
+   "anchor": [
+    1208.9,
+    215.3
+   ]
+  },
+  {
+   "id": "minarete",
+   "name": "Minarete",
+   "continent": "levante",
+   "anchor": [
+    1158.7,
+    382.5
+   ]
+  },
+  {
+   "id": "alba",
+   "name": "Alba",
+   "continent": "levante",
+   "anchor": [
+    993.2,
+    441.3
+   ]
+  },
+  {
+   "id": "seda",
+   "name": "Seda",
+   "continent": "levante",
+   "anchor": [
+    1251.8,
+    467.7
+   ]
+  },
+  {
+   "id": "azafran",
+   "name": "Azafrán",
+   "continent": "levante",
+   "anchor": [
+    1072.3,
+    317.6
+   ]
+  },
+  {
+   "id": "garza",
+   "name": "Garza",
+   "continent": "marismas",
+   "anchor": [
+    636.6,
+    529.4
+   ]
+  },
+  {
+   "id": "cienaga",
+   "name": "Ciénaga",
+   "continent": "marismas",
+   "anchor": [
+    639,
+    719.7
+   ]
+  },
+  {
+   "id": "delta",
+   "name": "Delta",
+   "continent": "marismas",
+   "anchor": [
+    849.9,
+    670.1
+   ]
+  },
+  {
+   "id": "junco",
+   "name": "Junco",
+   "continent": "marismas",
+   "anchor": [
+    523.2,
+    610.7
+   ]
+  },
+  {
+   "id": "esclusa",
+   "name": "Esclusa",
+   "continent": "marismas",
+   "anchor": [
+    741.7,
+    601.4
+   ]
+  },
+  {
+   "id": "barro",
+   "name": "Barro",
+   "continent": "marismas",
+   "anchor": [
+    853.5,
+    507.6
+   ]
+  },
+  {
+   "id": "nenufar",
+   "name": "Nenúfar",
+   "continent": "marismas",
+   "anchor": [
+    747.9,
+    778
+   ]
+  },
+  {
+   "id": "quebrada",
+   "name": "Quebrada",
+   "continent": "pampa",
+   "anchor": [
+    957.2,
+    597.5
+   ]
+  },
+  {
+   "id": "espino",
+   "name": "Espino",
+   "continent": "pampa",
+   "anchor": [
+    1065.1,
+    600.5
+   ]
+  },
+  {
+   "id": "ladrillar",
+   "name": "Ladrillar",
+   "continent": "pampa",
+   "anchor": [
+    1118.6,
+    731.4
+   ]
+  },
+  {
+   "id": "ocre",
+   "name": "Ocre",
+   "continent": "pampa",
+   "anchor": [
+    1190.4,
+    590.4
+   ]
+  },
+  {
+   "id": "terracota",
+   "name": "Terracota",
+   "continent": "pampa",
+   "anchor": [
+    984.9,
+    759.8
+   ]
+  },
+  {
+   "id": "cobre",
+   "name": "Cobre",
+   "continent": "pampa",
+   "anchor": [
+    855.1,
+    809.6
+   ]
+  },
+  {
+   "id": "barlovento",
+   "name": "Barlovento",
+   "continent": "costa",
+   "anchor": [
+    1410.5,
+    685.5
+   ]
+  },
+  {
+   "id": "galeon",
+   "name": "Galeón",
+   "continent": "costa",
+   "anchor": [
+    1335.2,
+    592.4
+   ]
+  },
+  {
+   "id": "muelle",
+   "name": "Muelle",
+   "continent": "costa",
+   "anchor": [
+    1361.7,
+    458.4
+   ]
+  },
+  {
+   "id": "bocana",
+   "name": "Bocana",
+   "continent": "costa",
+   "anchor": [
+    1268,
+    698.1
+   ]
+  },
+  {
+   "id": "corsario",
+   "name": "Corsario",
+   "continent": "costa",
+   "anchor": [
+    1510.9,
+    632.4
+   ]
+  },
+  {
+   "id": "sotavento",
+   "name": "Sotavento",
+   "continent": "costa",
+   "anchor": [
+    1470.3,
+    514
+   ]
+  }
+ ],
+ "links": [
+  [
+   "quebrada",
+   "espino"
+  ],
+  [
+   "quebrada",
+   "alba"
+  ],
+  [
+   "quebrada",
+   "barro"
+  ],
+  [
+   "quebrada",
+   "delta"
+  ],
+  [
+   "quebrada",
+   "terracota"
+  ],
+  [
+   "barlovento",
+   "corsario"
+  ],
+  [
+   "barlovento",
+   "sotavento"
+  ],
+  [
+   "barlovento",
+   "galeon"
+  ],
+  [
+   "barlovento",
+   "bocana"
+  ],
+  [
+   "trigal",
+   "potrero"
+  ],
+  [
+   "trigal",
+   "acantilado"
+  ],
+  [
+   "espino",
+   "terracota"
+  ],
+  [
+   "espino",
+   "ladrillar"
+  ],
+  [
+   "espino",
+   "ocre"
+  ],
+  [
+   "espino",
+   "alba"
+  ],
+  [
+   "runa",
+   "drakar"
+  ],
+  [
+   "runa",
+   "bosque-gris"
+  ],
+  [
+   "runa",
+   "salmonera"
+  ],
+  [
+   "runa",
+   "acantilado"
+  ],
+  [
+   "runa",
+   "molino"
+  ],
+  [
+   "salmonera",
+   "acantilado"
+  ],
+  [
+   "garza",
+   "esclusa"
+  ],
+  [
+   "garza",
+   "mirador"
+  ],
+  [
+   "garza",
+   "granero"
+  ],
+  [
+   "garza",
+   "junco"
+  ],
+  [
+   "garza",
+   "cienaga"
+  ],
+  [
+   "zoco",
+   "canela"
+  ],
+  [
+   "zoco",
+   "minarete"
+  ],
+  [
+   "zoco",
+   "seda"
+  ],
+  [
+   "zoco",
+   "muelle"
+  ],
+  [
+   "molino",
+   "drakar"
+  ],
+  [
+   "molino",
+   "acantilado"
+  ],
+  [
+   "molino",
+   "potrero"
+  ],
+  [
+   "molino",
+   "amapola"
+  ],
+  [
+   "molino",
+   "vado"
+  ],
+  [
+   "molino",
+   "granero"
+  ],
+  [
+   "galeon",
+   "muelle"
+  ],
+  [
+   "galeon",
+   "seda"
+  ],
+  [
+   "galeon",
+   "ocre"
+  ],
+  [
+   "galeon",
+   "bocana"
+  ],
+  [
+   "galeon",
+   "sotavento"
+  ],
+  [
+   "cienaga",
+   "nenufar"
+  ],
+  [
+   "cienaga",
+   "esclusa"
+  ],
+  [
+   "cienaga",
+   "junco"
+  ],
+  [
+   "canela",
+   "concavo"
+  ],
+  [
+   "canela",
+   "azafran"
+  ],
+  [
+   "canela",
+   "minarete"
+  ],
+  [
+   "salar",
+   "roca-partida"
+  ],
+  [
+   "salar",
+   "cantera"
+  ],
+  [
+   "salar",
+   "concavo"
+  ],
+  [
+   "delta",
+   "cobre"
+  ],
+  [
+   "delta",
+   "terracota"
+  ],
+  [
+   "delta",
+   "barro"
+  ],
+  [
+   "delta",
+   "esclusa"
+  ],
+  [
+   "delta",
+   "nenufar"
+  ],
+  [
+   "minarete",
+   "seda"
+  ],
+  [
+   "minarete",
+   "azafran"
+  ],
+  [
+   "minarete",
+   "alba"
+  ],
+  [
+   "viento-alto",
+   "cantera"
+  ],
+  [
+   "viento-alto",
+   "roca-partida"
+  ],
+  [
+   "viento-alto",
+   "mirador"
+  ],
+  [
+   "viento-alto",
+   "barro"
+  ],
+  [
+   "viento-alto",
+   "alba"
+  ],
+  [
+   "muelle",
+   "seda"
+  ],
+  [
+   "muelle",
+   "sotavento"
+  ],
+  [
+   "cantera",
+   "roca-partida"
+  ],
+  [
+   "cantera",
+   "alba"
+  ],
+  [
+   "cantera",
+   "azafran"
+  ],
+  [
+   "cantera",
+   "concavo"
+  ],
+  [
+   "granero",
+   "colmillo"
+  ],
+  [
+   "granero",
+   "drakar"
+  ],
+  [
+   "granero",
+   "vado"
+  ],
+  [
+   "granero",
+   "junco"
+  ],
+  [
+   "amapola",
+   "vado"
+  ],
+  [
+   "amapola",
+   "potrero"
+  ],
+  [
+   "drakar",
+   "bosque-gris"
+  ],
+  [
+   "drakar",
+   "colmillo"
+  ],
+  [
+   "junco",
+   "vado"
+  ],
+  [
+   "colmillo",
+   "condor"
+  ],
+  [
+   "colmillo",
+   "bosque-gris"
+  ],
+  [
+   "concavo",
+   "azafran"
+  ],
+  [
+   "alba",
+   "azafran"
+  ],
+  [
+   "alba",
+   "barro"
+  ],
+  [
+   "condor",
+   "roca-partida"
+  ],
+  [
+   "condor",
+   "mirador"
+  ],
+  [
+   "mirador",
+   "barro"
+  ],
+  [
+   "mirador",
+   "roca-partida"
+  ],
+  [
+   "mirador",
+   "esclusa"
+  ],
+  [
+   "acantilado",
+   "potrero"
+  ],
+  [
+   "ladrillar",
+   "bocana"
+  ],
+  [
+   "ladrillar",
+   "ocre"
+  ],
+  [
+   "ladrillar",
+   "terracota"
+  ],
+  [
+   "bocana",
+   "ocre"
+  ],
+  [
+   "seda",
+   "ocre"
+  ],
+  [
+   "corsario",
+   "sotavento"
+  ],
+  [
+   "esclusa",
+   "barro"
+  ],
+  [
+   "esclusa",
+   "nenufar"
+  ],
+  [
+   "nenufar",
+   "cobre"
+  ],
+  [
+   "terracota",
+   "cobre"
+  ]
+ ]
+}

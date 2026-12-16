@@ -26,7 +26,7 @@ const PANTALLAS = [
   { nombre: "movil", width: 844, height: 390 }, // en horizontal: en vertical se pide girar el teléfono
   { nombre: "escritorio", width: 1280, height: 800 },
 ] as const;
-const MAPAS = ["mundo", "clasico", "europa", "mexico"] as const;
+const MAPAS = ["mundo", "clasico", "europa", "mexico", "archipielago"] as const;
 /** Tiempo máximo (ms) para que una partida llegue a GAME_OVER una vez en «auto». */
 const MAX_FIN_MS = 5 * 60_000;
 
@@ -63,7 +63,7 @@ async function partida(
   });
   // tsx compila con keepNames: las funciones que se evalúan en la página necesitan `__name`.
   await ctx.addInitScript(
-    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true })); } catch {}",
   );
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);

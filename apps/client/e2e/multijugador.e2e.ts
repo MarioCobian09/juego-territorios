@@ -17,6 +17,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { build } from "vite";
 import { cerrarNavegador, desbordes, pasoEnPantalla, type EstadoJugador } from "./ayudas";
 import {
+  abrirApartado,
   arrancarServidor,
   avisoDeRed,
   defenderTodos,
@@ -76,7 +77,7 @@ async function nuevoJugador(
     hasTouch: tactil,
   });
   await ctx.addInitScript(
-    "window.__name = (f) => f; try { localStorage.setItem('territorios:guia-vista', '1'); } catch {}",
+    "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true })); } catch {}",
   ); // tsx compila con keepNames
   const page = await ctx.newPage();
   page.setDefaultTimeout(10_000);
@@ -149,16 +150,14 @@ async function crearSalaYConfigurar(anf: Jugador): Promise<{ codigo: string; enl
   await page.locator(".codigo-grande").waitFor();
   const codigo = await leerCodigo(page);
   assert.match(codigo, /^[A-Z0-9]{6}$/, "código de sala de 6 caracteres");
-  const enlace = await page.locator("input[readonly]").inputValue();
-  assert.equal(
-    enlace,
-    `${servidor!.url}/?sala=${codigo}`,
-    "el enlace de invitación lleva el código",
-  );
+  const enlace = `${servidor!.url}/?sala=${codigo}`;
   await sinDesbordes(anf, "lobby (anfitrión)");
   await captura(anf, "lobby-inicial");
 
+  await abrirApartado(page, "Mapa");
   await elegirRadio(page, "mapa", "clasico");
+  await captura(anf, "lobby-mapa");
+  await abrirApartado(page, "Modo de victoria");
   await elegirRadio(page, "modo", "turn-limit");
   const rondas = page.getByRole("spinbutton", { name: "Número de rondas" });
   await rondas.fill("2");
@@ -168,11 +167,13 @@ async function crearSalaYConfigurar(anf: Jugador): Promise<{ codigo: string; enl
       (await page.getByRole("spinbutton", { name: "Número de rondas" }).inputValue()) === "2",
     { mensaje: "2 rondas" },
   );
+  await abrirApartado(page, "Turnos y reparto");
   await page.getByLabel("Tiempo por turno").selectOption(String(PLAZO_TURNO));
   await esperar(
     async () => (await page.getByLabel("Tiempo por turno").inputValue()) === String(PLAZO_TURNO),
     { mensaje: "plazo de turno" },
   );
+  await page.locator("#pestana-jugadores").click();
   await page.getByRole("button", { name: "Añadir bot" }).click();
   await esperar(async () => (await page.locator(".etiqueta", { hasText: "Bot" }).count()) === 1, {
     mensaje: "un bot en la sala",

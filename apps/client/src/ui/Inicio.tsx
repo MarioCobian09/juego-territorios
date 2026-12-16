@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { consultarSala } from "../net/api";
 import { asientosGuardados, borrarAsiento } from "../net/identidad";
-import { GuiaInicial, guiaVista } from "./GuiaInicial";
 import { descartarPartida, hayPartidaGuardada } from "../almacen/almacen";
 import { useApp } from "../estado/app";
 
@@ -15,7 +14,6 @@ export function Inicio() {
   const [hayGuardada, setHayGuardada] = useState(hayPartidaGuardada);
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [guia, setGuia] = useState(() => !guiaVista());
   const usarSalaEnLinea = useApp((s) => s.usarSalaEnLinea);
   // Salas de las que saliste sin terminar: se vuelve con el mismo asiento (el servidor reconoce el token).
   // Solo se ofrecen las que el servidor confirma que siguen vivas; las que ya no existen se olvidan.
@@ -83,17 +81,12 @@ export function Inicio() {
             Volver a la sala {x.codigo}
           </button>
         ))}
-        <button type="button" className="boton" onClick={() => setGuia(true)}>
-          Cómo se juega
-        </button>
         {hayGuardada && (
           <button type="button" className="boton" onClick={continuarPartida}>
             Continuar partida
           </button>
         )}
       </div>
-
-      {guia && <GuiaInicial alCerrar={() => setGuia(false)} />}
 
       {confirmando && (
         <section className="aviso" role="alertdialog" aria-labelledby="titulo-descartar">

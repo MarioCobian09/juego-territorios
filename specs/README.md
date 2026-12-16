@@ -80,6 +80,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | SPEC-MAP-004 | [Diseño del mapa `clasico`](mapas/clasico.md) | Borrador |
 | SPEC-MAP-005 | [Diseño del mapa `mexico`](mapas/mexico.md) | Aceptada |
 | SPEC-MAP-006 | [Diseño del mapa `europa`](mapas/europa.md) | Aceptada |
+| SPEC-MAP-007 | [Mapas inventados](mapas/inventados.md) | Aceptada |
 
 ### Arquitectura
 | ID | Documento | Estado |

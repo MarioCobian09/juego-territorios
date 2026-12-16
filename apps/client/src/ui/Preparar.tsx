@@ -73,7 +73,7 @@ export function Preparar() {
 
   const mapa = mapas.find((m) => m.id === mapaId);
   const minJug = mapa?.jugadoresMin ?? 2;
-  const maxJug = Math.min(6, mapa?.jugadoresMax ?? 6);
+  const maxJug = mapa?.jugadoresMax ?? 6;
 
   const ajustes: AjustesPartida = {
     mapa: mapaId,
@@ -110,7 +110,7 @@ export function Preparar() {
     const m = mapas.find((x) => x.id === id);
     if (!m) return;
     setJugadores((js) => {
-      const tope = Math.min(6, m.jugadoresMax);
+      const tope = m.jugadoresMax;
       let nuevos = js.slice(0, tope);
       while (nuevos.length < m.jugadoresMin) nuevos = conNuevo(nuevos, true);
       return nuevos;

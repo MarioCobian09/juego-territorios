@@ -13,7 +13,7 @@ Un juego de estrategia por turnos de conquista de territorios que se juega en el
 
 ## 2. Público
 
-- Un grupo de amigos (de 2 a 6 jugadores por partida) más espectadores opcionales.
+- Un grupo de amigos (de 2 a 10 jugadores por partida, según el mapa) más espectadores opcionales.
 - Juegan desde el navegador, con dispositivos mezclados: unos desde computadora y otros desde celular. La interfaz es táctil primero y se adapta al tamaño de pantalla (ADR-0025).
 
 ## 3. Pilares del producto
@@ -32,7 +32,7 @@ Un juego de estrategia por turnos de conquista de territorios que se juega en el
 - Reglas base completas del reglamento 2016 (SPEC-REG-001), con los presets Recomendado y Oficial 2016.
 - Modos Conquista mundial, Objetivos secretos, Cuartel General y Límite de rondas (SPEC-REG-003).
 - Mapa mundial (`mundo`, 45 territorios; SPEC-MAP-003).
-- Salas privadas con código, de 2 a 6 jugadores, con espectadores.
+- Salas privadas con código, de 2 a 10 jugadores, con espectadores.
 - Reconexión tras una desconexión breve.
 - Temporizador de turno.
 - Animaciones de batalla, conquista, refuerzos y movimiento; sonidos básicos.

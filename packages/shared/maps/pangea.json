@@ -1,0 +1,517 @@
+{
+  "id": "pangea",
+  "name": "Pangea",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "viewBox": [0, 0, 1600, 1003],
+  "territories": [
+    {
+      "id": "runa",
+      "name": "Runa",
+      "continent": "fiordos",
+      "labelPos": [277.5, 213.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "salmonera",
+      "name": "Salmonera",
+      "continent": "fiordos",
+      "labelPos": [120.1, 275.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "drakar",
+      "name": "Drakar",
+      "continent": "fiordos",
+      "labelPos": [405.2, 318.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "colmillo",
+      "name": "Colmillo",
+      "continent": "fiordos",
+      "labelPos": [552.9, 252.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "bosque-gris",
+      "name": "Bosque Gris",
+      "continent": "fiordos",
+      "labelPos": [434.3, 162.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "acantilado",
+      "name": "Acantilado",
+      "continent": "fiordos",
+      "labelPos": [186.8, 383.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "trigal",
+      "name": "Trigal",
+      "continent": "praderas",
+      "labelPos": [142.8, 523.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "molino",
+      "name": "Molino",
+      "continent": "praderas",
+      "labelPos": [315, 418.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "granero",
+      "name": "Granero",
+      "continent": "praderas",
+      "labelPos": [500.8, 425.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "amapola",
+      "name": "Amapola",
+      "continent": "praderas",
+      "labelPos": [324.8, 599.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "potrero",
+      "name": "Potrero",
+      "continent": "praderas",
+      "labelPos": [235, 557.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "vado",
+      "name": "Vado",
+      "continent": "praderas",
+      "labelPos": [416.1, 547.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "salar",
+      "name": "Salar",
+      "continent": "altiplano",
+      "labelPos": [941.4, 158.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "viento-alto",
+      "name": "Viento Alto",
+      "continent": "altiplano",
+      "labelPos": [870.4, 355.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cantera",
+      "name": "Cantera",
+      "continent": "altiplano",
+      "labelPos": [960.7, 280],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "concavo",
+      "name": "Cóncavo",
+      "continent": "altiplano",
+      "labelPos": [1068.9, 179.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "condor",
+      "name": "Cóndor",
+      "continent": "altiplano",
+      "labelPos": [678.2, 276.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "mirador",
+      "name": "Mirador",
+      "continent": "altiplano",
+      "labelPos": [752.3, 412.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "roca-partida",
+      "name": "Roca Partida",
+      "continent": "altiplano",
+      "labelPos": [797.1, 208],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "zoco",
+      "name": "Zoco",
+      "continent": "levante",
+      "labelPos": [1284.1, 319.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "canela",
+      "name": "Canela",
+      "continent": "levante",
+      "labelPos": [1208.9, 215.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "minarete",
+      "name": "Minarete",
+      "continent": "levante",
+      "labelPos": [1158.7, 382.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "alba",
+      "name": "Alba",
+      "continent": "levante",
+      "labelPos": [993.2, 441.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "seda",
+      "name": "Seda",
+      "continent": "levante",
+      "labelPos": [1251.8, 467.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "azafran",
+      "name": "Azafrán",
+      "continent": "levante",
+      "labelPos": [1072.3, 317.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "garza",
+      "name": "Garza",
+      "continent": "marismas",
+      "labelPos": [636.6, 529.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cienaga",
+      "name": "Ciénaga",
+      "continent": "marismas",
+      "labelPos": [639, 719.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "delta",
+      "name": "Delta",
+      "continent": "marismas",
+      "labelPos": [849.9, 670.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "junco",
+      "name": "Junco",
+      "continent": "marismas",
+      "labelPos": [523.2, 610.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "esclusa",
+      "name": "Esclusa",
+      "continent": "marismas",
+      "labelPos": [741.7, 601.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "barro",
+      "name": "Barro",
+      "continent": "marismas",
+      "labelPos": [853.5, 507.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "nenufar",
+      "name": "Nenúfar",
+      "continent": "marismas",
+      "labelPos": [747.9, 778],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "quebrada",
+      "name": "Quebrada",
+      "continent": "pampa",
+      "labelPos": [957.2, 597.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "espino",
+      "name": "Espino",
+      "continent": "pampa",
+      "labelPos": [1065.1, 600.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "ladrillar",
+      "name": "Ladrillar",
+      "continent": "pampa",
+      "labelPos": [1118.6, 731.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "ocre",
+      "name": "Ocre",
+      "continent": "pampa",
+      "labelPos": [1190.4, 590.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "terracota",
+      "name": "Terracota",
+      "continent": "pampa",
+      "labelPos": [984.9, 759.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "cobre",
+      "name": "Cobre",
+      "continent": "pampa",
+      "labelPos": [855.1, 809.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "barlovento",
+      "name": "Barlovento",
+      "continent": "costa",
+      "labelPos": [1410.5, 685.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "galeon",
+      "name": "Galeón",
+      "continent": "costa",
+      "labelPos": [1335.2, 592.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "muelle",
+      "name": "Muelle",
+      "continent": "costa",
+      "labelPos": [1361.7, 458.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "bocana",
+      "name": "Bocana",
+      "continent": "costa",
+      "labelPos": [1268, 698.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "corsario",
+      "name": "Corsario",
+      "continent": "costa",
+      "labelPos": [1510.9, 632.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "sotavento",
+      "name": "Sotavento",
+      "continent": "costa",
+      "labelPos": [1470.3, 514],
+      "cardSymbol": "cavalry"
+    }
+  ],
+  "adjacency": [
+    ["quebrada", "espino"],
+    ["quebrada", "alba"],
+    ["quebrada", "barro"],
+    ["quebrada", "delta"],
+    ["quebrada", "terracota"],
+    ["barlovento", "corsario"],
+    ["barlovento", "sotavento"],
+    ["barlovento", "galeon"],
+    ["barlovento", "bocana"],
+    ["trigal", "potrero"],
+    ["trigal", "acantilado"],
+    ["espino", "terracota"],
+    ["espino", "ladrillar"],
+    ["espino", "ocre"],
+    ["espino", "alba"],
+    ["runa", "drakar"],
+    ["runa", "bosque-gris"],
+    ["runa", "salmonera"],
+    ["runa", "acantilado"],
+    ["runa", "molino"],
+    ["salmonera", "acantilado"],
+    ["garza", "esclusa"],
+    ["garza", "mirador"],
+    ["garza", "granero"],
+    ["garza", "junco"],
+    ["garza", "cienaga"],
+    ["zoco", "canela"],
+    ["zoco", "minarete"],
+    ["zoco", "seda"],
+    ["zoco", "muelle"],
+    ["molino", "drakar"],
+    ["molino", "acantilado"],
+    ["molino", "potrero"],
+    ["molino", "amapola"],
+    ["molino", "vado"],
+    ["molino", "granero"],
+    ["galeon", "muelle"],
+    ["galeon", "seda"],
+    ["galeon", "ocre"],
+    ["galeon", "bocana"],
+    ["galeon", "sotavento"],
+    ["cienaga", "nenufar"],
+    ["cienaga", "esclusa"],
+    ["cienaga", "junco"],
+    ["canela", "concavo"],
+    ["canela", "azafran"],
+    ["canela", "minarete"],
+    ["salar", "roca-partida"],
+    ["salar", "cantera"],
+    ["salar", "concavo"],
+    ["delta", "cobre"],
+    ["delta", "terracota"],
+    ["delta", "barro"],
+    ["delta", "esclusa"],
+    ["delta", "nenufar"],
+    ["minarete", "seda"],
+    ["minarete", "azafran"],
+    ["minarete", "alba"],
+    ["viento-alto", "cantera"],
+    ["viento-alto", "roca-partida"],
+    ["viento-alto", "mirador"],
+    ["viento-alto", "barro"],
+    ["viento-alto", "alba"],
+    ["muelle", "seda"],
+    ["muelle", "sotavento"],
+    ["cantera", "roca-partida"],
+    ["cantera", "alba"],
+    ["cantera", "azafran"],
+    ["cantera", "concavo"],
+    ["granero", "colmillo"],
+    ["granero", "drakar"],
+    ["granero", "vado"],
+    ["granero", "junco"],
+    ["amapola", "vado"],
+    ["amapola", "potrero"],
+    ["drakar", "bosque-gris"],
+    ["drakar", "colmillo"],
+    ["junco", "vado"],
+    ["colmillo", "condor"],
+    ["colmillo", "bosque-gris"],
+    ["concavo", "azafran"],
+    ["alba", "azafran"],
+    ["alba", "barro"],
+    ["condor", "roca-partida"],
+    ["condor", "mirador"],
+    ["mirador", "barro"],
+    ["mirador", "roca-partida"],
+    ["mirador", "esclusa"],
+    ["acantilado", "potrero"],
+    ["ladrillar", "bocana"],
+    ["ladrillar", "ocre"],
+    ["ladrillar", "terracota"],
+    ["bocana", "ocre"],
+    ["seda", "ocre"],
+    ["corsario", "sotavento"],
+    ["esclusa", "barro"],
+    ["esclusa", "nenufar"],
+    ["nenufar", "cobre"],
+    ["terracota", "cobre"]
+  ],
+  "continents": [
+    {
+      "id": "fiordos",
+      "name": "Fiordos",
+      "bonus": 4,
+      "color": "#6fa8dc"
+    },
+    {
+      "id": "praderas",
+      "name": "Praderas",
+      "bonus": 4,
+      "color": "#7fa83a"
+    },
+    {
+      "id": "altiplano",
+      "name": "Altiplano",
+      "bonus": 5,
+      "color": "#a06ab4"
+    },
+    {
+      "id": "levante",
+      "name": "Levante",
+      "bonus": 4,
+      "color": "#e08e45"
+    },
+    {
+      "id": "marismas",
+      "name": "Marismas",
+      "bonus": 5,
+      "color": "#3fa7a3"
+    },
+    {
+      "id": "pampa",
+      "name": "Pampa Roja",
+      "bonus": 5,
+      "color": "#c9674b"
+    },
+    {
+      "id": "costa",
+      "name": "Costa Brava",
+      "bonus": 3,
+      "color": "#d8a63a"
+    }
+  ],
+  "missions": [
+    {
+      "id": "pangea-m1",
+      "type": "conquer-continents",
+      "continents": ["altiplano", "costa"]
+    },
+    {
+      "id": "pangea-m2",
+      "type": "conquer-continents",
+      "continents": ["marismas", "levante"]
+    },
+    {
+      "id": "pangea-m3",
+      "type": "conquer-continents",
+      "continents": ["pampa", "praderas"]
+    },
+    {
+      "id": "pangea-m4",
+      "type": "conquer-continents",
+      "continents": ["marismas", "praderas"]
+    },
+    {
+      "id": "pangea-m5",
+      "type": "conquer-continents",
+      "continents": ["pampa", "levante"]
+    },
+    {
+      "id": "pangea-m6",
+      "type": "conquer-continents",
+      "continents": ["fiordos", "costa"]
+    },
+    {
+      "id": "pangea-ocupar",
+      "type": "occupy-territories",
+      "count": 23
+    },
+    {
+      "id": "pangea-fortificar",
+      "type": "occupy-fortified",
+      "count": 17,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 23
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/pangea.png",
+  "continentLabel": "Región"
+}

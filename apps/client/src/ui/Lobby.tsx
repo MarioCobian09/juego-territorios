@@ -15,11 +15,15 @@ import {
   type AjustesSala,
 } from "../sesion/comun/lobby";
 import { opcionesDeMapa } from "../sesion/local/preparacion";
-import { Chat } from "./Chat";
+import { Chat, useChatNuevo } from "./Chat";
 import { infoColor } from "./colores";
 import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
 import { comoRemota, useVersionSesion } from "./usarSesion";
+import "./lobby.css";
+
+/** Secciones de la sala; en pantalla ancha los jugadores se ven siempre. */
+type Pestana = "jugadores" | "partida" | "chat";
 
 const TEXTO_CONEXION = { reconnecting: "Reconectando…", away: "Ausente" } as const;
 
@@ -36,6 +40,8 @@ export function Lobby() {
   const remota = comoRemota(sesion);
   const version = useVersionSesion(sesion);
   const lista = remota?.lista() === true;
+  const [pestana, setPestana] = useState<Pestana>("jugadores");
+  const chat = useChatNuevo(remota, pestana === "chat");
   const [copiado, setCopiado] = useState<string | null>(null);
   const [rondasEditando, setRondasEditando] = useState<string | null>(null);
 
@@ -149,26 +155,24 @@ export function Lobby() {
     }
   }
 
+  const anfitrion = asientos.find(({ p }) => p.isHost)?.p.name ?? "el anfitrión";
+  const pestanas: { id: Pestana; texto: string; cuenta?: number }[] = [
+    { id: "jugadores", texto: "Jugadores" },
+    { id: "partida", texto: "Partida" },
+    { id: "chat", texto: "Chat", cuenta: chat.sinLeer },
+  ];
+
   return (
     <main className="pantalla lobby">
-      <h1>Sala {sala.codigo}</h1>
-      {sala.deRevancha && (
-        <p className="aviso" role="status">
-          Revancha: esta es una sala nueva con la misma configuración. Pasa el enlace a tu grupo
-          para que vuelva a entrar.
-        </p>
-      )}
-
-      <section className="invitacion" aria-label="Invitar a la sala">
-        <p className="detalle">Código de la sala</p>
-        <p className="codigo-grande" aria-label={`Código ${sala.codigo.split("").join(" ")}`}>
-          {sala.codigo}
-        </p>
-        <label className="campo">
-          <span>Enlace de invitación</span>
-          <input type="text" readOnly value={enlace} onFocus={(e) => e.currentTarget.select()} />
-        </label>
-        <div className="acciones-fila">
+      <header className="lobby-cabecera">
+        <div>
+          <h1 className="solo-lector">Sala {sala.codigo}</h1>
+          <span className="detalle">Código de la sala</span>
+          <p className="codigo-grande" aria-label={`Código ${sala.codigo.split("").join(" ")}`}>
+            {sala.codigo}
+          </p>
+        </div>
+        <section className="lobby-invitar" aria-label="Invitar a la sala">
           <button type="button" className="boton" onClick={copiar}>
             Copiar enlace
           </button>
@@ -177,143 +181,169 @@ export function Lobby() {
               Compartir
             </button>
           )}
-        </div>
-        <div aria-live="polite">{copiado && <p className="detalle">{copiado}</p>}</div>
-        <p className="detalle aviso-navegador">
-          Abre el enlace en Safari o Chrome y no cambies de navegador durante la partida.
-        </p>
-      </section>
-
-      <section aria-labelledby="titulo-asientos">
-        <h2 id="titulo-asientos">
-          Jugadores ({asientos.length} de {config.maxPlayers})
-        </h2>
-        <ul className="lista-jugadores" aria-label="Jugadores">
-          {asientos.map(({ id, p }) => {
-            const c = infoColor(p.color);
-            const conexion = p.connection === "connected" ? null : TEXTO_CONEXION[p.connection];
-            return (
-              <li
-                key={id}
-                className="fila-jugador asiento"
-                style={{ "--c": c.css } as React.CSSProperties}
-              >
-                <span className="asiento-datos">
-                  <strong className="asiento-nombre">{p.name}</strong>
-                  <span className="etiquetas">
-                    {p.isHost && <span className="etiqueta">Anfitrión</span>}
-                    {id === yo && <span className="etiqueta">Tú</span>}
-                    {p.isBot && <span className="etiqueta">Bot</span>}
-                    {!p.isBot && !p.isHost && (
-                      <span className={`etiqueta ${p.ready ? "ok" : "pendiente"}`}>
-                        {p.ready ? "Listo" : "No está listo"}
-                      </span>
-                    )}
-                    {conexion && <span className="etiqueta aviso-conexion">{conexion}</span>}
-                  </span>
-                </span>
-                {id === yo && !espectador ? (
-                  <FlechasColor
-                    nombre="tu jugador"
-                    color={p.color}
-                    enUso={new Set(asientos.filter((x) => x.id !== yo).map((x) => x.p.color))}
-                    alCambiar={(color) => enviar({ type: "PICK_COLOR", color })}
-                  />
-                ) : (
-                  <span
-                    className="insignia-color"
-                    role="img"
-                    aria-label={`Color de ${p.name}: ${c.nombre}`}
-                  >
-                    {c.emblema}
-                  </span>
-                )}
-                {soyAnfitrion && id !== yo && (
-                  <button
-                    type="button"
-                    className="quitar-jugador"
-                    aria-label={`Quitar a ${p.name}`}
-                    onClick={() => enviar({ type: "REMOVE_PLAYER", player: id })}
-                  >
-                    ✕
-                  </button>
-                )}
-              </li>
-            );
-          })}
-          {Array.from({ length: Math.max(0, config.maxPlayers - asientos.length) }, (_, k) => (
-            <li key={`libre-${k}`} className="fila-jugador libre" aria-hidden="true">
-              Esperando a jugador
-            </li>
-          ))}
-        </ul>
-        <p className="detalle">Espectadores: {publico.spectators}</p>
-        {soyAnfitrion && (
-          <div className="acciones-fila">
-            <button
-              type="button"
-              className="boton"
-              disabled={lleno}
-              onClick={() => enviar({ type: "ADD_BOT" })}
-            >
-              Añadir bot
-            </button>
-            {lleno && <p className="detalle">La sala está llena.</p>}
-          </div>
-        )}
-      </section>
-
-      {yoJugador && !espectador && (
-        <section aria-label="Tus ajustes" className="mis-ajustes">
-          {!soyAnfitrion && (
-            <button
-              type="button"
-              className={`boton${yoJugador.ready ? "" : " primario"}`}
-              onClick={() => enviar({ type: "SET_READY", ready: !yoJugador.ready })}
-            >
-              {yoJugador.ready ? "No estoy listo" : "Listo"}
-            </button>
-          )}
         </section>
+      </header>
+      <div aria-live="polite">
+        {copiado && <p className="detalle">{copiado}</p>}
+        {copiado !== null && copiado !== "Enlace copiado" && (
+          <label className="campo">
+            <span>Enlace de invitación</span>
+            <input type="text" readOnly value={enlace} onFocus={(e) => e.currentTarget.select()} />
+          </label>
+        )}
+      </div>
+      {sala.deRevancha && (
+        <p className="aviso" role="status">
+          Revancha: esta es una sala nueva con la misma configuración. Pasa el enlace a tu grupo
+          para que vuelva a entrar.
+        </p>
       )}
       {espectador && <p className="aviso">Estás mirando como espectador.</p>}
 
-      <Chat sesion={remota} jugadores={publico.players} />
-
-      <ConfiguracionPartida
-        ajustes={ajustes}
-        alCambiar={alCambiarAjustes}
-        jugadores={jugadoresValidables}
-        soloLectura={!soyAnfitrion}
-        sala={{ ajustes: ajustesSala, alCambiar: alCambiarSala }}
-        alConfirmarRondas={confirmarRondas}
-      />
-
-      {soyAnfitrion ? (
-        <div className="empezar">
+      <div className="lobby-pestanas" role="tablist" aria-label="Secciones de la sala">
+        {pestanas.map((p) => (
           <button
+            key={p.id}
             type="button"
-            className="boton primario grande"
-            disabled={motivo !== null}
-            aria-describedby="motivo-empezar"
-            onClick={() => enviar({ type: "START_GAME" })}
+            role="tab"
+            id={`pestana-${p.id}`}
+            aria-controls={`panel-${p.id}`}
+            aria-selected={pestana === p.id}
+            className={`pestana pestana-${p.id}`}
+            onClick={() => setPestana(p.id)}
           >
-            Empezar
+            {p.texto}
+            {p.cuenta ? (
+              <span className="sin-leer" aria-label={`${p.cuenta} sin leer`}>
+                {p.cuenta}
+              </span>
+            ) : null}
           </button>
-          <p id="motivo-empezar" className="motivo-empezar" role="status">
-            {motivo ?? ""}
-          </p>
-        </div>
-      ) : (
-        !espectador && (
-          <p className="detalle">
-            Esperando a que {asientos.find(({ p }) => p.isHost)?.p.name ?? "el anfitrión"} empiece
-            la partida.
-          </p>
-        )
-      )}
+        ))}
+      </div>
 
-      <div className="acciones-fila">{botonSalir}</div>
+      <div className="lobby-cuerpo" data-pestana={pestana}>
+        <section
+          id="panel-jugadores"
+          className="lobby-panel lobby-jugadores"
+          aria-labelledby="titulo-asientos"
+        >
+          <h2 id="titulo-asientos">
+            Jugadores ({asientos.length} de {config.maxPlayers})
+          </h2>
+          <ul className="lista-jugadores" aria-label="Jugadores">
+            {asientos.map(({ id, p }) => {
+              const c = infoColor(p.color);
+              const conexion = p.connection === "connected" ? null : TEXTO_CONEXION[p.connection];
+              return (
+                <li
+                  key={id}
+                  className="fila-jugador asiento"
+                  style={{ "--c": c.css } as React.CSSProperties}
+                >
+                  <span className="asiento-datos">
+                    <strong className="asiento-nombre">{p.name}</strong>
+                    <span className="etiquetas">
+                      {p.isHost && <span className="etiqueta">Anfitrión</span>}
+                      {id === yo && <span className="etiqueta">Tú</span>}
+                      {p.isBot && <span className="etiqueta">Bot</span>}
+                      {!p.isBot && !p.isHost && (
+                        <span className={`etiqueta ${p.ready ? "ok" : "pendiente"}`}>
+                          {p.ready ? "Listo" : "No está listo"}
+                        </span>
+                      )}
+                      {conexion && <span className="etiqueta aviso-conexion">{conexion}</span>}
+                    </span>
+                  </span>
+                  {id === yo && !espectador ? (
+                    <FlechasColor
+                      nombre="tu jugador"
+                      color={p.color}
+                      enUso={new Set(asientos.filter((x) => x.id !== yo).map((x) => x.p.color))}
+                      alCambiar={(color) => enviar({ type: "PICK_COLOR", color })}
+                    />
+                  ) : (
+                    <span
+                      className="insignia-color"
+                      role="img"
+                      aria-label={`Color de ${p.name}: ${c.nombre}`}
+                    >
+                      {c.emblema}
+                    </span>
+                  )}
+                  {soyAnfitrion && id !== yo && (
+                    <button
+                      type="button"
+                      className="quitar-jugador"
+                      aria-label={`Quitar a ${p.name}`}
+                      onClick={() => enviar({ type: "REMOVE_PLAYER", player: id })}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+            {Array.from({ length: Math.max(0, config.maxPlayers - asientos.length) }, (_, k) => (
+              <li key={`libre-${k}`} className="fila-jugador libre" aria-hidden="true">
+                Esperando a jugador
+              </li>
+            ))}
+          </ul>
+          {publico.spectators > 0 && <p className="detalle">Espectadores: {publico.spectators}</p>}
+          {soyAnfitrion && !lleno && (
+            <button type="button" className="boton" onClick={() => enviar({ type: "ADD_BOT" })}>
+              Añadir bot
+            </button>
+          )}
+        </section>
+        <section id="panel-partida" className="lobby-panel lobby-partida" aria-label="Partida">
+          <ConfiguracionPartida
+            ajustes={ajustes}
+            alCambiar={alCambiarAjustes}
+            jugadores={jugadoresValidables}
+            soloLectura={!soyAnfitrion}
+            sala={{ ajustes: ajustesSala, alCambiar: alCambiarSala }}
+            alConfirmarRondas={confirmarRondas}
+          />
+        </section>
+        <div id="panel-chat" className="lobby-panel lobby-chat">
+          <Chat sesion={remota} jugadores={publico.players} />
+        </div>
+      </div>
+
+      <footer className="lobby-pie">
+        {soyAnfitrion ? (
+          <>
+            <p id="motivo-empezar" className="motivo-empezar" role="status">
+              {motivo ?? ""}
+            </p>
+            <button
+              type="button"
+              className="boton primario grande"
+              disabled={motivo !== null}
+              aria-describedby="motivo-empezar"
+              onClick={() => enviar({ type: "START_GAME" })}
+            >
+              Empezar
+            </button>
+          </>
+        ) : (
+          !espectador &&
+          yoJugador && (
+            <>
+              <p className="motivo-empezar">Esperando a que {anfitrion} empiece la partida.</p>
+              <button
+                type="button"
+                className={`boton grande${yoJugador.ready ? "" : " primario"}`}
+                onClick={() => enviar({ type: "SET_READY", ready: !yoJugador.ready })}
+              >
+                {yoJugador.ready ? "No estoy listo" : "Listo"}
+              </button>
+            </>
+          )
+        )}
+      </footer>
     </main>
   );
 }

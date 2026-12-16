@@ -12,6 +12,7 @@ import type {
   PlayerId,
   PublicGameState,
 } from "../protocol/tipos";
+import { MAX_JUGADORES } from "../protocol/tipos";
 import { ROTACION_SIMBOLOS, type MapDefinition } from "../maps/definicion";
 import { getMap } from "../maps/registro";
 import type { Manejador } from "./aplicar";
@@ -119,7 +120,7 @@ export function validateConfig(config: GameConfig, playerCount?: number): ErrorC
   if (!mapa) return "INVALID_CONFIG";
 
   const max = c.maxPlayers;
-  if (typeof max !== "number" || !Number.isInteger(max) || max < 2 || max > 6) {
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 2 || max > MAX_JUGADORES) {
     return "INVALID_CONFIG";
   }
   if (max < mapa.players.min || max > mapa.players.max) return "INVALID_CONFIG";
@@ -185,6 +186,10 @@ export const ORDEN_COLORES: readonly PlayerColor[] = [
   "yellow",
   "purple",
   "orange",
+  "gold",
+  "violet",
+  "brown",
+  "lime",
 ];
 
 /** Formato seguro de un id de jugador (sirve de clave en `players`, `hands`, etc.). */

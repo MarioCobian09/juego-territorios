@@ -67,7 +67,7 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 
 ## 7. Mensajes de ayuda
 - Una frase corta y contextual en cada momento ("Coloca 5 ejércitos", "Elige desde dónde atacar", "Haz clic en Terminar para acabar tu turno").
-- Pistas para la primera partida (se pueden desactivar) que explican cada fase la primera vez que aparece.
+- Tutorial en el turno propio de quien aún no sabe jugar: oscurece la pantalla, ilumina qué tocar y lo explica; se puede saltar y volver a ver desde Ajustes (ADR-0034).
 - El registro de eventos usa lenguaje natural: "Ana atacó a Beto: 6, 4 – 5, 1 (bajas: 1 y 1)" (dados de cada lado de mayor a menor y bajas del atacante y del defensor).
 
 ## 8. Nivel de asistencia (preferencia del jugador)
@@ -93,3 +93,4 @@ Las propuestas se calculan con funciones puras del motor (`suggest*`), así se p
 | 2026-12-05 | **Aceptada** para la Fase 0. `attackOdds(ejércitosOrigen, ejércitosDestino, stopAt = 1)`: el origen incluye el ejército que se queda; el defensor tira siempre el máximo. |
 | 2026-12-05 | Cierre de la Fase 0: CA-2 a CA-5 en verde con pruebas del motor. CA-1 es una prueba de usabilidad de la interfaz: queda para la Fase 1. |
 | 2026-12-15 | Mensajes de ayuda de §7: una pista por fase la primera vez, guía inicial y aviso de zonas a las que les falta un territorio (ADR-0033). |
+| 2026-12-15 | §7: el tutorial en el turno sustituye a las pistas y a la guía inicial (ADR-0034). |

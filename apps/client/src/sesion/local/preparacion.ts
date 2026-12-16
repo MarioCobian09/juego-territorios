@@ -1,6 +1,6 @@
 // Preparación de la partida local: envuelve las funciones del motor que la interfaz necesita
 // (validar la configuración, aplicar presets, listar mapas) para que `ui/` no importe el motor.
-import { applyPreset, getMap, validateConfig } from "@territorios/shared";
+import { applyPreset, getMap, MAX_JUGADORES, validateConfig } from "@territorios/shared";
 import type { GameConfig, GameMode, PlayerColor } from "@territorios/shared";
 import type { MapId } from "../tipos";
 
@@ -23,7 +23,15 @@ export interface OpcionPreset {
 export type ResultadoValidacion = { ok: true } | { ok: false; motivo: string };
 
 /** Mapas que se ofrecen al jugar (el mapa de pruebas queda fuera). */
-const MAPAS_OFRECIDOS: readonly MapId[] = ["clasico", "mundo", "europa", "mexico"];
+const MAPAS_OFRECIDOS: readonly MapId[] = [
+  "clasico",
+  "mundo",
+  "europa",
+  "mexico",
+  "archipielago",
+  "pangea",
+  "corona",
+];
 
 export const MAX_RONDAS = 500;
 
@@ -67,7 +75,7 @@ export interface AjustesPreparacion {
   mapa: MapId;
   preset: PresetId;
   modo: GameMode;
-  /** Número de jugadores (2 a 6). */
+  /** Número de jugadores (2 a 10). */
   jugadores: number;
   /** Cómo se reparten los territorios; sin valor, lo que diga el preset. */
   reparto?: GameConfig["territoryDistribution"];
@@ -83,7 +91,7 @@ export function construirConfig(a: AjustesPreparacion): GameConfig {
   const base: GameConfig = {
     preset: a.preset,
     mapId: a.mapa,
-    maxPlayers: Math.min(6, Math.max(2, a.jugadores)) as GameConfig["maxPlayers"],
+    maxPlayers: Math.min(MAX_JUGADORES, Math.max(2, a.jugadores)) as GameConfig["maxPlayers"],
     mode: a.modo,
     territoryDistribution: "random",
     initialPlacement: "one-by-one",
@@ -119,7 +127,7 @@ export function validarPreparacion(
 ): ResultadoValidacion {
   const n = jugadores.length;
   const no = (motivo: string): ResultadoValidacion => ({ ok: false, motivo });
-  if (n < 2 || n > 6) return no("Se necesitan entre 2 y 6 jugadores.");
+  if (n < 2 || n > MAX_JUGADORES) return no(`Se necesitan entre 2 y ${MAX_JUGADORES} jugadores.`);
   const mapa = getMap(config.mapId);
   if (!mapa) return no("El mapa elegido no existe.");
   if (n < mapa.players.min || n > mapa.players.max) {

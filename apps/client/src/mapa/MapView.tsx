@@ -45,6 +45,8 @@ export interface MapViewProps {
   estado: EstadoMapa;
   /** Toque (sin arrastre) sobre un territorio, o `null` sobre el fondo. */
   onToque: (territorio: TerritoryId | null) => void;
+  /** Toque en la placa «+N» de una zona. Sin él, las placas no reciben toques. */
+  onZona?: ((zona: string) => void) | undefined;
   camaraRef?: Ref<CamaraControl>;
   /** Territorios del jugador: el botón «Ir a mis territorios» los encuadra (sin ellos, vista general). */
   misTerritorios?: readonly TerritoryId[];
@@ -105,6 +107,8 @@ interface Gesto {
   inicio: Punto;
   ultimo: Punto;
   objetivo: TerritoryId | null;
+  /** Placa de zona bajo el dedo. */
+  zona: string | null;
   arrastrando: boolean;
   /** Hubo dos o más punteros: nunca es un toque. */
   multiple: boolean;
@@ -114,6 +118,7 @@ export function MapView({
   mapaId,
   estado,
   onToque,
+  onZona,
   camaraRef,
   misTerritorios = [],
   mostrarNombres = false,
@@ -141,13 +146,15 @@ export function MapView({
   const postura = useRef<ControlPostura | null>(null);
   const alToque = useRef(onToque);
   const alHover = useRef(onHover);
+  const alZona = useRef(onZona);
   const llenarRef = useRef(llenar);
 
   useEffect(() => {
     alToque.current = onToque;
     alHover.current = onHover;
+    alZona.current = onZona;
     llenarRef.current = llenar;
-  }, [onToque, onHover, llenar]);
+  }, [onToque, onHover, onZona, llenar]);
 
   // Carga del SVG y las anclas (salvo que lleguen ya por `recursos`).
   useEffect(() => {
@@ -455,6 +462,7 @@ export function MapView({
           inicio: p,
           ultimo: p,
           objetivo: escena.territorioEn(e.target, { x: e.clientX, y: e.clientY }),
+          zona: zonaTocada(vista, { x: e.clientX, y: e.clientY }),
           arrastrando: false,
           multiple: false,
         };
@@ -522,6 +530,10 @@ export function MapView({
       if (e.type === "pointercancel" || g.arrastrando || g.multiple) return;
 
       // Toque limpio.
+      if (g.zona !== null && alZona.current) {
+        alZona.current(g.zona);
+        return;
+      }
       const toque: ToqueRegistrado = { t: Date.now(), x: g.inicio.x, y: g.inicio.y };
       if (g.objetivo !== null) {
         ultimoToqueFondo = null;
@@ -610,6 +622,28 @@ export function MapView({
       </div>
     </div>
   );
+}
+
+/**
+ * Placa «+N» bajo el punto. Las placas no capturan toques (taparían territorios): se miden. Si el punto cae
+ * sobre el círculo de un territorio, gana el territorio.
+ */
+function zonaTocada(vista: Element, p: Punto): string | null {
+  const dentro = (e: Element | null) => {
+    const r = e?.getBoundingClientRect();
+    return (
+      r !== undefined &&
+      r.width > 0 &&
+      p.x >= r.left &&
+      p.x <= r.right &&
+      p.y >= r.top &&
+      p.y <= r.bottom
+    );
+  };
+  const placa = Array.from(vista.querySelectorAll("#bonos > g[data-continente]")).find(dentro);
+  if (!placa) return null;
+  if (Array.from(vista.querySelectorAll(".insignia rect")).some(dentro)) return null;
+  return placa.getAttribute("data-continente");
 }
 
 /**

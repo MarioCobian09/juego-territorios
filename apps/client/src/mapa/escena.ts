@@ -338,7 +338,7 @@ export function crearEscena(
         ? `color-mix(in srgb, ${color} 78%, #fff)`
         : color;
   const rellenoDe = (e: EstadoMapa[string] | undefined): string | undefined =>
-    e === undefined ? undefined : tono(e.color, e.resaltado);
+    e === undefined ? undefined : tono(e.relleno ?? e.color, e.resaltado);
   // Al cambiar de dueño, el color nuevo se pinta poco a poco (ver pintura.ts).
   let ultimoEstado: EstadoMapa = {};
   const pintura = crearPintura(capaPintura, caminos, (id) => {

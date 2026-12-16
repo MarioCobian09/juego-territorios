@@ -1,0 +1,850 @@
+{
+  "id": "archipielago",
+  "name": "Archipiélago",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 10
+  },
+  "viewBox": [0, 0, 1600, 1009],
+  "territories": [
+    {
+      "id": "ventisca",
+      "name": "Ventisca",
+      "continent": "escarcha",
+      "labelPos": [273.5, 186.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "glaciar",
+      "name": "Glaciar",
+      "continent": "escarcha",
+      "labelPos": [246.9, 269.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "tempano",
+      "name": "Témpano",
+      "continent": "escarcha",
+      "labelPos": [284.7, 362.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "hielofirme",
+      "name": "Hielofirme",
+      "continent": "escarcha",
+      "labelPos": [92.6, 270.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "continent": "escarcha",
+      "labelPos": [205.8, 349],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "nevada",
+      "name": "Nevada",
+      "continent": "escarcha",
+      "labelPos": [179.9, 190.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "cumbre-blanca",
+      "name": "Cumbre Blanca",
+      "continent": "escarcha",
+      "labelPos": [154.3, 310.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "abetal",
+      "name": "Abetal",
+      "continent": "pinares",
+      "labelPos": [353.2, 179.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "claro-verde",
+      "name": "Claro Verde",
+      "continent": "pinares",
+      "labelPos": [541.1, 200],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "cedros",
+      "name": "Cedros",
+      "continent": "pinares",
+      "labelPos": [497.2, 257.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "rocio",
+      "name": "Rocío",
+      "continent": "pinares",
+      "labelPos": [437.8, 316.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "helechal",
+      "name": "Helechal",
+      "continent": "pinares",
+      "labelPos": [455.5, 160.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "musgo",
+      "name": "Musgo",
+      "continent": "pinares",
+      "labelPos": [347.7, 308.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "umbria",
+      "name": "Umbría",
+      "continent": "pinares",
+      "labelPos": [413.6, 240.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "vigia",
+      "name": "Vigía",
+      "continent": "corona",
+      "labelPos": [780.3, 357.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "torre-alta",
+      "name": "Torre Alta",
+      "continent": "corona",
+      "labelPos": [670.1, 523],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "mercado",
+      "name": "Mercado",
+      "continent": "corona",
+      "labelPos": [716.3, 360.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "dorado",
+      "name": "Dorado",
+      "continent": "corona",
+      "labelPos": [650.5, 410.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "cetro",
+      "name": "Cetro",
+      "continent": "corona",
+      "labelPos": [749.1, 456.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "plaza-mayor",
+      "name": "Plaza Mayor",
+      "continent": "corona",
+      "labelPos": [862.7, 352.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "puerta-real",
+      "name": "Puerta Real",
+      "continent": "corona",
+      "labelPos": [614.3, 487.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "estandarte",
+      "name": "Estandarte",
+      "continent": "corona",
+      "labelPos": [747.5, 563.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "racimo",
+      "name": "Racimo",
+      "continent": "vinas",
+      "labelPos": [914.6, 511.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "lagar",
+      "name": "Lagar",
+      "continent": "vinas",
+      "labelPos": [839.8, 451.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "olivar",
+      "name": "Olivar",
+      "continent": "vinas",
+      "labelPos": [1003.1, 494.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "vendimia",
+      "name": "Vendimia",
+      "continent": "vinas",
+      "labelPos": [932.3, 420.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "bodega",
+      "name": "Bodega",
+      "continent": "vinas",
+      "labelPos": [895.3, 605.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "mosto",
+      "name": "Mosto",
+      "continent": "vinas",
+      "labelPos": [988.7, 578.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "parral",
+      "name": "Parral",
+      "continent": "vinas",
+      "labelPos": [828, 550.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "siroco",
+      "name": "Siroco",
+      "continent": "dunas",
+      "labelPos": [1203.9, 231.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "espejismo",
+      "name": "Espejismo",
+      "continent": "dunas",
+      "labelPos": [1302, 365.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "caravana",
+      "name": "Caravana",
+      "continent": "dunas",
+      "labelPos": [1226.2, 340.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "arenal",
+      "name": "Arenal",
+      "continent": "dunas",
+      "labelPos": [1286.2, 235],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "palmeral",
+      "name": "Palmeral",
+      "continent": "dunas",
+      "labelPos": [1472.2, 220.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "duna-roja",
+      "name": "Duna Roja",
+      "continent": "dunas",
+      "labelPos": [1376, 187.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "oasis",
+      "name": "Oasis",
+      "continent": "dunas",
+      "labelPos": [1147.7, 307.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "loto",
+      "name": "Loto",
+      "continent": "jade",
+      "labelPos": [1423.4, 366.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "rio-jade",
+      "name": "Río Jade",
+      "continent": "jade",
+      "labelPos": [1500.3, 434.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "templo",
+      "name": "Templo",
+      "continent": "jade",
+      "labelPos": [1468.2, 292.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "farolillo",
+      "name": "Farolillo",
+      "continent": "jade",
+      "labelPos": [1524.3, 347.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "bambu",
+      "name": "Bambú",
+      "continent": "jade",
+      "labelPos": [1363.5, 443.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "grulla",
+      "name": "Grulla",
+      "continent": "jade",
+      "labelPos": [1433.8, 464.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "pagoda",
+      "name": "Pagoda",
+      "continent": "jade",
+      "labelPos": [1377.9, 285.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "caldera",
+      "name": "Caldera",
+      "continent": "ceniza",
+      "labelPos": [113.1, 601.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "fragua",
+      "name": "Fragua",
+      "continent": "ceniza",
+      "labelPos": [266.8, 575.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "crater",
+      "name": "Cráter",
+      "continent": "ceniza",
+      "labelPos": [340.1, 634.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "brasa",
+      "name": "Brasa",
+      "continent": "ceniza",
+      "labelPos": [181.4, 548],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "humareda",
+      "name": "Humareda",
+      "continent": "ceniza",
+      "labelPos": [205.5, 652.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "carbon",
+      "name": "Carbón",
+      "continent": "ceniza",
+      "labelPos": [289.5, 709.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "continent": "ceniza",
+      "labelPos": [123.7, 711.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "obsidiana",
+      "name": "Obsidiana",
+      "continent": "ceniza",
+      "labelPos": [204.1, 757.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "laguna",
+      "name": "Laguna",
+      "continent": "coral",
+      "labelPos": [790.3, 817.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "perla",
+      "name": "Perla",
+      "continent": "coral",
+      "labelPos": [561.6, 828.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "arrecife",
+      "name": "Arrecife",
+      "continent": "coral",
+      "labelPos": [483.3, 778.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "anemona",
+      "name": "Anémona",
+      "continent": "coral",
+      "labelPos": [712.1, 767.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "bahia-rosa",
+      "name": "Bahía Rosa",
+      "continent": "coral",
+      "labelPos": [657.5, 844.1],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "marea",
+      "name": "Marea",
+      "continent": "coral",
+      "labelPos": [568, 721],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "caracola",
+      "name": "Caracola",
+      "continent": "coral",
+      "labelPos": [632.2, 753.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "manglar",
+      "name": "Manglar",
+      "continent": "selva",
+      "labelPos": [1347.4, 664],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "lianas",
+      "name": "Lianas",
+      "continent": "selva",
+      "labelPos": [1274.3, 626.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "tucan",
+      "name": "Tucán",
+      "continent": "selva",
+      "labelPos": [1249.4, 769.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "jaguar",
+      "name": "Jaguar",
+      "continent": "selva",
+      "labelPos": [1121.2, 697.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "colibri",
+      "name": "Colibrí",
+      "continent": "selva",
+      "labelPos": [1398.1, 753.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "ceiba",
+      "name": "Ceiba",
+      "continent": "selva",
+      "labelPos": [1192.8, 634.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "cascada",
+      "name": "Cascada",
+      "continent": "selva",
+      "labelPos": [1328.7, 795.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "orquidea",
+      "name": "Orquídea",
+      "continent": "selva",
+      "labelPos": [1163.8, 760.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "niebla",
+      "name": "Niebla",
+      "continent": "faros",
+      "labelPos": [889.9, 194.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "gaviota",
+      "name": "Gaviota",
+      "continent": "faros",
+      "labelPos": [899.3, 114.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "faro-viejo",
+      "name": "Faro Viejo",
+      "continent": "faros",
+      "labelPos": [818.2, 152.6],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "ancla",
+      "name": "Ancla",
+      "continent": "faros",
+      "labelPos": [962, 164.7],
+      "cardSymbol": "infantry"
+    }
+  ],
+  "adjacency": [
+    ["ventisca", "nevada"],
+    ["ventisca", "glaciar"],
+    ["ventisca", "musgo"],
+    ["ventisca", "abetal"],
+    ["glaciar", "nevada"],
+    ["glaciar", "cumbre-blanca"],
+    ["glaciar", "aurora"],
+    ["glaciar", "tempano"],
+    ["glaciar", "musgo"],
+    ["tempano", "musgo"],
+    ["tempano", "aurora"],
+    ["hielofirme", "cumbre-blanca"],
+    ["hielofirme", "nevada"],
+    ["aurora", "cumbre-blanca"],
+    ["abetal", "musgo"],
+    ["abetal", "umbria"],
+    ["abetal", "helechal"],
+    ["claro-verde", "helechal"],
+    ["claro-verde", "cedros"],
+    ["cedros", "helechal"],
+    ["cedros", "umbria"],
+    ["cedros", "rocio"],
+    ["rocio", "umbria"],
+    ["rocio", "musgo"],
+    ["helechal", "umbria"],
+    ["musgo", "umbria"],
+    ["nevada", "cumbre-blanca"],
+    ["vigia", "mercado"],
+    ["vigia", "cetro"],
+    ["vigia", "lagar"],
+    ["vigia", "plaza-mayor"],
+    ["racimo", "vendimia"],
+    ["racimo", "lagar"],
+    ["racimo", "parral"],
+    ["racimo", "bodega"],
+    ["racimo", "mosto"],
+    ["racimo", "olivar"],
+    ["lagar", "plaza-mayor"],
+    ["lagar", "cetro"],
+    ["lagar", "parral"],
+    ["lagar", "vendimia"],
+    ["torre-alta", "estandarte"],
+    ["torre-alta", "cetro"],
+    ["torre-alta", "dorado"],
+    ["torre-alta", "puerta-real"],
+    ["olivar", "vendimia"],
+    ["olivar", "mosto"],
+    ["mercado", "dorado"],
+    ["mercado", "cetro"],
+    ["vendimia", "plaza-mayor"],
+    ["dorado", "puerta-real"],
+    ["dorado", "cetro"],
+    ["cetro", "estandarte"],
+    ["cetro", "parral"],
+    ["bodega", "mosto"],
+    ["bodega", "parral"],
+    ["parral", "estandarte"],
+    ["siroco", "arenal"],
+    ["siroco", "oasis"],
+    ["siroco", "caravana"],
+    ["loto", "pagoda"],
+    ["loto", "espejismo"],
+    ["loto", "bambu"],
+    ["loto", "grulla"],
+    ["loto", "rio-jade"],
+    ["loto", "farolillo"],
+    ["loto", "templo"],
+    ["rio-jade", "farolillo"],
+    ["rio-jade", "grulla"],
+    ["templo", "farolillo"],
+    ["templo", "palmeral"],
+    ["templo", "pagoda"],
+    ["espejismo", "caravana"],
+    ["espejismo", "bambu"],
+    ["espejismo", "pagoda"],
+    ["espejismo", "arenal"],
+    ["caravana", "arenal"],
+    ["caravana", "oasis"],
+    ["arenal", "duna-roja"],
+    ["arenal", "pagoda"],
+    ["bambu", "grulla"],
+    ["pagoda", "palmeral"],
+    ["pagoda", "duna-roja"],
+    ["palmeral", "duna-roja"],
+    ["caldera", "humareda"],
+    ["caldera", "brasa"],
+    ["caldera", "lava"],
+    ["fragua", "crater"],
+    ["fragua", "brasa"],
+    ["fragua", "humareda"],
+    ["fragua", "carbon"],
+    ["crater", "carbon"],
+    ["brasa", "humareda"],
+    ["humareda", "lava"],
+    ["humareda", "obsidiana"],
+    ["humareda", "carbon"],
+    ["carbon", "obsidiana"],
+    ["lava", "obsidiana"],
+    ["laguna", "anemona"],
+    ["laguna", "bahia-rosa"],
+    ["perla", "bahia-rosa"],
+    ["perla", "caracola"],
+    ["perla", "marea"],
+    ["perla", "arrecife"],
+    ["arrecife", "marea"],
+    ["anemona", "caracola"],
+    ["anemona", "bahia-rosa"],
+    ["bahia-rosa", "caracola"],
+    ["marea", "caracola"],
+    ["manglar", "lianas"],
+    ["manglar", "tucan"],
+    ["manglar", "cascada"],
+    ["manglar", "colibri"],
+    ["lianas", "ceiba"],
+    ["lianas", "tucan"],
+    ["tucan", "orquidea"],
+    ["tucan", "cascada"],
+    ["tucan", "ceiba"],
+    ["jaguar", "orquidea"],
+    ["jaguar", "ceiba"],
+    ["colibri", "cascada"],
+    ["ceiba", "orquidea"],
+    ["niebla", "ancla"],
+    ["niebla", "gaviota"],
+    ["niebla", "faro-viejo"],
+    ["gaviota", "faro-viejo"],
+    ["gaviota", "ancla"],
+    [
+      "claro-verde",
+      "faro-viejo",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "claro-verde",
+      "dorado",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "tempano",
+      "fragua",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "aurora",
+      "brasa",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "niebla",
+      "plaza-mayor",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "ancla",
+      "oasis",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "olivar",
+      "oasis",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "puerta-real",
+      "crater",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "estandarte",
+      "anemona",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "mosto",
+      "jaguar",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "bambu",
+      "manglar",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "grulla",
+      "lianas",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "crater",
+      "arrecife",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "laguna",
+      "jaguar",
+      {
+        "sea": true
+      }
+    ]
+  ],
+  "continents": [
+    {
+      "id": "escarcha",
+      "name": "Escarcha",
+      "bonus": 4,
+      "color": "#6fa8dc"
+    },
+    {
+      "id": "pinares",
+      "name": "Pinares",
+      "bonus": 4,
+      "color": "#4f9a63"
+    },
+    {
+      "id": "corona",
+      "name": "La Corona",
+      "bonus": 6,
+      "color": "#d8a63a"
+    },
+    {
+      "id": "vinas",
+      "name": "Las Viñas",
+      "bonus": 5,
+      "color": "#a06ab4"
+    },
+    {
+      "id": "dunas",
+      "name": "Dunas",
+      "bonus": 5,
+      "color": "#e08e45"
+    },
+    {
+      "id": "jade",
+      "name": "Jade",
+      "bonus": 5,
+      "color": "#3fa7a3"
+    },
+    {
+      "id": "ceniza",
+      "name": "Ceniza",
+      "bonus": 4,
+      "color": "#c9674b"
+    },
+    {
+      "id": "coral",
+      "name": "Coral",
+      "bonus": 4,
+      "color": "#e27d9b"
+    },
+    {
+      "id": "selva",
+      "name": "Selva",
+      "bonus": 4,
+      "color": "#7fa83a"
+    },
+    {
+      "id": "faros",
+      "name": "Los Faros",
+      "bonus": 3,
+      "color": "#5b84c4"
+    }
+  ],
+  "missions": [
+    {
+      "id": "archipielago-m1",
+      "type": "conquer-continents",
+      "continents": ["corona", "faros"]
+    },
+    {
+      "id": "archipielago-m2",
+      "type": "conquer-continents",
+      "continents": ["vinas", "selva"]
+    },
+    {
+      "id": "archipielago-m3",
+      "type": "conquer-continents",
+      "continents": ["dunas", "coral"]
+    },
+    {
+      "id": "archipielago-m4",
+      "type": "conquer-continents",
+      "continents": ["jade", "ceniza"]
+    },
+    {
+      "id": "archipielago-m5",
+      "type": "conquer-continents",
+      "continents": ["escarcha", "pinares"]
+    },
+    {
+      "id": "archipielago-m6",
+      "type": "conquer-continents",
+      "continents": ["vinas", "ceniza"],
+      "plusAny": 1
+    },
+    {
+      "id": "archipielago-m8",
+      "type": "conquer-continents",
+      "continents": ["jade", "selva"],
+      "plusAny": 1
+    },
+    {
+      "id": "archipielago-ocupar",
+      "type": "occupy-territories",
+      "count": 28
+    },
+    {
+      "id": "archipielago-fortificar",
+      "type": "occupy-fortified",
+      "count": 21,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 28
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/archipielago.png",
+  "continentLabel": "Región"
+}
