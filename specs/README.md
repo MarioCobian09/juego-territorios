@@ -61,6 +61,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | SPEC-REG-001 | [Reglas base](reglas/reglas-base.md) | Aceptada |
 | SPEC-REG-002 | [Configuración y presets](reglas/configuracion-partida.md) | Aceptada |
 | SPEC-REG-003 | [Modos de juego y victoria](reglas/modos-victoria.md) | Aceptada |
+| SPEC-REG-004 | [Modo «Reinos» (Europa medieval)](reglas/modo-reinos.md) | Aceptada |
 
 ### Experiencia
 | ID | Documento | Estado |
