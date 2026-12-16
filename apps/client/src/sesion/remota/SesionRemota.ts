@@ -268,6 +268,7 @@ export class SesionRemota implements Sesion {
         acciones: [],
         colocacion: null,
         ayudas: SIN_AYUDAS,
+        ...(publico.reinos ? { reinos: publico.reinos } : {}),
       };
     }
     this.cache = { espejo: e, para, vista };
@@ -346,13 +347,18 @@ export class SesionRemota implements Sesion {
       const delAnfitrion = accion.type === "SKIP_TURN" || accion.type === "SET_DEFENDER_DICE";
       if (!lobby && !delAnfitrion) {
         const { acciones, colocacion } = this.vista(jugador);
-        // UNPLACE tampoco está en `validActions`: lo retirable va en `colocacion`.
-        const vale =
-          accion.type === "UNPLACE"
-            ? accion.count <= (colocacion?.retirables?.[accion.territory] ?? 0)
-            : admitida(acciones, accion);
-        if (!vale) {
-          return { ok: false, error: acciones.length === 0 ? "NOT_YOUR_TURN" : "INVALID_ACTION" };
+        if (accion.type === "REINOS") {
+          // Reinos no pasa por `validActions` (la pantalla solo ofrece lo válido): basta con que le toque.
+          if (!this.quienDecide().includes(jugador)) return { ok: false, error: "NOT_YOUR_TURN" };
+        } else {
+          // UNPLACE tampoco está en `validActions`: lo retirable va en `colocacion`.
+          const vale =
+            accion.type === "UNPLACE"
+              ? accion.count <= (colocacion?.retirables?.[accion.territory] ?? 0)
+              : admitida(acciones, accion);
+          if (!vale) {
+            return { ok: false, error: acciones.length === 0 ? "NOT_YOUR_TURN" : "INVALID_ACTION" };
+          }
         }
       }
     }
@@ -366,7 +372,7 @@ export class SesionRemota implements Sesion {
       this.cerrojo = {
         seqEnvio: e.seq,
         lobby: e.publico.status === "LOBBY",
-        accionesAlEnviar: JSON.stringify(this.vista(jugador).acciones),
+        accionesAlEnviar: this.firmaDeAcciones(),
         esperadas: 0,
         refs: new Set(),
         temporizador: setTimeout(() => this.cerrojoVencido(), this.esperaCerrojoMs),
@@ -437,7 +443,12 @@ export class SesionRemota implements Sesion {
     if (c.lobby) return true;
     if (m.events.some((e) => e.type !== "PLAYER_CONNECTION" && e.type !== "PLAYER_SUBSTITUTED"))
       return true;
-    return JSON.stringify(this.vista(this.yo()).acciones) !== c.accionesAlEnviar;
+    return this.firmaDeAcciones() !== c.accionesAlEnviar;
+  }
+
+  /** Lo que cambia cuando la jugada propia surte efecto: las acciones válidas o, en Reinos, su tablero. */
+  private firmaDeAcciones(): string {
+    return JSON.stringify(this.espejo.publico?.reinos ?? this.vista(this.yo()).acciones);
   }
 
   private recibirError(m: Extract<MensajeServidor, { type: "error" }>): void {

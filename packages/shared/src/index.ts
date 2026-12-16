@@ -65,3 +65,39 @@ export {
   type EstadisticasJugador,
   type Tablero,
 } from "./engine/cronica";
+
+// --- Modo Reinos (SPEC-REG-004) ---
+export type * from "./reinos/tipos";
+export type { Ciudad, Ventaja } from "./reinos/datos";
+export {
+  CIUDADES,
+  ciudadDe,
+  cuantas,
+  esDeOro,
+  MAPA_REINOS,
+  PRECIO_CORONA,
+  reparto as repartoReinos,
+  tropaVacia,
+  UNIDADES,
+} from "./reinos/datos";
+export { reinosPara } from "./reinos/publico";
+export { avanzarReinos, tropasEn } from "./reinos/repetir";
+export { BATALLA_ENTRA_MS, BATALLA_SALE_MS, duracionSuceso, tiradaMs } from "./reinos/duracion";
+export {
+  ciudadesDe,
+  ciudadesLibres,
+  conectados,
+  coronasDe,
+  cupo,
+  destinosAsalto,
+  destinosExpansion,
+  destinosManiobra,
+  disponibles,
+  dondeFortificar,
+  dondeReclutar,
+  movibles,
+  precioDe,
+  territoriosDe,
+  valorTributo,
+  vecinosIniciales,
+} from "./reinos/consultas";

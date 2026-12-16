@@ -19,6 +19,7 @@ import { checkVictory } from "./victoria";
 import { addBot, removePlayer } from "./sala";
 import { ownedBy } from "./consultas";
 import { repartirRefuerzos } from "./sugerencias";
+import { aplicarReinos } from "../reinos/motor";
 
 /**
  * Manejador de un tipo de acción. Recibe el estado (que no debe mutar), el jugador ya
@@ -98,6 +99,9 @@ function aplicarUna(
   }
   if (typeof action !== "object" || action === null) return rechazo("INVALID_ACTION");
 
+  // Con el modo Reinos en marcha solo valen sus jugadas (los dados del defensor no se eligen).
+  if (state.reinos && action.type !== "REINOS") return rechazo("INVALID_ACTION");
+
   let r: ApplyResult;
   switch (action.type) {
     // Lobby
@@ -163,6 +167,9 @@ function aplicarUna(
     case "MOVE_AFTER_CONQUEST":
       r = moveAfterConquest(state, playerId, action, rng, now);
       break;
+    case "REINOS":
+      r = aplicarReinos(state, playerId, action.jugada, rng, now);
+      break;
     case "FORTIFY":
       r = fortify(state, playerId, action, rng, now);
       break;
@@ -178,7 +185,7 @@ function aplicarUna(
   // Comprobación de victoria centralizada tras cada acción aceptada durante el turno (incluye
   // la que cierra la preparación o SETUP_HQ y deja la partida en IN_TURN). En SETUP_HQ no
   // cambia ningún dueño, así que no hace falta comprobar ahí.
-  if (r.state.status === "IN_TURN") {
+  if (r.state.status === "IN_TURN" && !r.state.reinos) {
     const v = checkVictory(r.state);
     r = { ...r, state: v.state, events: [...r.events, ...v.events] };
   }

@@ -10,13 +10,14 @@ import { useCronica } from "./useCronica";
 import { crearNombres, describirMision } from "./partida/textos";
 import { comoRemota } from "./usarSesion";
 
-type Motivo = "world-conquest" | "mission" | "headquarters" | "turn-limit";
+type Motivo = "world-conquest" | "mission" | "headquarters" | "turn-limit" | "reinos";
 
 const TEXTO_MOTIVO: Record<Motivo, string> = {
   "world-conquest": "conquistó el mundo",
   mission: "cumplió su misión secreta",
   headquarters: "capturó los cuarteles rivales",
   "turn-limit": "tenía más territorios al terminar las rondas",
+  reinos: "reunió las coronas de Europa",
 };
 
 /** Pantalla de resultados: ganador, motivo y estadísticas públicas (territorios y ejércitos). */

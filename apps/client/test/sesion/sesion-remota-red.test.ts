@@ -361,3 +361,24 @@ describe("SesionRemota: espectador", () => {
     expect(espectador.quienDecide()).toEqual(nextActors(servidor.state));
   });
 });
+
+describe("SesionRemota: modo Reinos", () => {
+  it("la puja sale hacia el servidor aunque `validActions` esté vacío, y no se puede repetir", () => {
+    const config: GameConfig = {
+      ...BASE_CONFIG,
+      mapId: "europa",
+      mode: { type: "reinos" },
+      initialPlacement: "automatic",
+    };
+    const servidor = new ServidorFalso({ config, jugadores: 3, semilla: 4 });
+    const sesion = new SesionRemota({ conectar: servidor.puente("j1") });
+    servidor.vaciar();
+    const pujar: Action = { type: "REINOS", jugada: { tipo: "PUJAR", oro: 2 } };
+    expect(sesion.enviar("j1", pujar).ok).toBe(true);
+    servidor.vaciar();
+    expect(sesion.vista("j1").reinos?.jugadores["j1"]).toMatchObject({ listo: true, puja: 2 });
+    return tick().then(() => {
+      expect(sesion.enviar("j1", pujar)).toMatchObject({ ok: false, error: "NOT_YOUR_TURN" });
+    });
+  });
+});

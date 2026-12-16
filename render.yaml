@@ -1,0 +1,15 @@
+# Alojamiento en Render (ADR-0036). Pasos para el dueño: specs/arquitectura/alojamiento.md
+services:
+  - type: web
+    name: bastion
+    runtime: docker
+    plan: free
+    branch: diseno/inicio-bastion
+    # Publicar reinicia el servidor: se hace a mano, cuando nadie esté jugando.
+    autoDeploy: false
+    healthCheckPath: /__healthcheck
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MAX_SALAS
+        value: "20"

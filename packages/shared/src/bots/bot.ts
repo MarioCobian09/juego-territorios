@@ -16,6 +16,8 @@ import {
   suggestTrade,
 } from "../engine/sugerencias";
 import { validActions } from "../engine/acciones-validas";
+import { jugadaBot } from "../reinos/bot";
+import { actoresReinos } from "../reinos/consultas";
 
 /**
  * Jugadores que pueden actuar ahora: el defensor si hay defensa pendiente; en la colocación
@@ -23,6 +25,7 @@ import { validActions } from "../engine/acciones-validas";
  * GAME_OVER; en cualquier otro caso, el jugador actual.
  */
 export function nextActors(state: GameState): PlayerId[] {
+  if (state.reinos && state.status === "IN_TURN") return actoresReinos(state.reinos);
   switch (state.status) {
     case "LOBBY":
     case "GAME_OVER":
@@ -109,6 +112,7 @@ export function botAction(
   rng: Rng,
   opciones: OpcionesBot = {},
 ): Action {
+  if (state.reinos) return { type: "REINOS", jugada: jugadaBot(state, p, rng) };
   const repartir = opciones.repartir === true;
   const acciones = validActions(state, p);
   if (acciones.length === 0) {

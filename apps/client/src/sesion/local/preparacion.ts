@@ -1,6 +1,12 @@
 // Preparación de la partida local: envuelve las funciones del motor que la interfaz necesita
 // (validar la configuración, aplicar presets, listar mapas) para que `ui/` no importe el motor.
-import { applyPreset, getMap, MAX_JUGADORES, validateConfig } from "@territorios/shared";
+import {
+  applyPreset,
+  getMap,
+  MAPA_REINOS,
+  MAX_JUGADORES,
+  validateConfig,
+} from "@territorios/shared";
 import type { GameConfig, GameMode, PlayerColor } from "@territorios/shared";
 import type { MapId } from "../tipos";
 
@@ -113,6 +119,7 @@ const NOMBRE_MODO: Record<GameMode["type"], string> = {
   "secret-missions": "Misiones secretas",
   headquarters: "Cuartel General",
   "turn-limit": "Límite de rondas",
+  reinos: "Reinos (Europa medieval)",
 };
 
 /** Nombre en español de un modo de victoria. */
@@ -152,6 +159,9 @@ export function validarPreparacion(
     (!Number.isInteger(modo.rounds) || modo.rounds < 1 || modo.rounds > MAX_RONDAS)
   ) {
     return no(`El límite de rondas debe ser un número entero de 1 a ${MAX_RONDAS}.`);
+  }
+  if (modo.type === "reinos" && config.mapId !== MAPA_REINOS) {
+    return no("«Reinos» se juega en el mapa de Europa.");
   }
   if (validateConfig(config, n) !== null) return no("La configuración de la partida no es válida.");
   return { ok: true };

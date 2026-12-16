@@ -35,6 +35,7 @@ const RAZONES: Record<GameMode["type"], string[]> = {
   "secret-missions": ["world-conquest", "mission"],
   headquarters: ["world-conquest", "headquarters"],
   "turn-limit": ["world-conquest", "turn-limit"],
+  reinos: ["reinos"],
 };
 
 function configDe(mapId: string, preset: Preset, modo: GameMode, jugadores: number): GameConfig {

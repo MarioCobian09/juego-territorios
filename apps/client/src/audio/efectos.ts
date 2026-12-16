@@ -24,7 +24,16 @@ export type Sonido =
   | "premio"
   | "eliminado"
   | "victoria"
-  | "derrota";
+  | "derrota"
+  // Modo Reinos: los mismos avisos con instrumentos de otra época.
+  | "cuerno"
+  | "tambor"
+  | "moneda"
+  | "carta"
+  | "sello"
+  | "espada"
+  | "flechas"
+  | "catapulta";
 
 interface Nota {
   /** Frecuencia inicial y final (Hz). */
@@ -294,6 +303,98 @@ const RECETAS: Record<Sonido, (m: Motor, n: number) => void> = {
   derrota: (m) => {
     for (const [i, f] of [392, 330, 262].entries())
       nota(m, { f, en: i * 0.22, dura: 0.9, sube: 0.03, vol: 0.09, onda: "triangle", eco: 0.6 });
+  },
+  // Cuerno de guerra: dos llamadas, con los armónicos ásperos del metal.
+  cuerno: (m) => {
+    for (const [f, en, dura] of [
+      [147, 0, 0.5],
+      [220, 0.42, 0.95],
+    ] as const) {
+      nota(m, {
+        f: f * 0.97,
+        hasta: f,
+        en,
+        dura,
+        sube: 0.07,
+        vol: 0.13,
+        onda: "triangle",
+        eco: 0.7,
+      });
+      nota(m, { f: f * 2, en, dura, sube: 0.1, vol: 0.035, onda: "sawtooth", eco: 0.6 });
+      nota(m, { f: f * 3, en, dura: dura * 0.8, sube: 0.12, vol: 0.02, eco: 0.6 });
+    }
+  },
+  tambor: (m, n) => {
+    for (let i = 0; i < Math.min(4, n); i++) {
+      nota(m, { f: 105, hasta: 48, en: i * 0.19, dura: 0.28, sube: 0.004, vol: 0.4, eco: 0.35 });
+      soplo(m, {
+        tipo: "lowpass",
+        f: 700,
+        hasta: 160,
+        en: i * 0.19,
+        dura: 0.08,
+        vol: 0.2,
+        eco: 0.2,
+      });
+    }
+  },
+  moneda: (m, n) => {
+    for (let i = 0; i < Math.min(8, n); i++) {
+      const f = 2300 + Math.random() * 900;
+      nota(m, { f, en: i * 0.07, dura: 0.16, sube: 0.002, vol: 0.05, eco: 0.25 });
+      nota(m, { f: f * 1.51, en: i * 0.07, dura: 0.11, sube: 0.002, vol: 0.03, eco: 0.25 });
+    }
+  },
+  // Pergamino que se da la vuelta y cae sobre la mesa.
+  carta: (m) => {
+    soplo(m, { tipo: "bandpass", f: 1500, hasta: 3600, q: 0.8, dura: 0.16, sube: 0.05, vol: 0.22 });
+    soplo(m, { tipo: "lowpass", f: 900, hasta: 250, en: 0.16, dura: 0.09, vol: 0.3 });
+  },
+  sello: (m) => {
+    nota(m, { f: 150, hasta: 62, dura: 0.17, sube: 0.003, vol: 0.36, eco: 0.15 });
+    soplo(m, { tipo: "lowpass", f: 1200, hasta: 200, dura: 0.07, vol: 0.25 });
+  },
+  // Dos hojas que chocan: golpe seco y un brillo metálico que se apaga.
+  espada: (m, n) => {
+    for (let i = 0; i < Math.min(3, n); i++) {
+      const en = i * 0.13;
+      const tono = 0.9 + Math.random() * 0.25;
+      soplo(m, { tipo: "highpass", f: 3800, en, dura: 0.05, vol: 0.2, eco: 0.3 });
+      for (const f of [1730, 2590, 3910])
+        nota(m, { f: f * tono, en, dura: 0.3, sube: 0.002, vol: 0.035, eco: 0.45 });
+    }
+  },
+  flechas: (m, n) => {
+    for (let i = 0; i < Math.min(5, n); i++) {
+      const en = i * 0.06 + Math.random() * 0.03;
+      soplo(m, {
+        tipo: "bandpass",
+        f: 4200,
+        hasta: 1100,
+        q: 3,
+        en,
+        dura: 0.24,
+        sube: 0.03,
+        vol: 0.2,
+      });
+      soplo(m, { tipo: "lowpass", f: 900, hasta: 200, en: en + 0.25, dura: 0.05, vol: 0.22 });
+    }
+  },
+  catapulta: (m) => {
+    soplo(m, { tipo: "bandpass", f: 420, hasta: 900, q: 5, dura: 0.2, sube: 0.12, vol: 0.4 });
+    nota(m, { f: 120, hasta: 60, en: 0.2, dura: 0.16, vol: 0.35 });
+    soplo(m, {
+      tipo: "bandpass",
+      f: 900,
+      hasta: 260,
+      q: 1,
+      en: 0.22,
+      dura: 0.5,
+      sube: 0.1,
+      vol: 0.14,
+    });
+    nota(m, { f: 90, hasta: 30, en: 0.75, dura: 0.5, sube: 0.004, vol: 0.5, eco: 0.5 });
+    soplo(m, { tipo: "lowpass", f: 1800, hasta: 120, en: 0.75, dura: 0.5, vol: 0.4, eco: 0.5 });
   },
 };
 

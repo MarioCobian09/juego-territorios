@@ -12,6 +12,7 @@ import type {
   PublicGameState,
   TerritoryId,
 } from "./tipos";
+import type { PrivadoReinos } from "../reinos/tipos";
 
 /** Longitud máxima del nombre de un jugador (en caracteres Unicode). */
 export const MAX_NOMBRE = 20;
@@ -70,6 +71,8 @@ export interface PrivateSnapshot {
     /** Neutrales que le toca colocar en la simultánea con 2 jugadores. */
     neutralShare: number;
   } | null;
+  /** Modo Reinos: su mano, sus cartas elegidas y su puja. */
+  reinos?: PrivadoReinos | null;
 }
 
 // --- Cliente → servidor ---

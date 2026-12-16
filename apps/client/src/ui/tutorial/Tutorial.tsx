@@ -37,13 +37,23 @@ function medir(l: Leccion): Caja[] {
  * Tutorial mientras se juega: en el turno de quien aún no sabe, oscurece la pantalla, ilumina lo que toca
  * pulsar y lo explica. No bloquea nada (lo oscuro deja pasar los toques) y se puede saltar.
  */
-export function Tutorial({ modo, leccion }: { modo: GameMode; leccion: Leccion | null }) {
+export function Tutorial({
+  modo,
+  leccion,
+  previas,
+}: {
+  modo: GameMode;
+  leccion: Leccion | null;
+  /** Lo que se cuenta antes de la primera lección (sin ellas, el objetivo del modo y las zonas). */
+  previas?: readonly Leccion[];
+}) {
   const memoria = useSyncExternalStore(alCambiarTutorial, memoriaTutorial, memoriaTutorial);
   const hecha = (id: string) => memoria.aprendidas.includes(id);
   const actual =
     memoria.sabeJugar || leccion === null
       ? null
-      : ([objetivoDe(modo), LECCION_ZONAS, leccion].find((l) => !hecha(l.id)) ?? null);
+      : ([...(previas ?? [objetivoDe(modo), LECCION_ZONAS]), leccion].find((l) => !hecha(l.id)) ??
+        null);
 
   // Pasar a otro paso es haber hecho lo que se pedía: esa lección no se repite.
   const idPaso = actual !== null && !actual.soloLeer ? actual.id : null;

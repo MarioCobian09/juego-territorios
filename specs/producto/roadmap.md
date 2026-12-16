@@ -67,6 +67,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0034):** tutorial en el turno, sala por pestañas, zonas con bono en el mapa, hasta 10 jugadores y tres mapas inventados.
 
+**Añadido (ADR-0035, ADR-0036):** modo «Reinos» jugable en local y en línea, con bots, tutorial propio y aspecto antiguo; preparado el alojamiento en Render ([guía](../arquitectura/alojamiento.md)). Publicarlo queda en manos del usuario. Siguen pendientes: personajes animados, Discord y las misiones del reino.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

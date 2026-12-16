@@ -165,7 +165,7 @@ export class SesionLocal implements Sesion {
       while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
         if (proximoBot(this.state, (p) => this.esBot(p)) === null) break;
         // La pausa por defecto sigue la velocidad elegida (se lee en cada jugada: puede cambiar).
-        const ms = pausa ?? dur(PAUSA_BOTS_MS);
+        const ms = pausa ?? dur(PAUSA_BOTS_MS + (this.state.reinos?.espera ?? 0));
         if (ms > 0) await esperar(ms);
         else if (hechos > 0 && hechos % JUGADAS_POR_CESION === 0) await esperar(0); // cede el hilo
         if (this.detenida) break;

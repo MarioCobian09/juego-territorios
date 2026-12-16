@@ -6,6 +6,7 @@ import {
   toPublicState,
   validActions,
   missionProgress,
+  reinosPara,
 } from "@territorios/shared";
 import type { GameState, PlayerId } from "@territorios/shared";
 import type { Vista } from "../tipos";
@@ -31,5 +32,6 @@ export function construirVista(state: GameState, p: PlayerId, canjeTurno: number
           }
         : null,
     ayudas: crearAyudas(state, p, canjeTurno),
+    ...(state.reinos ? { reinos: reinosPara(state.reinos, p) } : {}),
   };
 }

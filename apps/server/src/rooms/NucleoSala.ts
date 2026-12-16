@@ -1270,7 +1270,7 @@ export class NucleoSala {
       candidatos.push({ en: vence, tipo: "plazo" });
 
     if (hayBot) {
-      this.#botEn ??= ahora + PAUSA_BOT_MS;
+      this.#botEn ??= ahora + PAUSA_BOT_MS + (s.reinos?.espera ?? 0);
       candidatos.push({ en: this.#botEn, tipo: "bot" });
     } else {
       this.#botEn = null;
@@ -1299,7 +1299,8 @@ export class NucleoSala {
       ].join("|");
       if (clave !== this.#claveAusente || this.#ausenteEn === null) {
         this.#claveAusente = clave;
-        this.#ausenteEn = ahora + (saltados ? ESPERA_SALTO_MS : ESPERA_AUSENTE_MS);
+        this.#ausenteEn =
+          ahora + (saltados ? ESPERA_SALTO_MS : ESPERA_AUSENTE_MS) + (s.reinos?.espera ?? 0);
       }
       candidatos.push({ en: this.#ausenteEn, tipo: "ausente" });
     } else {

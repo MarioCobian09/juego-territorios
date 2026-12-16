@@ -1,0 +1,782 @@
+/* Escenas del modo Reinos: ronda, pujas, carta jugada, batalla, caída y coronación. */
+.rn-escena {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.rn-vuelos {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rn-vuela {
+  position: absolute;
+  top: -13px;
+  left: -13px;
+  width: 26px;
+  height: 26px;
+  will-change: transform;
+}
+.rn-vuela.piedra {
+  border-radius: 46% 54% 60% 40%;
+  background: radial-gradient(circle at 35% 30%, #b9b2a3, #55503f);
+  box-shadow: 0 8px 8px rgb(46 28 12 / 0.4);
+}
+
+/* Ronda */
+.rn-banda {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 54px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 50%, 100% 100%, 0 100%, 26px 50%);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.14), transparent 30% 70%, rgb(0 0 0 / 0.25)),
+    color-mix(in srgb, var(--c) 80%, #3b2712);
+  color: #fff6dc;
+  font-size: 1.4rem;
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.6);
+  animation: rn-banda calc(1.5s * var(--ritmo, 1)) ease-in-out both;
+}
+.rn-banda strong {
+  font-size: 2.6rem;
+  letter-spacing: 3px;
+}
+.rn-banda .rn-primero {
+  width: 48px;
+  height: 48px;
+}
+@keyframes rn-banda {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+  22%,
+  78% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.8);
+  }
+}
+
+/* Pujas */
+.rn-pujas {
+  display: flex;
+  align-items: flex-end;
+  align-content: center;
+  justify-content: center;
+  gap: 26px;
+  padding-bottom: 24vh;
+  background: rgb(46 28 12 / 0.45);
+  color: #fff6dc;
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.7);
+}
+.rn-pila {
+  display: grid;
+  justify-items: center;
+  min-width: 70px;
+  font-size: 1.6rem;
+}
+.rn-pila > .glifo {
+  width: 54px;
+  height: 54px;
+}
+.rn-pila small {
+  font-size: 0.95rem;
+}
+.rn-monedas {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.rn-monedas i {
+  width: 40px;
+  height: 40px;
+  margin-top: -30px;
+  transform: scaleY(0.62);
+}
+.rn-monedas i .glifo {
+  animation: rn-cae-moneda 0.35s ease-in both;
+  animation-delay: calc(var(--k) * 130ms + 150ms);
+}
+@keyframes rn-cae-moneda {
+  from {
+    opacity: 0;
+    transform: translateY(-120px);
+  }
+}
+.rn-pila.gana {
+  animation: rn-gana-puja 0.5s 1.35s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+@keyframes rn-gana-puja {
+  to {
+    filter: drop-shadow(0 0 14px #ffd76a);
+    transform: scale(1.22);
+  }
+}
+
+/* Carta que se juega */
+.rn-jugada {
+  perspective: 900px;
+}
+.rn-vuelta {
+  position: relative;
+  --ancho: clamp(110px, 32vh, 190px);
+  transform-style: preserve-3d;
+  animation: rn-voltea calc(1.45s * var(--ritmo, 1)) cubic-bezier(0.3, 0.8, 0.4, 1) both;
+}
+.rn-vuelta .rn-naipe {
+  outline: 4px solid var(--c);
+  backface-visibility: hidden;
+}
+.rn-vuelta .rn-dorso {
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+}
+@keyframes rn-voltea {
+  0% {
+    opacity: 0;
+    transform: translateY(-40vh) rotateY(180deg) scale(0.3);
+  }
+  22% {
+    opacity: 1;
+    transform: rotateY(180deg) scale(1);
+  }
+  46%,
+  78% {
+    transform: rotateY(0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-40vw, 34vh) rotateY(0) scale(0.5);
+  }
+}
+
+/* Batalla */
+.rn-batalla {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  background: rgb(46 28 12 / 0.55);
+  cursor: pointer;
+  animation: rn-aparece 0.3s ease-out both;
+}
+@keyframes rn-aparece {
+  from {
+    opacity: 0;
+  }
+}
+.rn-campo {
+  position: relative;
+  overflow: hidden;
+  width: min(94vw, 900px);
+  height: min(84vh, 470px);
+  border: 4px solid #3b2712;
+  border-radius: 10px;
+  background:
+    radial-gradient(70% 34% at 18% 72%, #8c9a58, transparent 70%),
+    radial-gradient(80% 40% at 84% 70%, #7f8c4d, transparent 70%),
+    linear-gradient(#e9d6a4 0 46%, #a9ad69 58%, #76813f 100%);
+  box-shadow:
+    inset 0 0 0 4px #d9c08c,
+    inset 0 0 70px rgb(74 44 14 / 0.6),
+    0 12px 40px rgb(0 0 0 / 0.55);
+  animation: rn-campo 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes rn-campo {
+  from {
+    transform: scaleX(0.1);
+  }
+}
+.rn-cielo i {
+  position: absolute;
+  top: 12%;
+  left: 12%;
+  width: 120px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(255 250 230 / 0.6);
+  box-shadow: 30px -10px 0 4px rgb(255 250 230 / 0.5);
+  animation: rn-nube 24s linear infinite alternate;
+}
+.rn-cielo i:nth-child(2) {
+  top: 24%;
+  left: 48%;
+  animation-duration: 33s;
+}
+.rn-cielo i:nth-child(3) {
+  top: 8%;
+  left: 74%;
+  animation-duration: 28s;
+}
+@keyframes rn-nube {
+  to {
+    transform: translateX(90px);
+  }
+}
+.rn-lugar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  margin: 0;
+  padding: 3px 26px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  background: #8f3322;
+  color: #fff6dc;
+  font-size: 1.15rem;
+  transform: translateX(-50%);
+}
+.rn-fortaleza {
+  position: absolute;
+  right: 1%;
+  bottom: 36%;
+  width: min(30%, 230px);
+  filter: drop-shadow(0 6px 6px rgb(46 28 12 / 0.4));
+}
+.rn-hueste {
+  position: absolute;
+  bottom: 19%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0;
+  width: 45%;
+}
+.rn-hueste.izq {
+  left: 2%;
+  animation: rn-llega-izq calc(1.2s * var(--ritmo, 1)) ease-out both;
+}
+.rn-hueste.der {
+  right: 2%;
+  animation: rn-llega-der calc(1.2s * var(--ritmo, 1)) ease-out both;
+}
+@keyframes rn-llega-izq {
+  from {
+    transform: translateX(-110%);
+  }
+}
+@keyframes rn-llega-der {
+  from {
+    transform: translateX(110%);
+  }
+}
+.rn-fila {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  transition: translate 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+/* El defensor mira a la izquierda: se le da la vuelta a la hueste y se endereza el número. */
+.rn-hueste.der .rn-fila {
+  flex-direction: row-reverse;
+}
+.rn-hueste.der .rn-figura .glifo {
+  transform: scaleX(-1);
+}
+.rn-figura {
+  width: clamp(40px, 13vh, 72px);
+  height: clamp(40px, 13vh, 72px);
+  margin: 0 -8px;
+  transition:
+    transform 0.4s ease-in,
+    opacity 0.5s 0.25s ease-in;
+  animation: rn-marca 0.5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -90ms);
+}
+.rn-fila-caballeria .rn-figura,
+.rn-fila-asedio .rn-figura {
+  width: clamp(50px, 16vh, 92px);
+  height: clamp(50px, 16vh, 92px);
+}
+@keyframes rn-marca {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -3px;
+  }
+}
+.rn-figura.cae {
+  opacity: 0;
+  transform: translateY(14px) rotate(-85deg);
+}
+.der .rn-figura.cae {
+  transform: translateY(14px) rotate(85deg);
+}
+.rn-hueste.izq .frente {
+  translate: 34px 0;
+}
+.rn-hueste.der .frente {
+  translate: -34px 0;
+}
+.rn-fila b {
+  min-width: 1.6em;
+  margin: 0 6px;
+  padding: 0 5px;
+  border-radius: 12px;
+  background: var(--a);
+  box-shadow: 0 0 0 2px #2e1c0c;
+  color: #fff6dc;
+  font-size: 1.05rem;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  animation: rn-salta 0.35s ease-out;
+}
+.der .rn-fila b {
+  background: var(--d);
+}
+.rn-fila b.nadie {
+  opacity: 0.4;
+}
+.rn-hueste.gana .rn-figura:not(.cae) {
+  animation: rn-celebra 0.4s ease-in-out infinite alternate;
+}
+@keyframes rn-celebra {
+  to {
+    translate: 0 -13px;
+  }
+}
+
+/* Dados de hueso */
+.rn-tirada {
+  position: absolute;
+  inset: auto 0 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+.rn-dados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.rn-dados.defensor {
+  justify-content: flex-start;
+}
+.rn-dado {
+  --lado: clamp(22px, 6.6vh, 34px);
+  display: inline-block;
+  width: var(--lado);
+  height: var(--lado);
+  perspective: 260px;
+}
+.rn-cubo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotateX(var(--x)) rotateY(var(--y));
+  transform-style: preserve-3d;
+  animation: rn-rueda var(--ms, 650ms) cubic-bezier(0.15, 0.7, 0.35, 1) both;
+  animation-delay: calc(var(--i) * 22ms);
+}
+@keyframes rn-rueda {
+  from {
+    transform: translateY(-110px) rotateX(calc(var(--x) - 900deg)) rotateY(calc(var(--y) + 620deg));
+  }
+  62% {
+    transform: translateY(0) rotateX(calc(var(--x) - 190deg)) rotateY(calc(var(--y) + 130deg));
+  }
+  76% {
+    transform: translateY(-14px) rotateX(calc(var(--x) - 70deg)) rotateY(calc(var(--y) + 40deg));
+  }
+}
+.rn-cara {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 13%;
+  border: 1.5px solid #6b4a22;
+  border-radius: 18%;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e0c998);
+  backface-visibility: hidden;
+}
+.rn-cara i {
+  place-self: center;
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.rn-cara i.p {
+  background: #3b2712;
+}
+.rn-cara.c1 {
+  transform: translateZ(calc(var(--lado) / 2));
+}
+.rn-cara.c6 {
+  transform: rotateY(180deg) translateZ(calc(var(--lado) / 2));
+}
+.rn-cara.c2 {
+  transform: rotateY(90deg) translateZ(calc(var(--lado) / 2));
+}
+.rn-cara.c5 {
+  transform: rotateY(-90deg) translateZ(calc(var(--lado) / 2));
+}
+.rn-cara.c3 {
+  transform: rotateX(90deg) translateZ(calc(var(--lado) / 2));
+}
+.rn-cara.c4 {
+  transform: rotateX(-90deg) translateZ(calc(var(--lado) / 2));
+}
+.rn-dado.acierta .rn-cara {
+  background: radial-gradient(circle at 35% 30%, #fff0b8, #f0b92f);
+}
+.rn-dado.acierta {
+  filter: drop-shadow(0 0 7px #ffd76a);
+  transform: scale(1.16);
+  transition: transform 0.2s ease;
+}
+.rn-dados.caidos .rn-dado:not(.acierta) {
+  opacity: 0.6;
+}
+.rn-repite {
+  display: flex;
+  align-items: center;
+  color: #fff6dc;
+  font-size: 1.3rem;
+}
+.rn-repite .glifo {
+  width: 28px;
+  height: 28px;
+}
+.rn-piedras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  width: 150px;
+  translate: -50% 26px;
+}
+
+/* Flechas y piedras que cruzan el campo */
+.rn-proyectiles i {
+  position: absolute;
+  bottom: 40%;
+  width: 34px;
+  height: 3px;
+  background: linear-gradient(90deg, #f3e6c2 14%, #5a3a1c 14% 84%, #cfd4d8 84%);
+}
+.rn-proyectiles.asedio i {
+  width: 17px;
+  height: 17px;
+  border-radius: 46% 54% 60% 40%;
+  background: radial-gradient(circle at 35% 30%, #b9b2a3, #55503f);
+}
+.rn-proyectiles .ida {
+  left: 30%;
+  animation: rn-ida 0.42s ease-in both;
+  animation-delay: calc(var(--k) * 35ms);
+}
+.rn-proyectiles .vuelta {
+  right: 30%;
+  animation: rn-vuelta-tiro 0.42s ease-in both;
+  animation-delay: calc(var(--k) * 35ms);
+}
+@keyframes rn-ida {
+  from {
+    transform: translateY(calc(var(--k) * 7px)) rotate(-28deg);
+  }
+  50% {
+    transform: translate(17vw, calc(-74px + var(--k) * 9px)) rotate(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(34vw, calc(var(--k) * 8px)) rotate(28deg);
+  }
+}
+@keyframes rn-vuelta-tiro {
+  from {
+    transform: translateY(calc(var(--k) * 7px)) rotate(208deg);
+  }
+  50% {
+    transform: translate(-17vw, calc(-60px + var(--k) * 9px)) rotate(180deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-34vw, calc(var(--k) * 8px)) rotate(152deg);
+  }
+}
+.rn-bajas {
+  position: absolute;
+  inset: 24% 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  color: #a01c0c;
+  font-size: 2.3rem;
+  text-shadow:
+    0 0 3px #fff6dc,
+    0 0 8px #fff6dc;
+}
+.rn-bajas b {
+  animation: rn-baja 0.75s ease-out both;
+}
+@keyframes rn-baja {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+.rn-gana {
+  position: absolute;
+  top: 18%;
+  width: 92px;
+  animation: rn-planta 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+.rn-gana.izq {
+  left: 18%;
+}
+.rn-gana.der {
+  right: 18%;
+}
+.rn-gana.nadie {
+  left: calc(50% - 46px);
+}
+.rn-botin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a2d05;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.rn-botin .glifo {
+  width: 30px;
+  height: 30px;
+}
+@keyframes rn-planta {
+  from {
+    opacity: 0;
+    transform: translateY(-120px) scale(1.6);
+  }
+}
+
+/* Cae una casa */
+.rn-caida > span {
+  display: grid;
+  justify-items: center;
+  width: 130px;
+  color: #fff6dc;
+  font-size: 1.6rem;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.8);
+  animation: rn-cae-casa 1.8s ease-in both;
+}
+@keyframes rn-cae-casa {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  25%,
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    filter: grayscale(1);
+    opacity: 0;
+    transform: translateY(50vh) rotate(48deg);
+  }
+}
+
+/* Coronación */
+button.rn-coronacion {
+  overflow: hidden;
+  width: 100%;
+  border: 0;
+  align-content: center;
+  background: radial-gradient(circle at 50% 45%, rgb(255 226 140 / 0.75), rgb(46 28 12 / 0.82) 70%);
+  color: #fff6dc;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.rn-coronacion .rn-rayos {
+  position: absolute;
+  inset: -60%;
+  background: repeating-conic-gradient(rgb(255 226 140 / 0.3) 0 8deg, transparent 8deg 20deg);
+  animation: rn-gira-rayos 26s linear infinite;
+}
+@keyframes rn-gira-rayos {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.rn-coronacion .glifo {
+  position: relative;
+  grid-area: 1 / 1;
+}
+.rn-coronacion .rn-trono {
+  width: min(38vh, 240px);
+  height: min(38vh, 240px);
+  animation: rn-estampa 0.6s ease-out both;
+}
+.rn-coronacion .rn-desciende {
+  align-self: start;
+  width: min(26vh, 160px);
+  height: min(26vh, 160px);
+  animation: rn-corona 1.5s 0.5s cubic-bezier(0.4, 1.4, 0.5, 1) both;
+}
+@keyframes rn-corona {
+  from {
+    opacity: 0;
+    transform: translateY(-70vh) rotate(-20deg);
+  }
+  to {
+    transform: translateY(-58%);
+  }
+}
+.rn-coronacion strong {
+  position: relative;
+  font-size: 2.4rem;
+  text-shadow: 0 3px 6px rgb(0 0 0 / 0.7);
+}
+
+/* Pergamino cerrado: nadie más mira hasta que lo abre quien toca */
+.rn-cerrado {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: radial-gradient(circle at 50% 45%, #7c5a30, #2e1c0c 85%);
+  cursor: pointer;
+}
+.rn-rollo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(70vw, 420px);
+  padding: 30px 20px;
+  border-inline: 16px solid #8a5a2c;
+  border-radius: 14px;
+  background: linear-gradient(#b89760, #f3e6c2 18% 82%, #b89760);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.6);
+  color: var(--tinta);
+  animation: rn-estampa 0.35s ease-out both;
+}
+.rn-rollo strong {
+  font-size: 1.9rem;
+}
+.rn-rollo .glifo {
+  width: 92px;
+  height: 92px;
+}
+.rn-rollo .rn-toca {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+  animation: rn-late 0.9s ease-in-out infinite;
+}
+
+/* Teléfono en horizontal */
+@media (max-height: 500px) {
+  .rn-casas {
+    gap: 6px;
+  }
+  .rn-casa {
+    width: 66px;
+  }
+  .rn-casa.activa {
+    transform: translateY(5px) scale(1.06);
+  }
+  .rn-pano {
+    padding: 8px 2px 12px;
+  }
+  .rn-nombre {
+    max-width: 62px;
+    font-size: 0.66rem;
+  }
+  .rn-coronas {
+    font-size: 0.95rem;
+  }
+  .rn-coronas .glifo {
+    width: 16px;
+    height: 16px;
+  }
+  .rn-oro {
+    font-size: 0.75rem;
+  }
+  .rn-par {
+    top: calc(100% - 9px);
+  }
+  .rn-chica {
+    width: 15px;
+    height: 20px;
+  }
+  /* El puesto va de pie sobre el mar del este: así no tapa el sur del mapa. */
+  .rn-mercado {
+    right: 50px;
+    bottom: 80px;
+    left: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 46px);
+    justify-items: center;
+    gap: 7px 9px;
+    padding: 14px 9px 7px;
+    border-bottom: 2px solid var(--tinta);
+    transform: none;
+  }
+  .rn-mercado::before {
+    height: 18px;
+  }
+  .rn-tesoro {
+    grid-column: 1 / -1;
+    font-size: 1.15rem;
+  }
+  .rn-tesoro .glifo {
+    width: 24px;
+    height: 24px;
+  }
+  .rn-puesto {
+    width: 46px;
+    height: 46px;
+    padding: 5px;
+  }
+  .rn-puesto.tomada {
+    transform: translateX(-12px) scale(1.12);
+  }
+  .rn-mercado .rn-sello {
+    width: 46px;
+    height: 46px;
+  }
+  .rn-pasar {
+    width: 60px;
+    height: 60px;
+  }
+  .rn-puja {
+    bottom: 8px;
+    padding: 8px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reinos *,
+  .reinos *::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

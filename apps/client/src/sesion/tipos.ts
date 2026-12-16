@@ -5,6 +5,7 @@ import type {
   Card,
   CardId,
   ErrorCode,
+  EstadoReinos,
   GameEvent,
   Mission,
   MissionProgress,
@@ -61,6 +62,8 @@ export interface Vista {
     ocultos?: Record<TerritoryId, number>;
   } | null;
   ayudas: Ayudas;
+  /** Modo Reinos: el tablero y, de lo secreto, solo lo mío. */
+  reinos?: EstadoReinos;
 }
 
 /** `descartada`: la sesión remota tenía otra jugada en vuelo y NO envió esta (hay que reintentar). */

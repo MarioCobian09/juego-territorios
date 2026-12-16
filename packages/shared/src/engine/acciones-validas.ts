@@ -158,6 +158,7 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
  */
 export function validActions(state: GameState, p: PlayerId): Action[] {
   if (typeof p !== "string" || !Object.hasOwn(state.players, p)) return [];
+  if (state.reinos) return []; // ese modo tiene sus propias consultas
   switch (state.status) {
     case "SETUP_CLAIM":
     case "SETUP_PLACE":

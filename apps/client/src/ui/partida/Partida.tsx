@@ -27,6 +27,7 @@ import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Chat, useChatNuevo } from "../Chat";
 import { Relevo } from "../Relevo";
 import { comoRemota } from "../usarSesion";
+import { PartidaReinos } from "../reinos/PartidaReinos";
 import { Tutorial } from "../tutorial/Tutorial";
 import { leccionDePaso } from "../tutorial/lecciones";
 import { aprender } from "../tutorial/memoria";
@@ -130,6 +131,9 @@ export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {})
         </button>
       </main>
     );
+  }
+  if (sesion.vista(partida.local ?? "").publico.reinos) {
+    return <PartidaReinos sesion={sesion} partida={partida} opcionesBots={opcionesBots} />;
   }
   return (
     <PartidaActiva

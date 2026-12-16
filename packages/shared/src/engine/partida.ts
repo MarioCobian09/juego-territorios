@@ -18,6 +18,9 @@ import { getMap } from "../maps/registro";
 import type { Manejador } from "./aplicar";
 import { startSetup } from "./preparacion";
 import { createRng } from "./rng";
+import { MAPA_REINOS } from "../reinos/datos";
+import { empezarReinos } from "../reinos/motor";
+import { publicarReinos } from "../reinos/publico";
 
 /** Presets con nombre (el preset "custom" no fija valores). */
 export type NombrePreset = Exclude<GameConfig["preset"], "custom">;
@@ -97,6 +100,7 @@ function modoValido(mode: unknown): mode is GameMode {
   switch (m.type) {
     case "world-conquest":
     case "secret-missions":
+    case "reinos":
       return true;
     case "headquarters":
       return typeof m.short === "boolean";
@@ -126,6 +130,7 @@ export function validateConfig(config: GameConfig, playerCount?: number): ErrorC
   if (max < mapa.players.min || max > mapa.players.max) return "INVALID_CONFIG";
 
   if (!modoValido(c.mode)) return "INVALID_CONFIG";
+  if (c.mode.type === "reinos" && c.mapId !== MAPA_REINOS) return "INVALID_CONFIG";
   const sinDosJugadores = c.mode.type === "secret-missions" || c.mode.type === "headquarters";
   if (sinDosJugadores && (max === 2 || playerCount === 2)) return "INVALID_CONFIG";
 
@@ -312,6 +317,7 @@ export function toPublicState(state: GameState): PublicGameState {
     tradesCount: state.tradesCount,
     conqueredThisTurn: state.conqueredThisTurn,
     spectators: state.spectators,
+    ...(state.reinos ? { reinos: publicarReinos(state.reinos) } : {}),
     ...(state.absences && Object.keys(state.absences).length > 0
       ? { absences: state.absences }
       : {}),
@@ -392,6 +398,14 @@ export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action
     nueva[k] = c[k];
   }
   if (Object.hasOwn(c, "preset")) nueva.preset = c.preset;
+  // Reinos solo se juega en Europa: elegirlo cambia el mapa y elegir otro mapa lo deja.
+  if ((nueva.mode as GameMode | undefined)?.type === "reinos" && nueva.mapId !== MAPA_REINOS) {
+    if (Object.hasOwn(c, "mode")) {
+      nueva.mapId = MAPA_REINOS;
+      const tope = getMap(MAPA_REINOS)?.players.max ?? 6;
+      nueva.maxPlayers = Math.min(nueva.maxPlayers as number, tope);
+    } else nueva.mode = { type: "world-conquest" };
+  }
   if (validateConfig(nueva as unknown as GameConfig) !== null) {
     return { ok: false, error: "INVALID_CONFIG" };
   }
@@ -437,7 +451,7 @@ export const setDefenderDice: Manejador<"SET_DEFENDER_DICE"> = (state, playerId,
  * válida para el número real de jugadores. Sortea el orden de turno, arma y baraja el mazo
  * completo (Ruling C: los comodines no se apartan) y empieza la preparación.
  */
-export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng) => {
+export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng, now) => {
   if (state.status !== "LOBBY") return { ok: false, error: "WRONG_PHASE" };
   if (!state.players[playerId]?.isHost) return { ok: false, error: "NOT_HOST" };
   const ids = Object.keys(state.players);
@@ -449,6 +463,10 @@ export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng
   }
 
   const turnOrder = rng.shuffle(ids);
+  if (state.config.mode.type === "reinos") {
+    const lista = empezarReinos({ ...state, turnOrder }, now);
+    return aceptada(lista, [{ type: "GAME_STARTED", turnOrder }]);
+  }
   const deck = rng.shuffle(crearMazo(getMap(state.config.mapId) as MapDefinition));
   const hands: GameState["hands"] = {};
   for (const id of ids) hands[id] = [];

@@ -11,6 +11,7 @@ import {
   presets,
   validarPreparacion,
 } from "../../sesion/local/preparacion";
+import { MAPA_REINOS } from "../../sesion/comun/reinos";
 import { modoDeAjustes, type AjustesPartida, type AjustesSala } from "../../sesion/comun/lobby";
 import { VistaMapa } from "../VistaMapa";
 
@@ -19,6 +20,7 @@ const TIPOS_MODO: GameMode["type"][] = [
   "secret-missions",
   "headquarters",
   "turn-limit",
+  "reinos",
 ];
 
 const DESCRIPCION_MODO: Record<GameMode["type"], string> = {
@@ -26,6 +28,8 @@ const DESCRIPCION_MODO: Record<GameMode["type"], string> = {
   "secret-missions": "Cada jugador recibe una misión secreta; gana quien la cumple primero.",
   headquarters: "Cada jugador oculta un cuartel; gana quien captura los de los rivales.",
   "turn-limit": "Termina tras un número de rondas; gana quien tiene más territorios.",
+  reinos:
+    "Otro juego: cartas secretas, castillos, oro y cuatro tropas. Gana quien reúne las coronas. Hasta 6 jugadores, en Europa.",
 };
 
 /** Opciones del tiempo por turno (segundos; `null` = sin límite). */
@@ -179,7 +183,8 @@ export function ConfiguracionPartida({
 
   const configDe = (modo: GameMode) =>
     construirConfig({
-      mapa: ajustes.mapa,
+      // Elegir Reinos cambia solo el mapa a Europa: no se bloquea por estar en otro.
+      mapa: modo.type === "reinos" ? MAPA_REINOS : ajustes.mapa,
       preset: ajustes.preset === "custom" ? "recommended" : ajustes.preset,
       modo,
       jugadores: jugadores.length,

@@ -40,6 +40,9 @@ interface Insignia {
   conteo?: number;
   /** Estrella del cuartel general, si lo hay. */
   cuartel?: SVGGElement;
+  /** Dibujo propio del territorio y su código, para no rehacerlo si no cambia. */
+  adorno?: SVGGElement;
+  codigoAdorno?: string;
 }
 
 /** ¿Se pueden animar los números y las explosiones? (con movimiento reducido, no). */
@@ -64,7 +67,7 @@ export interface CapaInsignias {
   /** «+n» que sube desde la insignia y se desvanece, con un destello del color del dueño. */
   sumar(id: string, n: number): void;
   /** Ficha con `n` ejércitos que va de `desde` a `hasta`, con un pequeño arco. */
-  viajar(desde: string, hasta: string, n: number, corrimiento?: number): void;
+  viajar(desde: string, hasta: string, n: number, corrimiento?: number, glifo?: string): void;
 }
 
 /** Crea la capa `#capa-insignias` al final del SVG y devuelve sus operaciones. */
@@ -188,6 +191,15 @@ export function crearCapaInsignias(
           i.cuartel.style.display = e.cuartel ? "" : "none";
           if (e.cuartel) i.cuartel.style.setProperty("--cuartel", e.cuartel);
         }
+        if ((e.adorno ?? "") !== (i.codigoAdorno ?? "")) {
+          if (!i.adorno) {
+            i.adorno = el("g", { class: "insignia-adorno" });
+            i.g.insertBefore(i.adorno, i.g.firstChild);
+          }
+          i.codigoAdorno = e.adorno ?? "";
+          i.adorno.innerHTML = i.codigoAdorno;
+        }
+        i.g.classList.toggle("sin-insignia", e.sinInsignia === true);
         i.cuerpoEmblema.style.stroke = e.color;
         i.emblema.textContent = e.emblema;
       }
@@ -240,17 +252,24 @@ export function crearCapaInsignias(
         texto.remove();
       }, ms + 50);
     },
-    viajar(desde, hasta, n, corrimiento = 0) {
+    viajar(desde, hasta, n, corrimiento = 0, glifo) {
       const a = anclas[desde];
       const b = anclas[hasta];
       if (!a || !b || n <= 0 || !puedeAnimar()) return;
-      const ms = dur(700);
-      const g = el("g", { class: "viaje" });
+      const ms = dur(glifo ? 800 : 700);
+      const g = el("g", { class: glifo ? "viaje viaje-glifo" : "viaje" });
       const punto = el("circle", { class: "viaje-ficha", r: "13" });
       punto.style.fill = insignias.get(hasta)?.fondo.style.fill || "#fff";
       const texto = el("text", { class: "viaje-texto", "text-anchor": "middle", y: "5" });
       texto.textContent = String(n);
       g.append(punto, texto);
+      if (glifo) {
+        // La tropa dibujada marcha sobre la ficha, mirando hacia donde va.
+        const tropa = el("g", { class: "viaje-tropa" });
+        if (b[0] + corrimiento < a[0]) tropa.setAttribute("transform", "scale(-1 1)");
+        tropa.innerHTML = glifo;
+        g.insertBefore(tropa, texto);
+      }
       capa.appendChild(g);
       const t0 = performance.now();
       const paso = (ahora: number) => {

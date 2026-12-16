@@ -15,6 +15,8 @@ import type {
 import { applyAction } from "./aplicar";
 import { ownedBy } from "./consultas";
 import { colocacionPendiente } from "./preparacion";
+import { jugadaSinTiempo } from "../reinos/bot";
+import { actoresReinos } from "../reinos/consultas";
 import { masAmenazado, mustTrade } from "./refuerzo";
 import { repartirRefuerzos, suggestDraftTerritory, suggestHq, suggestTrade } from "./sugerencias";
 
@@ -154,6 +156,16 @@ export function applyTimeout(state: GameState, rng: Rng, now = 0): ApplyResult {
     player: p,
     phase: state.phase,
   });
+
+  if (state.reinos) {
+    // Cada quien se resuelve una vez: si falta la elección secreta de varios, la de todos.
+    const faltan = actoresReinos(state.reinos);
+    for (const p of faltan) s.events.push(agotado(p));
+    for (const p of faltan) {
+      s.aplicar(p, { type: "REINOS", jugada: jugadaSinTiempo(s.state, p, rng) });
+    }
+    return s.resultado();
+  }
 
   switch (state.status) {
     case "IN_TURN": {

@@ -92,6 +92,8 @@ export function modoDeAjustes(
       return { type: "turn-limit", rounds: Number(a.rondas) };
     case "secret-missions":
       return { type: "secret-missions" };
+    case "reinos":
+      return { type: "reinos" };
     default:
       return { type: "world-conquest" };
   }

@@ -3,6 +3,8 @@
 
 // --- Identificadores y valores básicos ---
 
+import type { EstadoReinos, JugadaReinos, SucesoReinos } from "../reinos/tipos";
+
 export type PlayerId = string;
 export type TerritoryId = string;
 export type CardId = string;
@@ -67,7 +69,8 @@ export type GameMode =
   | { type: "world-conquest" }
   | { type: "secret-missions" }
   | { type: "headquarters"; short: boolean } // Cuartel General; short = objetivo reducido
-  | { type: "turn-limit"; rounds: number };
+  | { type: "turn-limit"; rounds: number }
+  | { type: "reinos" }; // reglas propias sobre el mapa de Europa (SPEC-REG-004)
 
 // --- Acciones (SPEC-ARQ-002 §2) ---
 
@@ -99,9 +102,12 @@ export type Action =
   | { type: "AUTO_ATTACK"; from: TerritoryId; to: TerritoryId; stopAt: number }
   | { type: "MOVE_AFTER_CONQUEST"; count: number }
   | { type: "FORTIFY"; from: TerritoryId; to: TerritoryId; count: number }
+  | { type: "REINOS"; jugada: JugadaReinos } // modo Reinos (SPEC-REG-004)
   | { type: "END_PHASE" }; // refuerzo→ataque (si ya colocó todo), ataque→fortificar, fortificar→fin del turno
 
 // --- Eventos (SPEC-ARQ-002 §3) ---
+
+export type RazonVictoria = "world-conquest" | "mission" | "headquarters" | "turn-limit" | "reinos";
 
 export type GameEvent =
   | { type: "GAME_STARTED"; turnOrder: PlayerId[] }
@@ -158,11 +164,12 @@ export type GameEvent =
   | { type: "PLAYER_SUBSTITUTED"; player: PlayerId; by: Substitute } // resultado de la votación
   | { type: "ATTACK_DECLARED"; from: TerritoryId; to: TerritoryId; dice: number } // dispara la cámara de batalla
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number } // defensor elige dados
+  | { type: "REINOS"; suceso: SucesoReinos }
   | { type: "HQ_REVEALED"; headquarters: Record<PlayerId, TerritoryId> }
   | {
       type: "GAME_OVER";
       winner: PlayerId;
-      reason: "world-conquest" | "mission" | "headquarters" | "turn-limit";
+      reason: RazonVictoria;
       missions?: Record<PlayerId, Mission>; // se revelan al final
     };
 
@@ -211,6 +218,8 @@ export interface PublicGameState {
   tradesCount: number;
   conqueredThisTurn: boolean;
   spectators: number;
+  /** Solo en el modo Reinos; sin los secretos de nadie. */
+  reinos?: EstadoReinos;
 }
 
 // --- Códigos de error (SPEC-ARQ-002 §5) ---
@@ -270,7 +279,7 @@ export interface GameState extends Omit<PublicGameState, "players"> {
   pendingAttack: { from: TerritoryId; to: TerritoryId; dice: number } | null; // espera DEFEND
   lastWinner: {
     winner: PlayerId;
-    reason: "world-conquest" | "mission" | "headquarters" | "turn-limit";
+    reason: RazonVictoria;
   } | null;
   setup: {
     placeIndex: number; // a quién le toca (uno por uno), índice en turnOrder

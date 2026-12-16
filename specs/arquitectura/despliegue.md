@@ -50,6 +50,8 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 
 ### 2.3 Servidor en la nube (cuando el juego esté estable)
 
+**Elegido:** Render con el `Dockerfile` y `render.yaml` del repositorio (ADR-0036). Pasos: [alojamiento.md](alojamiento.md).
+
 | Opción | Costo aproximado | Notas |
 |---|---|---|
 | Render (Web Service gratuito) | Gratis | Soporta WebSockets, pero **se duerme tras ~15 min sin tráfico** y tarda cerca de 1 min en despertar. Un reinicio borra la memoria, así que depende de las copias del estado (SPEC-ARQ-001 §5). Sirve para pruebas, no es ideal para jugar. |
@@ -60,7 +62,7 @@ Para simplificar, en producción **el mismo servidor sirve el cliente compilado 
 
 > ⚠️ Las condiciones de los planes gratuitos cambian con frecuencia; hay que verificarlas antes de desplegar.
 
-La producción usará PostgreSQL (incluido en la plataforma elegida o en un servicio gestionado) en lugar de SQLite. La capa Drizzle es la misma (ADR-0008).
+La producción sigue con SQLite mientras haya un solo proceso (ADR-0036); la capa Drizzle permite pasar a PostgreSQL si hiciera falta (ADR-0008).
 
 ## 3. Configuración por variables de entorno
 

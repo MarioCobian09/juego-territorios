@@ -8,6 +8,7 @@ import {
   type PresetId,
 } from "../sesion/local/preparacion";
 import { modoDeAjustes, type AjustesPartida } from "../sesion/comun/lobby";
+import { MAPA_REINOS } from "../sesion/comun/reinos";
 import { COLORES, infoColor } from "./colores";
 import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
@@ -94,13 +95,19 @@ export function Preparar() {
   const validacion = validarPreparacion(configDe(tipoModo), jugadores);
 
   function alCambiarAjustes(c: Partial<AjustesPartida>) {
-    if (c.mapa !== undefined) elegirMapa(c.mapa);
+    if (c.mapa !== undefined) {
+      elegirMapa(c.mapa);
+      if (tipoModo === "reinos" && c.mapa !== MAPA_REINOS) setTipoModo("world-conquest");
+    }
     if (c.preset !== undefined && c.preset !== "custom") {
       setPreset(c.preset);
       setReparto(null);
       setColocacion(null);
     }
-    if (c.modo !== undefined) setTipoModo(c.modo);
+    if (c.modo !== undefined) {
+      setTipoModo(c.modo);
+      if (c.modo === "reinos") elegirMapa(MAPA_REINOS);
+    }
     if (c.rondas !== undefined) setRondas(c.rondas);
     if (c.cuartelCorto !== undefined) setCuartelCorto(c.cuartelCorto);
   }

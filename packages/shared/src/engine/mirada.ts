@@ -2,6 +2,7 @@
 // (`snapshotPrivado`) y la reconstrucción en el cliente de un `GameState` con solo lo que ese
 // jugador puede ver (`estadoDeMirada`), para usar `validActions` y las sugerencias sin red.
 import type { PrivateSnapshot } from "../protocol/mensajes";
+import { mirarReinos, privadoReinos } from "../reinos/publico";
 import type { GameState, PlayerId, PublicGameState } from "../protocol/tipos";
 
 /**
@@ -21,6 +22,7 @@ export function snapshotPrivado(state: GameState, p: PlayerId): PrivateSnapshot 
     fortifiedThisTurn: state.fortifiedThisTurn,
     tradeRequiredByElimination: state.tradeRequiredByElimination,
     pendingAttack: state.pendingAttack,
+    ...(state.reinos ? { reinos: privadoReinos(state.reinos, p) } : {}),
     setup: setup
       ? {
           placeIndex: setup.placeIndex,
@@ -85,6 +87,7 @@ export function estadoDeMirada(
     tradeRequiredByElimination: snap?.tradeRequiredByElimination ?? false,
     pendingAttack: snap?.pendingAttack ?? null,
     lastWinner: null,
+    ...(pub.reinos ? { reinos: mirarReinos(pub.reinos, snap?.reinos, yo) } : {}),
     setup,
   };
 }

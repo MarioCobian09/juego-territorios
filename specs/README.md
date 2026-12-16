@@ -61,7 +61,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | SPEC-REG-001 | [Reglas base](reglas/reglas-base.md) | Aceptada |
 | SPEC-REG-002 | [Configuración y presets](reglas/configuracion-partida.md) | Aceptada |
 | SPEC-REG-003 | [Modos de juego y victoria](reglas/modos-victoria.md) | Aceptada |
-| SPEC-REG-004 | [Modo «Reinos» (Europa medieval)](reglas/modo-reinos.md) | Aceptada |
+| SPEC-REG-004 | [Modo «Reinos» (Europa medieval)](reglas/modo-reinos.md) | Implementada |
 
 ### Experiencia
 | ID | Documento | Estado |
@@ -132,6 +132,8 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0024](decisiones/0024-fronteras-organicas-sin-montanas.md) | Fronteras orgánicas, sin montañas y estrechos con ruta más anchos | Aceptada |
 | [0025](decisiones/0025-interfaz-tactil-guiada.md) | Interfaz táctil, guiada y con números | Aceptada |
 | [0026](decisiones/0026-mapa-svg-en-fase-1.md) | Mapa como SVG en el navegador durante la Fase 1 | Aceptada |
+| [0035](decisiones/0035-modo-reinos-antiguo-y-contado-con-animaciones.md) | «Reinos» con aspecto antiguo, contado con animaciones | Aceptada |
+| [0036](decisiones/0036-alojamiento-en-render.md) | Alojamiento en Render con un contenedor | Aceptada |
 
 ## Convenciones
 

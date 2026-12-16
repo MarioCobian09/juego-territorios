@@ -1,6 +1,7 @@
 // Validación estructural de lo que llega del cliente (SPEC-ARQ-002, foco de revisión 2):
 // ningún mensaje toca el motor sin pasar por `validarMensaje`. Es una validación de forma, no
 // de reglas: las reglas las comprueba el motor. Nunca lanza, sea cual sea la entrada.
+import { jugadaValida } from "../reinos/publico";
 import { MAX_CHAT, MAX_NOMBRE, type MensajeCliente } from "./mensajes";
 import type { Action, ErrorCode, PlayerColor } from "./tipos";
 
@@ -167,6 +168,8 @@ function accionValida(a: unknown): a is Action {
         esCadena(a.to) &&
         esEntero(a.stopAt)
       );
+    case "REINOS":
+      return clavesExactas(a, ["type", "jugada"]) && jugadaValida(a.jugada);
     case "FORTIFY":
       return (
         clavesExactas(a, ["type", "from", "to", "count"]) &&

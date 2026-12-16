@@ -67,7 +67,7 @@ export interface Escena {
   /** De qué territorio viene el último ataque a cada uno (la conquista se pinta desde ese lado). */
   origenesAtaque(origenes: Readonly<Record<string, string>>): void;
   /** Una ficha con `n` ejércitos viaja de un territorio a otro. */
-  viajar(desde: string, hasta: string, n: number): void;
+  viajar(desde: string, hasta: string, n: number, glifo?: string): void;
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
@@ -98,6 +98,8 @@ export interface Escena {
   /** Id del territorio bajo un objetivo de evento, o null si es el fondo. */
   /** Territorio tocado; con la copia del mapa visible hace falta el punto (coordenadas de cliente). */
   territorioEn(objetivo: EventTarget | null, punto?: { x: number; y: number }): string | null;
+  /** Dibujos sobre el mar (modo Reinos): SVG en coordenadas del mapa, debajo de la tierra. */
+  decorar(svg: string): void;
   destruir(): void;
 }
 
@@ -517,8 +519,15 @@ export function crearEscena(
       }
       pintura.origenes(puntos);
     },
-    viajar(desde, hasta, n) {
-      insignias.viajar(desde, hasta, n, escena.ladoEnvolver(desde, hasta) * recursos.ancho);
+    viajar(desde, hasta, n, glifo) {
+      const corrido = escena.ladoEnvolver(desde, hasta) * recursos.ancho;
+      insignias.viajar(desde, hasta, n, corrido, glifo);
+    },
+    decorar(svg) {
+      raiz.querySelector("#capa-decorado")?.remove();
+      if (svg === "") return;
+      const mar = raiz.querySelector("#rutas") ?? raiz.querySelector("#tierra");
+      crearCapa(raiz, "capa-decorado", mar?.parentNode === raiz ? mar : null).innerHTML = svg;
     },
     girarInsignias(grados) {
       insignias.girar(grados);

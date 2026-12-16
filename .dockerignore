@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/dist-e2e
+**/.vite
+**/data
+**/*.sqlite*
+**/.env
+**/.env.*
+**/e2e/capturas
+.git
+.superpowers
+specs
+tools
