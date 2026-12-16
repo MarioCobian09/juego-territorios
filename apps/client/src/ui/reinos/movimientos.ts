@@ -1,20 +1,19 @@
 // Lo que se mueve sobre el mapa con cada suceso (marchas, «+n») y las flechas de lo que se está ordenando.
 import type { EstadoReinos, PlayerId, SucesoReinos, TerritoryId } from "@territorios/shared";
 import type { Flecha } from "../../mapa/flechas";
-import { cuantas, UNIDADES } from "../../sesion/comun/reinos";
+import { cuantas } from "../../sesion/comun/reinos";
 import { esExpansion, modoDe, origenAsalto, type Plan } from "./flujo";
-import { glifoSvg } from "./glifos";
+import { columna } from "./figuras";
 
-/** La tropa que marcha: va delante la mejor unidad del grupo. */
+/** La tropa que marcha, en columna: las mejores unidades van delante. */
 export function marchaDe(
   s: SucesoReinos | null,
   clave: number,
   cssDe: (p: PlayerId) => string,
-): { clave: number; desde: TerritoryId; hasta: TerritoryId; n: number; glifo: string } | null {
+): { clave: number; desde: TerritoryId; hasta: TerritoryId; glifo: string } | null {
   if (s?.tipo !== "EXPANSION" && s?.tipo !== "MANIOBRA") return null;
-  const mejor = [...UNIDADES].reverse().find((u) => s.tropas[u] > 0) ?? "lacayo";
-  const glifo = glifoSvg(mejor, -19, -42, 38, cssDe(s.jugador));
-  return { clave, desde: s.desde, hasta: s.a, n: cuantas(s.tropas), glifo };
+  const glifo = columna(s.tropas, cssDe(s.jugador));
+  return { clave, desde: s.desde, hasta: s.a, glifo };
 }
 
 /** El «+n» que sube de un territorio cuando le llega tropa nueva. */

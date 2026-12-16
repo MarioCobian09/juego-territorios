@@ -23,9 +23,10 @@ import {
   dondeReclutar,
   esDeOro,
   movibles,
+  lacayosIniciales,
   PRECIO_CORONA,
   precioDe,
-  repartoReinos,
+  puedeComprarCorona,
   territoriosDe,
   tropaVacia,
   UNIDADES,
@@ -104,9 +105,8 @@ export function alcanza(e: EstadoReinos, p: PlayerId, plan: Plan, que: Compra["q
   return que === "castillo" ? ya < e.castillosLibres : ya < cupo(e, p, que);
 }
 export function puedeCorona(e: EstadoReinos, p: PlayerId, plan: Plan): boolean {
-  const j = e.jugadores[p];
-  if (!j || e.coronasLibres < 1 || j.comproCorona) return false;
-  return plan.corona || j.oro - gastado(e, p, plan) >= PRECIO_CORONA;
+  const oro = (e.jugadores[p]?.oro ?? 0) - gastado(e, p, plan);
+  return plan.corona || puedeComprarCorona(e, p, oro);
 }
 
 const sinCastillo = (e: EstadoReinos, p: PlayerId, plan: Plan): TerritoryId[] =>
@@ -129,8 +129,7 @@ export interface Tocables {
 export function tocables(e: EstadoReinos, p: PlayerId, plan: Plan): Tocables {
   switch (modoDe(e, plan)) {
     case "ciudad": {
-      const varias = repartoReinos(Object.keys(e.jugadores).length).ciudades > 1;
-      const destinos = plan.sitio && !varias ? vecinosIniciales(e, plan.sitio) : [];
+      const destinos = plan.sitio ? vecinosIniciales(e, plan.sitio) : [];
       return { elegibles: ciudadesLibres(e), destinos };
     }
     case "tropas": {
@@ -270,7 +269,7 @@ export function tocar(e: EstadoReinos, p: PlayerId, plan: Plan, t: TerritoryId |
     if (destinos.includes(t)) {
       return t === plan.vecino
         ? { ...plan, vecino: null, cuantos: 0 }
-        : { ...plan, vecino: t, cuantos: 3 };
+        : { ...plan, vecino: t, cuantos: Math.floor(lacayosIniciales(e) / 3) };
     }
     return elegibles.includes(t) ? { ...limpio, sitio: t } : limpio;
   }

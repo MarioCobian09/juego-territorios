@@ -3,11 +3,15 @@ import { createPortal } from "react-dom";
 import type { GameMode } from "@territorios/shared";
 import { alCambiarTutorial, aprender, memoriaTutorial, saltarTutorial } from "./memoria";
 import { LECCION_ZONAS, objetivoDe, type Leccion } from "./lecciones";
-import { colocarGlobo, type Caja } from "./colocar";
+import { colocarGlobo, quietas, type Caja } from "./colocar";
 import "./tutorial.css";
 
 /** Cada cuánto se vuelve a medir lo iluminado (el mapa se mueve y hace zoom). */
-const MEDIR_MS = 120;
+const MEDIR_MS = 100;
+/** Medidas seguidas sin moverse para dar por acabada la animación del mapa. */
+const QUIETAS = 3;
+/** Si algo no para de moverse o no aparece, se muestra igual pasado este tiempo. */
+const ESPERA_MS = 3000;
 
 /** Cajas en pantalla de lo que ilumina la lección. */
 function medir(l: Leccion): Caja[] {
@@ -69,6 +73,9 @@ export function Tutorial({
 
 function Foco({ leccion }: { leccion: Leccion }) {
   const [cajas, setCajas] = useState<Caja[]>([]);
+  const señala = (leccion.territorios?.length ?? 0) > 0 || leccion.selector !== undefined;
+  // Mientras la cámara se mueve no se oscurece ni se ilumina nada: aparece cuando el mapa ya llegó.
+  const [listo, setListo] = useState(!señala);
   const [tam, setTam] = useState({ ancho: 0, alto: 0 });
   const globo = useRef<HTMLDivElement>(null);
   const ultima = useRef(leccion);
@@ -76,19 +83,30 @@ function Foco({ leccion }: { leccion: Leccion }) {
     ultima.current = leccion;
   });
   useEffect(() => {
-    let firma = "";
-    const mirar = () => {
+    if (!señala) return;
+    let previas = medir(ultima.current);
+    let seguidas = 0;
+    let puestas: Caja[] | null = null;
+    let desde = performance.now();
+    const t = window.setInterval(() => {
       const nuevas = medir(ultima.current);
-      const f = JSON.stringify(nuevas.map((c) => [c.x, c.y, c.ancho, c.alto].map(Math.round)));
-      if (f !== firma) {
-        firma = f;
-        setCajas(nuevas);
+      seguidas = quietas(previas, nuevas) ? seguidas + 1 : 0;
+      previas = nuevas;
+      if (puestas !== null) {
+        if (quietas(puestas, nuevas)) return;
+        puestas = null;
+        desde = performance.now();
+        setListo(false);
       }
-    };
-    mirar();
-    const t = window.setInterval(mirar, MEDIR_MS);
+      const tarde = performance.now() - desde > ESPERA_MS;
+      if ((seguidas >= QUIETAS && nuevas.length > 0) || tarde) {
+        puestas = nuevas;
+        setCajas(nuevas);
+        setListo(true);
+      }
+    }, MEDIR_MS);
     return () => window.clearInterval(t);
-  }, []);
+  }, [señala]);
   useLayoutEffect(() => {
     const r = globo.current?.getBoundingClientRect();
     if (r) setTam({ ancho: r.width, alto: r.height });
@@ -96,7 +114,7 @@ function Foco({ leccion }: { leccion: Leccion }) {
   const pantalla = { ancho: window.innerWidth, alto: window.innerHeight };
   const p = colocarGlobo(tam, cajas, pantalla);
   return (
-    <div className="tutorial">
+    <div className={listo ? "tutorial" : "tutorial espera"}>
       <svg className="tutorial-velo" aria-hidden="true">
         <defs>
           <mask id="tutorial-huecos">

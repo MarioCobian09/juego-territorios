@@ -3,7 +3,8 @@ import type { PlayerId, TerritoryId } from "../protocol/tipos";
 
 export type Unidad = "lacayo" | "arquero" | "caballeria" | "asedio";
 export type Tropa = Record<Unidad, number>;
-export type DuenoReino = PlayerId | "neutral" | null;
+/** Un jugador, un ejército mercenario (`MERCENARIOS`, solo con 2 o 3 jugadores) o nadie. */
+export type DuenoReino = PlayerId | null;
 
 /** Cartas de orden. `asalto`, `fortificar` y `rey` llevan además una acción extra. */
 export type CartaReino = "fortificar" | "asalto" | "doble" | "tributo" | "rey";
@@ -33,14 +34,21 @@ export interface JugadorReino {
   comproCorona: boolean;
 }
 
-export type FaseReino = "puja" | "ciudades" | "cartas" | "ordenes";
+export type FaseReino = "puja" | "ciudades" | "cartas" | "mando" | "ordenes";
 
 export interface EstadoReinos {
   fase: FaseReino;
   ronda: number;
   objetivo: number;
   casillas: Record<TerritoryId, Casilla>;
+  /** Los jugadores y también los ejércitos mercenarios que haya. */
   jugadores: Record<PlayerId, JugadorReino>;
+  /** Mercenarios en pie (2 jugadores: dos; 3 jugadores: uno). */
+  mercenarios: PlayerId[];
+  /** Qué ejército mercenario se está subastando (fase `mando`). */
+  subasta: PlayerId | null;
+  /** Quién manda esta ronda en cada ejército mercenario. */
+  mando: Record<PlayerId, PlayerId>;
   /** Quien empieza esta ronda y quien empezará la siguiente. */
   primero: PlayerId | null;
   siguientePrimero: PlayerId | null;
@@ -94,6 +102,7 @@ export interface TiradaReino {
 
 export type SucesoReinos =
   | { tipo: "PUJAS"; pujas: Record<PlayerId, number>; primero: PlayerId }
+  | { tipo: "MANDO"; ejercito: PlayerId; pujas: Record<PlayerId, number>; gana: PlayerId }
   | {
       tipo: "CIUDAD";
       jugador: PlayerId;
@@ -140,12 +149,12 @@ export type SucesoReinos =
       territorio: TerritoryId;
       desde: TerritoryId;
       atacante: PlayerId;
-      defensor: PlayerId | "neutral";
+      defensor: PlayerId;
       tropasAtacante: Tropa;
       tropasDefensor: Tropa;
       castillo: boolean;
       tiradas: TiradaReino[];
-      ganador: PlayerId | "neutral" | null;
+      ganador: PlayerId | null;
       oro: number;
     }
   | { tipo: "CORONAS"; coronas: Record<PlayerId, number> }

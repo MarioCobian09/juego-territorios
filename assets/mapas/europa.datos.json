@@ -2,218 +2,104 @@
  "id": "europa",
  "name": "Europa",
  "width": 1600,
- "height": 1112,
+ "height": 1256,
  "continents": [
   {
-   "id": "islas",
-   "name": "Islas del Norte",
+   "id": "britania",
+   "name": "Islas Británicas",
    "bonus": 3,
    "color": "#3fa7a3"
   },
   {
+   "id": "nordicos",
+   "name": "Reinos del Norte",
+   "bonus": 3,
+   "color": "#7fa8cf"
+  },
+  {
    "id": "iberia",
    "name": "Iberia",
-   "bonus": 2,
+   "bonus": 4,
    "color": "#d8a63a"
   },
   {
    "id": "galia",
    "name": "Galia",
-   "bonus": 3,
+   "bonus": 4,
    "color": "#5b84c4"
   },
   {
-   "id": "centro",
-   "name": "Europa Central",
+   "id": "imperio",
+   "name": "Sacro Imperio",
    "bonus": 5,
    "color": "#a06ab4"
   },
   {
-   "id": "nordicos",
-   "name": "Países Nórdicos",
-   "bonus": 3,
-   "color": "#7fa8cf"
-  },
-  {
    "id": "italia",
    "name": "Italia",
-   "bonus": 2,
+   "bonus": 3,
    "color": "#4f9a63"
   },
   {
-   "id": "balcanes",
-   "name": "Balcanes",
+   "id": "centro",
+   "name": "Coronas del Este",
+   "bonus": 4,
+   "color": "#e27d9b"
+  },
+  {
+   "id": "rus",
+   "name": "Tierras de Rus",
    "bonus": 5,
+   "color": "#8f9a4a"
+  },
+  {
+   "id": "balcanes",
+   "name": "Bizancio",
+   "bonus": 3,
    "color": "#c9674b"
   },
   {
-   "id": "este",
-   "name": "Europa del Este",
-   "bonus": 6,
-   "color": "#8f9a4a"
+   "id": "africa",
+   "name": "Berbería",
+   "bonus": 2,
+   "color": "#e08e45"
   }
  ],
  "territories": [
   {
-   "id": "islandia",
-   "name": "Islandia",
-   "continent": "islas",
-   "anchor": [
-    128.5,
-    219.3
-   ]
-  },
-  {
    "id": "irlanda",
    "name": "Irlanda",
-   "continent": "islas",
+   "continent": "britania",
    "anchor": [
-    308.2,
-    497.9
+    189.3,
+    453.9
    ]
   },
   {
    "id": "escocia",
    "name": "Escocia",
-   "continent": "islas",
+   "continent": "britania",
    "anchor": [
-    387.6,
-    415.8
+    291.9,
+    340.1
+   ]
+  },
+  {
+   "id": "gales",
+   "name": "Gales",
+   "continent": "britania",
+   "anchor": [
+    299.8,
+    490.8
    ]
   },
   {
    "id": "inglaterra",
    "name": "Inglaterra",
-   "continent": "islas",
+   "continent": "britania",
    "anchor": [
-    435.7,
-    521.4
-   ]
-  },
-  {
-   "id": "portugal",
-   "name": "Portugal",
-   "continent": "iberia",
-   "anchor": [
-    294.2,
-    855.5
-   ]
-  },
-  {
-   "id": "espana-norte",
-   "name": "Castilla",
-   "continent": "iberia",
-   "anchor": [
-    359.6,
-    789.4
-   ]
-  },
-  {
-   "id": "espana-este",
-   "name": "Aragón",
-   "continent": "iberia",
-   "anchor": [
-    461.2,
-    811.5
-   ]
-  },
-  {
-   "id": "espana-sur",
-   "name": "Andalucía",
-   "continent": "iberia",
-   "anchor": [
-    373.4,
-    886.7
-   ]
-  },
-  {
-   "id": "francia-norte",
-   "name": "Norte de Francia",
-   "continent": "galia",
-   "anchor": [
-    505.2,
-    625.4
-   ]
-  },
-  {
-   "id": "francia-sur",
-   "name": "Sur de Francia",
-   "continent": "galia",
-   "anchor": [
-    518.3,
-    718.3
-   ]
-  },
-  {
-   "id": "benelux",
-   "name": "Benelux",
-   "continent": "galia",
-   "anchor": [
-    564,
-    545.9
-   ]
-  },
-  {
-   "id": "alemania-norte",
-   "name": "Norte de Alemania",
-   "continent": "centro",
-   "anchor": [
-    665.4,
-    514.1
-   ]
-  },
-  {
-   "id": "alemania-sur",
-   "name": "Baviera",
-   "continent": "centro",
-   "anchor": [
-    669.1,
-    593.5
-   ]
-  },
-  {
-   "id": "polonia",
-   "name": "Polonia",
-   "continent": "centro",
-   "anchor": [
-    842.3,
-    531.6
-   ]
-  },
-  {
-   "id": "chequia",
-   "name": "Bohemia",
-   "continent": "centro",
-   "anchor": [
-    799.4,
-    601.3
-   ]
-  },
-  {
-   "id": "alpes",
-   "name": "Alpes",
-   "continent": "centro",
-   "anchor": [
-    745.6,
-    650.9
-   ]
-  },
-  {
-   "id": "hungria",
-   "name": "Hungría",
-   "continent": "centro",
-   "anchor": [
-    856.5,
-    656.2
-   ]
-  },
-  {
-   "id": "dinamarca",
-   "name": "Dinamarca",
-   "continent": "nordicos",
-   "anchor": [
-    653.4,
-    433.6
+    360.4,
+    479.8
    ]
   },
   {
@@ -221,8 +107,8 @@
    "name": "Noruega",
    "continent": "nordicos",
    "anchor": [
-    628.7,
-    306.3
+    624.7,
+    190.7
    ]
   },
   {
@@ -230,8 +116,8 @@
    "name": "Suecia",
    "continent": "nordicos",
    "anchor": [
-    745.6,
-    277.9
+    787.1,
+    266.7
    ]
   },
   {
@@ -239,44 +125,323 @@
    "name": "Finlandia",
    "continent": "nordicos",
    "anchor": [
-    932.8,
-    235.8
+    1041.7,
+    155
    ]
   },
   {
-   "id": "italia-norte",
-   "name": "Norte de Italia",
-   "continent": "italia",
+   "id": "dinamarca",
+   "name": "Dinamarca",
+   "continent": "nordicos",
    "anchor": [
-    680.9,
-    713.3
+    645.8,
+    363.9
    ]
   },
   {
-   "id": "italia-sur",
-   "name": "Sur de Italia",
+   "id": "portugal",
+   "name": "Portugal",
+   "continent": "iberia",
+   "anchor": [
+    179.3,
+    940.9
+   ]
+  },
+  {
+   "id": "castilla",
+   "name": "León y Castilla",
+   "continent": "iberia",
+   "anchor": [
+    261.1,
+    884.3
+   ]
+  },
+  {
+   "id": "navarra",
+   "name": "Navarra",
+   "continent": "iberia",
+   "anchor": [
+    377.4,
+    832.4
+   ]
+  },
+  {
+   "id": "barcelona",
+   "name": "Barcelona",
+   "continent": "iberia",
+   "anchor": [
+    453.6,
+    848.7
+   ]
+  },
+  {
+   "id": "valencia",
+   "name": "Valencia",
+   "continent": "iberia",
+   "anchor": [
+    373.6,
+    914
+   ]
+  },
+  {
+   "id": "granada",
+   "name": "Granada",
+   "continent": "iberia",
+   "anchor": [
+    298.1,
+    1011.6
+   ]
+  },
+  {
+   "id": "normandia",
+   "name": "Normandía",
+   "continent": "galia",
+   "anchor": [
+    430.8,
+    581.3
+   ]
+  },
+  {
+   "id": "bretana",
+   "name": "Bretaña",
+   "continent": "galia",
+   "anchor": [
+    345.3,
+    643
+   ]
+  },
+  {
+   "id": "francia",
+   "name": "Francia",
+   "continent": "galia",
+   "anchor": [
+    447.7,
+    709.4
+   ]
+  },
+  {
+   "id": "borgona",
+   "name": "Borgoña",
+   "continent": "galia",
+   "anchor": [
+    547.3,
+    735
+   ]
+  },
+  {
+   "id": "lorena",
+   "name": "Lorena",
+   "continent": "galia",
+   "anchor": [
+    554.3,
+    581.2
+   ]
+  },
+  {
+   "id": "frisia",
+   "name": "Frisia",
+   "continent": "imperio",
+   "anchor": [
+    606.9,
+    471.1
+   ]
+  },
+  {
+   "id": "sajonia",
+   "name": "Sajonia",
+   "continent": "imperio",
+   "anchor": [
+    734.1,
+    500
+   ]
+  },
+  {
+   "id": "franconia",
+   "name": "Franconia",
+   "continent": "imperio",
+   "anchor": [
+    665.8,
+    562
+   ]
+  },
+  {
+   "id": "baviera",
+   "name": "Baviera",
+   "continent": "imperio",
+   "anchor": [
+    770.2,
+    645.4
+   ]
+  },
+  {
+   "id": "suabia",
+   "name": "Suabia",
+   "continent": "imperio",
+   "anchor": [
+    637.8,
+    658.1
+   ]
+  },
+  {
+   "id": "bohemia",
+   "name": "Bohemia",
+   "continent": "imperio",
+   "anchor": [
+    829.7,
+    587.4
+   ]
+  },
+  {
+   "id": "lombardia",
+   "name": "Lombardía",
    "continent": "italia",
    "anchor": [
-    788.2,
-    817.1
+    657.6,
+    744.3
+   ]
+  },
+  {
+   "id": "venecia",
+   "name": "Venecia",
+   "continent": "italia",
+   "anchor": [
+    817.8,
+    739.1
+   ]
+  },
+  {
+   "id": "roma",
+   "name": "Roma",
+   "continent": "italia",
+   "anchor": [
+    747.3,
+    815.6
+   ]
+  },
+  {
+   "id": "sicilia",
+   "name": "Reino de Sicilia",
+   "continent": "italia",
+   "anchor": [
+    825.4,
+    889.9
    ]
   },
   {
    "id": "cerdena",
-   "name": "Cerdeña y Córcega",
+   "name": "Cerdeña",
    "continent": "italia",
    "anchor": [
-    652.2,
-    824.3
+    656.6,
+    896.5
    ]
   },
   {
-   "id": "croacia",
-   "name": "Croacia y Bosnia",
-   "continent": "balcanes",
+   "id": "pomerania",
+   "name": "Pomerania",
+   "continent": "centro",
    "anchor": [
-    815,
-    718
+    833.7,
+    448.4
+   ]
+  },
+  {
+   "id": "prusia",
+   "name": "Prusia",
+   "continent": "centro",
+   "anchor": [
+    985.5,
+    437.4
+   ]
+  },
+  {
+   "id": "polonia",
+   "name": "Polonia",
+   "continent": "centro",
+   "anchor": [
+    945.4,
+    516.7
+   ]
+  },
+  {
+   "id": "tierras-altas",
+   "name": "Tierras Altas",
+   "continent": "centro",
+   "anchor": [
+    958.2,
+    601.7
+   ]
+  },
+  {
+   "id": "hungria",
+   "name": "Hungría",
+   "continent": "centro",
+   "anchor": [
+    994.4,
+    686.7
+   ]
+  },
+  {
+   "id": "estonia",
+   "name": "Estonia",
+   "continent": "rus",
+   "anchor": [
+    1072.6,
+    300.9
+   ]
+  },
+  {
+   "id": "lituania",
+   "name": "Lituania",
+   "continent": "rus",
+   "anchor": [
+    1008.2,
+    369.8
+   ]
+  },
+  {
+   "id": "novgorod",
+   "name": "Nóvgorod",
+   "continent": "rus",
+   "anchor": [
+    1240.6,
+    242
+   ]
+  },
+  {
+   "id": "smolensk",
+   "name": "Smolensk",
+   "continent": "rus",
+   "anchor": [
+    1318.7,
+    401.1
+   ]
+  },
+  {
+   "id": "polotsk",
+   "name": "Pólotsk",
+   "continent": "rus",
+   "anchor": [
+    1145.9,
+    397.2
+   ]
+  },
+  {
+   "id": "kiev",
+   "name": "Rutenia",
+   "continent": "rus",
+   "anchor": [
+    1237.2,
+    531.3
+   ]
+  },
+  {
+   "id": "galitzia",
+   "name": "Galitzia",
+   "continent": "rus",
+   "anchor": [
+    1255.4,
+    643
    ]
   },
   {
@@ -284,26 +449,8 @@
    "name": "Serbia",
    "continent": "balcanes",
    "anchor": [
-    886.1,
-    744.2
-   ]
-  },
-  {
-   "id": "albania",
-   "name": "Albania y Macedonia",
-   "continent": "balcanes",
-   "anchor": [
-    893.5,
-    807.2
-   ]
-  },
-  {
-   "id": "grecia",
-   "name": "Grecia",
-   "continent": "balcanes",
-   "anchor": [
-    922.7,
-    859
+    970.7,
+    790.4
    ]
   },
   {
@@ -311,444 +458,483 @@
    "name": "Bulgaria",
    "continent": "balcanes",
    "anchor": [
-    985.9,
-    772.5
+    1122.6,
+    779.7
    ]
   },
   {
-   "id": "rumania",
-   "name": "Rumania",
+   "id": "grecia",
+   "name": "Grecia",
    "continent": "balcanes",
    "anchor": [
-    985.4,
-    688.1
+    1033.7,
+    928.5
    ]
   },
   {
    "id": "turquia",
-   "name": "Turquía",
+   "name": "Constantinopla",
    "continent": "balcanes",
    "anchor": [
-    1104.3,
-    869.5
+    1309.7,
+    950.4
    ]
   },
   {
-   "id": "baltico",
-   "name": "Países Bálticos",
-   "continent": "este",
+   "id": "marruecos",
+   "name": "Marruecos",
+   "continent": "africa",
    "anchor": [
-    927.2,
-    417.7
+    311.6,
+    1121.2
    ]
   },
   {
-   "id": "bielorrusia",
-   "name": "Bielorrusia",
-   "continent": "este",
+   "id": "argelia",
+   "name": "Argelia",
+   "continent": "africa",
    "anchor": [
-    1006.9,
-    496.6
+    521.7,
+    1089.2
    ]
   },
   {
-   "id": "ucrania-oeste",
-   "name": "Kiev",
-   "continent": "este",
+   "id": "tunez",
+   "name": "Túnez",
+   "continent": "africa",
    "anchor": [
-    1034.6,
-    598.3
-   ]
-  },
-  {
-   "id": "ucrania-este",
-   "name": "Crimea y Donbás",
-   "continent": "este",
-   "anchor": [
-    1178.9,
-    629.8
-   ]
-  },
-  {
-   "id": "rusia-oeste",
-   "name": "Moscú",
-   "continent": "este",
-   "anchor": [
-    1185.1,
-    447.9
-   ]
-  },
-  {
-   "id": "rusia-norte",
-   "name": "Arcángel",
-   "continent": "este",
-   "anchor": [
-    1232.2,
-    240.7
-   ]
-  },
-  {
-   "id": "volga",
-   "name": "Volga",
-   "continent": "este",
-   "anchor": [
-    1431,
-    453.7
-   ]
-  },
-  {
-   "id": "caucaso",
-   "name": "Cáucaso Norte",
-   "continent": "este",
-   "anchor": [
-    1345.9,
-    684.9
+    669,
+    1093.5
    ]
   }
  ],
  "links": [
   [
-   "islandia",
-   "escocia",
-   "mar"
-  ],
-  [
-   "islandia",
-   "noruega",
-   "mar"
-  ],
-  [
-   "irlanda",
-   "escocia",
-   "mar"
-  ],
-  [
-   "irlanda",
-   "inglaterra",
-   "mar"
-  ],
-  [
    "escocia",
    "inglaterra"
   ],
   [
-   "escocia",
-   "noruega",
-   "mar"
-  ],
-  [
-   "inglaterra",
-   "francia-norte",
-   "mar"
-  ],
-  [
-   "inglaterra",
-   "benelux",
-   "mar"
-  ],
-  [
-   "portugal",
-   "espana-norte"
-  ],
-  [
-   "portugal",
-   "espana-sur"
-  ],
-  [
-   "espana-norte",
-   "espana-sur"
-  ],
-  [
-   "espana-norte",
-   "espana-este"
-  ],
-  [
-   "espana-este",
-   "espana-sur"
-  ],
-  [
-   "espana-norte",
-   "francia-sur"
-  ],
-  [
-   "espana-este",
-   "francia-sur"
-  ],
-  [
-   "francia-norte",
-   "francia-sur"
-  ],
-  [
-   "francia-norte",
-   "benelux"
-  ],
-  [
-   "francia-norte",
-   "alemania-sur"
-  ],
-  [
-   "francia-norte",
-   "alpes"
-  ],
-  [
-   "francia-sur",
-   "alpes"
-  ],
-  [
-   "francia-sur",
-   "italia-norte"
-  ],
-  [
-   "francia-sur",
-   "cerdena",
-   "mar"
-  ],
-  [
-   "benelux",
-   "alemania-norte"
-  ],
-  [
-   "benelux",
-   "alemania-sur"
-  ],
-  [
-   "alemania-norte",
-   "alemania-sur"
-  ],
-  [
-   "alemania-norte",
-   "polonia"
-  ],
-  [
-   "alemania-norte",
-   "dinamarca"
-  ],
-  [
-   "alemania-sur",
-   "chequia"
-  ],
-  [
-   "alemania-sur",
-   "polonia"
-  ],
-  [
-   "alemania-sur",
-   "alpes"
-  ],
-  [
-   "polonia",
-   "chequia"
-  ],
-  [
-   "polonia",
-   "baltico"
-  ],
-  [
-   "polonia",
-   "bielorrusia"
-  ],
-  [
-   "polonia",
-   "ucrania-oeste"
-  ],
-  [
-   "chequia",
-   "alpes"
-  ],
-  [
-   "chequia",
-   "hungria"
-  ],
-  [
-   "chequia",
-   "ucrania-oeste"
-  ],
-  [
-   "alpes",
-   "hungria"
-  ],
-  [
-   "alpes",
-   "italia-norte"
-  ],
-  [
-   "alpes",
-   "croacia"
-  ],
-  [
-   "hungria",
-   "croacia"
-  ],
-  [
-   "hungria",
-   "serbia"
-  ],
-  [
-   "hungria",
-   "rumania"
-  ],
-  [
-   "hungria",
-   "ucrania-oeste"
-  ],
-  [
-   "dinamarca",
-   "noruega",
-   "mar"
-  ],
-  [
-   "dinamarca",
-   "suecia",
-   "mar"
+   "gales",
+   "inglaterra"
   ],
   [
    "noruega",
    "suecia"
   ],
   [
+   "finlandia",
+   "novgorod"
+  ],
+  [
+   "dinamarca",
+   "frisia"
+  ],
+  [
+   "portugal",
+   "castilla"
+  ],
+  [
+   "portugal",
+   "granada"
+  ],
+  [
+   "castilla",
+   "navarra"
+  ],
+  [
+   "castilla",
+   "valencia"
+  ],
+  [
+   "castilla",
+   "granada"
+  ],
+  [
+   "navarra",
+   "barcelona"
+  ],
+  [
+   "navarra",
+   "valencia"
+  ],
+  [
+   "navarra",
+   "francia"
+  ],
+  [
+   "barcelona",
+   "valencia"
+  ],
+  [
+   "barcelona",
+   "francia"
+  ],
+  [
+   "valencia",
+   "granada"
+  ],
+  [
+   "normandia",
+   "bretana"
+  ],
+  [
+   "normandia",
+   "francia"
+  ],
+  [
+   "normandia",
+   "lorena"
+  ],
+  [
+   "bretana",
+   "francia"
+  ],
+  [
+   "francia",
+   "borgona"
+  ],
+  [
+   "francia",
+   "lorena"
+  ],
+  [
+   "borgona",
+   "lorena"
+  ],
+  [
+   "borgona",
+   "suabia"
+  ],
+  [
+   "borgona",
+   "lombardia"
+  ],
+  [
+   "lorena",
+   "frisia"
+  ],
+  [
+   "lorena",
+   "franconia"
+  ],
+  [
+   "lorena",
+   "suabia"
+  ],
+  [
+   "frisia",
+   "sajonia"
+  ],
+  [
+   "frisia",
+   "franconia"
+  ],
+  [
+   "sajonia",
+   "franconia"
+  ],
+  [
+   "sajonia",
+   "bohemia"
+  ],
+  [
+   "sajonia",
+   "pomerania"
+  ],
+  [
+   "sajonia",
+   "polonia"
+  ],
+  [
+   "franconia",
+   "baviera"
+  ],
+  [
+   "franconia",
+   "suabia"
+  ],
+  [
+   "franconia",
+   "bohemia"
+  ],
+  [
+   "baviera",
+   "suabia"
+  ],
+  [
+   "baviera",
+   "bohemia"
+  ],
+  [
+   "baviera",
+   "venecia"
+  ],
+  [
+   "baviera",
+   "hungria"
+  ],
+  [
+   "suabia",
+   "lombardia"
+  ],
+  [
+   "suabia",
+   "venecia"
+  ],
+  [
+   "bohemia",
+   "polonia"
+  ],
+  [
+   "bohemia",
+   "tierras-altas"
+  ],
+  [
+   "bohemia",
+   "hungria"
+  ],
+  [
+   "lombardia",
+   "venecia"
+  ],
+  [
+   "lombardia",
+   "roma"
+  ],
+  [
+   "venecia",
+   "hungria"
+  ],
+  [
+   "venecia",
+   "serbia"
+  ],
+  [
+   "roma",
+   "sicilia"
+  ],
+  [
+   "pomerania",
+   "prusia"
+  ],
+  [
+   "pomerania",
+   "polonia"
+  ],
+  [
+   "prusia",
+   "polonia"
+  ],
+  [
+   "prusia",
+   "lituania"
+  ],
+  [
+   "prusia",
+   "polotsk"
+  ],
+  [
+   "prusia",
+   "kiev"
+  ],
+  [
+   "polonia",
+   "tierras-altas"
+  ],
+  [
+   "polonia",
+   "kiev"
+  ],
+  [
+   "polonia",
+   "galitzia"
+  ],
+  [
+   "tierras-altas",
+   "hungria"
+  ],
+  [
+   "tierras-altas",
+   "galitzia"
+  ],
+  [
+   "hungria",
+   "galitzia"
+  ],
+  [
+   "hungria",
+   "serbia"
+  ],
+  [
+   "hungria",
+   "bulgaria"
+  ],
+  [
+   "estonia",
+   "lituania"
+  ],
+  [
+   "estonia",
+   "novgorod"
+  ],
+  [
+   "estonia",
+   "polotsk"
+  ],
+  [
+   "lituania",
+   "polotsk"
+  ],
+  [
+   "novgorod",
+   "smolensk"
+  ],
+  [
+   "novgorod",
+   "polotsk"
+  ],
+  [
+   "smolensk",
+   "polotsk"
+  ],
+  [
+   "smolensk",
+   "kiev"
+  ],
+  [
+   "polotsk",
+   "kiev"
+  ],
+  [
+   "kiev",
+   "galitzia"
+  ],
+  [
+   "galitzia",
+   "bulgaria"
+  ],
+  [
+   "serbia",
+   "bulgaria"
+  ],
+  [
+   "serbia",
+   "grecia"
+  ],
+  [
+   "bulgaria",
+   "grecia"
+  ],
+  [
+   "bulgaria",
+   "turquia"
+  ],
+  [
+   "grecia",
+   "turquia"
+  ],
+  [
+   "marruecos",
+   "argelia"
+  ],
+  [
+   "argelia",
+   "tunez"
+  ],
+  [
+   "irlanda",
+   "escocia",
+   "mar"
+  ],
+  [
+   "irlanda",
+   "gales",
+   "mar"
+  ],
+  [
+   "irlanda",
+   "castilla",
+   "mar"
+  ],
+  [
+   "escocia",
    "noruega",
-   "finlandia"
+   "mar"
+  ],
+  [
+   "inglaterra",
+   "normandia",
+   "mar"
+  ],
+  [
+   "inglaterra",
+   "frisia",
+   "mar"
   ],
   [
    "noruega",
-   "rusia-norte"
+   "dinamarca",
+   "mar"
   ],
   [
+   "dinamarca",
    "suecia",
-   "finlandia"
-  ],
-  [
-   "finlandia",
-   "rusia-norte"
-  ],
-  [
-   "finlandia",
-   "baltico",
    "mar"
   ],
   [
    "suecia",
-   "baltico",
+   "finlandia",
    "mar"
   ],
   [
-   "italia-norte",
-   "italia-sur"
+   "suecia",
+   "lituania",
+   "mar"
   ],
   [
-   "italia-norte",
-   "croacia"
+   "finlandia",
+   "estonia",
+   "mar"
   ],
   [
-   "italia-sur",
+   "barcelona",
    "cerdena",
    "mar"
   ],
   [
-   "italia-sur",
-   "grecia",
+   "cerdena",
+   "roma",
    "mar"
   ],
   [
-   "croacia",
-   "serbia"
+   "cerdena",
+   "tunez",
+   "mar"
   ],
   [
-   "serbia",
-   "albania"
+   "valencia",
+   "argelia",
+   "mar"
   ],
   [
-   "serbia",
-   "bulgaria"
+   "granada",
+   "marruecos",
+   "mar"
   ],
   [
-   "serbia",
-   "rumania"
+   "sicilia",
+   "venecia",
+   "mar"
   ],
   [
-   "albania",
-   "grecia"
-  ],
-  [
-   "albania",
-   "bulgaria"
-  ],
-  [
+   "tunez",
    "grecia",
-   "bulgaria"
-  ],
-  [
-   "grecia",
-   "turquia"
-  ],
-  [
-   "bulgaria",
-   "rumania"
-  ],
-  [
-   "bulgaria",
-   "turquia"
+   "mar"
   ],
   [
    "turquia",
-   "ucrania-este",
+   "galitzia",
    "mar"
-  ],
-  [
-   "rumania",
-   "ucrania-oeste"
-  ],
-  [
-   "baltico",
-   "bielorrusia"
-  ],
-  [
-   "baltico",
-   "rusia-oeste"
-  ],
-  [
-   "bielorrusia",
-   "ucrania-oeste"
-  ],
-  [
-   "bielorrusia",
-   "rusia-oeste"
-  ],
-  [
-   "ucrania-oeste",
-   "ucrania-este"
-  ],
-  [
-   "ucrania-oeste",
-   "rusia-oeste"
-  ],
-  [
-   "ucrania-este",
-   "rusia-oeste"
-  ],
-  [
-   "ucrania-este",
-   "caucaso"
-  ],
-  [
-   "rusia-oeste",
-   "rusia-norte"
-  ],
-  [
-   "rusia-oeste",
-   "volga"
-  ],
-  [
-   "rusia-oeste",
-   "caucaso"
-  ],
-  [
-   "rusia-norte",
-   "volga"
-  ],
-  [
-   "volga",
-   "caucaso"
   ]
  ]
 }

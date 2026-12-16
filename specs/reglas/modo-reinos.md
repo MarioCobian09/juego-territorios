@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Implementada (2026-12-15) |
 | Creada | 2026-12-15 |
-| Relacionadas | SPEC-REG-001, SPEC-MAP-006, SPEC-UX-003, ADR-0010, ADR-0033, ADR-0034, ADR-0035 |
+| Relacionadas | SPEC-REG-001, SPEC-MAP-006, SPEC-UX-003, ADR-0010, ADR-0033, ADR-0034, ADR-0035, ADR-0037 |
 
 ## 1. Propósito
 Un juego distinto sobre el mapa `europa`, inspirado en las reglas de Risk Europa (edición 2016) que aportó el usuario. El mapa `europa` con las reglas normales **se conserva**; «Reinos» se elige como modo. Las reglas están contadas con palabras propias; nombres comerciales, arte y tablero del original no se usan (ADR-0010).
@@ -43,22 +43,24 @@ Van sobre los territorios del mapa `europa`. «Mayor» = corona dorada: da venta
 | Ciudad | Territorio (`id` en `europa.json`) | Valor | Mayor | Ventaja |
 |---|---|---|---|---|
 | Londres | Inglaterra | 3 | sí | Al cobrar tributo con ella: +2 arqueros en Londres |
-| París | Norte de Francia | 3 | sí | Al cobrar: +1 caballería y +1 lacayo en París |
-| Madrid | Castilla | 3 | sí | Al cobrar: +4 lacayos en Madrid |
-| Roma | Sur de Italia | 4 | sí | Vale 2 coronas |
-| Berlín | Norte de Alemania | 4 | sí | Tras expandirte, una maniobra gratis; los castillos cuestan 3 menos |
+| París | Francia | 3 | sí | Al cobrar: +1 caballería y +1 lacayo en París |
+| Madrid | León y Castilla | 3 | sí | Al cobrar: +4 lacayos en Madrid |
+| Roma | Roma | 4 | sí | Vale 2 coronas |
+| Berlín | Sajonia | 4 | sí | Tras expandirte, una maniobra gratis; los castillos cuestan 3 menos |
 | Estocolmo | Suecia | 3 | sí | +4 monedas por cada batalla ganada atacando (no por asalto de asedio) |
-| Constantinopla | Turquía | 3 | sí | Cada arma de asedio comprada trae 4 lacayos |
-| Kiev | Kiev | 3 | sí | Puedes reclutar en territorios sin ciudad conectados a Kiev |
+| Constantinopla | Constantinopla | 3 | sí | Cada arma de asedio comprada trae 4 lacayos |
+| Kiev | Rutenia | 2 | sí | Puedes reclutar en territorios sin ciudad conectados a Kiev |
 | Dublín | Irlanda | 2 | no | |
-| Zúrich | Alpes | 2 | no | |
+| Zúrich | Suabia | 2 | no | |
 | Buda | Hungría | 3 | no | |
 | Varsovia | Polonia | 2 | no | |
 | Atenas | Grecia | 2 | no | |
-| Nóvgorod | Moscú | 2 | no | Se rotula «Moscú» |
-| Lisboa | Portugal | 2 | no | Sustituye a la ciudad africana del original: el mapa no llega a África |
+| Nóvgorod | Nóvgorod | 4 | no | |
+| Bugía | Argelia | 3 | no | |
 
-La ventaja de una ciudad ganada vale **desde la ronda siguiente**. Estocolmo, Dublín y Nóvgorod no se leían en el reglamento: valores propuestos.
+En el mapa, cada ciudad lleva su corona (dorada las mayores, negra las demás) con su valor dentro.
+
+La ventaja de una ciudad ganada vale **desde la ronda siguiente**.
 
 ### 3.3 Preparación (4 jugadores)
 1. Cada uno recibe 5 monedas, 1 corona y 1 castillo.
@@ -103,7 +105,7 @@ Se repite hasta que quede un solo bando: **asedio → arqueros → caballería �
 - Ataque general: atacante 1–3 dados y defensor 1–2 según sus unidades; se comparan de mayor a menor y el empate es del defensor.
 - **Adaptación en línea:** las bajas son siempre las unidades más baratas; nadie tiene que elegirlas a mitad de la batalla.
 - Castillo: el defensor repite todos los dados de **un** rango por vuelta; lo hace solo cuando le conviene.
-- Si caen los dos, el territorio queda sin dueño, su corona vuelve a la reserva y el castillo desaparece.
+- Si caen los dos, el territorio queda sin dueño y su corona vuelve a la reserva; el castillo sigue en pie.
 - Quien gana se queda territorio, ciudad, corona y castillo. No se cobra el valor de la ciudad.
 
 ### 3.9 Final
@@ -111,10 +113,12 @@ Se repite hasta que quede un solo bando: **asedio → arqueros → caballería �
 - Sin ciudades al acabar una ronda: eliminado, y sus unidades salen del mapa. Si tiene alguna carta de corona, se salva durante una ronda más.
 
 ### 3.10 Con 2 o 3 jugadores: mercenarios
-**Lo que hay hecho** (ADR-0035): los mercenarios son guarniciones quietas en sus ciudades (6 lacayos, 2 arqueros y 1 caballería; castillo en la primera). No se puja por ellos ni juegan cartas. Lo de abajo queda como posible ampliación, salvo el reparto inicial de los jugadores y las coronas, que sí valen.
+Los mercenarios son ejércitos completos: tienen monedas, baraja y ciudades, y no los maneja nadie fijo.
 
-- **3:** un ejército mercenario empieza en 2 ciudades mayores al azar (10 lacayos en cada una, castillo solo en la primera, 5 monedas más sus valores). Cada jugador empieza con 2 ciudades y 5 lacayos por ciudad; castillo en la primera. Juega el último. Cada ronda se puja por dirigirlo (el pago va a los mercenarios) y juega la carta de arriba de su baraja. Se gana con 8.
-- **2:** dos ejércitos mercenarios con 1 ciudad cada uno; cada jugador empieza con 3 ciudades (5 lacayos cada una, castillo en las dos primeras) y hay dos pujas por ronda. Se gana con 10.
+- **Cada ronda**, después de elegir cartas, se puja en secreto por mandar cada ejército. Quien gana paga a los mercenarios y hace su turno como si fuera suyo, con las dos cartas de arriba de su baraja barajada.
+- **3 jugadores:** un ejército, en 2 ciudades mayores al azar (10 lacayos en cada una, castillo en la primera, 5 monedas más sus valores). Juega el último. Cada jugador empieza con 2 ciudades y 5 lacayos por ciudad; castillo en la primera. Se gana con 8 coronas.
+- **2 jugadores:** dos ejércitos con 1 ciudad cada uno, cada uno con su puja y siempre detrás del mismo jugador. Cada jugador empieza con 3 ciudades (5 lacayos cada una, castillo en las dos primeras). Se gana con 10 coronas.
+- Un ejército mercenario que se queda sin ciudades queda eliminado.
 
 ### 3.11 Fuera de la primera versión
 Misiones del reino (cartas de corona con misión secreta). Con 5 y 6 jugadores se juega como con 4 (una ciudad cada uno, 7 coronas) y con más castillos.
@@ -136,10 +140,11 @@ Misiones del reino (cartas de corona con misión secreta). Con 5 y 6 jugadores s
 - [x] CA-6 (`apps/client/e2e/reinos.e2e.ts` y `reinosRed.e2e.ts`): Se juega entera con toques a 844×390 y en 1280×800 en local; en línea, dos rondas con dos navegadores y un bot.
 
 ## 7. Preguntas abiertas
-- [ ] Composición exacta de la baraja (§3.5) y valores de Estocolmo, Dublín y Nóvgorod: el usuario puede mirarlos en su caja del juego.
+- [ ] Composición exacta de la baraja (§3.5): el usuario puede mirarla en su caja del juego.
 
 ## Historial
 | Fecha | Cambio |
 |---|---|
+| 2026-12-16 | Mercenarios con puja, coronas y figuras en el mapa, 10 territorios más (ADR-0037) |
 | 2026-12-15 | Implementada; adaptaciones en ADR-0035 |
 | 2026-12-15 | Creación a partir del reglamento aportado por el usuario |

@@ -11,8 +11,9 @@ const CAPTURAS = fileURLToPath(new URL("./capturas/", import.meta.url));
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const RONDAS = Number(process.argv[2] ?? 99);
 const PANTALLAS = [
-  { nombre: "movil", width: 844, height: 390 },
-  { nombre: "escritorio", width: 1280, height: 800 },
+  { nombre: "movil", width: 844, height: 390, bots: 2 },
+  // Con 3 jugadores hay mercenarios y se puja por mandarlos.
+  { nombre: "escritorio", width: 1280, height: 800, bots: 1 },
 ].filter((p) => process.argv[3] === undefined || p.nombre === process.argv[3]);
 mkdirSync(CAPTURAS, { recursive: true });
 await build({ root: RAIZ, logLevel: "warn", build: { outDir: "dist-e2e", emptyOutDir: true } });
@@ -76,7 +77,7 @@ try {
     await page.goto("http://127.0.0.1:4176/");
     await pulsar(page, "Partida local");
     await pulsar(page, /^Siguiente$/);
-    for (let i = 0; i < 2; i++) await pulsar(page, /Añadir bot/);
+    for (let i = 0; i < pantalla.bots; i++) await pulsar(page, /Añadir bot/);
     await pulsar(page, /^Siguiente$/);
     await pulsar(page, /^Siguiente$/);
     await page.locator('input[name="modo"][value="reinos"]').check();
@@ -112,7 +113,7 @@ try {
         await captura(`10-${m.escena}`);
       } else if (m.puja) {
         await page.waitForTimeout(700);
-        await captura("01-puja");
+        await captura(m.fase === "mando" ? "22-mando" : "01-puja");
         const monedas = page.locator(".rn-moneda");
         await monedas.nth(0).click();
         await monedas.nth(1).click();

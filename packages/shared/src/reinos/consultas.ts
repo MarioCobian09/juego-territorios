@@ -2,7 +2,18 @@
 import { getMap, neighbors } from "../maps/registro";
 import type { MapDefinition } from "../maps/definicion";
 import type { PlayerId, TerritoryId } from "../protocol/tipos";
-import { CIUDADES, ciudadDe, cuantas, MAPA_REINOS, PRECIO, PRECIO_CASTILLO, TOPE } from "./datos";
+import {
+  CIUDADES,
+  ciudadDe,
+  cuantas,
+  esMercenario,
+  MAPA_REINOS,
+  PRECIO,
+  PRECIO_CASTILLO,
+  PRECIO_CORONA,
+  reparto,
+  TOPE,
+} from "./datos";
 import type { Casilla, Compra, EstadoReinos, Tropa, Unidad } from "./tipos";
 
 const mapa = (): MapDefinition => getMap(MAPA_REINOS) as MapDefinition;
@@ -137,7 +148,7 @@ export const dondeFortificar = (e: EstadoReinos, p: PlayerId): TerritoryId[] =>
 export function dondeReclutar(e: EstadoReinos, p: PlayerId): TerritoryId[] {
   const sitios = new Set(dondeFortificar(e, p).filter((t) => !e.casillas[t]?.disputa));
   if (tieneVentaja(e, p, "reclutar")) {
-    for (const t of conectados(e, p, "ucrania-oeste")) sitios.add(t);
+    for (const t of conectados(e, p, "kiev")) sitios.add(t);
   }
   return [...sitios];
 }
@@ -163,11 +174,31 @@ export const precioDe = (e: EstadoReinos, p: PlayerId, que: Compra["que"]): numb
 
 /** Quiénes tienen que decidir ahora. */
 export function actoresReinos(e: EstadoReinos): PlayerId[] {
-  if (e.fase === "puja" || e.fase === "cartas") {
+  if (e.fase === "puja" || e.fase === "cartas" || e.fase === "mando") {
     return e.orden.filter((p) => e.jugadores[p]?.listo === false);
   }
-  const p = e.orden[e.indice];
-  return p === undefined ? [] : [p];
+  const p = ejercitoEnTurno(e);
+  return p === null ? [] : [e.mando[p] ?? p];
+}
+
+/** El ejército que juega ahora: el de un jugador o el mercenario que alguien manda esta ronda. */
+export const ejercitoEnTurno = (e: EstadoReinos): PlayerId | null => e.orden[e.indice] ?? null;
+
+/** El ejército que mueve `p` en este momento (el suyo, si no le toca con un mercenario). */
+export function ejercitoDe(e: EstadoReinos, p: PlayerId): PlayerId {
+  const t = e.fase === "ordenes" ? ejercitoEnTurno(e) : null;
+  return t !== null && e.mando[t] === p ? t : p;
+}
+
+/** Lacayos con los que arranca cada ciudad elegida. */
+export const lacayosIniciales = (e: EstadoReinos): number =>
+  reparto(Object.keys(e.jugadores).filter((p) => !esMercenario(p)).length).lacayos;
+
+/** ¿Puede comprar una carta de corona con `oro` monedas? */
+export function puedeComprarCorona(e: EstadoReinos, p: PlayerId, oro: number): boolean {
+  const j = e.jugadores[p];
+  if (!j || esMercenario(p) || e.coronasLibres < 1 || j.comproCorona) return false;
+  return oro >= PRECIO_CORONA;
 }
 
 /** Ciudades mayores que nadie ha elegido todavía (preparación). */

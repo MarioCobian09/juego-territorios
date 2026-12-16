@@ -12,14 +12,17 @@ import {
   disponibles,
   dondeFortificar,
   dondeReclutar,
+  ejercitoEnTurno,
+  lacayosIniciales,
   movibles,
   precioDe,
+  puedeComprarCorona,
   territoriosDe,
   valorTributo,
   vecinos,
   vecinosIniciales,
 } from "./consultas";
-import { ciudadDe, cuantas, esDeOro, PRECIO_CORONA, reparto, tropaVacia, UNIDADES } from "./datos";
+import { ciudadDe, cuantas, esDeOro, PRECIO_CORONA, tropaVacia, UNIDADES } from "./datos";
 import type { CartaReino, Casilla, Compra, EstadoReinos, JugadaReinos, Tropa } from "./tipos";
 
 /** Fuerza aproximada de una tropa en batalla. */
@@ -31,7 +34,7 @@ function amenaza(e: EstadoReinos, p: PlayerId, t: TerritoryId): number {
   let mayor = 0;
   for (const v of vecinos(t)) {
     const x = e.casillas[v];
-    if (x && x.dueno !== null && x.dueno !== p && x.dueno !== "neutral") {
+    if (x && x.dueno !== null && x.dueno !== p) {
       mayor = Math.max(mayor, fuerza(x.tropas));
     }
   }
@@ -57,7 +60,13 @@ function separar(t: Tropa, n: number, fuertes: boolean): Tropa {
   return salida;
 }
 
-function expansion(e: EstadoReinos, p: PlayerId, carta: CartaReino): JugadaReinos | null {
+/** `jefe`: quien manda en `p` si son mercenarios; sus tierras no se atacan. */
+function expansion(
+  e: EstadoReinos,
+  p: PlayerId,
+  carta: CartaReino,
+  jefe: PlayerId,
+): JugadaReinos | null {
   let mejor: { puntos: number; jugada: JugadaReinos } | null = null;
   for (const desde of territoriosDe(e, p)) {
     const origen = e.casillas[desde] as Casilla;
@@ -67,6 +76,7 @@ function expansion(e: EstadoReinos, p: PlayerId, carta: CartaReino): JugadaReino
       ? Math.min(libres, Math.ceil(amenaza(e, p, desde) * 0.4))
       : Math.min(libres, 0);
     const opciones = destinosExpansion(e, p, desde)
+      .filter((a) => jefe === p || e.casillas[a]?.dueno !== jefe)
       .map((a) => {
         const x = e.casillas[a] as Casilla;
         if (x.dueno === null || cuantas(x.tropas) === 0) {
@@ -150,9 +160,7 @@ function gasto(e: EstadoReinos, p: PlayerId): JugadaReinos | null {
   if (!j) return null;
   let oro = j.oro;
   const corona =
-    e.coronasLibres > 0 &&
-    !j.comproCorona &&
-    oro >= PRECIO_CORONA &&
+    puedeComprarCorona(e, p, oro) &&
     (oro >= PRECIO_CORONA + 5 || coronasDe(e, p) + 1 >= e.objetivo - 1);
   if (corona) oro -= PRECIO_CORONA;
   const lejos = frentes(e, p);
@@ -198,11 +206,14 @@ function cartas(mano: readonly CartaReino[], rng: Rng): [CartaReino, CartaReino]
 }
 
 /** Jugada del bot `p`. Siempre devuelve una que el motor acepta. */
-export function jugadaBot(state: GameState, p: PlayerId, rng: Rng): JugadaReinos {
+export function jugadaBot(state: GameState, yo: PlayerId, rng: Rng): JugadaReinos {
   const e = state.reinos as EstadoReinos;
+  // Al mando de los mercenarios juega con las tropas de ellos.
+  const p = e.fase === "ordenes" ? (ejercitoEnTurno(e) ?? yo) : yo;
   const j = e.jugadores[p];
   if (!j) return { tipo: "PASAR" };
   if (e.fase === "puja") return { tipo: "PUJAR", oro: rng.int(3) };
+  if (e.fase === "mando") return { tipo: "PUJAR", oro: Math.min(j.oro, rng.int(4)) };
   if (e.fase === "ciudades") return ciudadInicial(state, p, rng);
   if (e.fase === "cartas") return { tipo: "CARTAS", cartas: cartas(j.mano, rng) };
 
@@ -210,7 +221,9 @@ export function jugadaBot(state: GameState, p: PlayerId, rng: Rng): JugadaReinos
   if (!t) return { tipo: "PASAR" };
   if (t.extra && t.carta === "asalto") {
     const opciones = territoriosDe(e, p).flatMap((desde) =>
-      destinosAsalto(e, p, desde).map((a) => ({ desde, a })),
+      destinosAsalto(e, p, desde)
+        .filter((a) => yo === p || e.casillas[a]?.dueno !== yo)
+        .map((a) => ({ desde, a })),
     );
     opciones.sort((x, y) => interes(e, y.a) - interes(e, x.a));
     if (opciones[0]) return { tipo: "ASALTO", ...opciones[0] };
@@ -223,7 +236,7 @@ export function jugadaBot(state: GameState, p: PlayerId, rng: Rng): JugadaReinos
     }
     if (cobro) return { tipo: "TRIBUTO", ciudad: cobro.ciudad };
   } else if (t.orden) {
-    const jugada = expansion(e, p, t.carta) ?? maniobra(e, p);
+    const jugada = expansion(e, p, t.carta, yo) ?? maniobra(e, p);
     if (jugada) return jugada;
   } else if (t.maniobraGratis) {
     const m = maniobra(e, p);
@@ -257,19 +270,21 @@ function ciudadInicial(state: GameState, p: PlayerId, rng: Rng): JugadaReinos {
   });
   // Entre las dos mejores, al azar: que no empiecen todas las partidas igual.
   const territorio = opciones[rng.int(Math.min(2, opciones.length))] as TerritoryId;
-  const varias = reparto(state.turnOrder.length).ciudades > 1;
-  const vecino = varias
-    ? null
-    : (rng
-        .shuffle(vecinosIniciales(e, territorio))
-        .sort((a, b) => interes(e, b) - interes(e, a))[0] ?? null);
-  return { tipo: "CIUDAD", territorio, vecino, cuantos: vecino === null ? 0 : 4 };
+  const vecino =
+    rng.shuffle(vecinosIniciales(e, territorio)).sort((a, b) => interes(e, b) - interes(e, a))[0] ??
+    null;
+  return {
+    tipo: "CIUDAD",
+    territorio,
+    vecino,
+    cuantos: vecino === null ? 0 : Math.floor(lacayosIniciales(e) * 0.4),
+  };
 }
 
 /** Lo mínimo cuando a alguien se le acaba el tiempo: elige por él y pasa sus órdenes. */
 export function jugadaSinTiempo(state: GameState, p: PlayerId, rng: Rng): JugadaReinos {
   const fase = state.reinos?.fase;
-  if (fase === "puja") return { tipo: "PUJAR", oro: 0 };
+  if (fase === "puja" || fase === "mando") return { tipo: "PUJAR", oro: 0 };
   if (fase === "ordenes") return { tipo: "PASAR" };
   return jugadaBot(state, p, rng);
 }

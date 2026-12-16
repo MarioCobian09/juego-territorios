@@ -4,6 +4,10 @@ import type { CartaReino, Tropa, Unidad } from "./tipos";
 
 export const MAPA_REINOS = "europa";
 
+/** Nombres de los ejércitos mercenarios dentro de `jugadores` y `casillas`. */
+export const MERCENARIOS: readonly string[] = ["neutral", "neutral2"];
+export const esMercenario = (p: string | null): boolean => p !== null && MERCENARIOS.includes(p);
+
 /** De la más barata a la más cara: también es el orden en que se quitan las bajas. */
 export const UNIDADES: readonly Unidad[] = ["lacayo", "arquero", "caballeria", "asedio"];
 export const PRECIO: Readonly<Record<Unidad, number>> = {
@@ -42,20 +46,20 @@ const c = (
 
 export const CIUDADES: readonly Ciudad[] = [
   c("inglaterra", "Londres", 3, "arqueros"),
-  c("francia-norte", "París", 3, "caballeria"),
-  c("espana-norte", "Madrid", 3, "lacayos"),
-  c("italia-sur", "Roma", 4, "corona"),
-  c("alemania-norte", "Berlín", 4, "maniobra"),
+  c("francia", "París", 3, "caballeria"),
+  c("castilla", "Madrid", 3, "lacayos"),
+  c("roma", "Roma", 4, "corona"),
+  c("sajonia", "Berlín", 4, "maniobra"),
   c("suecia", "Estocolmo", 3, "botin"),
   c("turquia", "Constantinopla", 3, "asedio"),
-  c("ucrania-oeste", "Kiev", 3, "reclutar"),
+  c("kiev", "Kiev", 2, "reclutar"),
   c("irlanda", "Dublín", 2),
-  c("alpes", "Zúrich", 2),
+  c("suabia", "Zúrich", 2),
   c("hungria", "Buda", 3),
   c("polonia", "Varsovia", 2),
   c("grecia", "Atenas", 2),
-  c("rusia-oeste", "Moscú", 2),
-  c("portugal", "Lisboa", 2),
+  c("novgorod", "Nóvgorod", 4),
+  c("argelia", "Bugía", 3),
 ];
 
 const POR_TERRITORIO = new Map(CIUDADES.map((x) => [x.territorio, x]));
@@ -80,9 +84,25 @@ export const tropaVacia = (): Tropa => ({ lacayo: 0, arquero: 0, caballeria: 0, 
 export const tropa = (t: Partial<Tropa>): Tropa => ({ ...tropaVacia(), ...t });
 export const cuantas = (t: Tropa): number => t.lacayo + t.arquero + t.caballeria + t.asedio;
 
-/** Coronas para ganar y ciudades iniciales de cada jugador según cuántos sean. */
-export function reparto(jugadores: number): { objetivo: number; ciudades: number } {
-  if (jugadores === 2) return { objetivo: 10, ciudades: 3 };
-  if (jugadores === 3) return { objetivo: 8, ciudades: 2 };
-  return { objetivo: 7, ciudades: 1 };
+export interface Reparto {
+  /** Coronas para ganar. */
+  objetivo: number;
+  /** Ciudades que elige cada jugador, con cuántos lacayos cada una y cuántas con castillo. */
+  ciudades: number;
+  lacayos: number;
+  castillos: number;
+  /** Ejércitos mercenarios y ciudades mayores de cada uno. */
+  mercenarios: number;
+  suyas: number;
+}
+
+/** Preparación según cuántos jueguen (SPEC-REG-004 §3.1 y §3.10). */
+export function reparto(jugadores: number): Reparto {
+  if (jugadores === 2) {
+    return { objetivo: 10, ciudades: 3, lacayos: 5, castillos: 2, mercenarios: 2, suyas: 1 };
+  }
+  if (jugadores === 3) {
+    return { objetivo: 8, ciudades: 2, lacayos: 5, castillos: 1, mercenarios: 1, suyas: 2 };
+  }
+  return { objetivo: 7, ciudades: 1, lacayos: 10, castillos: 1, mercenarios: 0, suyas: 0 };
 }

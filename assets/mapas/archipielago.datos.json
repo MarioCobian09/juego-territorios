@@ -2,7 +2,7 @@
  "id": "archipielago",
  "name": "Archipiélago",
  "width": 1600,
- "height": 1009,
+ "height": 1032,
  "continents": [
   {
    "id": "escarcha",
@@ -25,7 +25,7 @@
   {
    "id": "vinas",
    "name": "Las Viñas",
-   "bonus": 5,
+   "bonus": 4,
    "color": "#a06ab4"
   },
   {
@@ -37,7 +37,7 @@
   {
    "id": "jade",
    "name": "Jade",
-   "bonus": 5,
+   "bonus": 4,
    "color": "#3fa7a3"
   },
   {
@@ -67,57 +67,12 @@
  ],
  "territories": [
   {
-   "id": "ventisca",
-   "name": "Ventisca",
-   "continent": "escarcha",
-   "anchor": [
-    273.5,
-    186.5
-   ]
-  },
-  {
-   "id": "glaciar",
-   "name": "Glaciar",
-   "continent": "escarcha",
-   "anchor": [
-    246.9,
-    269.2
-   ]
-  },
-  {
-   "id": "tempano",
-   "name": "Témpano",
-   "continent": "escarcha",
-   "anchor": [
-    284.7,
-    362.2
-   ]
-  },
-  {
    "id": "hielofirme",
    "name": "Hielofirme",
    "continent": "escarcha",
    "anchor": [
-    92.6,
-    270.2
-   ]
-  },
-  {
-   "id": "aurora",
-   "name": "Aurora",
-   "continent": "escarcha",
-   "anchor": [
-    205.8,
-    349
-   ]
-  },
-  {
-   "id": "nevada",
-   "name": "Nevada",
-   "continent": "escarcha",
-   "anchor": [
-    179.9,
-    190.3
+    91.7,
+    283.4
    ]
   },
   {
@@ -125,8 +80,53 @@
    "name": "Cumbre Blanca",
    "continent": "escarcha",
    "anchor": [
-    154.3,
-    310.3
+    141,
+    336.3
+   ]
+  },
+  {
+   "id": "nevada",
+   "name": "Nevada",
+   "continent": "escarcha",
+   "anchor": [
+    185.8,
+    232.5
+   ]
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "continent": "escarcha",
+   "anchor": [
+    188.3,
+    401.3
+   ]
+  },
+  {
+   "id": "glaciar",
+   "name": "Glaciar",
+   "continent": "escarcha",
+   "anchor": [
+    264.6,
+    162.6
+   ]
+  },
+  {
+   "id": "ventisca",
+   "name": "Ventisca",
+   "continent": "escarcha",
+   "anchor": [
+    258.7,
+    354.9
+   ]
+  },
+  {
+   "id": "tempano",
+   "name": "Témpano",
+   "continent": "escarcha",
+   "anchor": [
+    273.7,
+    270.9
    ]
   },
   {
@@ -134,44 +134,8 @@
    "name": "Abetal",
    "continent": "pinares",
    "anchor": [
-    353.2,
-    179.2
-   ]
-  },
-  {
-   "id": "claro-verde",
-   "name": "Claro Verde",
-   "continent": "pinares",
-   "anchor": [
-    541.1,
-    200
-   ]
-  },
-  {
-   "id": "cedros",
-   "name": "Cedros",
-   "continent": "pinares",
-   "anchor": [
-    497.2,
-    257.1
-   ]
-  },
-  {
-   "id": "rocio",
-   "name": "Rocío",
-   "continent": "pinares",
-   "anchor": [
-    437.8,
-    316.9
-   ]
-  },
-  {
-   "id": "helechal",
-   "name": "Helechal",
-   "continent": "pinares",
-   "anchor": [
-    455.5,
-    160.5
+    333.9,
+    237.3
    ]
   },
   {
@@ -179,8 +143,8 @@
    "name": "Musgo",
    "continent": "pinares",
    "anchor": [
-    347.7,
-    308.2
+    343.5,
+    356.2
    ]
   },
   {
@@ -188,62 +152,44 @@
    "name": "Umbría",
    "continent": "pinares",
    "anchor": [
-    413.6,
-    240.9
+    393.2,
+    314.6
    ]
   },
   {
-   "id": "vigia",
-   "name": "Vigía",
-   "continent": "corona",
+   "id": "rocio",
+   "name": "Rocío",
+   "continent": "pinares",
    "anchor": [
-    780.3,
-    357.7
+    405.6,
+    206.7
    ]
   },
   {
-   "id": "torre-alta",
-   "name": "Torre Alta",
-   "continent": "corona",
+   "id": "helechal",
+   "name": "Helechal",
+   "continent": "pinares",
    "anchor": [
-    670.1,
-    523
+    443.1,
+    282.5
    ]
   },
   {
-   "id": "mercado",
-   "name": "Mercado",
-   "continent": "corona",
+   "id": "cedros",
+   "name": "Cedros",
+   "continent": "pinares",
    "anchor": [
-    716.3,
-    360.4
+    431.8,
+    395.8
    ]
   },
   {
-   "id": "dorado",
-   "name": "Dorado",
-   "continent": "corona",
+   "id": "claro-verde",
+   "name": "Claro Verde",
+   "continent": "pinares",
    "anchor": [
-    650.5,
-    410.5
-   ]
-  },
-  {
-   "id": "cetro",
-   "name": "Cetro",
-   "continent": "corona",
-   "anchor": [
-    749.1,
-    456.3
-   ]
-  },
-  {
-   "id": "plaza-mayor",
-   "name": "Plaza Mayor",
-   "continent": "corona",
-   "anchor": [
-    862.7,
-    352.4
+    497,
+    279.5
    ]
   },
   {
@@ -251,8 +197,35 @@
    "name": "Puerta Real",
    "continent": "corona",
    "anchor": [
-    614.3,
-    487.4
+    608,
+    491.1
+   ]
+  },
+  {
+   "id": "dorado",
+   "name": "Dorado",
+   "continent": "corona",
+   "anchor": [
+    620.7,
+    401.7
+   ]
+  },
+  {
+   "id": "torre-alta",
+   "name": "Torre Alta",
+   "continent": "corona",
+   "anchor": [
+    662,
+    646.8
+   ]
+  },
+  {
+   "id": "mercado",
+   "name": "Mercado",
+   "continent": "corona",
+   "anchor": [
+    685.9,
+    582.7
    ]
   },
   {
@@ -260,62 +233,35 @@
    "name": "Estandarte",
    "continent": "corona",
    "anchor": [
-    747.5,
-    563.8
+    694,
+    447.9
    ]
   },
   {
-   "id": "racimo",
-   "name": "Racimo",
-   "continent": "vinas",
+   "id": "cetro",
+   "name": "Cetro",
+   "continent": "corona",
    "anchor": [
-    914.6,
-    511.8
+    745.8,
+    548
    ]
   },
   {
-   "id": "lagar",
-   "name": "Lagar",
-   "continent": "vinas",
+   "id": "vigia",
+   "name": "Vigía",
+   "continent": "corona",
    "anchor": [
-    839.8,
-    451.8
+    771,
+    453.1
    ]
   },
   {
-   "id": "olivar",
-   "name": "Olivar",
-   "continent": "vinas",
+   "id": "plaza-mayor",
+   "name": "Plaza Mayor",
+   "continent": "corona",
    "anchor": [
-    1003.1,
-    494.7
-   ]
-  },
-  {
-   "id": "vendimia",
-   "name": "Vendimia",
-   "continent": "vinas",
-   "anchor": [
-    932.3,
-    420.5
-   ]
-  },
-  {
-   "id": "bodega",
-   "name": "Bodega",
-   "continent": "vinas",
-   "anchor": [
-    895.3,
-    605.7
-   ]
-  },
-  {
-   "id": "mosto",
-   "name": "Mosto",
-   "continent": "vinas",
-   "anchor": [
-    988.7,
-    578.7
+    815.7,
+    363
    ]
   },
   {
@@ -323,62 +269,62 @@
    "name": "Parral",
    "continent": "vinas",
    "anchor": [
-    828,
-    550.3
+    806.1,
+    616.1
    ]
   },
   {
-   "id": "siroco",
-   "name": "Siroco",
-   "continent": "dunas",
+   "id": "lagar",
+   "name": "Lagar",
+   "continent": "vinas",
    "anchor": [
-    1203.9,
-    231.4
+    837.6,
+    512
    ]
   },
   {
-   "id": "espejismo",
-   "name": "Espejismo",
-   "continent": "dunas",
+   "id": "bodega",
+   "name": "Bodega",
+   "continent": "vinas",
    "anchor": [
-    1302,
-    365.8
+    877.3,
+    421.5
    ]
   },
   {
-   "id": "caravana",
-   "name": "Caravana",
-   "continent": "dunas",
+   "id": "racimo",
+   "name": "Racimo",
+   "continent": "vinas",
    "anchor": [
-    1226.2,
-    340.3
+    875.6,
+    601.6
    ]
   },
   {
-   "id": "arenal",
-   "name": "Arenal",
-   "continent": "dunas",
+   "id": "vendimia",
+   "name": "Vendimia",
+   "continent": "vinas",
    "anchor": [
-    1286.2,
-    235
+    928.1,
+    506.5
    ]
   },
   {
-   "id": "palmeral",
-   "name": "Palmeral",
-   "continent": "dunas",
+   "id": "mosto",
+   "name": "Mosto",
+   "continent": "vinas",
    "anchor": [
-    1472.2,
-    220.8
+    955.7,
+    617.8
    ]
   },
   {
-   "id": "duna-roja",
-   "name": "Duna Roja",
-   "continent": "dunas",
+   "id": "olivar",
+   "name": "Olivar",
+   "continent": "vinas",
    "anchor": [
-    1376,
-    187.7
+    1031.3,
+    537.5
    ]
   },
   {
@@ -386,44 +332,62 @@
    "name": "Oasis",
    "continent": "dunas",
    "anchor": [
-    1147.7,
-    307.9
+    1161.3,
+    346.3
    ]
   },
   {
-   "id": "loto",
-   "name": "Loto",
-   "continent": "jade",
+   "id": "siroco",
+   "name": "Siroco",
+   "continent": "dunas",
    "anchor": [
-    1423.4,
-    366.1
+    1180.4,
+    237.6
    ]
   },
   {
-   "id": "rio-jade",
-   "name": "Río Jade",
-   "continent": "jade",
+   "id": "caravana",
+   "name": "Caravana",
+   "continent": "dunas",
    "anchor": [
-    1500.3,
-    434.6
+    1226.7,
+    340.4
    ]
   },
   {
-   "id": "templo",
-   "name": "Templo",
-   "continent": "jade",
+   "id": "arenal",
+   "name": "Arenal",
+   "continent": "dunas",
    "anchor": [
-    1468.2,
-    292.8
+    1241.9,
+    197.6
    ]
   },
   {
-   "id": "farolillo",
-   "name": "Farolillo",
-   "continent": "jade",
+   "id": "espejismo",
+   "name": "Espejismo",
+   "continent": "dunas",
    "anchor": [
-    1524.3,
-    347.6
+    1248.5,
+    425
+   ]
+  },
+  {
+   "id": "duna-roja",
+   "name": "Duna Roja",
+   "continent": "dunas",
+   "anchor": [
+    1251.1,
+    283.1
+   ]
+  },
+  {
+   "id": "palmeral",
+   "name": "Palmeral",
+   "continent": "dunas",
+   "anchor": [
+    1297.6,
+    261.1
    ]
   },
   {
@@ -431,17 +395,8 @@
    "name": "Bambú",
    "continent": "jade",
    "anchor": [
-    1363.5,
-    443.2
-   ]
-  },
-  {
-   "id": "grulla",
-   "name": "Grulla",
-   "continent": "jade",
-   "anchor": [
-    1433.8,
-    464.1
+    1317.1,
+    373.8
    ]
   },
   {
@@ -449,8 +404,53 @@
    "name": "Pagoda",
    "continent": "jade",
    "anchor": [
-    1377.9,
-    285.9
+    1326.7,
+    220.6
+   ]
+  },
+  {
+   "id": "loto",
+   "name": "Loto",
+   "continent": "jade",
+   "anchor": [
+    1367.5,
+    483.3
+   ]
+  },
+  {
+   "id": "grulla",
+   "name": "Grulla",
+   "continent": "jade",
+   "anchor": [
+    1381.5,
+    301.9
+   ]
+  },
+  {
+   "id": "templo",
+   "name": "Templo",
+   "continent": "jade",
+   "anchor": [
+    1426,
+    384.3
+   ]
+  },
+  {
+   "id": "rio-jade",
+   "name": "Río Jade",
+   "continent": "jade",
+   "anchor": [
+    1463.7,
+    491.3
+   ]
+  },
+  {
+   "id": "farolillo",
+   "name": "Farolillo",
+   "continent": "jade",
+   "anchor": [
+    1517.6,
+    457.9
    ]
   },
   {
@@ -458,53 +458,8 @@
    "name": "Caldera",
    "continent": "ceniza",
    "anchor": [
-    113.1,
-    601.3
-   ]
-  },
-  {
-   "id": "fragua",
-   "name": "Fragua",
-   "continent": "ceniza",
-   "anchor": [
-    266.8,
-    575.3
-   ]
-  },
-  {
-   "id": "crater",
-   "name": "Cráter",
-   "continent": "ceniza",
-   "anchor": [
-    340.1,
-    634.5
-   ]
-  },
-  {
-   "id": "brasa",
-   "name": "Brasa",
-   "continent": "ceniza",
-   "anchor": [
-    181.4,
-    548
-   ]
-  },
-  {
-   "id": "humareda",
-   "name": "Humareda",
-   "continent": "ceniza",
-   "anchor": [
-    205.5,
-    652.1
-   ]
-  },
-  {
-   "id": "carbon",
-   "name": "Carbón",
-   "continent": "ceniza",
-   "anchor": [
-    289.5,
-    709.9
+    151.4,
+    642.9
    ]
   },
   {
@@ -512,8 +467,17 @@
    "name": "Lava",
    "continent": "ceniza",
    "anchor": [
-    123.7,
-    711.3
+    153.6,
+    770.4
+   ]
+  },
+  {
+   "id": "brasa",
+   "name": "Brasa",
+   "continent": "ceniza",
+   "anchor": [
+    200.2,
+    552.4
    ]
   },
   {
@@ -521,26 +485,44 @@
    "name": "Obsidiana",
    "continent": "ceniza",
    "anchor": [
-    204.1,
-    757.2
+    203.6,
+    732.1
    ]
   },
   {
-   "id": "laguna",
-   "name": "Laguna",
-   "continent": "coral",
+   "id": "humareda",
+   "name": "Humareda",
+   "continent": "ceniza",
    "anchor": [
-    790.3,
-    817.1
+    237.9,
+    626.6
    ]
   },
   {
-   "id": "perla",
-   "name": "Perla",
-   "continent": "coral",
+   "id": "fragua",
+   "name": "Fragua",
+   "continent": "ceniza",
    "anchor": [
-    561.6,
-    828.4
+    267,
+    703.5
+   ]
+  },
+  {
+   "id": "carbon",
+   "name": "Carbón",
+   "continent": "ceniza",
+   "anchor": [
+    291.8,
+    575.2
+   ]
+  },
+  {
+   "id": "crater",
+   "name": "Cráter",
+   "continent": "ceniza",
+   "anchor": [
+    331.2,
+    626.2
    ]
   },
   {
@@ -548,26 +530,17 @@
    "name": "Arrecife",
    "continent": "coral",
    "anchor": [
-    483.3,
-    778.2
+    412.6,
+    767
    ]
   },
   {
-   "id": "anemona",
-   "name": "Anémona",
+   "id": "perla",
+   "name": "Perla",
    "continent": "coral",
    "anchor": [
-    712.1,
-    767.5
-   ]
-  },
-  {
-   "id": "bahia-rosa",
-   "name": "Bahía Rosa",
-   "continent": "coral",
-   "anchor": [
-    657.5,
-    844.1
+    466.2,
+    802.8
    ]
   },
   {
@@ -575,8 +548,8 @@
    "name": "Marea",
    "continent": "coral",
    "anchor": [
-    568,
-    721
+    534.8,
+    831.8
    ]
   },
   {
@@ -584,35 +557,35 @@
    "name": "Caracola",
    "continent": "coral",
    "anchor": [
-    632.2,
-    753.1
+    565,
+    733.6
    ]
   },
   {
-   "id": "manglar",
-   "name": "Manglar",
-   "continent": "selva",
+   "id": "bahia-rosa",
+   "name": "Bahía Rosa",
+   "continent": "coral",
    "anchor": [
-    1347.4,
-    664
+    636.4,
+    844.3
    ]
   },
   {
-   "id": "lianas",
-   "name": "Lianas",
-   "continent": "selva",
+   "id": "anemona",
+   "name": "Anémona",
+   "continent": "coral",
    "anchor": [
-    1274.3,
-    626.7
+    662.6,
+    755.6
    ]
   },
   {
-   "id": "tucan",
-   "name": "Tucán",
-   "continent": "selva",
+   "id": "laguna",
+   "name": "Laguna",
+   "continent": "coral",
    "anchor": [
-    1249.4,
-    769.9
+    779.2,
+    820.7
    ]
   },
   {
@@ -620,35 +593,8 @@
    "name": "Jaguar",
    "continent": "selva",
    "anchor": [
-    1121.2,
-    697.6
-   ]
-  },
-  {
-   "id": "colibri",
-   "name": "Colibrí",
-   "continent": "selva",
-   "anchor": [
-    1398.1,
-    753.8
-   ]
-  },
-  {
-   "id": "ceiba",
-   "name": "Ceiba",
-   "continent": "selva",
-   "anchor": [
-    1192.8,
-    634.3
-   ]
-  },
-  {
-   "id": "cascada",
-   "name": "Cascada",
-   "continent": "selva",
-   "anchor": [
-    1328.7,
-    795.4
+    1131,
+    691.5
    ]
   },
   {
@@ -656,26 +602,62 @@
    "name": "Orquídea",
    "continent": "selva",
    "anchor": [
-    1163.8,
-    760.4
+    1155.3,
+    823.7
    ]
   },
   {
-   "id": "niebla",
-   "name": "Niebla",
-   "continent": "faros",
+   "id": "ceiba",
+   "name": "Ceiba",
+   "continent": "selva",
    "anchor": [
-    889.9,
-    194.8
+    1225.2,
+    661.9
    ]
   },
   {
-   "id": "gaviota",
-   "name": "Gaviota",
-   "continent": "faros",
+   "id": "tucan",
+   "name": "Tucán",
+   "continent": "selva",
    "anchor": [
-    899.3,
-    114.4
+    1215.7,
+    773
+   ]
+  },
+  {
+   "id": "lianas",
+   "name": "Lianas",
+   "continent": "selva",
+   "anchor": [
+    1260.7,
+    824.8
+   ]
+  },
+  {
+   "id": "cascada",
+   "name": "Cascada",
+   "continent": "selva",
+   "anchor": [
+    1282.6,
+    713.9
+   ]
+  },
+  {
+   "id": "manglar",
+   "name": "Manglar",
+   "continent": "selva",
+   "anchor": [
+    1328.5,
+    804
+   ]
+  },
+  {
+   "id": "colibri",
+   "name": "Colibrí",
+   "continent": "selva",
+   "anchor": [
+    1350.8,
+    727.6
    ]
   },
   {
@@ -683,8 +665,26 @@
    "name": "Faro Viejo",
    "continent": "faros",
    "anchor": [
-    818.2,
-    152.6
+    742.4,
+    213.2
+   ]
+  },
+  {
+   "id": "niebla",
+   "name": "Niebla",
+   "continent": "faros",
+   "anchor": [
+    838.3,
+    234.5
+   ]
+  },
+  {
+   "id": "gaviota",
+   "name": "Gaviota",
+   "continent": "faros",
+   "anchor": [
+    912.2,
+    202.2
    ]
   },
   {
@@ -692,39 +692,47 @@
    "name": "Ancla",
    "continent": "faros",
    "anchor": [
-    962,
-    164.7
+    953.5,
+    255.1
    ]
   }
  ],
  "links": [
   [
-   "ventisca",
-   "nevada"
-  ],
-  [
-   "ventisca",
-   "glaciar"
-  ],
-  [
-   "ventisca",
-   "musgo"
-  ],
-  [
-   "ventisca",
-   "abetal"
-  ],
-  [
-   "glaciar",
-   "nevada"
-  ],
-  [
-   "glaciar",
+   "hielofirme",
    "cumbre-blanca"
   ],
   [
-   "glaciar",
+   "hielofirme",
+   "nevada"
+  ],
+  [
+   "cumbre-blanca",
+   "nevada"
+  ],
+  [
+   "cumbre-blanca",
    "aurora"
+  ],
+  [
+   "cumbre-blanca",
+   "ventisca"
+  ],
+  [
+   "nevada",
+   "glaciar"
+  ],
+  [
+   "nevada",
+   "ventisca"
+  ],
+  [
+   "nevada",
+   "tempano"
+  ],
+  [
+   "aurora",
+   "ventisca"
   ],
   [
    "glaciar",
@@ -732,27 +740,23 @@
   ],
   [
    "glaciar",
+   "abetal"
+  ],
+  [
+   "ventisca",
+   "tempano"
+  ],
+  [
+   "ventisca",
    "musgo"
   ],
   [
    "tempano",
-   "musgo"
+   "abetal"
   ],
   [
    "tempano",
-   "aurora"
-  ],
-  [
-   "hielofirme",
-   "cumbre-blanca"
-  ],
-  [
-   "hielofirme",
-   "nevada"
-  ],
-  [
-   "aurora",
-   "cumbre-blanca"
+   "musgo"
   ],
   [
    "abetal",
@@ -764,58 +768,82 @@
   ],
   [
    "abetal",
-   "helechal"
-  ],
-  [
-   "claro-verde",
-   "helechal"
-  ],
-  [
-   "claro-verde",
-   "cedros"
-  ],
-  [
-   "cedros",
-   "helechal"
-  ],
-  [
-   "cedros",
-   "umbria"
-  ],
-  [
-   "cedros",
    "rocio"
-  ],
-  [
-   "rocio",
-   "umbria"
-  ],
-  [
-   "rocio",
-   "musgo"
-  ],
-  [
-   "helechal",
-   "umbria"
   ],
   [
    "musgo",
    "umbria"
   ],
   [
-   "nevada",
-   "cumbre-blanca"
+   "musgo",
+   "cedros"
   ],
   [
-   "vigia",
+   "umbria",
+   "rocio"
+  ],
+  [
+   "umbria",
+   "helechal"
+  ],
+  [
+   "umbria",
+   "cedros"
+  ],
+  [
+   "rocio",
+   "helechal"
+  ],
+  [
+   "helechal",
+   "claro-verde"
+  ],
+  [
+   "puerta-real",
+   "dorado"
+  ],
+  [
+   "puerta-real",
    "mercado"
   ],
   [
-   "vigia",
+   "puerta-real",
+   "estandarte"
+  ],
+  [
+   "dorado",
+   "estandarte"
+  ],
+  [
+   "torre-alta",
+   "mercado"
+  ],
+  [
+   "mercado",
+   "estandarte"
+  ],
+  [
+   "mercado",
    "cetro"
   ],
   [
-   "vigia",
+   "estandarte",
+   "cetro"
+  ],
+  [
+   "estandarte",
+   "vigia"
+  ],
+  [
+   "cetro",
+   "vigia"
+  ],
+  [
+   "cetro",
+   "parral"
+  ],
+  [
+   "cetro",
    "lagar"
   ],
   [
@@ -823,192 +851,96 @@
    "plaza-mayor"
   ],
   [
-   "racimo",
-   "vendimia"
-  ],
-  [
-   "racimo",
+   "vigia",
    "lagar"
   ],
   [
-   "racimo",
-   "parral"
-  ],
-  [
-   "racimo",
+   "vigia",
    "bodega"
   ],
   [
-   "racimo",
-   "mosto"
-  ],
-  [
-   "racimo",
-   "olivar"
-  ],
-  [
-   "lagar",
-   "plaza-mayor"
-  ],
-  [
-   "lagar",
-   "cetro"
-  ],
-  [
-   "lagar",
-   "parral"
-  ],
-  [
-   "lagar",
-   "vendimia"
-  ],
-  [
-   "torre-alta",
-   "estandarte"
-  ],
-  [
-   "torre-alta",
-   "cetro"
-  ],
-  [
-   "torre-alta",
-   "dorado"
-  ],
-  [
-   "torre-alta",
-   "puerta-real"
-  ],
-  [
-   "olivar",
-   "vendimia"
-  ],
-  [
-   "olivar",
-   "mosto"
-  ],
-  [
-   "mercado",
-   "dorado"
-  ],
-  [
-   "mercado",
-   "cetro"
-  ],
-  [
-   "vendimia",
-   "plaza-mayor"
-  ],
-  [
-   "dorado",
-   "puerta-real"
-  ],
-  [
-   "dorado",
-   "cetro"
-  ],
-  [
-   "cetro",
-   "estandarte"
-  ],
-  [
-   "cetro",
-   "parral"
-  ],
-  [
-   "bodega",
-   "mosto"
-  ],
-  [
-   "bodega",
-   "parral"
+   "plaza-mayor",
+   "bodega"
   ],
   [
    "parral",
-   "estandarte"
+   "lagar"
   ],
   [
-   "siroco",
-   "arenal"
+   "parral",
+   "racimo"
   ],
   [
-   "siroco",
-   "oasis"
+   "lagar",
+   "bodega"
   ],
   [
-   "siroco",
+   "lagar",
+   "racimo"
+  ],
+  [
+   "lagar",
+   "vendimia"
+  ],
+  [
+   "bodega",
+   "vendimia"
+  ],
+  [
+   "racimo",
+   "vendimia"
+  ],
+  [
+   "racimo",
+   "mosto"
+  ],
+  [
+   "vendimia",
+   "mosto"
+  ],
+  [
+   "vendimia",
+   "olivar"
+  ],
+  [
+   "mosto",
+   "olivar"
+  ],
+  [
+   "oasis",
+   "siroco"
+  ],
+  [
+   "oasis",
    "caravana"
   ],
   [
-   "loto",
-   "pagoda"
-  ],
-  [
-   "loto",
+   "oasis",
    "espejismo"
   ],
   [
-   "loto",
-   "bambu"
-  ],
-  [
-   "loto",
-   "grulla"
-  ],
-  [
-   "loto",
-   "rio-jade"
-  ],
-  [
-   "loto",
-   "farolillo"
-  ],
-  [
-   "loto",
-   "templo"
-  ],
-  [
-   "rio-jade",
-   "farolillo"
-  ],
-  [
-   "rio-jade",
-   "grulla"
-  ],
-  [
-   "templo",
-   "farolillo"
-  ],
-  [
-   "templo",
-   "palmeral"
-  ],
-  [
-   "templo",
-   "pagoda"
-  ],
-  [
-   "espejismo",
+   "siroco",
    "caravana"
   ],
   [
-   "espejismo",
+   "siroco",
+   "arenal"
+  ],
+  [
+   "siroco",
+   "duna-roja"
+  ],
+  [
+   "caravana",
+   "espejismo"
+  ],
+  [
+   "caravana",
+   "duna-roja"
+  ],
+  [
+   "caravana",
    "bambu"
-  ],
-  [
-   "espejismo",
-   "pagoda"
-  ],
-  [
-   "espejismo",
-   "arenal"
-  ],
-  [
-   "caravana",
-   "arenal"
-  ],
-  [
-   "caravana",
-   "oasis"
   ],
   [
    "arenal",
@@ -1016,27 +948,83 @@
   ],
   [
    "arenal",
+   "palmeral"
+  ],
+  [
+   "arenal",
    "pagoda"
+  ],
+  [
+   "espejismo",
+   "bambu"
+  ],
+  [
+   "espejismo",
+   "loto"
+  ],
+  [
+   "duna-roja",
+   "palmeral"
+  ],
+  [
+   "duna-roja",
+   "bambu"
+  ],
+  [
+   "palmeral",
+   "bambu"
+  ],
+  [
+   "palmeral",
+   "pagoda"
+  ],
+  [
+   "palmeral",
+   "grulla"
+  ],
+  [
+   "bambu",
+   "loto"
   ],
   [
    "bambu",
    "grulla"
   ],
   [
-   "pagoda",
-   "palmeral"
+   "bambu",
+   "templo"
   ],
   [
    "pagoda",
-   "duna-roja"
+   "grulla"
   ],
   [
-   "palmeral",
-   "duna-roja"
+   "loto",
+   "templo"
+  ],
+  [
+   "loto",
+   "rio-jade"
+  ],
+  [
+   "grulla",
+   "templo"
+  ],
+  [
+   "templo",
+   "rio-jade"
+  ],
+  [
+   "templo",
+   "farolillo"
+  ],
+  [
+   "rio-jade",
+   "farolillo"
   ],
   [
    "caldera",
-   "humareda"
+   "lava"
   ],
   [
    "caldera",
@@ -1044,90 +1032,62 @@
   ],
   [
    "caldera",
-   "lava"
-  ],
-  [
-   "fragua",
-   "crater"
-  ],
-  [
-   "fragua",
-   "brasa"
-  ],
-  [
-   "fragua",
-   "humareda"
-  ],
-  [
-   "fragua",
-   "carbon"
-  ],
-  [
-   "crater",
-   "carbon"
-  ],
-  [
-   "brasa",
-   "humareda"
-  ],
-  [
-   "humareda",
-   "lava"
-  ],
-  [
-   "humareda",
    "obsidiana"
   ],
   [
-   "humareda",
-   "carbon"
-  ],
-  [
-   "carbon",
-   "obsidiana"
+   "caldera",
+   "humareda"
   ],
   [
    "lava",
    "obsidiana"
   ],
   [
-   "laguna",
-   "anemona"
+   "brasa",
+   "humareda"
   ],
   [
-   "laguna",
-   "bahia-rosa"
+   "brasa",
+   "carbon"
   ],
   [
-   "perla",
-   "bahia-rosa"
+   "obsidiana",
+   "humareda"
   ],
   [
-   "perla",
-   "caracola"
+   "obsidiana",
+   "fragua"
   ],
   [
-   "perla",
-   "marea"
+   "humareda",
+   "fragua"
   ],
   [
-   "perla",
-   "arrecife"
+   "humareda",
+   "carbon"
+  ],
+  [
+   "humareda",
+   "crater"
+  ],
+  [
+   "fragua",
+   "crater"
+  ],
+  [
+   "carbon",
+   "crater"
   ],
   [
    "arrecife",
+   "perla"
+  ],
+  [
+   "perla",
    "marea"
   ],
   [
-   "anemona",
-   "caracola"
-  ],
-  [
-   "anemona",
-   "bahia-rosa"
-  ],
-  [
-   "bahia-rosa",
+   "perla",
    "caracola"
   ],
   [
@@ -1135,60 +1095,88 @@
    "caracola"
   ],
   [
-   "manglar",
-   "lianas"
+   "marea",
+   "bahia-rosa"
   ],
   [
-   "manglar",
+   "caracola",
+   "bahia-rosa"
+  ],
+  [
+   "caracola",
+   "anemona"
+  ],
+  [
+   "bahia-rosa",
+   "anemona"
+  ],
+  [
+   "bahia-rosa",
+   "laguna"
+  ],
+  [
+   "anemona",
+   "laguna"
+  ],
+  [
+   "jaguar",
+   "orquidea"
+  ],
+  [
+   "jaguar",
+   "ceiba"
+  ],
+  [
+   "jaguar",
    "tucan"
   ],
   [
-   "manglar",
+   "orquidea",
+   "tucan"
+  ],
+  [
+   "orquidea",
+   "lianas"
+  ],
+  [
+   "ceiba",
+   "tucan"
+  ],
+  [
+   "ceiba",
    "cascada"
+  ],
+  [
+   "tucan",
+   "lianas"
+  ],
+  [
+   "tucan",
+   "cascada"
+  ],
+  [
+   "lianas",
+   "cascada"
+  ],
+  [
+   "lianas",
+   "manglar"
+  ],
+  [
+   "cascada",
+   "manglar"
+  ],
+  [
+   "cascada",
+   "colibri"
   ],
   [
    "manglar",
    "colibri"
   ],
   [
-   "lianas",
-   "ceiba"
-  ],
-  [
-   "lianas",
-   "tucan"
-  ],
-  [
-   "tucan",
-   "orquidea"
-  ],
-  [
-   "tucan",
-   "cascada"
-  ],
-  [
-   "tucan",
-   "ceiba"
-  ],
-  [
-   "jaguar",
-   "orquidea"
-  ],
-  [
-   "jaguar",
-   "ceiba"
-  ],
-  [
-   "colibri",
-   "cascada"
-  ],
-  [
-   "ceiba",
-   "orquidea"
-  ],
-  [
-   "niebla",
-   "ancla"
+   "faro-viejo",
+   "niebla"
   ],
   [
    "niebla",
@@ -1196,11 +1184,7 @@
   ],
   [
    "niebla",
-   "faro-viejo"
-  ],
-  [
-   "gaviota",
-   "faro-viejo"
+   "ancla"
   ],
   [
    "gaviota",
@@ -1212,18 +1196,18 @@
    "mar"
   ],
   [
-   "claro-verde",
+   "cedros",
    "dorado",
-   "mar"
-  ],
-  [
-   "tempano",
-   "fragua",
    "mar"
   ],
   [
    "aurora",
    "brasa",
+   "mar"
+  ],
+  [
+   "ventisca",
+   "carbon",
    "mar"
   ],
   [
@@ -1243,27 +1227,27 @@
   ],
   [
    "puerta-real",
-   "crater",
+   "carbon",
    "mar"
   ],
   [
-   "estandarte",
+   "torre-alta",
    "anemona",
    "mar"
   ],
   [
-   "mosto",
+   "olivar",
    "jaguar",
    "mar"
   ],
   [
-   "bambu",
-   "manglar",
+   "loto",
+   "ceiba",
    "mar"
   ],
   [
-   "grulla",
-   "lianas",
+   "espejismo",
+   "jaguar",
    "mar"
   ],
   [

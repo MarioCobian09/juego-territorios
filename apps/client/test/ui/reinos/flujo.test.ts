@@ -6,6 +6,7 @@ import {
   createGame,
   createRng,
   applyPreset,
+  ejercitoDe,
   nextActors,
   type EstadoReinos,
   type GameEvent,
@@ -86,7 +87,7 @@ describe("toques", () => {
         const e = estado().reinos as EstadoReinos;
         const jugada =
           e.fase === "ordenes" || e.fase === "ciudades"
-            ? jugadaDe(e, p, tocandoAlAzar(e, p, azar))
+            ? jugadaDe(e, ejercitoDe(e, p), tocandoAlAzar(e, ejercitoDe(e, p), azar))
             : null;
         if (jugada) {
           tipos.add(jugada.tipo);

@@ -24,8 +24,11 @@ import {
   disponibles,
   dondeFortificar,
   dondeReclutar,
+  ejercitoEnTurno,
+  lacayosIniciales,
   movibles,
   precioDe,
+  puedeComprarCorona,
   territoriosDe,
   tieneVentaja,
   valorTributo,
@@ -37,6 +40,8 @@ import {
   ciudadDe,
   cuantas,
   esDeOro,
+  esMercenario,
+  MERCENARIOS,
   ORO_INICIAL,
   PRECIO_CORONA,
   reparto,
@@ -46,7 +51,15 @@ import {
   type Ventaja,
 } from "./datos";
 import { duracionSuceso } from "./duracion";
-import type { Casilla, Compra, EstadoReinos, JugadaReinos, SucesoReinos, Tropa } from "./tipos";
+import type {
+  Casilla,
+  Compra,
+  EstadoReinos,
+  JugadaReinos,
+  JugadorReino,
+  SucesoReinos,
+  Tropa,
+} from "./tipos";
 
 /** Rechazo de una jugada: se convierte en un `ApplyResult` de error. */
 class Rechazo extends Error {
@@ -83,9 +96,13 @@ const en = (e: EstadoReinos, t: TerritoryId): Casilla => e.casillas[t] as Casill
 /** Copia dueño y tropas a `territories`, que es lo que leen el mapa y la lista de jugadores. */
 function reflejar(s: GameState, e: EstadoReinos): void {
   for (const [t, x] of Object.entries(e.casillas)) {
-    s.territories[t] = { owner: x.dueno, armies: cuantas(x.tropas) };
+    s.territories[t] = {
+      owner: esMercenario(x.dueno) ? "neutral" : x.dueno,
+      armies: cuantas(x.tropas),
+    };
   }
-  const aLaVez = e.fase === "puja" || e.fase === "cartas" || s.status === "GAME_OVER";
+  const aLaVez =
+    e.fase === "puja" || e.fase === "cartas" || e.fase === "mando" || s.status === "GAME_OVER";
   s.currentPlayer = aLaVez ? null : (actoresReinos(e)[0] ?? null);
   s.round = e.ronda;
 }
@@ -97,14 +114,41 @@ function ponerPlazo(c: Contexto): void {
   c.s.turn++;
 }
 
+/** Queda sin reclamar; los castillos no se derriban: son de quien entre después. */
 function vaciar(x: Casilla): void {
   x.dueno = null;
   x.tropas = tropaVacia();
-  x.castillo = false;
+}
+
+const jugadorNuevo = (): JugadorReino => ({
+  oro: ORO_INICIAL,
+  cartasCorona: 0,
+  mano: [...BARAJA],
+  elegidas: [],
+  puja: null,
+  listo: false,
+  gracia: false,
+  comproCorona: false,
+});
+
+/** Con 2 o 3 jugadores, los mercenarios ocupan ciudades mayores al azar (SPEC-REG-004 §3.10). */
+function ponerMercenarios(e: EstadoReinos, jugadores: number, rng: Rng): void {
+  const { mercenarios, suyas } = reparto(jugadores);
+  const sitios = rng.shuffle(ciudadesLibres(e));
+  for (const m of MERCENARIOS.slice(0, mercenarios)) {
+    const j = { ...jugadorNuevo(), mano: rng.shuffle([...BARAJA]), listo: true };
+    sitios.splice(0, suyas).forEach((t, i) => {
+      Object.assign(en(e, t), { dueno: m, tropas: tropa({ lacayo: 10 }), castillo: i === 0 });
+      if (i === 0) e.castillosLibres--;
+      j.oro += ciudadDe(t)?.valor ?? 0;
+    });
+    e.jugadores[m] = j;
+    e.mercenarios.push(m);
+  }
 }
 
 /** Deja la partida lista para la puja inicial (la llama START_GAME con el orden ya sorteado). */
-export function empezarReinos(state: GameState, now: number): GameState {
+export function empezarReinos(state: GameState, rng: Rng, now: number): GameState {
   const n = state.turnOrder.length;
   const e: EstadoReinos = {
     fase: "puja",
@@ -112,6 +156,9 @@ export function empezarReinos(state: GameState, now: number): GameState {
     objetivo: reparto(n).objetivo,
     casillas: {},
     jugadores: {},
+    mercenarios: [],
+    subasta: null,
+    mando: {},
     primero: null,
     siguientePrimero: null,
     orden: [...state.turnOrder],
@@ -126,18 +173,8 @@ export function empezarReinos(state: GameState, now: number): GameState {
   for (const t of Object.keys(state.territories)) {
     e.casillas[t] = { dueno: null, tropas: tropaVacia(), castillo: false, disputa: null };
   }
-  for (const p of state.turnOrder) {
-    e.jugadores[p] = {
-      oro: ORO_INICIAL,
-      cartasCorona: 0,
-      mano: [...BARAJA],
-      elegidas: [],
-      puja: null,
-      listo: false,
-      gracia: false,
-      comproCorona: false,
-    };
-  }
+  for (const p of state.turnOrder) e.jugadores[p] = jugadorNuevo();
+  ponerMercenarios(e, n, rng);
   const s: GameState = {
     ...state,
     status: "IN_TURN",
@@ -154,32 +191,50 @@ export function empezarReinos(state: GameState, now: number): GameState {
 
 const vivosDe = (s: GameState): PlayerId[] => s.turnOrder.filter((p) => !s.players[p]?.eliminated);
 
-/** Orden de juego a partir del primer jugador. */
+/** Orden de los jugadores a partir del primero. */
 function ordenDesde(s: GameState, primero: PlayerId): PlayerId[] {
   const vivos = vivosDe(s);
   const i = Math.max(0, vivos.indexOf(primero));
   return [...vivos.slice(i), ...vivos.slice(0, i)];
 }
 
-function empezarRonda(c: Contexto, primero: PlayerId): void {
+/**
+ * Orden de la ronda con los mercenarios: con 3 jugadores van siempre los últimos; con 2, cada ejército va
+ * detrás del mismo jugador toda la partida.
+ */
+function ordenConMercenarios(s: GameState, e: EstadoReinos, primero: PlayerId): PlayerId[] {
+  const orden = ordenDesde(s, primero);
+  if (s.turnOrder.length !== 2) return [...orden, ...e.mercenarios];
+  return orden.flatMap((p) => {
+    const suyo = MERCENARIOS[s.turnOrder.indexOf(p)] ?? "";
+    return e.mercenarios.includes(suyo) ? [p, suyo] : [p];
+  });
+}
+
+function empezarRonda(c: Contexto, primero: PlayerId, rng: Rng): void {
   const { e } = c;
   e.fase = "cartas";
   e.ronda++;
   e.primero = primero;
   e.siguientePrimero = primero;
-  e.orden = ordenDesde(c.s, primero);
+  e.orden = ordenConMercenarios(c.s, e, primero);
+  e.mando = {};
+  e.subasta = null;
   e.indice = 0;
   e.paso = 0;
   e.turno = null;
   e.ventajas = {};
   for (const x of CIUDADES) {
     const d = e.casillas[x.territorio]?.dueno;
-    if (x.ventaja && d && d !== "neutral") e.ventajas[x.territorio] = d;
+    if (x.ventaja && d) e.ventajas[x.territorio] = d;
   }
-  for (const j of Object.values(e.jugadores)) {
-    if (j.mano.length < 2) j.mano = [...BARAJA];
-    j.elegidas = [];
-    j.listo = false;
+  for (const [p, j] of Object.entries(e.jugadores)) {
+    const suelto = esMercenario(p);
+    if (j.mano.length < 2) j.mano = suelto ? rng.shuffle([...BARAJA]) : [...BARAJA];
+    // Las cartas de los mercenarios salen de su montón barajado, sin que nadie las vea.
+    j.elegidas = suelto ? j.mano.splice(0, 2) : [];
+    j.puja = null;
+    j.listo = suelto;
     j.comproCorona = false;
   }
   contar(c, { tipo: "RONDA", ronda: e.ronda, primero });
@@ -199,7 +254,7 @@ function revelar(c: Contexto): void {
     maniobraGratis: false,
   };
   contar(c, { tipo: "CARTA", jugador: p, carta, paso: e.paso });
-  if (carta === "rey") {
+  if (carta === "rey" && !esMercenario(p)) {
     e.siguientePrimero = p;
     contar(c, { tipo: "REY", jugador: p });
   }
@@ -297,6 +352,12 @@ function cerrarRonda(c: Contexto, rng: Rng): void {
         contar(c, { tipo: "ELIMINADO", jugador: p });
       }
     }
+    for (const m of [...e.mercenarios]) {
+      if (ciudadesDe(e, m).length > 0) continue;
+      for (const t of territoriosDe(e, m)) vaciar(en(e, t));
+      e.mercenarios = e.mercenarios.filter((x) => x !== m);
+      contar(c, { tipo: "ELIMINADO", jugador: m });
+    }
     const quedan = vivosDe(s);
     if (quedan.length <= 1) ganador = quedan[0] ?? mejor(vivos);
   }
@@ -310,21 +371,57 @@ function cerrarRonda(c: Contexto, rng: Rng): void {
   // Si el primer jugador cayó, empieza el que iba detrás.
   const i = s.turnOrder.indexOf(e.siguientePrimero ?? "");
   const vuelta = [...s.turnOrder.slice(i), ...s.turnOrder.slice(0, i)];
-  empezarRonda(c, vuelta.find((p) => !s.players[p]?.eliminated) as PlayerId);
+  empezarRonda(c, vuelta.find((p) => !s.players[p]?.eliminated) as PlayerId, rng);
 }
 
-/** Todos pujaron: se sortea el empate, paga el ganador y empieza la elección de ciudades. */
-function abrirPujas(c: Contexto, rng: Rng): void {
+/** Todos pujaron: gana la puja más alta (los empates, a suertes) y solo paga quien gana. */
+function resolverPujas(c: Contexto, rng: Rng): { pujas: Record<PlayerId, number>; gana: PlayerId } {
   const { s, e } = c;
-  const pujas = Object.fromEntries(e.orden.map((x) => [x, e.jugadores[x]?.puja ?? 0]));
+  const todos = vivosDe(s);
+  const pujas = Object.fromEntries(todos.map((x) => [x, e.jugadores[x]?.puja ?? 0]));
   const tope = Math.max(...Object.values(pujas));
-  const empatados = e.orden.filter((x) => pujas[x] === tope);
-  const primero = empatados[rng.int(empatados.length)] as PlayerId;
-  for (const [p, j] of Object.entries(e.jugadores)) {
-    if (p === primero) j.oro -= tope;
+  const empatados = todos.filter((x) => pujas[x] === tope);
+  const gana = empatados[rng.int(empatados.length)] as PlayerId;
+  for (const p of todos) {
+    const j = e.jugadores[p];
+    if (!j) continue;
+    if (p === gana) j.oro -= tope;
     j.puja = null;
     j.listo = false;
   }
+  return { pujas, gana };
+}
+
+/** Saca a puja el mando del siguiente ejército mercenario; si ya no quedan, empiezan las órdenes. */
+function subastar(c: Contexto): void {
+  const { s, e } = c;
+  const ejercito = e.mercenarios.find((m) => e.mando[m] === undefined);
+  e.subasta = ejercito ?? null;
+  if (ejercito === undefined) {
+    e.fase = "ordenes";
+    revelar(c);
+    return;
+  }
+  e.fase = "mando";
+  for (const p of vivosDe(s)) (e.jugadores[p] as JugadorReino).listo = false;
+  ponerPlazo(c);
+}
+
+function adjudicarMando(c: Contexto, rng: Rng): void {
+  const { e } = c;
+  const ejercito = e.subasta as PlayerId;
+  const { pujas, gana } = resolverPujas(c, rng);
+  // Lo pagado va a las arcas de los mercenarios, no a la reserva.
+  (e.jugadores[ejercito] as JugadorReino).oro += pujas[gana] ?? 0;
+  e.mando[ejercito] = gana;
+  contar(c, { tipo: "MANDO", ejercito, pujas, gana });
+  subastar(c);
+}
+
+/** Abierta la puja inicial, quien la gana empieza a elegir ciudades. */
+function abrirPujas(c: Contexto, rng: Rng): void {
+  const { s, e } = c;
+  const { pujas, gana: primero } = resolverPujas(c, rng);
   contar(c, { tipo: "PUJAS", pujas, primero });
   e.primero = primero;
   const vuelta = ordenDesde(s, primero);
@@ -341,25 +438,26 @@ function elegirCiudad(
   c: Contexto,
   p: PlayerId,
   a: Extract<JugadaReinos, { tipo: "CIUDAD" }>,
+  rng: Rng,
 ): void {
   const { s, e } = c;
   const ciudad = ciudadDe(a.territorio);
   exigir(ciudad && ciudadesLibres(e).includes(a.territorio), "INVALID_TERRITORY");
-  const varias = reparto(s.turnOrder.length).ciudades > 1;
+  const lacayos = lacayosIniciales(e);
   let fuera = 0;
   if (a.vecino !== null) {
-    exigir(!varias && vecinosIniciales(e, a.territorio).includes(a.vecino), "INVALID_TERRITORY");
-    exigir(Number.isInteger(a.cuantos) && a.cuantos >= 1 && a.cuantos <= 9, "INVALID_COUNT");
+    exigir(vecinosIniciales(e, a.territorio).includes(a.vecino), "INVALID_TERRITORY");
+    exigir(Number.isInteger(a.cuantos) && a.cuantos >= 1 && a.cuantos < lacayos, "INVALID_COUNT");
     fuera = a.cuantos;
     Object.assign(en(e, a.vecino), { dueno: p, tropas: tropa({ lacayo: fuera }) });
   }
   const x = en(e, a.territorio);
-  if (ciudadesDe(e, p).length < (s.turnOrder.length === 2 ? 2 : 1) && e.castillosLibres > 0) {
+  if (ciudadesDe(e, p).length < reparto(s.turnOrder.length).castillos && e.castillosLibres > 0) {
     x.castillo = true;
     e.castillosLibres--;
   }
   x.dueno = p;
-  x.tropas = tropa({ lacayo: (varias ? 5 : 10) - fuera });
+  x.tropas = tropa({ lacayo: lacayos - fuera });
   const j = e.jugadores[p];
   if (j) j.oro += ciudad.valor;
   contar(c, {
@@ -375,17 +473,7 @@ function elegirCiudad(
     ponerPlazo(c);
     return;
   }
-  if (varias) {
-    // Con 2 o 3 jugadores, las ciudades mayores que sobran las guardan mercenarios.
-    ciudadesLibres(e).forEach((t, i) => {
-      Object.assign(en(e, t), {
-        dueno: "neutral",
-        tropas: tropa({ lacayo: 6, arquero: 2, caballeria: 1 }),
-        castillo: i === 0,
-      });
-    });
-  }
-  empezarRonda(c, e.primero as PlayerId);
+  empezarRonda(c, e.primero as PlayerId, rng);
 }
 
 /** Las órdenes y acciones extra de la carta que está en juego. */
@@ -518,7 +606,7 @@ function gastar(c: Contexto, p: PlayerId, a: Extract<JugadaReinos, { tipo: "GAST
   const { e } = c;
   const j = e.jugadores[p];
   exigir(j && (a.compras.length > 0 || a.corona));
-  if (a.corona) exigir(e.coronasLibres > 0 && !j.comproCorona);
+  if (a.corona) exigir(puedeComprarCorona(e, p, j.oro));
   const sitios = dondeReclutar(e, p);
   const castillos = new Set(a.compras.filter((x) => x.que === "castillo").map((x) => x.territorio));
   let gasto = a.corona ? PRECIO_CORONA : 0;
@@ -591,7 +679,7 @@ function jugar(c: Contexto, p: PlayerId, a: JugadaReinos, rng: Rng): void {
       return;
     case "ciudades":
       exigir(a.tipo === "CIUDAD", "WRONG_PHASE");
-      elegirCiudad(c, p, a);
+      elegirCiudad(c, p, a, rng);
       return;
     case "cartas": {
       exigir(a.tipo === "CARTAS", "WRONG_PHASE");
@@ -606,12 +694,20 @@ function jugar(c: Contexto, p: PlayerId, a: JugadaReinos, rng: Rng): void {
       j.listo = true;
       contar(c, { tipo: "LISTO", jugador: p });
       if (actoresReinos(e).length > 0) return;
-      e.fase = "ordenes";
-      revelar(c);
+      subastar(c);
       return;
     }
+    case "mando":
+      exigir(a.tipo === "PUJAR", "WRONG_PHASE");
+      exigir(Number.isInteger(a.oro) && a.oro >= 0 && a.oro <= j.oro, "INVALID_COUNT");
+      j.puja = a.oro;
+      j.listo = true;
+      contar(c, { tipo: "LISTO", jugador: p });
+      if (actoresReinos(e).length === 0) adjudicarMando(c, rng);
+      return;
     default:
-      ordenar(c, p, a, rng);
+      // Quien manda en los mercenarios juega el turno de ese ejército como si fuera suyo.
+      ordenar(c, ejercitoEnTurno(e) as PlayerId, a, rng);
   }
 }
 

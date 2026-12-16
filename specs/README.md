@@ -81,6 +81,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | SPEC-MAP-005 | [Diseño del mapa `mexico`](mapas/mexico.md) | Aceptada |
 | SPEC-MAP-006 | [Diseño del mapa `europa`](mapas/europa.md) | Aceptada |
 | SPEC-MAP-007 | [Mapas inventados](mapas/inventados.md) | Aceptada |
+| SPEC-MAP-008 | [Mapas `japon`, `norteamerica` y `britanicas`](mapas/japon-norteamerica-britanicas.md) | Aceptada |
 
 ### Arquitectura
 | ID | Documento | Estado |
@@ -134,6 +135,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0026](decisiones/0026-mapa-svg-en-fase-1.md) | Mapa como SVG en el navegador durante la Fase 1 | Aceptada |
 | [0035](decisiones/0035-modo-reinos-antiguo-y-contado-con-animaciones.md) | «Reinos» con aspecto antiguo, contado con animaciones | Aceptada |
 | [0036](decisiones/0036-alojamiento-en-render.md) | Alojamiento en Render con un contenedor | Aceptada |
+| [0037](decisiones/0037-europa-completa-mapas-naturales-y-mercenarios.md) | Europa completa, costas naturales, tres mapas más y «Reinos» con coronas y mercenarios | Aceptada |
 
 ## Convenciones
 

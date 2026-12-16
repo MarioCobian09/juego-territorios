@@ -1,6 +1,6 @@
 // Sesión local (Fase 1): guarda el GameState completo y es la única pieza que ve las manos y
 // misiones de todos. Aplica las acciones con el motor, guarda tras cada una y mueve a los bots.
-import { applyAction, createGame, nextActors, restoreRng } from "@territorios/shared";
+import { applyAction, createGame, getMap, nextActors, restoreRng } from "@territorios/shared";
 import type {
   Action,
   GameConfig,
@@ -286,6 +286,10 @@ export function crearSesionLocal(opciones: OpcionesSesionLocal): SesionLocal {
 export function restaurarSesionLocal(): SesionLocal | null {
   const g = cargarPartida();
   if (!g) return null;
+  // Si el mapa o el modo cambiaron desde que se guardó, esa partida ya no se puede seguir.
+  const mapa = getMap(g.estado.config?.mapId);
+  if (!mapa?.territories.every((t) => t.id in g.estado.territories)) return null;
+  if (g.estado.reinos && !Array.isArray(g.estado.reinos.mercenarios)) return null;
   return new SesionLocal({
     state: g.estado,
     jugadores: g.jugadores,

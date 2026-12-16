@@ -43,7 +43,7 @@ function jugar(
   return r.state;
 }
 
-function partida(n: number, semilla: number, tope = 60) {
+function partida(n: number, semilla: number, tope = 120) {
   const { s: inicial, rng } = empezar(n, semilla);
   const azar = createRng(semilla ^ 0x9e3779b9);
   const eventos: GameEvent[] = [];
@@ -140,6 +140,55 @@ describe("secretos", () => {
   });
 });
 
+describe("mercenarios", () => {
+  it.each([
+    [2, 2, 1],
+    [3, 1, 2],
+    [4, 0, 0],
+  ])("con %i jugadores hay %i ejércitos con %i ciudades", (n, ejercitos, ciudades) => {
+    const e = empezar(n, 7).s.reinos as EstadoReinos;
+    expect(e.mercenarios).toHaveLength(ejercitos);
+    for (const m of e.mercenarios) {
+      const suyas = Object.values(e.casillas).filter((x) => x.dueno === m);
+      expect(suyas).toHaveLength(ciudades);
+      expect(suyas.filter((x) => x.castillo)).toHaveLength(1);
+      expect(suyas.every((x) => x.tropas.lacayo === 10)).toBe(true);
+    }
+  });
+
+  it("quien más ofrece les paga a ellos y juega su turno, el último", () => {
+    const { s: a, rng } = hasta(3, 11, (e) => e.fase === "mando");
+    let s = a;
+    const antes = s.reinos as EstadoReinos;
+    const gana = antes.orden.find((p) => (antes.jugadores[p]?.oro ?? 0) >= 2) as string;
+    const arcas = antes.jugadores.neutral?.oro ?? 0;
+    for (const p of ["p1", "p2", "p3"]) {
+      s = jugar(s, p, { type: "REINOS", jugada: { tipo: "PUJAR", oro: p === gana ? 2 : 0 } }, rng);
+    }
+    const e = s.reinos as EstadoReinos;
+    expect(e.mando).toEqual({ neutral: gana });
+    expect(e.jugadores.neutral?.oro).toBe(arcas + 2);
+    expect(e.jugadores[gana]?.oro).toBe((antes.jugadores[gana]?.oro ?? 0) - 2);
+    expect(e.orden.at(-1)).toBe("neutral");
+    // Sus cartas son secretas para todos, también para quien los manda.
+    expect(toPublicState(s).reinos?.jugadores.neutral).toMatchObject({ mano: [], elegidas: [] });
+    while ((s.reinos as EstadoReinos).indice < 3) {
+      const p = nextActors(s)[0] as string;
+      s = jugar(s, p, { type: "REINOS", jugada: { tipo: "PASAR" } }, rng);
+    }
+    expect(nextActors(s)).toEqual([gana]);
+  });
+
+  it("con 2 jugadores se puja por los dos ejércitos y cada uno va tras el mismo jugador", () => {
+    const { s } = hasta(2, 4, (e) => e.fase === "ordenes");
+    const e = s.reinos as EstadoReinos;
+    expect(Object.keys(e.mando).sort()).toEqual(["neutral", "neutral2"]);
+    for (const [i, p] of s.turnOrder.entries()) {
+      expect(e.orden[e.orden.indexOf(p) + 1]).toBe(["neutral", "neutral2"][i]);
+    }
+  });
+});
+
 describe("reglas", () => {
   /** Turno de `p1` con una carta concreta y un tablero puesto a mano. */
   function tablero(carta: "doble" | "asalto" | "tributo" | "fortificar") {
@@ -153,8 +202,8 @@ describe("reglas", () => {
     e.turno = { carta, orden: true, extra: carta !== "doble", maniobraGratis: false };
     const poner = (t: string, dueno: string, tropas: Partial<Tropa>, castillo = false) =>
       Object.assign(e.casillas[t] as object, { dueno, tropas: tropa(tropas), castillo });
-    poner("francia-norte", "p1", { lacayo: 6, asedio: 1 }, true);
-    poner("alemania-norte", "p2", { lacayo: 4 }, true);
+    poner("francia", "p1", { lacayo: 6, asedio: 1 }, true);
+    poner("sajonia", "p2", { lacayo: 4 }, true);
     const estado = { ...s, reinos: e, currentPlayer: "p1" };
     const probar = (jugada: JugadaReinos) =>
       applyAction(estado, "p1", { type: "REINOS", jugada }, rng, 0);
@@ -163,49 +212,50 @@ describe("reglas", () => {
 
   it("a un castillo solo se entra con un arma de asedio", () => {
     const { poner, probar } = tablero("doble");
-    poner("benelux", "p1", { lacayo: 5 });
+    poner("frisia", "p1", { lacayo: 5 });
     const ir = (desde: string, tropas: Partial<Tropa>) =>
-      probar({ tipo: "EXPANDIR", desde, envios: [{ a: "alemania-norte", tropas: tropa(tropas) }] });
-    expect(ir("benelux", { lacayo: 3 })).toMatchObject({ ok: false });
-    poner("benelux", "p1", { lacayo: 5, asedio: 1 });
-    expect(ir("benelux", { lacayo: 3 })).toMatchObject({ ok: false, error: "INSUFFICIENT_ARMIES" });
-    const r = ir("benelux", { lacayo: 3, asedio: 1 });
-    expect(r.ok && r.state.reinos?.casillas["alemania-norte"]?.disputa?.jugador).toBe("p1");
+      probar({ tipo: "EXPANDIR", desde, envios: [{ a: "sajonia", tropas: tropa(tropas) }] });
+    expect(ir("frisia", { lacayo: 3 })).toMatchObject({ ok: false });
+    poner("frisia", "p1", { lacayo: 5, asedio: 1 });
+    expect(ir("frisia", { lacayo: 3 })).toMatchObject({ ok: false, error: "INSUFFICIENT_ARMIES" });
+    const r = ir("frisia", { lacayo: 3, asedio: 1 });
+    expect(r.ok && r.state.reinos?.casillas["sajonia"]?.disputa?.jugador).toBe("p1");
   });
 
   it("entrar en una ciudad vacía la toma y cobra su valor", () => {
-    const { e, probar } = tablero("doble");
+    const { e, poner, probar } = tablero("doble");
+    poner("borgona", "p1", { lacayo: 4 });
     const oro = e.jugadores.p1?.oro ?? 0;
     const r = probar({
       tipo: "EXPANDIR",
-      desde: "francia-norte",
+      desde: "borgona",
       envios: [
-        { a: "alpes", tropas: tropa({ lacayo: 2 }) },
-        { a: "benelux", tropas: tropa({ lacayo: 1 }) },
+        { a: "suabia", tropas: tropa({ lacayo: 2 }) },
+        { a: "lombardia", tropas: tropa({ lacayo: 1 }) },
       ],
     });
     if (!r.ok) throw new Error(r.error);
-    expect(r.state.reinos?.casillas.alpes?.dueno).toBe("p1");
+    expect(r.state.reinos?.casillas.suabia?.dueno).toBe("p1");
     expect(r.state.reinos?.jugadores.p1?.oro).toBe(oro + 2);
-    expect(r.state.territories.alpes).toEqual({ owner: "p1", armies: 2 });
+    expect(r.state.territories.suabia).toEqual({ owner: "p1", armies: 2 });
   });
 
   it("una disputa corta el tributo", () => {
     const { e, poner } = tablero("tributo");
-    poner("francia-sur", "p1", { lacayo: 1 });
-    poner("espana-norte", "p1", { lacayo: 1 });
-    expect(valorTributo(e, "p1", "francia-norte")).toBe(3 + 1 + 3);
-    (e.casillas["francia-sur"] as { disputa: unknown }).disputa = {
+    poner("navarra", "p1", { lacayo: 1 });
+    poner("castilla", "p1", { lacayo: 1 });
+    expect(valorTributo(e, "p1", "francia")).toBe(3 + 1 + 3);
+    (e.casillas["navarra"] as { disputa: unknown }).disputa = {
       jugador: "p2",
-      desde: "italia-norte",
+      desde: "lombardia",
       tropas: tropa({ lacayo: 1 }),
     };
-    expect(valorTributo(e, "p1", "francia-norte")).toBe(3);
+    expect(valorTributo(e, "p1", "francia")).toBe(3);
   });
 
   it("no se compra más de lo que se puede pagar ni donde no hay ciudad", () => {
     const { e, poner, probar } = tablero("tributo");
-    poner("benelux", "p1", { lacayo: 1 });
+    poner("frisia", "p1", { lacayo: 1 });
     Object.assign(e.jugadores.p1 as object, { oro: 12 });
     const comprar = (territorio: string, cantidad: number) =>
       probar({
@@ -213,10 +263,22 @@ describe("reglas", () => {
         compras: [{ que: "caballeria", territorio, cantidad }],
         corona: false,
       });
-    expect(comprar("francia-norte", 5)).toMatchObject({ ok: false });
-    expect(comprar("benelux", 1)).toMatchObject({ ok: false, error: "INVALID_TERRITORY" });
-    const r = comprar("francia-norte", 4);
+    expect(comprar("francia", 5)).toMatchObject({ ok: false });
+    expect(comprar("frisia", 1)).toMatchObject({ ok: false, error: "INVALID_TERRITORY" });
+    const r = comprar("francia", 4);
     expect(r.ok && r.state.reinos?.jugadores.p1?.oro).toBe(0);
+  });
+
+  it("un castillo sigue en pie cuando su territorio se queda vacío", () => {
+    const { e, poner, probar } = tablero("asalto");
+    poner("sajonia", "p2", { lacayo: 1 }, true);
+    for (const t of ["frisia", "franconia"]) poner(t, "p1", { asedio: 4 });
+    for (let i = 0; i < 6; i++) {
+      const r = probar({ tipo: "ASALTO", desde: "frisia", a: "sajonia" });
+      if (!r.ok) throw new Error(r.error);
+      expect(r.state.reinos?.casillas.sajonia?.castillo).toBe(true);
+    }
+    expect(e.casillas.sajonia?.castillo).toBe(true);
   });
 
   it("las batallas quitan bajas a la vez y acaban con un solo bando o ninguno", () => {

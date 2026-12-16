@@ -22,7 +22,7 @@ Que cada acción se **vea y se escuche**, al estilo de un tablero animado, sin q
 | `ATTACK_DECLARED` | La cámara entra a la vista de batalla (SPEC-UX-004 §3) | 0.6 s | Tambor de tensión |
 | `BATTLE_RESOLVED` | Dados que caen sobre cada territorio, ruedan y se ordenan; los pares perdedores se tachan y las bajas aparecen flotando (SPEC-UX-004 §3) | 1.5 s (0.5 s en auto-ataque) | Dados + choque |
 | `TERRITORY_CONQUERED` | El territorio se rellena con el nuevo color desde el borde de ataque, destello y bandera | 0.8 s | Cuerno |
-| `ARMIES_MOVED` | Ficha de tropas que viaja por el camino entre los territorios | 0.6 s | Pasos |
+| `ARMIES_MOVED` | Los números de los dos territorios cambian; en «Reinos» marchan figuras de soldados (ADR-0037) | 0.6 s | Pasos |
 | `PLAYER_ELIMINATED` | Cartel "Verde ha sido eliminado" y su ficha del panel en gris | 1.5 s | Golpe grave |
 | `GAME_OVER` | Zoom al mapa completo, confeti con el color del ganador y pantalla de resultados | 3 s | Victoria |
 

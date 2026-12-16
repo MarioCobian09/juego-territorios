@@ -1,8 +1,8 @@
-// Efectos deducidos del registro: pintura desde el lado del ataque, tropas que viajan y canjes.
+// Efectos deducidos del registro: pintura desde el lado del ataque y canjes.
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "@territorios/shared";
 import { entrada } from "../../src/mapa/pintura";
-import { origenesDeAtaque, ultimoCanje, ultimoViaje } from "../../src/ui/partida/efectosMapa";
+import { origenesDeAtaque, ultimoCanje } from "../../src/ui/partida/efectosMapa";
 import { filaDe } from "../../src/ui/partida/FranjaCombate";
 
 const batalla = (from: string, to: string): GameEvent => ({
@@ -32,21 +32,6 @@ describe("efectosMapa", () => {
       c: "b",
       d: "a",
     });
-  });
-
-  it("el viaje es el último movimiento y conserva su clave al crecer el registro", () => {
-    const mov: GameEvent = {
-      type: "ARMIES_MOVED",
-      player: "p1",
-      from: "a",
-      to: "b",
-      count: 3,
-      reason: "fortify",
-    } as GameEvent;
-    const v = ultimoViaje([batalla("a", "b"), mov]);
-    expect(v).toMatchObject({ desde: "a", hasta: "b", n: 3 });
-    expect(ultimoViaje([mov, turno])?.clave).toBe(v?.clave);
-    expect(ultimoViaje([mov, ...Array.from({ length: 9 }, () => turno)])).toBeNull();
   });
 
   it("solo hay canje que enseñar en el turno en que se hizo", () => {

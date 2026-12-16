@@ -14,6 +14,7 @@ export function duracionSuceso(s: SucesoReinos): number {
     case "LISTO":
       return 0;
     case "PUJAS":
+    case "MANDO":
       return 2600;
     case "CIUDAD":
       return 1300;

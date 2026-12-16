@@ -68,7 +68,7 @@ export interface MapViewProps {
   /** De qué territorio viene el último ataque a cada uno: la conquista se pinta desde ese lado. */
   origenesAtaque?: Readonly<Record<TerritoryId, TerritoryId>>;
   /** Ejércitos que viajan de un territorio a otro: cada `clave` nueva se ve una sola vez. */
-  viaje?: { clave: number; desde: string; hasta: string; n: number; glifo?: string } | null;
+  viaje?: { clave: number; desde: string; hasta: string; glifo: string } | null;
   /** SVG que se dibuja sobre el mar, en coordenadas del mapa (modo Reinos). */
   decorado?: string;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
@@ -381,7 +381,7 @@ export function MapView({
     }
     if (!viaje || viaje.clave === viajeVisto.current) return;
     viajeVisto.current = viaje.clave;
-    escena.viajar(viaje.desde, viaje.hasta, viaje.n, viaje.glifo);
+    escena.viajar(viaje.desde, viaje.hasta, viaje.glifo);
   }, [escena, viaje]);
 
   useEffect(() => escena?.decorar(decorado), [escena, decorado]);

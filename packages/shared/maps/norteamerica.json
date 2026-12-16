@@ -1,0 +1,674 @@
+{
+  "id": "norteamerica",
+  "name": "Norteamérica",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "viewBox": [0, 0, 1600, 1459],
+  "territories": [
+    {
+      "id": "alaska",
+      "name": "Alaska",
+      "continent": "pacifico",
+      "labelPos": [427, 235.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "yukon",
+      "name": "Yukón",
+      "continent": "pacifico",
+      "labelPos": [561, 295.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "columbia",
+      "name": "Columbia",
+      "continent": "pacifico",
+      "labelPos": [588.1, 441.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "vancouver",
+      "name": "Vancouver",
+      "continent": "pacifico",
+      "labelPos": [613.2, 565.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "oregon",
+      "name": "Oregón",
+      "continent": "pacifico",
+      "labelPos": [584.3, 689.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "groenlandia",
+      "name": "Groenlandia",
+      "continent": "artico",
+      "labelPos": [1216.9, 174.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "ellesmere",
+      "name": "Ellesmere",
+      "continent": "artico",
+      "labelPos": [927.5, 175.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "victoria",
+      "name": "Victoria",
+      "continent": "artico",
+      "labelPos": [748.7, 237.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "baffin",
+      "name": "Baffin",
+      "continent": "artico",
+      "labelPos": [1022.8, 277.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "mackenzie",
+      "name": "Mackenzie",
+      "continent": "artico",
+      "labelPos": [773.9, 336.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "quebec",
+      "name": "Quebec",
+      "continent": "quebec",
+      "labelPos": [1073.5, 467.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "labrador",
+      "name": "Labrador",
+      "continent": "quebec",
+      "labelPos": [1199.8, 521.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "san-lorenzo",
+      "name": "San Lorenzo",
+      "continent": "quebec",
+      "labelPos": [1089.8, 609.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "acadia",
+      "name": "Acadia",
+      "continent": "quebec",
+      "labelPos": [1182.2, 654.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "nueva-york",
+      "name": "Nueva York",
+      "continent": "quebec",
+      "labelPos": [1105.5, 747],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "detroit",
+      "name": "Detroit",
+      "continent": "quebec",
+      "labelPos": [1044, 737.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "alberta",
+      "name": "Alberta",
+      "continent": "rocosas",
+      "labelPos": [708.4, 617.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "dakota",
+      "name": "Dakota",
+      "continent": "rocosas",
+      "labelPos": [774.1, 705.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "idaho",
+      "name": "Idaho",
+      "continent": "rocosas",
+      "labelPos": [673.7, 751.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "colorado",
+      "name": "Colorado",
+      "continent": "rocosas",
+      "labelPos": [743.1, 833.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "saskatchewan",
+      "name": "Saskatchewan",
+      "continent": "lagos",
+      "labelPos": [740.9, 473.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "manitoba",
+      "name": "Manitoba",
+      "continent": "lagos",
+      "labelPos": [857.8, 509],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "winnipeg",
+      "name": "Winnipeg",
+      "continent": "lagos",
+      "labelPos": [823.6, 615.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "ontario",
+      "name": "Ontario",
+      "continent": "lagos",
+      "labelPos": [958.5, 593.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "minnesota",
+      "name": "Minnesota",
+      "continent": "lagos",
+      "labelPos": [906.4, 709],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "nebraska",
+      "name": "Nebraska",
+      "continent": "lagos",
+      "labelPos": [820.8, 773.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "iowa",
+      "name": "Iowa",
+      "continent": "lagos",
+      "labelPos": [881.2, 790.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "michigan",
+      "name": "Illinois",
+      "continent": "lagos",
+      "labelPos": [969.4, 773.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "oklahoma",
+      "name": "Oklahoma",
+      "continent": "sur",
+      "labelPos": [851, 866.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "texas",
+      "name": "Texas",
+      "continent": "sur",
+      "labelPos": [814.9, 972.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "luisiana",
+      "name": "Luisiana",
+      "continent": "sur",
+      "labelPos": [908.9, 947.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "misisipi",
+      "name": "Misisipi",
+      "continent": "sur",
+      "labelPos": [976.8, 947],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "kentucky",
+      "name": "Kentucky",
+      "continent": "sur",
+      "labelPos": [987.5, 860.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "virginia",
+      "name": "Virginia",
+      "continent": "sur",
+      "labelPos": [1087.5, 843.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "georgia",
+      "name": "Georgia",
+      "continent": "sur",
+      "labelPos": [1053.7, 912.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "florida",
+      "name": "Florida",
+      "continent": "sur",
+      "labelPos": [1054.8, 1005.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "nevada",
+      "name": "Nevada",
+      "continent": "oeste",
+      "labelPos": [589.5, 784.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "california",
+      "name": "California",
+      "continent": "oeste",
+      "labelPos": [565.6, 849],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "arizona",
+      "name": "Arizona",
+      "continent": "oeste",
+      "labelPos": [675.7, 900.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "baja",
+      "name": "Baja California",
+      "continent": "oeste",
+      "labelPos": [607.5, 992.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "sonora",
+      "name": "Sonora",
+      "continent": "oeste",
+      "labelPos": [656.4, 980.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "chihuahua",
+      "name": "Chihuahua",
+      "continent": "oeste",
+      "labelPos": [719.7, 1019.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "monterrey",
+      "name": "Monterrey",
+      "continent": "mexico",
+      "labelPos": [798.5, 1092.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "guadalajara",
+      "name": "Guadalajara",
+      "continent": "mexico",
+      "labelPos": [737, 1145.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "ciudad-mexico",
+      "name": "México",
+      "continent": "mexico",
+      "labelPos": [810.5, 1183],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "oaxaca",
+      "name": "Oaxaca",
+      "continent": "mexico",
+      "labelPos": [867, 1237.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "yucatan",
+      "name": "Yucatán",
+      "continent": "mexico",
+      "labelPos": [970.8, 1198.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "guatemala",
+      "name": "Guatemala",
+      "continent": "caribe",
+      "labelPos": [998.3, 1275.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "nicaragua",
+      "name": "Nicaragua",
+      "continent": "caribe",
+      "labelPos": [1053.1, 1307.2],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "panama",
+      "name": "Panamá",
+      "continent": "caribe",
+      "labelPos": [1111.7, 1370.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cuba",
+      "name": "Cuba",
+      "continent": "caribe",
+      "labelPos": [1130.4, 1137.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "la-espanola",
+      "name": "La Española",
+      "continent": "caribe",
+      "labelPos": [1261.5, 1160.4],
+      "cardSymbol": "infantry"
+    }
+  ],
+  "adjacency": [
+    ["alaska", "yukon"],
+    ["yukon", "columbia"],
+    ["yukon", "mackenzie"],
+    ["columbia", "vancouver"],
+    ["columbia", "mackenzie"],
+    ["columbia", "saskatchewan"],
+    ["vancouver", "oregon"],
+    ["vancouver", "alberta"],
+    ["vancouver", "saskatchewan"],
+    ["oregon", "alberta"],
+    ["oregon", "idaho"],
+    ["oregon", "nevada"],
+    ["mackenzie", "saskatchewan"],
+    ["mackenzie", "manitoba"],
+    ["quebec", "labrador"],
+    ["quebec", "san-lorenzo"],
+    ["labrador", "san-lorenzo"],
+    ["san-lorenzo", "nueva-york"],
+    ["san-lorenzo", "detroit"],
+    ["san-lorenzo", "ontario"],
+    ["acadia", "nueva-york"],
+    ["nueva-york", "detroit"],
+    ["nueva-york", "virginia"],
+    ["detroit", "ontario"],
+    ["detroit", "michigan"],
+    ["detroit", "kentucky"],
+    ["detroit", "virginia"],
+    ["alberta", "dakota"],
+    ["alberta", "idaho"],
+    ["alberta", "saskatchewan"],
+    ["alberta", "winnipeg"],
+    ["dakota", "idaho"],
+    ["dakota", "colorado"],
+    ["dakota", "winnipeg"],
+    ["dakota", "minnesota"],
+    ["dakota", "nebraska"],
+    ["idaho", "colorado"],
+    ["idaho", "nevada"],
+    ["idaho", "arizona"],
+    ["colorado", "nebraska"],
+    ["colorado", "oklahoma"],
+    ["colorado", "texas"],
+    ["colorado", "arizona"],
+    ["saskatchewan", "manitoba"],
+    ["saskatchewan", "winnipeg"],
+    ["manitoba", "winnipeg"],
+    ["manitoba", "ontario"],
+    ["winnipeg", "ontario"],
+    ["winnipeg", "minnesota"],
+    ["ontario", "minnesota"],
+    ["ontario", "michigan"],
+    ["minnesota", "nebraska"],
+    ["minnesota", "iowa"],
+    ["minnesota", "michigan"],
+    ["nebraska", "iowa"],
+    ["nebraska", "oklahoma"],
+    ["iowa", "michigan"],
+    ["iowa", "oklahoma"],
+    ["michigan", "oklahoma"],
+    ["michigan", "kentucky"],
+    ["oklahoma", "texas"],
+    ["oklahoma", "luisiana"],
+    ["oklahoma", "kentucky"],
+    ["texas", "luisiana"],
+    ["texas", "arizona"],
+    ["texas", "chihuahua"],
+    ["texas", "monterrey"],
+    ["luisiana", "misisipi"],
+    ["luisiana", "kentucky"],
+    ["misisipi", "kentucky"],
+    ["misisipi", "georgia"],
+    ["misisipi", "florida"],
+    ["kentucky", "virginia"],
+    ["kentucky", "georgia"],
+    ["virginia", "georgia"],
+    ["georgia", "florida"],
+    ["nevada", "california"],
+    ["nevada", "arizona"],
+    ["california", "arizona"],
+    ["california", "baja"],
+    ["arizona", "baja"],
+    ["arizona", "sonora"],
+    ["arizona", "chihuahua"],
+    ["baja", "sonora"],
+    ["sonora", "chihuahua"],
+    ["chihuahua", "monterrey"],
+    ["chihuahua", "guadalajara"],
+    ["monterrey", "guadalajara"],
+    ["monterrey", "ciudad-mexico"],
+    ["guadalajara", "ciudad-mexico"],
+    ["ciudad-mexico", "oaxaca"],
+    ["oaxaca", "yucatan"],
+    ["oaxaca", "guatemala"],
+    ["yucatan", "guatemala"],
+    ["guatemala", "nicaragua"],
+    ["nicaragua", "panama"],
+    [
+      "groenlandia",
+      "ellesmere",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "groenlandia",
+      "baffin",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "ellesmere",
+      "baffin",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "ellesmere",
+      "victoria",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "victoria",
+      "mackenzie",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "victoria",
+      "baffin",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "baffin",
+      "mackenzie",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "baffin",
+      "quebec",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "florida",
+      "cuba",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "cuba",
+      "yucatan",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "cuba",
+      "la-espanola",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "la-espanola",
+      "panama",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "cuba",
+      "nicaragua",
+      {
+        "sea": true
+      }
+    ]
+  ],
+  "continents": [
+    {
+      "id": "pacifico",
+      "name": "Pacífico Norte",
+      "bonus": 4,
+      "color": "#4f9a63"
+    },
+    {
+      "id": "artico",
+      "name": "Ártico",
+      "bonus": 3,
+      "color": "#8f86c9"
+    },
+    {
+      "id": "quebec",
+      "name": "Nueva Francia",
+      "bonus": 4,
+      "color": "#3fa7c9"
+    },
+    {
+      "id": "rocosas",
+      "name": "Montañas Rocosas",
+      "bonus": 3,
+      "color": "#7c93a3"
+    },
+    {
+      "id": "lagos",
+      "name": "Grandes Llanuras",
+      "bonus": 6,
+      "color": "#e08e45"
+    },
+    {
+      "id": "sur",
+      "name": "Sur",
+      "bonus": 5,
+      "color": "#d8c04a"
+    },
+    {
+      "id": "oeste",
+      "name": "Lejano Oeste",
+      "bonus": 3,
+      "color": "#c9674b"
+    },
+    {
+      "id": "mexico",
+      "name": "México",
+      "bonus": 4,
+      "color": "#3fa78a"
+    },
+    {
+      "id": "caribe",
+      "name": "Caribe",
+      "bonus": 3,
+      "color": "#c66aa0"
+    }
+  ],
+  "missions": [
+    {
+      "id": "norteamerica-m1",
+      "type": "conquer-continents",
+      "continents": ["lagos", "caribe"]
+    },
+    {
+      "id": "norteamerica-m2",
+      "type": "conquer-continents",
+      "continents": ["sur", "oeste"]
+    },
+    {
+      "id": "norteamerica-m3",
+      "type": "conquer-continents",
+      "continents": ["pacifico", "rocosas"]
+    },
+    {
+      "id": "norteamerica-m4",
+      "type": "conquer-continents",
+      "continents": ["quebec", "artico"]
+    },
+    {
+      "id": "norteamerica-m5",
+      "type": "conquer-continents",
+      "continents": ["sur", "artico"]
+    },
+    {
+      "id": "norteamerica-m7",
+      "type": "conquer-continents",
+      "continents": ["quebec", "oeste"],
+      "plusAny": 1
+    },
+    {
+      "id": "norteamerica-ocupar",
+      "type": "occupy-territories",
+      "count": 27
+    },
+    {
+      "id": "norteamerica-fortificar",
+      "type": "occupy-fortified",
+      "count": 20,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 27
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/norteamerica.png",
+  "continentLabel": "Región"
+}

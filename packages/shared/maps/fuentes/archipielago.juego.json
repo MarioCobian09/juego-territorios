@@ -12,38 +12,59 @@
     {
       "id": "archipielago-m1",
       "type": "conquer-continents",
-      "continents": ["corona", "faros"]
+      "continents": [
+        "corona",
+        "faros"
+      ]
     },
     {
       "id": "archipielago-m2",
       "type": "conquer-continents",
-      "continents": ["vinas", "selva"]
+      "continents": [
+        "dunas",
+        "selva"
+      ]
     },
     {
       "id": "archipielago-m3",
       "type": "conquer-continents",
-      "continents": ["dunas", "coral"]
+      "continents": [
+        "escarcha",
+        "coral"
+      ]
     },
     {
       "id": "archipielago-m4",
       "type": "conquer-continents",
-      "continents": ["jade", "ceniza"]
+      "continents": [
+        "pinares",
+        "ceniza"
+      ]
     },
     {
       "id": "archipielago-m5",
       "type": "conquer-continents",
-      "continents": ["escarcha", "pinares"]
+      "continents": [
+        "vinas",
+        "jade"
+      ]
     },
     {
       "id": "archipielago-m6",
       "type": "conquer-continents",
-      "continents": ["vinas", "ceniza"],
+      "continents": [
+        "dunas",
+        "ceniza"
+      ],
       "plusAny": 1
     },
     {
       "id": "archipielago-m8",
       "type": "conquer-continents",
-      "continents": ["jade", "selva"],
+      "continents": [
+        "pinares",
+        "selva"
+      ],
       "plusAny": 1
     },
     {

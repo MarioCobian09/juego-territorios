@@ -1,0 +1,1095 @@
+{
+ "id": "britanicas",
+ "name": "Islas Británicas",
+ "width": 1600,
+ "height": 1089,
+ "continents": [
+  {
+   "id": "tierras-altas",
+   "name": "Tierras Altas",
+   "bonus": 3,
+   "color": "#b08a6a"
+  },
+  {
+   "id": "tierras-bajas",
+   "name": "Tierras Bajas",
+   "bonus": 3,
+   "color": "#6f7fd0"
+  },
+  {
+   "id": "norte",
+   "name": "Norte",
+   "bonus": 5,
+   "color": "#c66aa0"
+  },
+  {
+   "id": "centro",
+   "name": "Centro",
+   "bonus": 5,
+   "color": "#d8c04a"
+  },
+  {
+   "id": "sureste",
+   "name": "Sureste",
+   "bonus": 4,
+   "color": "#3fa7c9"
+  },
+  {
+   "id": "suroeste",
+   "name": "Suroeste",
+   "bonus": 3,
+   "color": "#8d979e"
+  },
+  {
+   "id": "gales",
+   "name": "Gales",
+   "bonus": 4,
+   "color": "#c9674b"
+  },
+  {
+   "id": "ulster",
+   "name": "Úlster",
+   "bonus": 4,
+   "color": "#e08e45"
+  },
+  {
+   "id": "connacht",
+   "name": "Connacht",
+   "bonus": 3,
+   "color": "#7fa8cf"
+  },
+  {
+   "id": "leinster",
+   "name": "Leinster",
+   "bonus": 4,
+   "color": "#4f9a63"
+  },
+  {
+   "id": "munster",
+   "name": "Munster",
+   "bonus": 3,
+   "color": "#9a6ac0"
+  }
+ ],
+ "territories": [
+  {
+   "id": "hebridas",
+   "name": "Hébridas",
+   "continent": "tierras-altas",
+   "anchor": [
+    621.2,
+    116.4
+   ]
+  },
+  {
+   "id": "sutherland",
+   "name": "Sutherland",
+   "continent": "tierras-altas",
+   "anchor": [
+    828.5,
+    93.6
+   ]
+  },
+  {
+   "id": "cromarty",
+   "name": "Cromarty",
+   "continent": "tierras-altas",
+   "anchor": [
+    766.5,
+    162.9
+   ]
+  },
+  {
+   "id": "inverness",
+   "name": "Inverness",
+   "continent": "tierras-altas",
+   "anchor": [
+    748.9,
+    220.8
+   ]
+  },
+  {
+   "id": "aberdeen",
+   "name": "Aberdeen",
+   "continent": "tierras-altas",
+   "anchor": [
+    932.6,
+    195.3
+   ]
+  },
+  {
+   "id": "perth",
+   "name": "Perth",
+   "continent": "tierras-altas",
+   "anchor": [
+    908,
+    276.1
+   ]
+  },
+  {
+   "id": "argyll",
+   "name": "Argyll",
+   "continent": "tierras-bajas",
+   "anchor": [
+    726.7,
+    315.9
+   ]
+  },
+  {
+   "id": "stirling",
+   "name": "Stirling",
+   "continent": "tierras-bajas",
+   "anchor": [
+    824.2,
+    355.2
+   ]
+  },
+  {
+   "id": "fronteras",
+   "name": "Fronteras",
+   "continent": "tierras-bajas",
+   "anchor": [
+    945.5,
+    383.1
+   ]
+  },
+  {
+   "id": "galloway",
+   "name": "Galloway",
+   "continent": "tierras-bajas",
+   "anchor": [
+    836.3,
+    442.1
+   ]
+  },
+  {
+   "id": "northumbria",
+   "name": "Northumbria",
+   "continent": "norte",
+   "anchor": [
+    1017.6,
+    462.8
+   ]
+  },
+  {
+   "id": "cumbria",
+   "name": "Cumbria",
+   "continent": "norte",
+   "anchor": [
+    929.7,
+    510.5
+   ]
+  },
+  {
+   "id": "yorkshire",
+   "name": "Yorkshire",
+   "continent": "norte",
+   "anchor": [
+    1059.2,
+    546.4
+   ]
+  },
+  {
+   "id": "lancashire",
+   "name": "Lancashire",
+   "continent": "norte",
+   "anchor": [
+    957.8,
+    595
+   ]
+  },
+  {
+   "id": "sheffield",
+   "name": "Sheffield",
+   "continent": "norte",
+   "anchor": [
+    1041.5,
+    622.4
+   ]
+  },
+  {
+   "id": "humber",
+   "name": "Humber",
+   "continent": "norte",
+   "anchor": [
+    1135.2,
+    586
+   ]
+  },
+  {
+   "id": "cheshire",
+   "name": "Cheshire",
+   "continent": "centro",
+   "anchor": [
+    948.2,
+    678.5
+   ]
+  },
+  {
+   "id": "derby",
+   "name": "Derby",
+   "continent": "centro",
+   "anchor": [
+    1046.7,
+    685.4
+   ]
+  },
+  {
+   "id": "lincoln",
+   "name": "Lincoln",
+   "continent": "centro",
+   "anchor": [
+    1154.6,
+    667.5
+   ]
+  },
+  {
+   "id": "worcester",
+   "name": "Worcester",
+   "continent": "centro",
+   "anchor": [
+    973.1,
+    745.7
+   ]
+  },
+  {
+   "id": "midlands",
+   "name": "Midlands",
+   "continent": "centro",
+   "anchor": [
+    1081.5,
+    743.3
+   ]
+  },
+  {
+   "id": "gloucester",
+   "name": "Gloucester",
+   "continent": "centro",
+   "anchor": [
+    985.8,
+    807
+   ]
+  },
+  {
+   "id": "anglia",
+   "name": "Anglia Oriental",
+   "continent": "sureste",
+   "anchor": [
+    1261.3,
+    742.3
+   ]
+  },
+  {
+   "id": "oxford",
+   "name": "Oxford",
+   "continent": "sureste",
+   "anchor": [
+    1075.2,
+    829.3
+   ]
+  },
+  {
+   "id": "buckingham",
+   "name": "Buckingham",
+   "continent": "sureste",
+   "anchor": [
+    1155.1,
+    774.5
+   ]
+  },
+  {
+   "id": "londres",
+   "name": "Londres",
+   "continent": "sureste",
+   "anchor": [
+    1206.7,
+    836.6
+   ]
+  },
+  {
+   "id": "kent",
+   "name": "Kent",
+   "continent": "sureste",
+   "anchor": [
+    1233,
+    893.5
+   ]
+  },
+  {
+   "id": "hampshire",
+   "name": "Hampshire",
+   "continent": "sureste",
+   "anchor": [
+    1097,
+    901.7
+   ]
+  },
+  {
+   "id": "somerset",
+   "name": "Somerset",
+   "continent": "suroeste",
+   "anchor": [
+    921.8,
+    882.9
+   ]
+  },
+  {
+   "id": "dorset",
+   "name": "Dorset",
+   "continent": "suroeste",
+   "anchor": [
+    986.6,
+    907.2
+   ]
+  },
+  {
+   "id": "devon",
+   "name": "Devon",
+   "continent": "suroeste",
+   "anchor": [
+    841.1,
+    929.5
+   ]
+  },
+  {
+   "id": "cornualles",
+   "name": "Cornualles",
+   "continent": "suroeste",
+   "anchor": [
+    757.4,
+    972.8
+   ]
+  },
+  {
+   "id": "anglesey",
+   "name": "Anglesey",
+   "continent": "gales",
+   "anchor": [
+    799.2,
+    647.3
+   ]
+  },
+  {
+   "id": "gwynedd",
+   "name": "Gwynedd",
+   "continent": "gales",
+   "anchor": [
+    855.3,
+    679.4
+   ]
+  },
+  {
+   "id": "powys",
+   "name": "Powys",
+   "continent": "gales",
+   "anchor": [
+    883.8,
+    758.2
+   ]
+  },
+  {
+   "id": "pembroke",
+   "name": "Pembroke",
+   "continent": "gales",
+   "anchor": [
+    781.3,
+    798.2
+   ]
+  },
+  {
+   "id": "glamorgan",
+   "name": "Glamorgan",
+   "continent": "gales",
+   "anchor": [
+    865.4,
+    826.1
+   ]
+  },
+  {
+   "id": "donegal",
+   "name": "Donegal",
+   "continent": "ulster",
+   "anchor": [
+    496.6,
+    471
+   ]
+  },
+  {
+   "id": "antrim",
+   "name": "Antrim",
+   "continent": "ulster",
+   "anchor": [
+    614.3,
+    459.9
+   ]
+  },
+  {
+   "id": "tyrone",
+   "name": "Tyrone",
+   "continent": "ulster",
+   "anchor": [
+    553.8,
+    510.5
+   ]
+  },
+  {
+   "id": "down",
+   "name": "Down",
+   "continent": "ulster",
+   "anchor": [
+    659.5,
+    521.4
+   ]
+  },
+  {
+   "id": "monaghan",
+   "name": "Monaghan",
+   "continent": "ulster",
+   "anchor": [
+    570.9,
+    567.1
+   ]
+  },
+  {
+   "id": "mayo",
+   "name": "Mayo",
+   "continent": "connacht",
+   "anchor": [
+    366.7,
+    564.5
+   ]
+  },
+  {
+   "id": "leitrim",
+   "name": "Leitrim",
+   "continent": "connacht",
+   "anchor": [
+    471.9,
+    551
+   ]
+  },
+  {
+   "id": "roscommon",
+   "name": "Roscommon",
+   "continent": "connacht",
+   "anchor": [
+    465.5,
+    620.7
+   ]
+  },
+  {
+   "id": "galway",
+   "name": "Galway",
+   "continent": "connacht",
+   "anchor": [
+    369.4,
+    627.3
+   ]
+  },
+  {
+   "id": "meath",
+   "name": "Meath",
+   "continent": "leinster",
+   "anchor": [
+    611.1,
+    614.5
+   ]
+  },
+  {
+   "id": "offaly",
+   "name": "Offaly",
+   "continent": "leinster",
+   "anchor": [
+    540.5,
+    644.5
+   ]
+  },
+  {
+   "id": "wicklow",
+   "name": "Wicklow",
+   "continent": "leinster",
+   "anchor": [
+    624.9,
+    679.9
+   ]
+  },
+  {
+   "id": "kilkenny",
+   "name": "Kilkenny",
+   "continent": "leinster",
+   "anchor": [
+    555.7,
+    706.3
+   ]
+  },
+  {
+   "id": "wexford",
+   "name": "Wexford",
+   "continent": "leinster",
+   "anchor": [
+    596.2,
+    746.8
+   ]
+  },
+  {
+   "id": "clare",
+   "name": "Clare",
+   "continent": "munster",
+   "anchor": [
+    393,
+    704.5
+   ]
+  },
+  {
+   "id": "tipperary",
+   "name": "Tipperary",
+   "continent": "munster",
+   "anchor": [
+    474.4,
+    714
+   ]
+  },
+  {
+   "id": "kerry",
+   "name": "Kerry",
+   "continent": "munster",
+   "anchor": [
+    321.2,
+    783
+   ]
+  },
+  {
+   "id": "cork",
+   "name": "Cork",
+   "continent": "munster",
+   "anchor": [
+    394.7,
+    803.9
+   ]
+  },
+  {
+   "id": "waterford",
+   "name": "Waterford",
+   "continent": "munster",
+   "anchor": [
+    499.8,
+    772.3
+   ]
+  },
+  {
+   "id": "man",
+   "name": "Man",
+   "continent": "norte",
+   "anchor": [
+    789.8,
+    543.7
+   ]
+  }
+ ],
+ "links": [
+  [
+   "sutherland",
+   "cromarty"
+  ],
+  [
+   "cromarty",
+   "inverness"
+  ],
+  [
+   "cromarty",
+   "aberdeen"
+  ],
+  [
+   "inverness",
+   "aberdeen"
+  ],
+  [
+   "inverness",
+   "perth"
+  ],
+  [
+   "inverness",
+   "argyll"
+  ],
+  [
+   "aberdeen",
+   "perth"
+  ],
+  [
+   "perth",
+   "argyll"
+  ],
+  [
+   "perth",
+   "stirling"
+  ],
+  [
+   "argyll",
+   "stirling"
+  ],
+  [
+   "stirling",
+   "fronteras"
+  ],
+  [
+   "stirling",
+   "galloway"
+  ],
+  [
+   "fronteras",
+   "galloway"
+  ],
+  [
+   "fronteras",
+   "northumbria"
+  ],
+  [
+   "galloway",
+   "northumbria"
+  ],
+  [
+   "galloway",
+   "cumbria"
+  ],
+  [
+   "northumbria",
+   "cumbria"
+  ],
+  [
+   "northumbria",
+   "yorkshire"
+  ],
+  [
+   "cumbria",
+   "yorkshire"
+  ],
+  [
+   "cumbria",
+   "lancashire"
+  ],
+  [
+   "yorkshire",
+   "lancashire"
+  ],
+  [
+   "yorkshire",
+   "sheffield"
+  ],
+  [
+   "yorkshire",
+   "humber"
+  ],
+  [
+   "lancashire",
+   "sheffield"
+  ],
+  [
+   "lancashire",
+   "cheshire"
+  ],
+  [
+   "lancashire",
+   "gwynedd"
+  ],
+  [
+   "sheffield",
+   "humber"
+  ],
+  [
+   "sheffield",
+   "cheshire"
+  ],
+  [
+   "sheffield",
+   "derby"
+  ],
+  [
+   "sheffield",
+   "lincoln"
+  ],
+  [
+   "humber",
+   "lincoln"
+  ],
+  [
+   "cheshire",
+   "derby"
+  ],
+  [
+   "cheshire",
+   "worcester"
+  ],
+  [
+   "cheshire",
+   "gwynedd"
+  ],
+  [
+   "cheshire",
+   "powys"
+  ],
+  [
+   "derby",
+   "lincoln"
+  ],
+  [
+   "derby",
+   "worcester"
+  ],
+  [
+   "derby",
+   "midlands"
+  ],
+  [
+   "lincoln",
+   "midlands"
+  ],
+  [
+   "lincoln",
+   "anglia"
+  ],
+  [
+   "lincoln",
+   "buckingham"
+  ],
+  [
+   "worcester",
+   "midlands"
+  ],
+  [
+   "worcester",
+   "gloucester"
+  ],
+  [
+   "worcester",
+   "powys"
+  ],
+  [
+   "midlands",
+   "gloucester"
+  ],
+  [
+   "midlands",
+   "oxford"
+  ],
+  [
+   "midlands",
+   "buckingham"
+  ],
+  [
+   "gloucester",
+   "oxford"
+  ],
+  [
+   "gloucester",
+   "somerset"
+  ],
+  [
+   "gloucester",
+   "dorset"
+  ],
+  [
+   "gloucester",
+   "powys"
+  ],
+  [
+   "gloucester",
+   "glamorgan"
+  ],
+  [
+   "anglia",
+   "buckingham"
+  ],
+  [
+   "anglia",
+   "londres"
+  ],
+  [
+   "oxford",
+   "buckingham"
+  ],
+  [
+   "oxford",
+   "londres"
+  ],
+  [
+   "oxford",
+   "hampshire"
+  ],
+  [
+   "oxford",
+   "dorset"
+  ],
+  [
+   "buckingham",
+   "londres"
+  ],
+  [
+   "londres",
+   "kent"
+  ],
+  [
+   "londres",
+   "hampshire"
+  ],
+  [
+   "kent",
+   "hampshire"
+  ],
+  [
+   "hampshire",
+   "dorset"
+  ],
+  [
+   "somerset",
+   "dorset"
+  ],
+  [
+   "somerset",
+   "devon"
+  ],
+  [
+   "somerset",
+   "glamorgan"
+  ],
+  [
+   "devon",
+   "cornualles"
+  ],
+  [
+   "gwynedd",
+   "powys"
+  ],
+  [
+   "powys",
+   "pembroke"
+  ],
+  [
+   "powys",
+   "glamorgan"
+  ],
+  [
+   "pembroke",
+   "glamorgan"
+  ],
+  [
+   "donegal",
+   "antrim"
+  ],
+  [
+   "donegal",
+   "tyrone"
+  ],
+  [
+   "donegal",
+   "leitrim"
+  ],
+  [
+   "antrim",
+   "tyrone"
+  ],
+  [
+   "antrim",
+   "down"
+  ],
+  [
+   "tyrone",
+   "down"
+  ],
+  [
+   "tyrone",
+   "monaghan"
+  ],
+  [
+   "tyrone",
+   "leitrim"
+  ],
+  [
+   "down",
+   "monaghan"
+  ],
+  [
+   "monaghan",
+   "leitrim"
+  ],
+  [
+   "monaghan",
+   "roscommon"
+  ],
+  [
+   "monaghan",
+   "meath"
+  ],
+  [
+   "monaghan",
+   "offaly"
+  ],
+  [
+   "mayo",
+   "leitrim"
+  ],
+  [
+   "mayo",
+   "roscommon"
+  ],
+  [
+   "mayo",
+   "galway"
+  ],
+  [
+   "leitrim",
+   "roscommon"
+  ],
+  [
+   "roscommon",
+   "galway"
+  ],
+  [
+   "roscommon",
+   "offaly"
+  ],
+  [
+   "roscommon",
+   "clare"
+  ],
+  [
+   "roscommon",
+   "tipperary"
+  ],
+  [
+   "galway",
+   "clare"
+  ],
+  [
+   "meath",
+   "offaly"
+  ],
+  [
+   "meath",
+   "wicklow"
+  ],
+  [
+   "offaly",
+   "wicklow"
+  ],
+  [
+   "offaly",
+   "kilkenny"
+  ],
+  [
+   "offaly",
+   "tipperary"
+  ],
+  [
+   "wicklow",
+   "kilkenny"
+  ],
+  [
+   "wicklow",
+   "wexford"
+  ],
+  [
+   "kilkenny",
+   "wexford"
+  ],
+  [
+   "kilkenny",
+   "tipperary"
+  ],
+  [
+   "kilkenny",
+   "waterford"
+  ],
+  [
+   "wexford",
+   "waterford"
+  ],
+  [
+   "clare",
+   "tipperary"
+  ],
+  [
+   "clare",
+   "kerry"
+  ],
+  [
+   "clare",
+   "cork"
+  ],
+  [
+   "tipperary",
+   "cork"
+  ],
+  [
+   "tipperary",
+   "waterford"
+  ],
+  [
+   "kerry",
+   "cork"
+  ],
+  [
+   "cork",
+   "waterford"
+  ],
+  [
+   "hebridas",
+   "sutherland",
+   "mar"
+  ],
+  [
+   "hebridas",
+   "cromarty",
+   "mar"
+  ],
+  [
+   "hebridas",
+   "donegal",
+   "mar"
+  ],
+  [
+   "argyll",
+   "antrim",
+   "mar"
+  ],
+  [
+   "galloway",
+   "antrim",
+   "mar"
+  ],
+  [
+   "man",
+   "cumbria",
+   "mar"
+  ],
+  [
+   "man",
+   "down",
+   "mar"
+  ],
+  [
+   "man",
+   "galloway",
+   "mar"
+  ],
+  [
+   "anglesey",
+   "meath",
+   "mar"
+  ],
+  [
+   "anglesey",
+   "gwynedd",
+   "mar"
+  ],
+  [
+   "wexford",
+   "pembroke",
+   "mar"
+  ],
+  [
+   "cornualles",
+   "waterford",
+   "mar"
+  ]
+ ]
+}

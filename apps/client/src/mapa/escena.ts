@@ -67,7 +67,7 @@ export interface Escena {
   /** De qué territorio viene el último ataque a cada uno (la conquista se pinta desde ese lado). */
   origenesAtaque(origenes: Readonly<Record<string, string>>): void;
   /** Una ficha con `n` ejércitos viaja de un territorio a otro. */
-  viajar(desde: string, hasta: string, n: number, glifo?: string): void;
+  viajar(desde: string, hasta: string, glifo: string): void;
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
@@ -519,9 +519,9 @@ export function crearEscena(
       }
       pintura.origenes(puntos);
     },
-    viajar(desde, hasta, n, glifo) {
+    viajar(desde, hasta, glifo) {
       const corrido = escena.ladoEnvolver(desde, hasta) * recursos.ancho;
-      insignias.viajar(desde, hasta, n, corrido, glifo);
+      insignias.viajar(desde, hasta, glifo, corrido);
     },
     decorar(svg) {
       raiz.querySelector("#capa-decorado")?.remove();

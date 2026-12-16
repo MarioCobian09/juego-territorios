@@ -1,0 +1,741 @@
+{
+  "id": "britanicas",
+  "name": "Islas Británicas",
+  "version": 1,
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "viewBox": [0, 0, 1600, 1089],
+  "territories": [
+    {
+      "id": "hebridas",
+      "name": "Hébridas",
+      "continent": "tierras-altas",
+      "labelPos": [621.2, 116.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "sutherland",
+      "name": "Sutherland",
+      "continent": "tierras-altas",
+      "labelPos": [828.5, 93.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cromarty",
+      "name": "Cromarty",
+      "continent": "tierras-altas",
+      "labelPos": [766.5, 162.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "inverness",
+      "name": "Inverness",
+      "continent": "tierras-altas",
+      "labelPos": [748.9, 220.8],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "aberdeen",
+      "name": "Aberdeen",
+      "continent": "tierras-altas",
+      "labelPos": [932.6, 195.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "perth",
+      "name": "Perth",
+      "continent": "tierras-altas",
+      "labelPos": [908, 276.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "argyll",
+      "name": "Argyll",
+      "continent": "tierras-bajas",
+      "labelPos": [726.7, 315.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "stirling",
+      "name": "Stirling",
+      "continent": "tierras-bajas",
+      "labelPos": [824.2, 355.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "fronteras",
+      "name": "Fronteras",
+      "continent": "tierras-bajas",
+      "labelPos": [945.5, 383.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "galloway",
+      "name": "Galloway",
+      "continent": "tierras-bajas",
+      "labelPos": [836.3, 442.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "northumbria",
+      "name": "Northumbria",
+      "continent": "norte",
+      "labelPos": [1017.6, 462.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cumbria",
+      "name": "Cumbria",
+      "continent": "norte",
+      "labelPos": [929.7, 510.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "yorkshire",
+      "name": "Yorkshire",
+      "continent": "norte",
+      "labelPos": [1059.2, 546.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "lancashire",
+      "name": "Lancashire",
+      "continent": "norte",
+      "labelPos": [957.8, 595],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "sheffield",
+      "name": "Sheffield",
+      "continent": "norte",
+      "labelPos": [1041.5, 622.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "humber",
+      "name": "Humber",
+      "continent": "norte",
+      "labelPos": [1135.2, 586],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "cheshire",
+      "name": "Cheshire",
+      "continent": "centro",
+      "labelPos": [948.2, 678.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "derby",
+      "name": "Derby",
+      "continent": "centro",
+      "labelPos": [1046.7, 685.4],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "lincoln",
+      "name": "Lincoln",
+      "continent": "centro",
+      "labelPos": [1154.6, 667.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "worcester",
+      "name": "Worcester",
+      "continent": "centro",
+      "labelPos": [973.1, 745.7],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "midlands",
+      "name": "Midlands",
+      "continent": "centro",
+      "labelPos": [1081.5, 743.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "gloucester",
+      "name": "Gloucester",
+      "continent": "centro",
+      "labelPos": [985.8, 807],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "anglia",
+      "name": "Anglia Oriental",
+      "continent": "sureste",
+      "labelPos": [1261.3, 742.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "oxford",
+      "name": "Oxford",
+      "continent": "sureste",
+      "labelPos": [1075.2, 829.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "buckingham",
+      "name": "Buckingham",
+      "continent": "sureste",
+      "labelPos": [1155.1, 774.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "londres",
+      "name": "Londres",
+      "continent": "sureste",
+      "labelPos": [1206.7, 836.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "kent",
+      "name": "Kent",
+      "continent": "sureste",
+      "labelPos": [1233, 893.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "hampshire",
+      "name": "Hampshire",
+      "continent": "sureste",
+      "labelPos": [1097, 901.7],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "somerset",
+      "name": "Somerset",
+      "continent": "suroeste",
+      "labelPos": [921.8, 882.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "dorset",
+      "name": "Dorset",
+      "continent": "suroeste",
+      "labelPos": [986.6, 907.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "devon",
+      "name": "Devon",
+      "continent": "suroeste",
+      "labelPos": [841.1, 929.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "cornualles",
+      "name": "Cornualles",
+      "continent": "suroeste",
+      "labelPos": [757.4, 972.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "anglesey",
+      "name": "Anglesey",
+      "continent": "gales",
+      "labelPos": [799.2, 647.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "gwynedd",
+      "name": "Gwynedd",
+      "continent": "gales",
+      "labelPos": [855.3, 679.4],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "powys",
+      "name": "Powys",
+      "continent": "gales",
+      "labelPos": [883.8, 758.2],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "pembroke",
+      "name": "Pembroke",
+      "continent": "gales",
+      "labelPos": [781.3, 798.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "glamorgan",
+      "name": "Glamorgan",
+      "continent": "gales",
+      "labelPos": [865.4, 826.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "donegal",
+      "name": "Donegal",
+      "continent": "ulster",
+      "labelPos": [496.6, 471],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "antrim",
+      "name": "Antrim",
+      "continent": "ulster",
+      "labelPos": [614.3, 459.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "tyrone",
+      "name": "Tyrone",
+      "continent": "ulster",
+      "labelPos": [553.8, 510.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "down",
+      "name": "Down",
+      "continent": "ulster",
+      "labelPos": [659.5, 521.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "monaghan",
+      "name": "Monaghan",
+      "continent": "ulster",
+      "labelPos": [570.9, 567.1],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "mayo",
+      "name": "Mayo",
+      "continent": "connacht",
+      "labelPos": [366.7, 564.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "leitrim",
+      "name": "Leitrim",
+      "continent": "connacht",
+      "labelPos": [471.9, 551],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "roscommon",
+      "name": "Roscommon",
+      "continent": "connacht",
+      "labelPos": [465.5, 620.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "galway",
+      "name": "Galway",
+      "continent": "connacht",
+      "labelPos": [369.4, 627.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "meath",
+      "name": "Meath",
+      "continent": "leinster",
+      "labelPos": [611.1, 614.5],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "offaly",
+      "name": "Offaly",
+      "continent": "leinster",
+      "labelPos": [540.5, 644.5],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "wicklow",
+      "name": "Wicklow",
+      "continent": "leinster",
+      "labelPos": [624.9, 679.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "kilkenny",
+      "name": "Kilkenny",
+      "continent": "leinster",
+      "labelPos": [555.7, 706.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "wexford",
+      "name": "Wexford",
+      "continent": "leinster",
+      "labelPos": [596.2, 746.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "clare",
+      "name": "Clare",
+      "continent": "munster",
+      "labelPos": [393, 704.5],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "tipperary",
+      "name": "Tipperary",
+      "continent": "munster",
+      "labelPos": [474.4, 714],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "kerry",
+      "name": "Kerry",
+      "continent": "munster",
+      "labelPos": [321.2, 783],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "cork",
+      "name": "Cork",
+      "continent": "munster",
+      "labelPos": [394.7, 803.9],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "waterford",
+      "name": "Waterford",
+      "continent": "munster",
+      "labelPos": [499.8, 772.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "man",
+      "name": "Man",
+      "continent": "norte",
+      "labelPos": [789.8, 543.7],
+      "cardSymbol": "artillery"
+    }
+  ],
+  "adjacency": [
+    ["sutherland", "cromarty"],
+    ["cromarty", "inverness"],
+    ["cromarty", "aberdeen"],
+    ["inverness", "aberdeen"],
+    ["inverness", "perth"],
+    ["inverness", "argyll"],
+    ["aberdeen", "perth"],
+    ["perth", "argyll"],
+    ["perth", "stirling"],
+    ["argyll", "stirling"],
+    ["stirling", "fronteras"],
+    ["stirling", "galloway"],
+    ["fronteras", "galloway"],
+    ["fronteras", "northumbria"],
+    ["galloway", "northumbria"],
+    ["galloway", "cumbria"],
+    ["northumbria", "cumbria"],
+    ["northumbria", "yorkshire"],
+    ["cumbria", "yorkshire"],
+    ["cumbria", "lancashire"],
+    ["yorkshire", "lancashire"],
+    ["yorkshire", "sheffield"],
+    ["yorkshire", "humber"],
+    ["lancashire", "sheffield"],
+    ["lancashire", "cheshire"],
+    ["lancashire", "gwynedd"],
+    ["sheffield", "humber"],
+    ["sheffield", "cheshire"],
+    ["sheffield", "derby"],
+    ["sheffield", "lincoln"],
+    ["humber", "lincoln"],
+    ["cheshire", "derby"],
+    ["cheshire", "worcester"],
+    ["cheshire", "gwynedd"],
+    ["cheshire", "powys"],
+    ["derby", "lincoln"],
+    ["derby", "worcester"],
+    ["derby", "midlands"],
+    ["lincoln", "midlands"],
+    ["lincoln", "anglia"],
+    ["lincoln", "buckingham"],
+    ["worcester", "midlands"],
+    ["worcester", "gloucester"],
+    ["worcester", "powys"],
+    ["midlands", "gloucester"],
+    ["midlands", "oxford"],
+    ["midlands", "buckingham"],
+    ["gloucester", "oxford"],
+    ["gloucester", "somerset"],
+    ["gloucester", "dorset"],
+    ["gloucester", "powys"],
+    ["gloucester", "glamorgan"],
+    ["anglia", "buckingham"],
+    ["anglia", "londres"],
+    ["oxford", "buckingham"],
+    ["oxford", "londres"],
+    ["oxford", "hampshire"],
+    ["oxford", "dorset"],
+    ["buckingham", "londres"],
+    ["londres", "kent"],
+    ["londres", "hampshire"],
+    ["kent", "hampshire"],
+    ["hampshire", "dorset"],
+    ["somerset", "dorset"],
+    ["somerset", "devon"],
+    ["somerset", "glamorgan"],
+    ["devon", "cornualles"],
+    ["gwynedd", "powys"],
+    ["powys", "pembroke"],
+    ["powys", "glamorgan"],
+    ["pembroke", "glamorgan"],
+    ["donegal", "antrim"],
+    ["donegal", "tyrone"],
+    ["donegal", "leitrim"],
+    ["antrim", "tyrone"],
+    ["antrim", "down"],
+    ["tyrone", "down"],
+    ["tyrone", "monaghan"],
+    ["tyrone", "leitrim"],
+    ["down", "monaghan"],
+    ["monaghan", "leitrim"],
+    ["monaghan", "roscommon"],
+    ["monaghan", "meath"],
+    ["monaghan", "offaly"],
+    ["mayo", "leitrim"],
+    ["mayo", "roscommon"],
+    ["mayo", "galway"],
+    ["leitrim", "roscommon"],
+    ["roscommon", "galway"],
+    ["roscommon", "offaly"],
+    ["roscommon", "clare"],
+    ["roscommon", "tipperary"],
+    ["galway", "clare"],
+    ["meath", "offaly"],
+    ["meath", "wicklow"],
+    ["offaly", "wicklow"],
+    ["offaly", "kilkenny"],
+    ["offaly", "tipperary"],
+    ["wicklow", "kilkenny"],
+    ["wicklow", "wexford"],
+    ["kilkenny", "wexford"],
+    ["kilkenny", "tipperary"],
+    ["kilkenny", "waterford"],
+    ["wexford", "waterford"],
+    ["clare", "tipperary"],
+    ["clare", "kerry"],
+    ["clare", "cork"],
+    ["tipperary", "cork"],
+    ["tipperary", "waterford"],
+    ["kerry", "cork"],
+    ["cork", "waterford"],
+    [
+      "hebridas",
+      "sutherland",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "hebridas",
+      "cromarty",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "hebridas",
+      "donegal",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "argyll",
+      "antrim",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "galloway",
+      "antrim",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "man",
+      "cumbria",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "man",
+      "down",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "man",
+      "galloway",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "anglesey",
+      "meath",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "anglesey",
+      "gwynedd",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "wexford",
+      "pembroke",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "cornualles",
+      "waterford",
+      {
+        "sea": true
+      }
+    ]
+  ],
+  "continents": [
+    {
+      "id": "tierras-altas",
+      "name": "Tierras Altas",
+      "bonus": 3,
+      "color": "#b08a6a"
+    },
+    {
+      "id": "tierras-bajas",
+      "name": "Tierras Bajas",
+      "bonus": 3,
+      "color": "#6f7fd0"
+    },
+    {
+      "id": "norte",
+      "name": "Norte",
+      "bonus": 5,
+      "color": "#c66aa0"
+    },
+    {
+      "id": "centro",
+      "name": "Centro",
+      "bonus": 5,
+      "color": "#d8c04a"
+    },
+    {
+      "id": "sureste",
+      "name": "Sureste",
+      "bonus": 4,
+      "color": "#3fa7c9"
+    },
+    {
+      "id": "suroeste",
+      "name": "Suroeste",
+      "bonus": 3,
+      "color": "#8d979e"
+    },
+    {
+      "id": "gales",
+      "name": "Gales",
+      "bonus": 4,
+      "color": "#c9674b"
+    },
+    {
+      "id": "ulster",
+      "name": "Úlster",
+      "bonus": 4,
+      "color": "#e08e45"
+    },
+    {
+      "id": "connacht",
+      "name": "Connacht",
+      "bonus": 3,
+      "color": "#7fa8cf"
+    },
+    {
+      "id": "leinster",
+      "name": "Leinster",
+      "bonus": 4,
+      "color": "#4f9a63"
+    },
+    {
+      "id": "munster",
+      "name": "Munster",
+      "bonus": 3,
+      "color": "#9a6ac0"
+    }
+  ],
+  "missions": [
+    {
+      "id": "britanicas-m1",
+      "type": "conquer-continents",
+      "continents": ["norte", "munster"]
+    },
+    {
+      "id": "britanicas-m2",
+      "type": "conquer-continents",
+      "continents": ["centro", "connacht"]
+    },
+    {
+      "id": "britanicas-m3",
+      "type": "conquer-continents",
+      "continents": ["sureste", "suroeste"]
+    },
+    {
+      "id": "britanicas-m4",
+      "type": "conquer-continents",
+      "continents": ["gales", "tierras-bajas"]
+    },
+    {
+      "id": "britanicas-m5",
+      "type": "conquer-continents",
+      "continents": ["ulster", "tierras-altas"]
+    },
+    {
+      "id": "britanicas-m6",
+      "type": "conquer-continents",
+      "continents": ["centro", "tierras-altas"],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-m7",
+      "type": "conquer-continents",
+      "continents": ["sureste", "tierras-bajas"],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-m8",
+      "type": "conquer-continents",
+      "continents": ["gales", "suroeste"],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-ocupar",
+      "type": "occupy-territories",
+      "count": 30
+    },
+    {
+      "id": "britanicas-fortificar",
+      "type": "occupy-fortified",
+      "count": 23,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 30
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "thumbnail": "maps/britanicas.png",
+  "continentLabel": "Región"
+}

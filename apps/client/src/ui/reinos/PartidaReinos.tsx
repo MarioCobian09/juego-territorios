@@ -14,12 +14,11 @@ import { useApp, type DatosPartida } from "../../estado/app";
 import { dur } from "../../estado/velocidad";
 import { humanoQueDecide } from "../../flujo/relevo";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
-import { ciudadDe } from "../../sesion/comun/reinos";
+import { ciudadDe, ejercitoDe } from "../../sesion/comun/reinos";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Chat, useChatNuevo } from "../Chat";
-import { infoColor } from "../colores";
 import { comoRemota } from "../usarSesion";
 import { BotonVelocidad } from "../partida/BotonVelocidad";
 import { GirarTelefono } from "../partida/GirarTelefono";
@@ -45,8 +44,8 @@ import {
 import { FichaCiudad } from "./FichaCiudad";
 import { jugadaDe, modoDe, planVacio, tocables, tocar, type Plan } from "./flujo";
 import { Glifo } from "./Glifo";
-import { leccionReinos, objetivoReinos } from "./lecciones";
-import { COLOR_NEUTRAL, marcasReinos } from "./marcas";
+import { CORONAS_DEL_MAPA, leccionReinos, objetivoReinos } from "./lecciones";
+import { colorDeEjercito, marcasReinos } from "./marcas";
 import { Mercado } from "./Mercado";
 import { flechasDe, llegadaDe, marchaDe } from "./movimientos";
 import { Puja } from "./Puja";
@@ -67,7 +66,17 @@ const CORONACION_MS = 4200;
 /** En qué momento exacto de la partida vale un plan: al cambiar, lo elegido se olvida. */
 const claveDe = (e: EstadoReinos, p: PlayerId): string => {
   const t = e.turno;
-  return [p, e.fase, e.ronda, e.paso, e.indice, t?.orden, t?.extra, t?.maniobraGratis].join("|");
+  return [
+    p,
+    e.fase,
+    e.subasta,
+    e.ronda,
+    e.paso,
+    e.indice,
+    t?.orden,
+    t?.extra,
+    t?.maniobraGratis,
+  ].join("|");
 };
 
 export function PartidaReinos({
@@ -109,23 +118,35 @@ export function PartidaReinos({
   const ultimo = fin ? sesion.eventos().find((x) => x.type === "GAME_OVER") : undefined;
   const idGanador = ultimo?.type === "GAME_OVER" ? ultimo.winner : null;
 
-  const casas: Casa[] = publico.turnOrder.map((id) => ({
-    id,
-    nombre: publico.players[id]?.name ?? id,
-    color: publico.players[id]?.color ?? "red",
-    caida: !ocupada && publico.players[id]?.eliminated === true,
-  }));
-  const casaDe = (id: PlayerId | null) => casas.find((c) => c.id === id);
   const colorDe = (id: PlayerId) => publico.players[id]?.color ?? "red";
-  const cssDe = (id: PlayerId | "neutral" | null) =>
-    id === null || id === "neutral" ? COLOR_NEUTRAL : infoColor(colorDe(id)).css;
+  const cssDe = (id: PlayerId | null) => colorDeEjercito(id, colorDe);
+  const sueltos = Object.keys(real.jugadores).filter((id) => publico.players[id] === undefined);
+  const casas: Casa[] = [
+    ...publico.turnOrder.map((id) => ({
+      id,
+      nombre: publico.players[id]?.name ?? id,
+      css: cssDe(id),
+      suelto: false,
+      caida: !ocupada && publico.players[id]?.eliminated === true,
+    })),
+    ...sueltos.map((id) => ({
+      id,
+      nombre: "Mercenarios",
+      css: cssDe(id),
+      suelto: true,
+      caida: !ocupada && !real.mercenarios.includes(id),
+    })),
+  ];
+  const casaDe = (id: PlayerId | null) => casas.find((c) => c.id === id);
 
   // --- Mi turno y lo que llevo elegido ---
   const meToca = !fin && !ocupada && !espectador && humano !== null && decide.includes(humano);
-  const secreto = real.fase === "puja" || real.fase === "cartas";
+  const secreto = real.fase === "puja" || real.fase === "cartas" || real.fase === "mando";
+  /** Con qué ejército juego: el mío o los mercenarios, si esta ronda los mando yo. */
+  const ejercito = meToca ? ejercitoDe(real, visor) : visor;
   const claveSecreta = `${real.fase}|${real.ronda}|${humano}`;
   const cerrado = meToca && secreto && !remoto && humanos.length > 1 && abierto !== claveSecreta;
-  const clave = claveDe(real, visor);
+  const clave = claveDe(real, ejercito);
   const [guardado, setGuardado] = useState<{ clave: string; plan: Plan }>({
     clave: "",
     plan: planVacio(),
@@ -133,8 +154,8 @@ export function PartidaReinos({
   const plan = guardado.clave === clave ? guardado.plan : planVacio();
   const planear = (p: Plan) => setGuardado({ clave, plan: p });
   const modo = meToca ? modoDe(real, plan) : "nada";
-  const aTocar = meToca && !secreto ? tocables(real, visor, plan) : null;
-  const jugada = meToca && !secreto ? jugadaDe(real, visor, plan) : null;
+  const aTocar = meToca && !secreto ? tocables(real, ejercito, plan) : null;
+  const jugada = meToca && !secreto ? jugadaDe(real, ejercito, plan) : null;
 
   const [mirada, setMirada] = useState<TerritoryId | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -194,13 +215,13 @@ export function PartidaReinos({
     colorDe,
     tocables: aTocar,
     plan,
-    yo: visor,
+    yo: ejercito,
     cobrando: modo === "oro" && plan.ficha === null && plan.compras.length === 0,
     brillan,
   });
   const toque = (t: TerritoryId | null) => {
     if (aTocar !== null && modo !== "nada") {
-      const nuevo = tocar(real, visor, plan, t);
+      const nuevo = tocar(real, ejercito, plan, t);
       if (nuevo.compras.length > 0 && nuevo.compras !== plan.compras) sonar("moneda", 1);
       else if (nuevo.sitio !== null || nuevo.desde !== null) sonar("toque");
       planear(nuevo);
@@ -213,7 +234,7 @@ export function PartidaReinos({
   const confirmar = () => {
     if (jugada) enviar(jugada);
   };
-  const miColor = cssDe(visor);
+  const miColor = cssDe(ejercito);
 
   // --- Terminar la carta ---
   const pasar = () => {
@@ -264,7 +285,7 @@ export function PartidaReinos({
     suceso !== null && "jugador" in suceso
       ? suceso.jugador
       : suceso === null && !secreto && !fin
-        ? (decide[0] ?? null)
+        ? (real.orden[real.indice] ?? null)
         : null;
   const jugadas: Record<PlayerId, readonly CartaReino[]> = Object.fromEntries(
     Object.entries(tablero.jugadores).map(([id, j]) => [id, j.elegidas]),
@@ -274,9 +295,9 @@ export function PartidaReinos({
   const dosPartes = turno !== null && meToca && turno.orden && turno.extra;
   const leccion =
     meToca && !cerrado && panel === null && !ajustes
-      ? leccionReinos(real, visor, plan, aTocar ?? { elegibles: [], destinos: [] })
+      ? leccionReinos(real, ejercito, plan, aTocar ?? { elegibles: [], destinos: [] })
       : null;
-  const misTierras = Object.keys(real.casillas).filter((t) => real.casillas[t]?.dueno === visor);
+  const misTierras = Object.keys(real.casillas).filter((t) => real.casillas[t]?.dueno === ejercito);
   const ganador = casaDe(idGanador);
 
   return (
@@ -302,7 +323,7 @@ export function PartidaReinos({
                 suceso,
                 clave: foto.clave,
                 e: real,
-                yo: visor,
+                yo: ejercito,
                 plan,
                 activo: aTocar !== null,
                 color: miColor,
@@ -310,7 +331,7 @@ export function PartidaReinos({
                 planear,
                 confirmar,
               })}
-              flechas={aTocar ? flechasDe(real, visor, plan) : []}
+              flechas={aTocar ? flechasDe(real, ejercito, plan) : []}
               viaje={marchaDe(suceso, foto.clave, cssDe)}
               colocacion={llegadaDe(suceso, foto.clave)}
               estallidos={
@@ -366,9 +387,10 @@ export function PartidaReinos({
       )}
       {mirada !== null && suceso === null && <FichaCiudad territorio={mirada} tablero={tablero} />}
 
-      {meToca && !cerrado && real.fase === "puja" && (
+      {meToca && !cerrado && (real.fase === "puja" || real.fase === "mando") && (
         <Puja
           key={clave}
+          mercenarios={real.fase === "mando" ? cssDe(real.subasta) : null}
           oro={real.jugadores[visor]?.oro ?? 0}
           alPujar={(oro) => enviar({ tipo: "PUJAR", oro })}
         />
@@ -383,7 +405,7 @@ export function PartidaReinos({
       {modo === "oro" && (
         <Mercado
           tablero={real}
-          yo={visor}
+          yo={ejercito}
           plan={plan}
           color={miColor}
           alCambiar={planear}
@@ -408,7 +430,9 @@ export function PartidaReinos({
       {suceso?.tipo === "RONDA" && (
         <EscenaRonda key={foto.clave} ronda={suceso.ronda} primero={casaDe(suceso.primero)} />
       )}
-      {suceso?.tipo === "PUJAS" && <EscenaPujas key={foto.clave} suceso={suceso} casas={casas} />}
+      {(suceso?.tipo === "PUJAS" || suceso?.tipo === "MANDO") && (
+        <EscenaPujas key={foto.clave} suceso={suceso} casas={casas} />
+      )}
       {suceso?.tipo === "CARTA" && (
         <EscenaCarta key={foto.clave} carta={suceso.carta} color={cssDe(suceso.jugador)} />
       )}
@@ -422,11 +446,7 @@ export function PartidaReinos({
           colorAtacante={cssDe(suceso.atacante)}
           colorDefensor={cssDe(suceso.defensor)}
           nombreAtacante={casaDe(suceso.atacante)?.nombre ?? ""}
-          nombreDefensor={
-            suceso.defensor === "neutral"
-              ? "los mercenarios"
-              : (casaDe(suceso.defensor)?.nombre ?? "")
-          }
+          nombreDefensor={casaDe(suceso.defensor)?.nombre ?? ""}
           lugar={ciudadDe(suceso.territorio)?.nombre ?? null}
           alSaltar={cola.saltar}
         />
@@ -518,7 +538,11 @@ export function PartidaReinos({
       )}
       {ajustes && <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio} />}
       {leccion && (
-        <Tutorial modo={publico.config.mode} leccion={leccion} previas={[objetivoReinos(real)]} />
+        <Tutorial
+          modo={publico.config.mode}
+          leccion={leccion}
+          previas={[objetivoReinos(real), CORONAS_DEL_MAPA]}
+        />
       )}
     </main>
   );

@@ -1,0 +1,913 @@
+{
+ "id": "japon",
+ "name": "Japón",
+ "width": 1600,
+ "height": 762,
+ "continents": [
+  {
+   "id": "kyushu",
+   "name": "Kyushu",
+   "bonus": 4,
+   "color": "#e08e45"
+  },
+  {
+   "id": "shikoku",
+   "name": "Shikoku",
+   "bonus": 4,
+   "color": "#c9674b"
+  },
+  {
+   "id": "chugoku",
+   "name": "Chugoku",
+   "bonus": 4,
+   "color": "#4f9a63"
+  },
+  {
+   "id": "tanba",
+   "name": "Tanba",
+   "bonus": 3,
+   "color": "#e27d9b"
+  },
+  {
+   "id": "kinai",
+   "name": "Kinai",
+   "bonus": 3,
+   "color": "#8d8f8a"
+  },
+  {
+   "id": "chubu",
+   "name": "Chubu",
+   "bonus": 5,
+   "color": "#5b84c4"
+  },
+  {
+   "id": "kanto",
+   "name": "Kanto",
+   "bonus": 4,
+   "color": "#a06ab4"
+  },
+  {
+   "id": "tohoku",
+   "name": "Tohoku",
+   "bonus": 5,
+   "color": "#d8a63a"
+  }
+ ],
+ "territories": [
+  {
+   "id": "tsushima",
+   "name": "Tsushima",
+   "continent": "kyushu",
+   "anchor": [
+    190.1,
+    202.1
+   ]
+  },
+  {
+   "id": "hizen",
+   "name": "Hizen",
+   "continent": "kyushu",
+   "anchor": [
+    161.1,
+    352.3
+   ]
+  },
+  {
+   "id": "buzen",
+   "name": "Buzen",
+   "continent": "kyushu",
+   "anchor": [
+    278.5,
+    382.2
+   ]
+  },
+  {
+   "id": "chikugo",
+   "name": "Chikugo",
+   "continent": "kyushu",
+   "anchor": [
+    216.8,
+    371.9
+   ]
+  },
+  {
+   "id": "bungo",
+   "name": "Bungo",
+   "continent": "kyushu",
+   "anchor": [
+    258.1,
+    440.4
+   ]
+  },
+  {
+   "id": "higo",
+   "name": "Higo",
+   "continent": "kyushu",
+   "anchor": [
+    188.7,
+    448.4
+   ]
+  },
+  {
+   "id": "hyuga",
+   "name": "Hyuga",
+   "continent": "kyushu",
+   "anchor": [
+    211,
+    498.5
+   ]
+  },
+  {
+   "id": "satsuma",
+   "name": "Satsuma",
+   "continent": "kyushu",
+   "anchor": [
+    136.3,
+    526.1
+   ]
+  },
+  {
+   "id": "iyo",
+   "name": "Iyo",
+   "continent": "shikoku",
+   "anchor": [
+    402.4,
+    443.5
+   ]
+  },
+  {
+   "id": "tosa",
+   "name": "Tosa",
+   "continent": "shikoku",
+   "anchor": [
+    444.6,
+    485
+   ]
+  },
+  {
+   "id": "sanuki",
+   "name": "Sanuki",
+   "continent": "shikoku",
+   "anchor": [
+    529.2,
+    445.6
+   ]
+  },
+  {
+   "id": "awa",
+   "name": "Awa",
+   "continent": "shikoku",
+   "anchor": [
+    546.8,
+    490.1
+   ]
+  },
+  {
+   "id": "awaji",
+   "name": "Awaji",
+   "continent": "shikoku",
+   "anchor": [
+    610.1,
+    469.5
+   ]
+  },
+  {
+   "id": "nagato",
+   "name": "Nagato",
+   "continent": "chugoku",
+   "anchor": [
+    324.6,
+    307.4
+   ]
+  },
+  {
+   "id": "suo",
+   "name": "Suo",
+   "continent": "chugoku",
+   "anchor": [
+    385.1,
+    344.9
+   ]
+  },
+  {
+   "id": "iwami",
+   "name": "Iwami",
+   "continent": "chugoku",
+   "anchor": [
+    447.2,
+    306.3
+   ]
+  },
+  {
+   "id": "bingo",
+   "name": "Bingo",
+   "continent": "chugoku",
+   "anchor": [
+    477.4,
+    358.5
+   ]
+  },
+  {
+   "id": "izumo",
+   "name": "Izumo",
+   "continent": "chugoku",
+   "anchor": [
+    525.5,
+    301.4
+   ]
+  },
+  {
+   "id": "bitchu",
+   "name": "Bitchu",
+   "continent": "chugoku",
+   "anchor": [
+    544.8,
+    375.3
+   ]
+  },
+  {
+   "id": "oki",
+   "name": "Oki",
+   "continent": "chugoku",
+   "anchor": [
+    600,
+    219.3
+   ]
+  },
+  {
+   "id": "inaba",
+   "name": "Inaba",
+   "continent": "tanba",
+   "anchor": [
+    592.7,
+    337.4
+   ]
+  },
+  {
+   "id": "harima",
+   "name": "Harima",
+   "continent": "tanba",
+   "anchor": [
+    622.3,
+    400.7
+   ]
+  },
+  {
+   "id": "tajima",
+   "name": "Tajima",
+   "continent": "tanba",
+   "anchor": [
+    662.6,
+    358.9
+   ]
+  },
+  {
+   "id": "tamba",
+   "name": "Tamba",
+   "continent": "tanba",
+   "anchor": [
+    703.9,
+    408.1
+   ]
+  },
+  {
+   "id": "settsu",
+   "name": "Settsu",
+   "continent": "kinai",
+   "anchor": [
+    673.2,
+    461.9
+   ]
+  },
+  {
+   "id": "yamato",
+   "name": "Yamato",
+   "continent": "kinai",
+   "anchor": [
+    692.8,
+    506.8
+   ]
+  },
+  {
+   "id": "kii",
+   "name": "Kii",
+   "continent": "kinai",
+   "anchor": [
+    634.8,
+    546
+   ]
+  },
+  {
+   "id": "ise",
+   "name": "Ise",
+   "continent": "kinai",
+   "anchor": [
+    724,
+    542.5
+   ]
+  },
+  {
+   "id": "omi",
+   "name": "Omi",
+   "continent": "chubu",
+   "anchor": [
+    761.8,
+    452
+   ]
+  },
+  {
+   "id": "echizen",
+   "name": "Echizen",
+   "continent": "chubu",
+   "anchor": [
+    828.2,
+    397.7
+   ]
+  },
+  {
+   "id": "noto",
+   "name": "Noto",
+   "continent": "chubu",
+   "anchor": [
+    908.3,
+    331.8
+   ]
+  },
+  {
+   "id": "mino",
+   "name": "Mino",
+   "continent": "chubu",
+   "anchor": [
+    847.5,
+    462.3
+   ]
+  },
+  {
+   "id": "etchu",
+   "name": "Etchu",
+   "continent": "chubu",
+   "anchor": [
+    933.8,
+    389.2
+   ]
+  },
+  {
+   "id": "mikawa",
+   "name": "Mikawa",
+   "continent": "chubu",
+   "anchor": [
+    834.2,
+    531.7
+   ]
+  },
+  {
+   "id": "shinano",
+   "name": "Shinano",
+   "continent": "chubu",
+   "anchor": [
+    963.5,
+    450.6
+   ]
+  },
+  {
+   "id": "suruga",
+   "name": "Suruga",
+   "continent": "chubu",
+   "anchor": [
+    898.1,
+    556.7
+   ]
+  },
+  {
+   "id": "kai",
+   "name": "Kai",
+   "continent": "kanto",
+   "anchor": [
+    975.2,
+    533.1
+   ]
+  },
+  {
+   "id": "izu",
+   "name": "Izu",
+   "continent": "kanto",
+   "anchor": [
+    950.2,
+    601.7
+   ]
+  },
+  {
+   "id": "musashi",
+   "name": "Musashi",
+   "continent": "kanto",
+   "anchor": [
+    1058.2,
+    545.2
+   ]
+  },
+  {
+   "id": "sagami",
+   "name": "Sagami",
+   "continent": "kanto",
+   "anchor": [
+    1015.8,
+    583.9
+   ]
+  },
+  {
+   "id": "shimosa",
+   "name": "Shimosa",
+   "continent": "kanto",
+   "anchor": [
+    1114.6,
+    599.3
+   ]
+  },
+  {
+   "id": "kazusa",
+   "name": "Kazusa",
+   "continent": "kanto",
+   "anchor": [
+    1055.5,
+    638.9
+   ]
+  },
+  {
+   "id": "sado",
+   "name": "Sado",
+   "continent": "tohoku",
+   "anchor": [
+    1097.9,
+    291.4
+   ]
+  },
+  {
+   "id": "kozuke",
+   "name": "Kozuke",
+   "continent": "tohoku",
+   "anchor": [
+    1064.7,
+    465.2
+   ]
+  },
+  {
+   "id": "hitachi",
+   "name": "Hitachi",
+   "continent": "tohoku",
+   "anchor": [
+    1157.9,
+    516.6
+   ]
+  },
+  {
+   "id": "echigo",
+   "name": "Echigo",
+   "continent": "tohoku",
+   "anchor": [
+    1121.5,
+    382.1
+   ]
+  },
+  {
+   "id": "iwashiro",
+   "name": "Aizu",
+   "continent": "tohoku",
+   "anchor": [
+    1203,
+    445.4
+   ]
+  },
+  {
+   "id": "dewa",
+   "name": "Dewa",
+   "continent": "tohoku",
+   "anchor": [
+    1301.1,
+    283.7
+   ]
+  },
+  {
+   "id": "rikuzen",
+   "name": "Rikuzen",
+   "continent": "tohoku",
+   "anchor": [
+    1376.9,
+    332.4
+   ]
+  },
+  {
+   "id": "mutsu",
+   "name": "Mutsu",
+   "continent": "tohoku",
+   "anchor": [
+    1441.6,
+    160.6
+   ]
+  }
+ ],
+ "links": [
+  [
+   "hizen",
+   "chikugo"
+  ],
+  [
+   "buzen",
+   "chikugo"
+  ],
+  [
+   "buzen",
+   "bungo"
+  ],
+  [
+   "chikugo",
+   "bungo"
+  ],
+  [
+   "chikugo",
+   "higo"
+  ],
+  [
+   "bungo",
+   "higo"
+  ],
+  [
+   "bungo",
+   "hyuga"
+  ],
+  [
+   "higo",
+   "hyuga"
+  ],
+  [
+   "higo",
+   "satsuma"
+  ],
+  [
+   "hyuga",
+   "satsuma"
+  ],
+  [
+   "iyo",
+   "tosa"
+  ],
+  [
+   "tosa",
+   "sanuki"
+  ],
+  [
+   "tosa",
+   "awa"
+  ],
+  [
+   "sanuki",
+   "awa"
+  ],
+  [
+   "nagato",
+   "suo"
+  ],
+  [
+   "suo",
+   "iwami"
+  ],
+  [
+   "suo",
+   "bingo"
+  ],
+  [
+   "iwami",
+   "bingo"
+  ],
+  [
+   "iwami",
+   "izumo"
+  ],
+  [
+   "bingo",
+   "izumo"
+  ],
+  [
+   "bingo",
+   "bitchu"
+  ],
+  [
+   "izumo",
+   "bitchu"
+  ],
+  [
+   "izumo",
+   "inaba"
+  ],
+  [
+   "bitchu",
+   "inaba"
+  ],
+  [
+   "bitchu",
+   "harima"
+  ],
+  [
+   "inaba",
+   "harima"
+  ],
+  [
+   "inaba",
+   "tajima"
+  ],
+  [
+   "harima",
+   "tajima"
+  ],
+  [
+   "harima",
+   "tamba"
+  ],
+  [
+   "harima",
+   "settsu"
+  ],
+  [
+   "tajima",
+   "tamba"
+  ],
+  [
+   "tamba",
+   "settsu"
+  ],
+  [
+   "tamba",
+   "omi"
+  ],
+  [
+   "settsu",
+   "yamato"
+  ],
+  [
+   "settsu",
+   "kii"
+  ],
+  [
+   "settsu",
+   "omi"
+  ],
+  [
+   "yamato",
+   "kii"
+  ],
+  [
+   "yamato",
+   "ise"
+  ],
+  [
+   "yamato",
+   "omi"
+  ],
+  [
+   "kii",
+   "ise"
+  ],
+  [
+   "ise",
+   "omi"
+  ],
+  [
+   "omi",
+   "echizen"
+  ],
+  [
+   "omi",
+   "mino"
+  ],
+  [
+   "omi",
+   "mikawa"
+  ],
+  [
+   "echizen",
+   "noto"
+  ],
+  [
+   "echizen",
+   "mino"
+  ],
+  [
+   "echizen",
+   "etchu"
+  ],
+  [
+   "noto",
+   "etchu"
+  ],
+  [
+   "mino",
+   "etchu"
+  ],
+  [
+   "mino",
+   "mikawa"
+  ],
+  [
+   "mino",
+   "shinano"
+  ],
+  [
+   "etchu",
+   "shinano"
+  ],
+  [
+   "mikawa",
+   "shinano"
+  ],
+  [
+   "mikawa",
+   "suruga"
+  ],
+  [
+   "shinano",
+   "suruga"
+  ],
+  [
+   "shinano",
+   "kai"
+  ],
+  [
+   "shinano",
+   "kozuke"
+  ],
+  [
+   "shinano",
+   "echigo"
+  ],
+  [
+   "suruga",
+   "kai"
+  ],
+  [
+   "suruga",
+   "izu"
+  ],
+  [
+   "kai",
+   "izu"
+  ],
+  [
+   "kai",
+   "musashi"
+  ],
+  [
+   "kai",
+   "sagami"
+  ],
+  [
+   "kai",
+   "kozuke"
+  ],
+  [
+   "izu",
+   "sagami"
+  ],
+  [
+   "musashi",
+   "sagami"
+  ],
+  [
+   "musashi",
+   "shimosa"
+  ],
+  [
+   "musashi",
+   "kozuke"
+  ],
+  [
+   "musashi",
+   "hitachi"
+  ],
+  [
+   "shimosa",
+   "kazusa"
+  ],
+  [
+   "shimosa",
+   "hitachi"
+  ],
+  [
+   "kozuke",
+   "hitachi"
+  ],
+  [
+   "kozuke",
+   "echigo"
+  ],
+  [
+   "kozuke",
+   "iwashiro"
+  ],
+  [
+   "hitachi",
+   "iwashiro"
+  ],
+  [
+   "echigo",
+   "iwashiro"
+  ],
+  [
+   "echigo",
+   "dewa"
+  ],
+  [
+   "iwashiro",
+   "dewa"
+  ],
+  [
+   "iwashiro",
+   "rikuzen"
+  ],
+  [
+   "dewa",
+   "rikuzen"
+  ],
+  [
+   "dewa",
+   "mutsu"
+  ],
+  [
+   "rikuzen",
+   "mutsu"
+  ],
+  [
+   "tsushima",
+   "hizen",
+   "mar"
+  ],
+  [
+   "tsushima",
+   "nagato",
+   "mar"
+  ],
+  [
+   "buzen",
+   "nagato",
+   "mar"
+  ],
+  [
+   "bungo",
+   "iyo",
+   "mar"
+  ],
+  [
+   "suo",
+   "iyo",
+   "mar"
+  ],
+  [
+   "bitchu",
+   "sanuki",
+   "mar"
+  ],
+  [
+   "sanuki",
+   "awaji",
+   "mar"
+  ],
+  [
+   "awa",
+   "kii",
+   "mar"
+  ],
+  [
+   "awaji",
+   "settsu",
+   "mar"
+  ],
+  [
+   "awaji",
+   "harima",
+   "mar"
+  ],
+  [
+   "oki",
+   "izumo",
+   "mar"
+  ],
+  [
+   "sado",
+   "noto",
+   "mar"
+  ],
+  [
+   "sado",
+   "echigo",
+   "mar"
+  ],
+  [
+   "ise",
+   "mikawa",
+   "mar"
+  ],
+  [
+   "izu",
+   "kazusa",
+   "mar"
+  ]
+ ]
+}

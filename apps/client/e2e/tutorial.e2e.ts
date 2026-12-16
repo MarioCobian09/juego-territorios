@@ -53,7 +53,12 @@ try {
         .innerText({ timeout: 500 })
         .catch(() => "");
       if (titulo && !vistas.has(titulo)) {
-        await page.waitForTimeout(450); // animación del globo y primera medida
+        // No aparece hasta que la cámara se detiene; luego, la animación del globo.
+        await page
+          .locator(".tutorial:not(.espera)")
+          .waitFor({ timeout: 5000 })
+          .catch(() => undefined);
+        await page.waitForTimeout(450);
         if (
           (await globo
             .locator("strong")

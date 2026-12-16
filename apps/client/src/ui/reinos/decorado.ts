@@ -30,11 +30,13 @@ const barco = (x: number, y: number, lado: number, i: number) =>
   `<path d="M${-lado / 2} 2q7-6 14 0t14 0 14 0 14 0" ${tinta} stroke-width="1.8"/></g>`;
 
 export const DECORADO =
-  rosa(-190, 820) +
-  serpiente(90, 400) +
-  barco(1075, 655, 46, 1) +
-  barco(170, 760, 62, 2) +
-  barco(-150, 560, 76, 1) +
-  serpiente(1830, 300) +
-  `<g transform="translate(232 62) scale(0.72)" class="rn-titulo"><text text-anchor="middle" font-size="74">EUROPA</text>` +
+  rosa(1450, 1290) +
+  serpiente(820, 1350) +
+  barco(420, 345, 46, 1) +
+  barco(905, 1235, 58, 2) +
+  barco(1440, 855, 44, 1) +
+  barco(-170, 640, 76, 2) +
+  serpiente(-190, 1010) +
+  serpiente(1770, 500) +
+  `<g transform="translate(235 120) scale(0.8)" class="rn-titulo"><text text-anchor="middle" font-size="74">EUROPA</text>` +
   `<path d="M-150 22h110l12 8 28-16 28 16 12-8h110" ${tinta} stroke-width="2.4"/></g>`;

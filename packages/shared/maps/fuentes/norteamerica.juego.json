@@ -1,0 +1,76 @@
+{
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "norteamerica-m1",
+      "type": "conquer-continents",
+      "continents": [
+        "lagos",
+        "caribe"
+      ]
+    },
+    {
+      "id": "norteamerica-m2",
+      "type": "conquer-continents",
+      "continents": [
+        "sur",
+        "oeste"
+      ]
+    },
+    {
+      "id": "norteamerica-m3",
+      "type": "conquer-continents",
+      "continents": [
+        "pacifico",
+        "rocosas"
+      ]
+    },
+    {
+      "id": "norteamerica-m4",
+      "type": "conquer-continents",
+      "continents": [
+        "quebec",
+        "artico"
+      ]
+    },
+    {
+      "id": "norteamerica-m5",
+      "type": "conquer-continents",
+      "continents": [
+        "sur",
+        "artico"
+      ]
+    },
+    {
+      "id": "norteamerica-m7",
+      "type": "conquer-continents",
+      "continents": [
+        "quebec",
+        "oeste"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "norteamerica-ocupar",
+      "type": "occupy-territories",
+      "count": 27
+    },
+    {
+      "id": "norteamerica-fortificar",
+      "type": "occupy-fortified",
+      "count": 20,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 27
+  }
+}

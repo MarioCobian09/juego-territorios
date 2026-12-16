@@ -6,7 +6,6 @@ import { dibujo, type NombreGlifo } from "./glifos";
 import { Glifo } from "./Glifo";
 import { Naipe } from "./Cartas";
 import type { Casa } from "./Casas";
-import { infoColor } from "../colores";
 
 /** Estandarte que se desenrolla: ronda nueva y quién la abre. */
 export function EscenaRonda({ ronda, primero }: { ronda: number; primero: Casa | undefined }) {
@@ -14,7 +13,7 @@ export function EscenaRonda({ ronda, primero }: { ronda: number; primero: Casa |
     <div className="rn-escena rn-ronda" role="status">
       <div
         className="rn-banda"
-        style={{ "--c": primero ? infoColor(primero.color).css : "#8f3322" } as React.CSSProperties}
+        style={{ "--c": primero ? primero.css : "#8f3322" } as React.CSSProperties}
       >
         <i className="rn-primero" aria-hidden="true" />
         <strong>{romano(ronda)}</strong>
@@ -42,23 +41,25 @@ export function romano(n: number): string {
   return s;
 }
 
-/** Los cofres se abren a la vez y la pila más alta empieza. */
+/** Los cofres se abren a la vez: la pila más alta empieza, o se queda con el mando de los mercenarios. */
 export function EscenaPujas({
   suceso,
   casas,
 }: {
-  suceso: Extract<SucesoReinos, { tipo: "PUJAS" }>;
+  suceso: Extract<SucesoReinos, { tipo: "PUJAS" | "MANDO" }>;
   casas: readonly Casa[];
 }) {
   return (
     <div className="rn-escena rn-pujas" role="status">
+      {suceso.tipo === "MANDO" && <Glifo de="mercenario" className="rn-lema" />}
       {casas.map((c) => {
+        if (suceso.pujas[c.id] === undefined) return null;
         const n = suceso.pujas[c.id] ?? 0;
         return (
           <div
             key={c.id}
-            className={`rn-pila${c.id === suceso.primero ? " gana" : ""}`}
-            style={{ "--c": infoColor(c.color).css } as React.CSSProperties}
+            className={`rn-pila${c.id === (suceso.tipo === "MANDO" ? suceso.gana : suceso.primero) ? " gana" : ""}`}
+            style={{ "--c": c.css } as React.CSSProperties}
           >
             <span className="rn-monedas">
               {Array.from({ length: n }, (_, i) => (
@@ -68,7 +69,7 @@ export function EscenaPujas({
               ))}
             </span>
             <b>{n}</b>
-            <Glifo de="escudo" color={infoColor(c.color).css} />
+            <Glifo de="escudo" color={c.css} />
             <small>{c.nombre}</small>
           </div>
         );
@@ -94,8 +95,8 @@ export function EscenaCaida({ casa }: { casa: Casa | undefined }) {
   if (!casa) return null;
   return (
     <div className="rn-escena rn-caida" role="status" aria-label={`Cae ${casa.nombre}`}>
-      <span style={{ "--c": infoColor(casa.color).css } as React.CSSProperties}>
-        <Glifo de="escudo" color={infoColor(casa.color).css} />
+      <span style={{ "--c": casa.css } as React.CSSProperties}>
+        <Glifo de="escudo" color={casa.css} />
         <small>{casa.nombre}</small>
       </span>
     </div>
@@ -104,7 +105,7 @@ export function EscenaCaida({ casa }: { casa: Casa | undefined }) {
 
 /** Coronación de quien gana; un toque pasa a los resultados. */
 export function Coronacion({ casa, alSeguir }: { casa: Casa; alSeguir(): void }) {
-  const color = infoColor(casa.color).css;
+  const color = casa.css;
   return (
     <button
       type="button"
@@ -123,7 +124,7 @@ export function Coronacion({ casa, alSeguir }: { casa: Casa; alSeguir(): void })
 
 /** Con varias personas en el mismo aparato: el pergamino sigue cerrado hasta que lo abre quien toca. */
 export function PergaminoCerrado({ casa, alAbrir }: { casa: Casa; alAbrir(): void }) {
-  const color = infoColor(casa.color).css;
+  const color = casa.css;
   return (
     <button
       type="button"

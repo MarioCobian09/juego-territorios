@@ -28,17 +28,19 @@ export function FichaCiudad({
     <aside className="rn-ficha" key={territorio} role="status">
       <strong>{c.nombre}</strong>
       <span className="rn-ficha-fila">
-        <Glifo de="corona" />
+        <Glifo de={c.ventaja ? "corona" : "coronaNegra"} />
         {c.ventaja === "corona" ? 2 : 1}
         <Glifo de="moneda" />
         {c.valor}
         {tablero.casillas[territorio]?.castillo && <Glifo de="castillo" etiqueta="Castillo" />}
       </span>
-      {c.ventaja && (
+      {c.ventaja ? (
         <span className="rn-ficha-fila">
           <Glifo de={DIBUJO_VENTAJA[c.ventaja] ?? "moneda"} color="#33507a" />
           <small>{VENTAJA[c.ventaja]}</small>
         </span>
+      ) : (
+        <small>Corona negra: no da ventaja</small>
       )}
     </aside>
   );

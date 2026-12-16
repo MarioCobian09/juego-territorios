@@ -85,7 +85,9 @@ describe("crónica", () => {
     expect(total((x) => x.conquistas)).toBeGreaterThan(5);
     expect(total((x) => x.conquistas)).toBe(total((x) => x.perdidos));
     expect(total((x) => x.bajasCausadas)).toBe(total((x) => x.bajasSufridas));
-    expect(total((x) => x.ataques)).toBe(eventos.filter((x) => x.type === "BATTLE_RESOLVED").length);
+    expect(total((x) => x.ataques)).toBe(
+      eventos.filter((x) => x.type === "BATTLE_RESOLVED").length,
+    );
     for (const id of ids) {
       const j = e[id] as (typeof e)[string];
       const tiene = Object.values(estado.territories).filter((t) => t.owner === id).length;

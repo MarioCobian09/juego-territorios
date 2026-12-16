@@ -6,50 +6,85 @@
   "continentLabel": "Región",
   "missions": [
     {
-      "id": "eu-este-iberia",
+      "id": "eu-rus-iberia",
       "type": "conquer-continents",
-      "continents": ["este", "iberia"]
+      "continents": [
+        "rus",
+        "iberia"
+      ]
     },
     {
-      "id": "eu-centro-islas",
+      "id": "eu-imperio-britania",
       "type": "conquer-continents",
-      "continents": ["centro", "islas"]
+      "continents": [
+        "imperio",
+        "britania"
+      ]
     },
     {
       "id": "eu-balcanes-nordicos",
       "type": "conquer-continents",
-      "continents": ["balcanes", "nordicos"]
+      "continents": [
+        "balcanes",
+        "nordicos"
+      ]
     },
     {
-      "id": "eu-galia-iberia",
+      "id": "eu-galia-africa",
       "type": "conquer-continents",
-      "continents": ["galia", "iberia"],
+      "continents": [
+        "galia",
+        "africa"
+      ],
       "plusAny": 1
     },
     {
       "id": "eu-italia-nordicos",
       "type": "conquer-continents",
-      "continents": ["italia", "nordicos"],
+      "continents": [
+        "italia",
+        "nordicos"
+      ],
       "plusAny": 1
     },
     {
       "id": "eu-centro-italia",
       "type": "conquer-continents",
-      "continents": ["centro", "italia"]
+      "continents": [
+        "centro",
+        "italia"
+      ]
     },
     {
-      "id": "eu-ocupar-22",
+      "id": "eu-imperio-africa",
+      "type": "conquer-continents",
+      "continents": [
+        "imperio",
+        "africa"
+      ]
+    },
+    {
+      "id": "eu-galia-britania",
+      "type": "conquer-continents",
+      "continents": [
+        "galia",
+        "britania"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "eu-ocupar-26",
       "type": "occupy-territories",
-      "count": 22
+      "count": 26
     },
     {
-      "id": "eu-fortificar-16",
+      "id": "eu-fortificar-19",
       "type": "occupy-fortified",
-      "count": 16,
+      "count": 19,
       "minArmies": 2
     }
   ],
   "defaultOccupyMission": {
-    "count": 22
+    "count": 26
   }
 }

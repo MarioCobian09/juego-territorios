@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { EstadoReinos, PlayerId, SucesoReinos, TerritoryId } from "@territorios/shared";
 import { dur } from "../../estado/velocidad";
-import { tropaVacia } from "../../sesion/comun/reinos";
+import { lacayosIniciales, tropaVacia } from "../../sesion/comun/reinos";
 import { Dado } from "./Dado";
 import { ajustarEnvio, cabeMas, cabeMenos, sitioDelSello, todosAlEnvio, type Plan } from "./flujo";
 import { RuedaTropas } from "./RuedaTropas";
@@ -58,6 +58,7 @@ export function sobreElMapa(d: {
     };
   }
   if (plan.vecino !== null) {
+    const tope = lacayosIniciales(e) - 1;
     return {
       territorio,
       contenido: (
@@ -65,8 +66,8 @@ export function sobreElMapa(d: {
           key={territorio}
           {...comun}
           tropas={{ ...tropaVacia(), lacayo: plan.cuantos }}
-          hay={{ ...tropaVacia(), lacayo: 9 }}
-          cabe={(u, n) => u === "lacayo" && plan.cuantos + n >= 1 && plan.cuantos + n <= 9}
+          hay={{ ...tropaVacia(), lacayo: tope }}
+          cabe={(u, n) => u === "lacayo" && plan.cuantos + n >= 1 && plan.cuantos + n <= tope}
           alCambiar={(_, n) => d.planear({ ...plan, cuantos: plan.cuantos + n })}
         />
       ),

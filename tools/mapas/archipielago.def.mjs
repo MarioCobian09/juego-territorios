@@ -2,7 +2,7 @@
 import { crearFicticio } from "./ficticio.mjs";
 export const jugadores = 10;
 const mapa = crearFicticio({
-  id: "archipielago", nombre: "Archipiélago", semilla: 11, areaMin: 15,
+  id: "archipielago", nombre: "Archipiélago", semilla: 11, reparto: 41, areaMin: 14,
   masas: [
     { id: "norte", manchas: [[-40, 20, 17, 11], [-27, 24, 11, 8]], zonas: [
       { id: "escarcha", nombre: "Escarcha", color: "#6fa8dc", centro: [-48, 20], nombres: ["Hielofirme", "Cumbre Blanca", "Nevada", "Aurora", "Glaciar", "Ventisca", "Témpano"] },

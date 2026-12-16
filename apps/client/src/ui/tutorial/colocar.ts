@@ -7,6 +7,21 @@ export interface Caja {
   redondo?: boolean;
 }
 
+/** ¿Lo iluminado sigue donde estaba? (los latidos de una insignia no cuentan como movimiento) */
+export function quietas(a: readonly Caja[], b: readonly Caja[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((c, i) => {
+      const d = b[i] as Caja;
+      return (
+        Math.abs(c.x + c.ancho / 2 - d.x - d.ancho / 2) < 1.5 &&
+        Math.abs(c.y + c.alto / 2 - d.y - d.alto / 2) < 1.5 &&
+        Math.abs(c.ancho - d.ancho) < 5
+      );
+    })
+  );
+}
+
 const MARGEN = 12;
 
 /** Dónde va la explicación: el sitio que menos tapa lo iluminado; si empatan, el más cercano a ello. */

@@ -1,13 +1,25 @@
-// Qué dibuja el mapa en el modo Reinos: escudos con la tropa, ciudades, castillos, estandartes de quien
+// Qué dibuja el mapa en el modo Reinos: figuras de la tropa, ciudades con su corona, castillos, estandartes de quien
 // asedia y adornos del mar. Función pura del tablero que se está viendo.
-import type { EstadoReinos, PlayerColor, PlayerId, TerritoryId } from "@territorios/shared";
+import type { EstadoReinos, PlayerColor, PlayerId, TerritoryId, Tropa } from "@territorios/shared";
 import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
-import { CIUDADES, ciudadDe, cuantas, valorTributo } from "../../sesion/comun/reinos";
+import { CIUDADES, ciudadDe, cuantas, esMercenario, valorTributo } from "../../sesion/comun/reinos";
 import { infoColor } from "../colores";
 import type { Plan, Tocables } from "./flujo";
+import { figuras } from "./figuras";
 import { glifoSvg, type NombreGlifo } from "./glifos";
 
+/** Colores de los dos ejércitos mercenarios. */
+const COLOR_MERCENARIO: Record<string, string> = { neutral: "#8d8f8a", neutral2: "#54606b" };
 export const COLOR_NEUTRAL = "#8d8f8a";
+
+/** Color de un ejército: el del jugador o el de los mercenarios. */
+export const colorDeEjercito = (
+  p: PlayerId | null,
+  colorDe: (p: PlayerId) => PlayerColor,
+): string =>
+  p === null || esMercenario(p)
+    ? (COLOR_MERCENARIO[p ?? ""] ?? COLOR_NEUTRAL)
+    : infoColor(colorDe(p)).css;
 const PERGAMINO = "#ead9ab";
 
 /** Color de acuarela: el del jugador, apagado sobre el pergamino. */
@@ -25,34 +37,26 @@ export const DIBUJO_VENTAJA: Record<string, NombreGlifo> = {
   reclutar: "espadas",
 };
 
-const ESCUDO = "M0-15c4 2 9 3 14 3 0 13-3 21-14 27C-11 9-14 1-14-12c5 0 10-1 14-3z";
-
-/** Letrero de una ciudad: caserío, nombre y, si es mayor, su ventaja. */
-function letrero(t: TerritoryId, castillo: boolean, color: string): string {
-  const c = ciudadDe(t);
-  if (!c && !castillo) return "";
-  const dibujo = glifoSvg(castillo ? "castillo" : "ciudad", -17, -45, 34, color);
-  if (!c) return dibujo;
-  const ventaja = c.ventaja ? glifoSvg(DIBUJO_VENTAJA[c.ventaja] ?? "moneda", 15, -38, 15) : "";
+/** Corona de una ciudad con su valor en monedas: dorada en las mayores, negra en las demás. */
+function corona(mayor: boolean, valor: number): string {
   return (
-    `${dibujo}${c.ventaja ? '<circle class="rn-ventaja" cx="22.5" cy="-30.5" r="10"/>' : ""}${ventaja}` +
-    `<text class="rn-ciudad" text-anchor="middle" y="28">${c.nombre}</text>`
+    `<g class="rn-corona${mayor ? "" : " negra"}">${glifoSvg(mayor ? "corona" : "coronaNegra", -48, -47, 31)}` +
+    `<text text-anchor="middle" x="-32.5" y="-22.5">${valor}</text></g>`
   );
 }
 
-/** Unidades especiales bajo el escudo: un dibujito por tipo. */
-function especiales(
-  tropas: { arquero: number; caballeria: number; asedio: number },
-  color: string,
-): string {
-  const lista = (["arquero", "caballeria", "asedio"] as const).filter((u) => tropas[u] > 0);
-  return lista
-    .map((u, i) => {
-      const x = 15;
-      const y = -12 + i * 17;
-      return `${glifoSvg(u, x, y - 2, 19, color)}<text class="rn-cuantos" x="${x + 20}" y="${y + 12}">${tropas[u]}</text>`;
-    })
-    .join("");
+/** Letrero de una ciudad: caserío o castillo, nombre, corona y, si es mayor, su ventaja. */
+function letrero(t: TerritoryId, castillo: boolean, color: string): string {
+  const c = ciudadDe(t);
+  if (!c && !castillo) return "";
+  const dibujo = glifoSvg(castillo ? "castillo" : "ciudad", -17, -49, 34, color);
+  if (!c) return dibujo;
+  const ventaja = c.ventaja ? glifoSvg(DIBUJO_VENTAJA[c.ventaja] ?? "moneda", 20, -41, 17) : "";
+  return (
+    `${dibujo}${corona(c.ventaja !== null, c.valor)}` +
+    `${c.ventaja ? '<circle class="rn-ventaja" cx="28.5" cy="-32.5" r="11"/>' : ""}${ventaja}` +
+    `<text class="rn-ciudad" text-anchor="middle" y="29">${c.nombre}</text>`
+  );
 }
 
 export interface DatosMarcas {
@@ -75,8 +79,7 @@ export function marcasReinos(d: DatosMarcas): EstadoMapa {
   );
   for (const [t, x] of Object.entries(e.casillas)) {
     const libre = x.dueno === null;
-    const color =
-      x.dueno === null || x.dueno === "neutral" ? COLOR_NEUTRAL : infoColor(d.colorDe(x.dueno)).css;
+    const color = colorDeEjercito(x.dueno, d.colorDe);
     const resaltado: ResaltadoMapa | undefined =
       elegidos.has(t) || d.brillan?.includes(t)
         ? "seleccionado"
@@ -88,24 +91,24 @@ export function marcasReinos(d: DatosMarcas): EstadoMapa {
               : undefined
             : undefined;
     const compras = plan.compras.filter((c) => c.territorio === t);
-    const nuevas = compras.filter((c) => c.que !== "castillo").reduce((n, c) => n + c.cantidad, 0);
+    const nuevas: Partial<Tropa> = {};
+    for (const c of compras) if (c.que !== "castillo") nuevas[c.que] = c.cantidad;
     const obra = compras.some((c) => c.que === "castillo");
     let adorno = letrero(t, x.castillo || obra, libre ? "#9a5b34" : color);
-    if (!libre) {
-      adorno =
-        `<path class="rn-escudo" d="${ESCUDO}" style="fill:${color}"/>${especiales(x.tropas, color)}` +
-        adorno;
-    }
+    const suyas = figuras(x.tropas, color, nuevas);
+    adorno += suyas.svg;
     if (x.disputa) {
-      const c = infoColor(d.colorDe(x.disputa.jugador)).css;
+      // Quien asedia acampa a la izquierda, con las espadas en medio.
+      const c = colorDeEjercito(x.disputa.jugador, d.colorDe);
+      const ellas = figuras(x.disputa.tropas, c);
+      const medio = (suyas.ancho + ellas.ancho) / 2;
       adorno +=
-        `<g class="rn-disputa" transform="translate(-27 -4)"><path class="rn-escudo" d="${ESCUDO}" style="fill:${c}"/>` +
-        `<text class="rn-numero" text-anchor="middle" y="5">${cuantas(x.disputa.tropas)}</text></g>` +
-        glifoSvg("espadas", -23, -26, 19);
+        `<g transform="translate(${-medio - 14} 0)"><g class="rn-disputa">${ellas.svg}</g></g>` +
+        glifoSvg("espadas", -suyas.ancho / 2 - 17, -11, 20);
     }
     if (d.cobrando && tocables?.elegibles.includes(t)) {
       adorno +=
-        `<g class="rn-recaudo" transform="translate(-26 -18)"><circle r="13"/>` +
+        `<g class="rn-recaudo" transform="translate(0 -62)"><circle r="13"/>` +
         `<text text-anchor="middle" y="5">${valorTributo(e, d.yo, t)}</text></g>`;
     }
     estado[t] = {
@@ -115,7 +118,6 @@ export function marcasReinos(d: DatosMarcas): EstadoMapa {
       emblema: "",
       sinInsignia: libre,
       adorno,
-      ...(nuevas > 0 ? { cambio: nuevas } : {}),
       ...(resaltado ? { resaltado } : {}),
     };
   }

@@ -9,10 +9,11 @@ const juntar = (a: Tropa, b: Tropa, signo = 1): Tropa => {
   for (const u of UNIDADES) t[u] = Math.max(0, t[u] + signo * b[u]);
   return t;
 };
-const VACIA = (): Casilla => ({
+/** Sin dueño ni tropa; el castillo, si lo había, sigue en pie. */
+const vacia = (castillo = false): Casilla => ({
   dueno: null,
   tropas: tropaVacia(),
-  castillo: false,
+  castillo,
   disputa: null,
 });
 
@@ -21,18 +22,24 @@ export function avanzarReinos(e: EstadoReinos, s: SucesoReinos, final: EstadoRei
   const casillas = { ...e.casillas };
   const jugadores = { ...e.jugadores };
   const poner = (t: string, cambio: Partial<Casilla>) => {
-    casillas[t] = { ...(casillas[t] ?? VACIA()), ...cambio };
+    casillas[t] = { ...(casillas[t] ?? vacia()), ...cambio };
   };
   const oro = (p: string, n: number) => {
     const j = jugadores[p];
     if (j) jugadores[p] = { ...j, oro: Math.max(0, j.oro + n) };
   };
-  const de = (t: string): Casilla => casillas[t] ?? VACIA();
+  const de = (t: string): Casilla => casillas[t] ?? vacia();
   const base = { ...e, casillas, jugadores };
   switch (s.tipo) {
     case "PUJAS":
       oro(s.primero, -(s.pujas[s.primero] ?? 0));
       return { ...base, fase: "ciudades", primero: s.primero, orden: final.orden };
+    case "MANDO": {
+      const n = s.pujas[s.gana] ?? 0;
+      oro(s.gana, -n);
+      oro(s.ejercito, n);
+      return { ...base, fase: "mando", mando: { ...e.mando, [s.ejercito]: s.gana } };
+    }
     case "CIUDAD":
       oro(s.jugador, s.oro);
       return { ...base, casillas: final.casillas };
@@ -51,6 +58,8 @@ export function avanzarReinos(e: EstadoReinos, s: SucesoReinos, final: EstadoRei
         ronda: s.ronda,
         primero: s.primero,
         siguientePrimero: s.primero,
+        mando: {},
+        mercenarios: final.mercenarios,
       };
     case "CARTA": {
       const j = jugadores[s.jugador];
@@ -100,12 +109,12 @@ export function avanzarReinos(e: EstadoReinos, s: SucesoReinos, final: EstadoRei
       return base;
     }
     case "ASALTO":
-      if (s.vacio) casillas[s.a] = VACIA();
+      if (s.vacio) casillas[s.a] = vacia(de(s.a).castillo);
       else poner(s.a, { tropas: quitarBajas(de(s.a).tropas, s.bajas) });
       return base;
     case "BATALLA": {
       const ultima = s.tiradas.at(-1);
-      if (s.ganador === null) casillas[s.territorio] = VACIA();
+      if (s.ganador === null) casillas[s.territorio] = vacia(de(s.territorio).castillo);
       else if (s.ganador === s.atacante) {
         poner(s.territorio, {
           dueno: s.atacante,
@@ -123,7 +132,7 @@ export function avanzarReinos(e: EstadoReinos, s: SucesoReinos, final: EstadoRei
     }
     case "ELIMINADO":
       for (const [t, x] of Object.entries(casillas))
-        if (x.dueno === s.jugador) casillas[t] = VACIA();
+        if (x.dueno === s.jugador) casillas[t] = vacia(x.castillo);
       return base;
     default:
       return e;

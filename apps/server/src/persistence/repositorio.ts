@@ -2,6 +2,7 @@
 // interfaz `Repositorio` no menciona SQLite, así que el paso a PostgreSQL consiste en otra
 // implementación (con `drizzle-orm/pg-core`) sin tocar el núcleo de la sala ni `recuperar.ts`.
 import { and, asc, eq, inArray, lt } from "drizzle-orm";
+import { getMap } from "@territorios/shared";
 import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
 import { abrirBase, type Base, type BaseAbierta } from "./db";
 import { ESQUEMA_ESTADO, acciones, asientos, partidas, type EstadoPartida } from "./esquema";
@@ -85,6 +86,12 @@ function formaValida(j: unknown, as: AsientoGuardado[]): boolean {
     return false;
   }
   if (typeof g["territories"] !== "object" || g["territories"] === null) return false;
+  // Si el mapa cambió de territorios desde que se guardó, esa partida ya no se puede seguir.
+  const mapa = getMap(String((g["config"] as Record<string, unknown>)["mapId"]));
+  const tierras = Object.keys(g["territories"]);
+  if (tierras.length > 0 && !mapa?.territories.every((t) => tierras.includes(t.id))) return false;
+  const reinos = g["reinos"] as { mercenarios?: unknown } | null | undefined;
+  if (reinos && !Array.isArray(reinos.mercenarios)) return false;
   if (!Array.isArray(g["rngState"]) || g["rngState"].length !== 4) return false;
   if (typeof g["seed"] !== "number") return false;
   if (typeof players !== "object" || players === null || Array.isArray(players)) return false;

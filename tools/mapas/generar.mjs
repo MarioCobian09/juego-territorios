@@ -55,6 +55,8 @@ for (const t of def.territories) {
   for (const s of t.src) {
     // tierra: polígono [lon, lat] que se añade tal cual (rellena un mar diminuto)
     if (s.tierra) { parts.push([[cerrarAnillo(s.tierra)]]); continue; }
+    // multi: multipolígono [lon, lat] ya hecho (mapas sembrados, siembra.mjs)
+    if (s.multi) { parts.push(s.multi); continue; }
     const g = countries.get(s.c);
     if (!g) throw new Error(`País no encontrado: "${s.c}" (territorio ${t.id})`);
     let m = cortarAntimeridiano(asMulti(g));
@@ -73,14 +75,19 @@ for (const t of def.territories) {
 
 // ---------- Proyección ----------
 const W = 1600, MARGIN = 28;
-const proj = geoNaturalEarth1().scale(1).translate([0, 0]);
+// `proyeccion`: la que pida el mapa (Japón va girado para que quepa a lo ancho; Norteamérica es cónica).
+const proj = (def.proyeccion?.() ?? geoNaturalEarth1()).scale(1).translate([0, 0]);
 let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
 for (const m of Object.values(geo)) for (const poly of m) for (const [x, y] of poly[0]) {
   const [px, py] = proj([x, y]);
   bx0 = Math.min(bx0, px); bx1 = Math.max(bx1, px); by0 = Math.min(by0, py); by1 = Math.max(by1, py);
 }
+// `margen`: mar de más a izquierda y derecha, en anchos de la tierra (mapas altos en pantallas apaisadas).
+const [margenIzq, margenDer] = def.estilo?.margen ?? [0, 0];
+{ const ancho = bx1 - bx0; bx0 -= ancho * margenIzq; bx1 += ancho * margenDer; }
 // Espacio extra: arriba para el océano Ártico, abajo para el Austral.
-const padTop = 0.06 * (by1 - by0), padBottom = 0.12 * (by1 - by0);
+const [arriba, abajo] = def.estilo?.aire ?? [0.06, 0.12];
+const padTop = arriba * (by1 - by0), padBottom = abajo * (by1 - by0);
 by0 -= padTop; by1 += padBottom;
 const k = (W - 2 * MARGIN) / (bx1 - bx0);
 const H = Math.round((by1 - by0) * k + 2 * MARGIN);
@@ -113,7 +120,7 @@ function projectRing(ring) {
 // compartidas quedan con coordenadas idénticas). Después topojson simplifica y se suaviza con Chaikin.
 // Estilo opcional del mapa (`export const estilo` en su definición): chaikin, suavidad, pesoMinimo, tolFrontera.
 const estilo = def.estilo ?? {};
-const AREA_MIN = 112, MIN_WEIGHT = estilo.pesoMinimo ?? 12;
+const AREA_MIN = 112, MIN_WEIGHT = Number(process.env.PESO ?? estilo.pesoMinimo ?? 12);
 const K = 4, WK = W * K, HK = H * K, NPIX = WK * HK;
 const D_COSTA = 1.7;          // px que se engrosan las costas
 const GAP_RENDIJA = 2;        // px raster: un mar de ≤ 2 px entre tierra a ambos lados es una rendija

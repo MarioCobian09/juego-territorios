@@ -43,7 +43,7 @@ import { dur } from "../../estado/velocidad";
 import { GirarTelefono } from "./GirarTelefono";
 import { ataqueBot } from "./ataqueBot";
 import { CanjeCartas } from "./CanjeCartas";
-import { origenesDeAtaque, ultimoCanje, ultimoViaje } from "./efectosMapa";
+import { origenesDeAtaque, ultimoCanje } from "./efectosMapa";
 import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
@@ -272,7 +272,6 @@ function PartidaActiva({
   const cambio = useMemo(() => ultimoCambioTurno(registro), [registro]);
   const [turnoVisto, setTurnoVisto] = useState(() => cambio?.clave ?? null);
   const origenes = useMemo(() => origenesDeAtaque(registro), [registro]);
-  const viaje = useMemo(() => ultimoViaje(registro), [registro]);
   const canje = useMemo(() => ultimoCanje(registro), [registro]);
   const [canjeVisto, setCanjeVisto] = useState(() => canje?.clave ?? null);
   const siluetas = useSiluetasCartas(partida.mapa);
@@ -1452,7 +1451,6 @@ function PartidaActiva({
               estallidos={deBot.estallidos}
               colocacion={deBot.colocacion}
               origenesAtaque={origenes}
-              viaje={hayBatalla ? null : viaje}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])

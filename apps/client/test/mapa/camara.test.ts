@@ -257,7 +257,7 @@ describe("meterEnZonaLibre", () => {
 describe("vista general en pantalla ancha", () => {
   it.each([
     ["mundo", 937],
-    ["europa", 1112],
+    ["europa", 1256],
     ["mexico", 1395],
   ])("%s se ve casi entero y centrado, aunque el mapa llene la vista", (_, mapaAlto) => {
     const g = { mapaAncho: 1600, mapaAlto, vistaAncho: 1280, vistaAlto: 800, cubrir: true };

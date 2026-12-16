@@ -18,6 +18,7 @@ export function useSonidosReinos(foto: FotoCola, turno: string | null): void {
         return sonar("moneda", suceso.oro);
       case "COMPRA":
       case "PUJAS":
+      case "MANDO":
         return sonar("moneda", 5);
       case "CIUDAD":
       case "FORTIFICA":

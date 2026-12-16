@@ -9,10 +9,20 @@ export function objetivoReinos(e: EstadoReinos): Leccion {
     soloLeer: true,
     titulo: `Reúne ${e.objetivo} coronas`,
     texto:
-      "Cada ciudad vale una corona (Roma, dos) y también se compran. Gana quien las tenga al cerrar una ronda.",
+      "Cada ciudad vale una (Roma, dos) y también se compran. Gana quien las tenga al cerrar una ronda.",
     selector: ".rn-casa.mia",
   };
 }
+
+/** Qué significan las coronas del mapa. */
+export const CORONAS_DEL_MAPA: Leccion = {
+  id: "reinos-coronas",
+  soloLeer: true,
+  titulo: "Coronas doradas y negras",
+  texto:
+    "El número es lo que paga la ciudad. Las doradas, además, dan una ventaja (el dibujo redondo); las negras, no.",
+  territorios: ["francia", "suabia"],
+};
 
 /** La lección de este momento, o `null` si no hay nada nuevo que enseñar. */
 export function leccionReinos(
@@ -26,6 +36,15 @@ export function leccionReinos(
       id: "reinos-puja",
       titulo: "¿Cuánto pagas por empezar?",
       texto: "Echa monedas al cofre, en secreto, y séllalo. Solo paga quien más ofrezca.",
+      selector: ".rn-puja",
+    };
+  }
+  if (e.fase === "mando") {
+    return {
+      id: "reinos-mando",
+      titulo: "¿Quién manda a los mercenarios?",
+      texto:
+        "Quien más ofrezca juega esta ronda con su ejército. Lo que pagues se lo quedan ellos.",
       selector: ".rn-puja",
     };
   }

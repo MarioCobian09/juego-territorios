@@ -4,11 +4,14 @@
 import type { TerritoryId } from "../protocol/tipos";
 import type { MapDefinition } from "./definicion";
 import archipielago from "../../maps/archipielago.json" with { type: "json" };
+import britanicas from "../../maps/britanicas.json" with { type: "json" };
 import clasico from "../../maps/clasico.json" with { type: "json" };
 import corona from "../../maps/corona.json" with { type: "json" };
 import europa from "../../maps/europa.json" with { type: "json" };
+import japon from "../../maps/japon.json" with { type: "json" };
 import mexico from "../../maps/mexico.json" with { type: "json" };
 import mundo from "../../maps/mundo.json" with { type: "json" };
+import norteamerica from "../../maps/norteamerica.json" with { type: "json" };
 import pangea from "../../maps/pangea.json" with { type: "json" };
 import prueba from "../../maps/prueba.json" with { type: "json" };
 
@@ -28,6 +31,9 @@ const MAPAS: Readonly<Record<string, MapDefinition>> = congelarProfundo({
   clasico: clasico as unknown as MapDefinition,
   europa: europa as unknown as MapDefinition,
   mexico: mexico as unknown as MapDefinition,
+  japon: japon as unknown as MapDefinition,
+  norteamerica: norteamerica as unknown as MapDefinition,
+  britanicas: britanicas as unknown as MapDefinition,
   archipielago: archipielago as unknown as MapDefinition,
   pangea: pangea as unknown as MapDefinition,
   corona: corona as unknown as MapDefinition,

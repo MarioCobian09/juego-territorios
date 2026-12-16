@@ -1,0 +1,94 @@
+{
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "britanicas-m1",
+      "type": "conquer-continents",
+      "continents": [
+        "norte",
+        "munster"
+      ]
+    },
+    {
+      "id": "britanicas-m2",
+      "type": "conquer-continents",
+      "continents": [
+        "centro",
+        "connacht"
+      ]
+    },
+    {
+      "id": "britanicas-m3",
+      "type": "conquer-continents",
+      "continents": [
+        "sureste",
+        "suroeste"
+      ]
+    },
+    {
+      "id": "britanicas-m4",
+      "type": "conquer-continents",
+      "continents": [
+        "gales",
+        "tierras-bajas"
+      ]
+    },
+    {
+      "id": "britanicas-m5",
+      "type": "conquer-continents",
+      "continents": [
+        "ulster",
+        "tierras-altas"
+      ]
+    },
+    {
+      "id": "britanicas-m6",
+      "type": "conquer-continents",
+      "continents": [
+        "centro",
+        "tierras-altas"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-m7",
+      "type": "conquer-continents",
+      "continents": [
+        "sureste",
+        "tierras-bajas"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-m8",
+      "type": "conquer-continents",
+      "continents": [
+        "gales",
+        "suroeste"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "britanicas-ocupar",
+      "type": "occupy-territories",
+      "count": 30
+    },
+    {
+      "id": "britanicas-fortificar",
+      "type": "occupy-fortified",
+      "count": 23,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 30
+  }
+}

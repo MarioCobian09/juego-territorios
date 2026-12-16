@@ -780,3 +780,12 @@ button.rn-coronacion {
     animation-iteration-count: 1 !important;
   }
 }
+
+.rn-pujas .rn-lema {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translateX(-50%);
+}

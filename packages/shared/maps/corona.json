@@ -6,384 +6,387 @@
     "min": 2,
     "max": 8
   },
-  "viewBox": [0, 0, 1600, 1011],
+  "viewBox": [0, 0, 1600, 1035],
   "territories": [
     {
-      "id": "umbral",
-      "name": "Umbral",
+      "id": "primera-luz",
+      "name": "Primera Luz",
       "continent": "alba",
-      "labelPos": [1441.8, 335.9],
+      "labelPos": [1218.2, 661.2],
       "cardSymbol": "infantry"
-    },
-    {
-      "id": "girasol",
-      "name": "Girasol",
-      "continent": "alba",
-      "labelPos": [1322, 526.7],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "miel",
-      "name": "Miel",
-      "continent": "alba",
-      "labelPos": [1477.6, 509.6],
-      "cardSymbol": "artillery"
     },
     {
       "id": "gallo",
       "name": "Gallo",
       "continent": "alba",
-      "labelPos": [1316.1, 392.5],
-      "cardSymbol": "infantry"
+      "labelPos": [1309.8, 574.6],
+      "cardSymbol": "cavalry"
     },
     {
       "id": "rocalba",
       "name": "Rocalba",
       "continent": "alba",
-      "labelPos": [1313.5, 227.8],
-      "cardSymbol": "cavalry"
+      "labelPos": [1303.7, 749.2],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "girasol",
+      "name": "Girasol",
+      "continent": "alba",
+      "labelPos": [1316.9, 423.9],
+      "cardSymbol": "infantry"
     },
     {
       "id": "ambar",
       "name": "Ámbar",
       "continent": "alba",
-      "labelPos": [1339.1, 675.2],
+      "labelPos": [1419.8, 701],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "umbral",
+      "name": "Umbral",
+      "continent": "alba",
+      "labelPos": [1439.6, 302.7],
       "cardSymbol": "artillery"
     },
     {
-      "id": "primera-luz",
-      "name": "Primera Luz",
+      "id": "miel",
+      "name": "Miel",
       "continent": "alba",
-      "labelPos": [1194.4, 325.1],
+      "labelPos": [1445.4, 616.7],
       "cardSymbol": "infantry"
+    },
+    {
+      "id": "mediodia",
+      "name": "Mediodía",
+      "continent": "cenit",
+      "labelPos": [147.9, 417.3],
+      "cardSymbol": "cavalry"
     },
     {
       "id": "solana",
       "name": "Solana",
       "continent": "cenit",
-      "labelPos": [716.3, 185.7],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "clavel",
-      "name": "Clavel",
-      "continent": "cenit",
-      "labelPos": [1172.3, 195.2],
+      "labelPos": [296.7, 188.7],
       "cardSymbol": "artillery"
     },
     {
-      "id": "arcilla",
-      "name": "Arcilla",
+      "id": "pico-sol",
+      "name": "Pico Sol",
       "continent": "cenit",
-      "labelPos": [956.2, 180.5],
+      "labelPos": [317.5, 344.1],
       "cardSymbol": "infantry"
     },
     {
       "id": "centella",
       "name": "Centella",
       "continent": "cenit",
-      "labelPos": [842.1, 227],
+      "labelPos": [565.9, 236.2],
       "cardSymbol": "cavalry"
     },
     {
-      "id": "pico-sol",
-      "name": "Pico Sol",
+      "id": "arcilla",
+      "name": "Arcilla",
       "continent": "cenit",
-      "labelPos": [831.7, 122.8],
+      "labelPos": [864.3, 274.7],
       "cardSymbol": "artillery"
-    },
-    {
-      "id": "mediodia",
-      "name": "Mediodía",
-      "continent": "cenit",
-      "labelPos": [607.9, 223.4],
-      "cardSymbol": "infantry"
     },
     {
       "id": "terraza",
       "name": "Terraza",
       "continent": "cenit",
-      "labelPos": [1066.7, 200.9],
+      "labelPos": [1068, 245.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "clavel",
+      "name": "Clavel",
+      "continent": "cenit",
+      "labelPos": [1249.6, 249.4],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "crepusculo",
+      "name": "Crepúsculo",
+      "continent": "ocaso",
+      "labelPos": [165.4, 595.8],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "malva",
+      "name": "Malva",
+      "continent": "ocaso",
+      "labelPos": [182.1, 737.3],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "vela",
+      "name": "Vela",
+      "continent": "ocaso",
+      "labelPos": [269.2, 669.3],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "penumbra",
+      "name": "Penumbra",
+      "continent": "ocaso",
+      "labelPos": [307.8, 522.7],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "lavanda",
+      "name": "Lavanda",
+      "continent": "ocaso",
+      "labelPos": [358.4, 705.1],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "susurro",
+      "name": "Susurro",
+      "continent": "ocaso",
+      "labelPos": [419.5, 644.7],
       "cardSymbol": "cavalry"
     },
     {
       "id": "rubi",
       "name": "Rubí",
       "continent": "ocaso",
-      "labelPos": [500.6, 199.6],
-      "cardSymbol": "artillery"
-    },
-    {
-      "id": "penumbra",
-      "name": "Penumbra",
-      "continent": "ocaso",
-      "labelPos": [364.7, 452.7],
-      "cardSymbol": "infantry"
-    },
-    {
-      "id": "lavanda",
-      "name": "Lavanda",
-      "continent": "ocaso",
-      "labelPos": [376.9, 221.5],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "malva",
-      "name": "Malva",
-      "continent": "ocaso",
-      "labelPos": [272.3, 250.4],
-      "cardSymbol": "artillery"
-    },
-    {
-      "id": "susurro",
-      "name": "Susurro",
-      "continent": "ocaso",
-      "labelPos": [435.4, 324.8],
-      "cardSymbol": "infantry"
-    },
-    {
-      "id": "crepusculo",
-      "name": "Crepúsculo",
-      "continent": "ocaso",
-      "labelPos": [169.5, 355.6],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "vela",
-      "name": "Vela",
-      "continent": "ocaso",
-      "labelPos": [299.2, 363.9],
-      "cardSymbol": "artillery"
-    },
-    {
-      "id": "cometa",
-      "name": "Cometa",
-      "continent": "noche",
-      "labelPos": [233.8, 487.9],
-      "cardSymbol": "infantry"
-    },
-    {
-      "id": "sombra",
-      "name": "Sombra",
-      "continent": "noche",
-      "labelPos": [303, 710],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "zafiro",
-      "name": "Zafiro",
-      "continent": "noche",
-      "labelPos": [426.6, 691.1],
+      "labelPos": [531.5, 656.2],
       "cardSymbol": "artillery"
     },
     {
       "id": "buho",
       "name": "Búho",
       "continent": "noche",
-      "labelPos": [96.1, 471.6],
+      "labelPos": [277.2, 797.6],
       "cardSymbol": "infantry"
-    },
-    {
-      "id": "eclipse",
-      "name": "Eclipse",
-      "continent": "noche",
-      "labelPos": [542.3, 745.6],
-      "cardSymbol": "cavalry"
     },
     {
       "id": "luna-nueva",
       "name": "Luna Nueva",
       "continent": "noche",
-      "labelPos": [191.9, 613.5],
+      "labelPos": [397.2, 831.9],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "cometa",
+      "name": "Cometa",
+      "continent": "noche",
+      "labelPos": [463.1, 764.1],
       "cardSymbol": "artillery"
+    },
+    {
+      "id": "sombra",
+      "name": "Sombra",
+      "continent": "noche",
+      "labelPos": [487.1, 855.5],
+      "cardSymbol": "infantry"
     },
     {
       "id": "lechuza",
       "name": "Lechuza",
       "continent": "noche",
-      "labelPos": [340.5, 590],
-      "cardSymbol": "infantry"
-    },
-    {
-      "id": "ribazo",
-      "name": "Ribazo",
-      "continent": "rio",
-      "labelPos": [1200.7, 623.5],
+      "labelPos": [546.4, 749.5],
       "cardSymbol": "cavalry"
     },
     {
-      "id": "nutria",
-      "name": "Nutria",
-      "continent": "rio",
-      "labelPos": [920.6, 787.9],
+      "id": "zafiro",
+      "name": "Zafiro",
+      "continent": "noche",
+      "labelPos": [608.8, 832.5],
       "cardSymbol": "artillery"
     },
     {
-      "id": "puente-largo",
-      "name": "Puente Largo",
-      "continent": "rio",
-      "labelPos": [773.7, 841.5],
-      "cardSymbol": "infantry"
-    },
-    {
-      "id": "remanso",
-      "name": "Remanso",
-      "continent": "rio",
-      "labelPos": [796, 736.8],
-      "cardSymbol": "cavalry"
-    },
-    {
-      "id": "cauce",
-      "name": "Cauce",
-      "continent": "rio",
-      "labelPos": [1180.5, 763.7],
-      "cardSymbol": "artillery"
-    },
-    {
-      "id": "trucha",
-      "name": "Trucha",
-      "continent": "rio",
-      "labelPos": [1042, 722.1],
+      "id": "eclipse",
+      "name": "Eclipse",
+      "continent": "noche",
+      "labelPos": [648.2, 715.5],
       "cardSymbol": "infantry"
     },
     {
       "id": "sauce",
       "name": "Sauce",
       "continent": "rio",
-      "labelPos": [665.1, 753.4],
+      "labelPos": [737.8, 839.8],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "puente-largo",
+      "name": "Puente Largo",
+      "continent": "rio",
+      "labelPos": [780.8, 718.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "remanso",
+      "name": "Remanso",
+      "continent": "rio",
+      "labelPos": [842.5, 801.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "nutria",
+      "name": "Nutria",
+      "continent": "rio",
+      "labelPos": [964.4, 774.6],
+      "cardSymbol": "cavalry"
+    },
+    {
+      "id": "trucha",
+      "name": "Trucha",
+      "continent": "rio",
+      "labelPos": [1091.4, 809.3],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "cauce",
+      "name": "Cauce",
+      "continent": "rio",
+      "labelPos": [1119, 717.6],
+      "cardSymbol": "infantry"
+    },
+    {
+      "id": "ribazo",
+      "name": "Ribazo",
+      "continent": "rio",
+      "labelPos": [1202.5, 835.6],
       "cardSymbol": "cavalry"
     },
     {
       "id": "iris",
       "name": "Iris",
       "continent": "ojo",
-      "labelPos": [679.6, 466.5],
+      "labelPos": [657.9, 407.2],
       "cardSymbol": "artillery"
     },
     {
       "id": "pupila",
       "name": "Pupila",
       "continent": "ojo",
-      "labelPos": [761.8, 524.8],
+      "labelPos": [651.7, 507],
       "cardSymbol": "infantry"
-    },
-    {
-      "id": "pestana",
-      "name": "Pestaña",
-      "continent": "ojo",
-      "labelPos": [942.3, 470.2],
-      "cardSymbol": "cavalry"
     },
     {
       "id": "espejo",
       "name": "Espejo",
       "continent": "ojo",
-      "labelPos": [816, 418],
-      "cardSymbol": "artillery"
+      "labelPos": [803.3, 482.5],
+      "cardSymbol": "cavalry"
     },
     {
       "id": "lagrima",
       "name": "Lágrima",
       "continent": "ojo",
-      "labelPos": [862.3, 526.8],
+      "labelPos": [930.8, 539.9],
+      "cardSymbol": "artillery"
+    },
+    {
+      "id": "pestana",
+      "name": "Pestaña",
+      "continent": "ojo",
+      "labelPos": [1021, 485.6],
       "cardSymbol": "infantry"
     }
   ],
   "adjacency": [
-    ["umbral", "rocalba"],
-    ["umbral", "gallo"],
-    ["umbral", "miel"],
-    ["cometa", "luna-nueva"],
-    ["cometa", "lechuza"],
-    ["cometa", "penumbra"],
-    ["cometa", "vela"],
-    ["cometa", "crepusculo"],
-    ["cometa", "buho"],
-    ["girasol", "gallo"],
-    ["girasol", "ribazo"],
-    ["girasol", "ambar"],
-    ["girasol", "miel"],
-    ["rubi", "mediodia"],
-    ["rubi", "lavanda"],
-    ["rubi", "susurro"],
-    ["ribazo", "trucha"],
-    ["ribazo", "cauce"],
-    ["ribazo", "ambar"],
-    ["penumbra", "vela"],
-    ["penumbra", "lechuza"],
-    ["penumbra", "susurro"],
-    ["nutria", "trucha"],
-    ["nutria", "remanso"],
-    ["nutria", "puente-largo"],
-    ["lavanda", "malva"],
-    ["lavanda", "vela"],
-    ["lavanda", "susurro"],
-    ["puente-largo", "remanso"],
-    ["puente-largo", "sauce"],
-    ["malva", "crepusculo"],
-    ["malva", "vela"],
-    ["solana", "mediodia"],
-    ["solana", "centella"],
-    ["solana", "pico-sol"],
-    ["susurro", "vela"],
-    ["susurro", "mediodia"],
-    ["sombra", "zafiro"],
-    ["sombra", "lechuza"],
-    ["sombra", "luna-nueva"],
-    ["clavel", "terraza"],
-    ["clavel", "primera-luz"],
-    ["clavel", "rocalba"],
-    ["remanso", "sauce"],
-    ["zafiro", "eclipse"],
-    ["zafiro", "lechuza"],
-    ["buho", "crepusculo"],
-    ["buho", "luna-nueva"],
-    ["miel", "gallo"],
-    ["miel", "ambar"],
-    ["arcilla", "terraza"],
-    ["arcilla", "pico-sol"],
-    ["arcilla", "centella"],
-    ["crepusculo", "vela"],
-    ["cauce", "ambar"],
-    ["cauce", "trucha"],
-    ["centella", "pico-sol"],
-    ["gallo", "primera-luz"],
+    ["primera-luz", "gallo"],
+    ["primera-luz", "rocalba"],
+    ["primera-luz", "cauce"],
+    ["primera-luz", "ribazo"],
     ["gallo", "rocalba"],
+    ["gallo", "girasol"],
+    ["gallo", "ambar"],
+    ["gallo", "miel"],
+    ["rocalba", "ambar"],
+    ["rocalba", "ribazo"],
+    ["girasol", "umbral"],
+    ["girasol", "miel"],
+    ["girasol", "clavel"],
+    ["ambar", "miel"],
+    ["umbral", "clavel"],
+    ["mediodia", "solana"],
+    ["mediodia", "pico-sol"],
+    ["mediodia", "crepusculo"],
+    ["mediodia", "penumbra"],
+    ["solana", "pico-sol"],
+    ["solana", "centella"],
+    ["pico-sol", "centella"],
+    ["pico-sol", "penumbra"],
+    ["centella", "arcilla"],
+    ["arcilla", "terraza"],
+    ["terraza", "clavel"],
+    ["crepusculo", "malva"],
+    ["crepusculo", "vela"],
+    ["crepusculo", "penumbra"],
+    ["malva", "vela"],
+    ["malva", "buho"],
+    ["vela", "penumbra"],
+    ["vela", "lavanda"],
+    ["vela", "buho"],
+    ["penumbra", "lavanda"],
+    ["penumbra", "susurro"],
+    ["lavanda", "susurro"],
+    ["lavanda", "buho"],
+    ["lavanda", "luna-nueva"],
+    ["lavanda", "cometa"],
+    ["susurro", "rubi"],
+    ["susurro", "cometa"],
+    ["rubi", "cometa"],
+    ["rubi", "lechuza"],
+    ["rubi", "eclipse"],
+    ["buho", "luna-nueva"],
+    ["luna-nueva", "cometa"],
+    ["luna-nueva", "sombra"],
+    ["cometa", "sombra"],
+    ["cometa", "lechuza"],
+    ["sombra", "lechuza"],
+    ["sombra", "zafiro"],
+    ["lechuza", "zafiro"],
+    ["lechuza", "eclipse"],
+    ["zafiro", "eclipse"],
+    ["zafiro", "sauce"],
     ["eclipse", "sauce"],
-    ["rocalba", "primera-luz"],
-    ["luna-nueva", "lechuza"],
-    ["primera-luz", "terraza"],
+    ["eclipse", "puente-largo"],
+    ["sauce", "puente-largo"],
+    ["sauce", "remanso"],
+    ["puente-largo", "remanso"],
+    ["puente-largo", "nutria"],
+    ["remanso", "nutria"],
+    ["nutria", "trucha"],
+    ["nutria", "cauce"],
+    ["trucha", "cauce"],
+    ["trucha", "ribazo"],
+    ["cauce", "ribazo"],
     ["iris", "pupila"],
     ["iris", "espejo"],
-    ["pupila", "lagrima"],
     ["pupila", "espejo"],
-    ["pestana", "espejo"],
-    ["pestana", "lagrima"],
     ["espejo", "lagrima"],
+    ["lagrima", "pestana"],
     [
-      "espejo",
-      "centella",
-      {
-        "sea": true
-      }
-    ],
-    [
-      "pestana",
-      "arcilla",
+      "lagrima",
+      "nutria",
       {
         "sea": true
       }
     ],
     [
       "iris",
-      "solana",
+      "centella",
+      {
+        "sea": true
+      }
+    ],
+    [
+      "espejo",
+      "arcilla",
       {
         "sea": true
       }
     ],
     [
       "pupila",
-      "sauce",
+      "eclipse",
       {
         "sea": true
       }
@@ -405,19 +408,19 @@
     {
       "id": "ocaso",
       "name": "Ocaso",
-      "bonus": 5,
+      "bonus": 6,
       "color": "#a06ab4"
     },
     {
       "id": "noche",
       "name": "Noche",
-      "bonus": 4,
+      "bonus": 5,
       "color": "#5b84c4"
     },
     {
       "id": "rio",
       "name": "Ribera",
-      "bonus": 4,
+      "bonus": 5,
       "color": "#4f9a63"
     },
     {
@@ -431,27 +434,27 @@
     {
       "id": "corona-m1",
       "type": "conquer-continents",
-      "continents": ["cenit", "ojo"]
+      "continents": ["ocaso", "ojo"]
     },
     {
       "id": "corona-m2",
       "type": "conquer-continents",
-      "continents": ["ocaso", "rio"]
+      "continents": ["cenit", "alba"]
     },
     {
       "id": "corona-m3",
       "type": "conquer-continents",
-      "continents": ["alba", "noche"]
+      "continents": ["noche", "rio"]
     },
     {
       "id": "corona-m5",
       "type": "conquer-continents",
-      "continents": ["alba", "ojo"]
+      "continents": ["noche", "ojo"]
     },
     {
       "id": "corona-m6",
       "type": "conquer-continents",
-      "continents": ["noche", "cenit"]
+      "continents": ["rio", "ocaso"]
     },
     {
       "id": "corona-ocupar",

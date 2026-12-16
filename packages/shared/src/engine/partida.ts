@@ -464,7 +464,7 @@ export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng
 
   const turnOrder = rng.shuffle(ids);
   if (state.config.mode.type === "reinos") {
-    const lista = empezarReinos({ ...state, turnOrder }, now);
+    const lista = empezarReinos({ ...state, turnOrder }, rng, now);
     return aceptada(lista, [{ type: "GAME_STARTED", turnOrder }]);
   }
   const deck = rng.shuffle(crearMazo(getMap(state.config.mapId) as MapDefinition));

@@ -2,7 +2,7 @@
  "id": "corona",
  "name": "El Anillo",
  "width": 1600,
- "height": 1011,
+ "height": 1035,
  "continents": [
   {
    "id": "alba",
@@ -19,19 +19,19 @@
   {
    "id": "ocaso",
    "name": "Ocaso",
-   "bonus": 5,
+   "bonus": 6,
    "color": "#a06ab4"
   },
   {
    "id": "noche",
    "name": "Noche",
-   "bonus": 4,
+   "bonus": 5,
    "color": "#5b84c4"
   },
   {
    "id": "rio",
    "name": "Ribera",
-   "bonus": 4,
+   "bonus": 5,
    "color": "#4f9a63"
   },
   {
@@ -43,30 +43,12 @@
  ],
  "territories": [
   {
-   "id": "umbral",
-   "name": "Umbral",
+   "id": "primera-luz",
+   "name": "Primera Luz",
    "continent": "alba",
    "anchor": [
-    1441.8,
-    335.9
-   ]
-  },
-  {
-   "id": "girasol",
-   "name": "Girasol",
-   "continent": "alba",
-   "anchor": [
-    1322,
-    526.7
-   ]
-  },
-  {
-   "id": "miel",
-   "name": "Miel",
-   "continent": "alba",
-   "anchor": [
-    1477.6,
-    509.6
+    1218.2,
+    661.2
    ]
   },
   {
@@ -74,8 +56,8 @@
    "name": "Gallo",
    "continent": "alba",
    "anchor": [
-    1316.1,
-    392.5
+    1309.8,
+    574.6
    ]
   },
   {
@@ -83,8 +65,17 @@
    "name": "Rocalba",
    "continent": "alba",
    "anchor": [
-    1313.5,
-    227.8
+    1303.7,
+    749.2
+   ]
+  },
+  {
+   "id": "girasol",
+   "name": "Girasol",
+   "continent": "alba",
+   "anchor": [
+    1316.9,
+    423.9
    ]
   },
   {
@@ -92,62 +83,26 @@
    "name": "Ámbar",
    "continent": "alba",
    "anchor": [
-    1339.1,
-    675.2
+    1419.8,
+    701
    ]
   },
   {
-   "id": "primera-luz",
-   "name": "Primera Luz",
+   "id": "umbral",
+   "name": "Umbral",
    "continent": "alba",
    "anchor": [
-    1194.4,
-    325.1
+    1439.6,
+    302.7
    ]
   },
   {
-   "id": "solana",
-   "name": "Solana",
-   "continent": "cenit",
+   "id": "miel",
+   "name": "Miel",
+   "continent": "alba",
    "anchor": [
-    716.3,
-    185.7
-   ]
-  },
-  {
-   "id": "clavel",
-   "name": "Clavel",
-   "continent": "cenit",
-   "anchor": [
-    1172.3,
-    195.2
-   ]
-  },
-  {
-   "id": "arcilla",
-   "name": "Arcilla",
-   "continent": "cenit",
-   "anchor": [
-    956.2,
-    180.5
-   ]
-  },
-  {
-   "id": "centella",
-   "name": "Centella",
-   "continent": "cenit",
-   "anchor": [
-    842.1,
-    227
-   ]
-  },
-  {
-   "id": "pico-sol",
-   "name": "Pico Sol",
-   "continent": "cenit",
-   "anchor": [
-    831.7,
-    122.8
+    1445.4,
+    616.7
    ]
   },
   {
@@ -155,8 +110,44 @@
    "name": "Mediodía",
    "continent": "cenit",
    "anchor": [
-    607.9,
-    223.4
+    147.9,
+    417.3
+   ]
+  },
+  {
+   "id": "solana",
+   "name": "Solana",
+   "continent": "cenit",
+   "anchor": [
+    296.7,
+    188.7
+   ]
+  },
+  {
+   "id": "pico-sol",
+   "name": "Pico Sol",
+   "continent": "cenit",
+   "anchor": [
+    317.5,
+    344.1
+   ]
+  },
+  {
+   "id": "centella",
+   "name": "Centella",
+   "continent": "cenit",
+   "anchor": [
+    565.9,
+    236.2
+   ]
+  },
+  {
+   "id": "arcilla",
+   "name": "Arcilla",
+   "continent": "cenit",
+   "anchor": [
+    864.3,
+    274.7
    ]
   },
   {
@@ -164,53 +155,17 @@
    "name": "Terraza",
    "continent": "cenit",
    "anchor": [
-    1066.7,
-    200.9
+    1068,
+    245.1
    ]
   },
   {
-   "id": "rubi",
-   "name": "Rubí",
-   "continent": "ocaso",
+   "id": "clavel",
+   "name": "Clavel",
+   "continent": "cenit",
    "anchor": [
-    500.6,
-    199.6
-   ]
-  },
-  {
-   "id": "penumbra",
-   "name": "Penumbra",
-   "continent": "ocaso",
-   "anchor": [
-    364.7,
-    452.7
-   ]
-  },
-  {
-   "id": "lavanda",
-   "name": "Lavanda",
-   "continent": "ocaso",
-   "anchor": [
-    376.9,
-    221.5
-   ]
-  },
-  {
-   "id": "malva",
-   "name": "Malva",
-   "continent": "ocaso",
-   "anchor": [
-    272.3,
-    250.4
-   ]
-  },
-  {
-   "id": "susurro",
-   "name": "Susurro",
-   "continent": "ocaso",
-   "anchor": [
-    435.4,
-    324.8
+    1249.6,
+    249.4
    ]
   },
   {
@@ -218,8 +173,17 @@
    "name": "Crepúsculo",
    "continent": "ocaso",
    "anchor": [
-    169.5,
-    355.6
+    165.4,
+    595.8
+   ]
+  },
+  {
+   "id": "malva",
+   "name": "Malva",
+   "continent": "ocaso",
+   "anchor": [
+    182.1,
+    737.3
    ]
   },
   {
@@ -227,35 +191,44 @@
    "name": "Vela",
    "continent": "ocaso",
    "anchor": [
-    299.2,
-    363.9
+    269.2,
+    669.3
    ]
   },
   {
-   "id": "cometa",
-   "name": "Cometa",
-   "continent": "noche",
+   "id": "penumbra",
+   "name": "Penumbra",
+   "continent": "ocaso",
    "anchor": [
-    233.8,
-    487.9
+    307.8,
+    522.7
    ]
   },
   {
-   "id": "sombra",
-   "name": "Sombra",
-   "continent": "noche",
+   "id": "lavanda",
+   "name": "Lavanda",
+   "continent": "ocaso",
    "anchor": [
-    303,
-    710
+    358.4,
+    705.1
    ]
   },
   {
-   "id": "zafiro",
-   "name": "Zafiro",
-   "continent": "noche",
+   "id": "susurro",
+   "name": "Susurro",
+   "continent": "ocaso",
    "anchor": [
-    426.6,
-    691.1
+    419.5,
+    644.7
+   ]
+  },
+  {
+   "id": "rubi",
+   "name": "Rubí",
+   "continent": "ocaso",
+   "anchor": [
+    531.5,
+    656.2
    ]
   },
   {
@@ -263,17 +236,8 @@
    "name": "Búho",
    "continent": "noche",
    "anchor": [
-    96.1,
-    471.6
-   ]
-  },
-  {
-   "id": "eclipse",
-   "name": "Eclipse",
-   "continent": "noche",
-   "anchor": [
-    542.3,
-    745.6
+    277.2,
+    797.6
    ]
   },
   {
@@ -281,8 +245,26 @@
    "name": "Luna Nueva",
    "continent": "noche",
    "anchor": [
-    191.9,
-    613.5
+    397.2,
+    831.9
+   ]
+  },
+  {
+   "id": "cometa",
+   "name": "Cometa",
+   "continent": "noche",
+   "anchor": [
+    463.1,
+    764.1
+   ]
+  },
+  {
+   "id": "sombra",
+   "name": "Sombra",
+   "continent": "noche",
+   "anchor": [
+    487.1,
+    855.5
    ]
   },
   {
@@ -290,62 +272,26 @@
    "name": "Lechuza",
    "continent": "noche",
    "anchor": [
-    340.5,
-    590
+    546.4,
+    749.5
    ]
   },
   {
-   "id": "ribazo",
-   "name": "Ribazo",
-   "continent": "rio",
+   "id": "zafiro",
+   "name": "Zafiro",
+   "continent": "noche",
    "anchor": [
-    1200.7,
-    623.5
+    608.8,
+    832.5
    ]
   },
   {
-   "id": "nutria",
-   "name": "Nutria",
-   "continent": "rio",
+   "id": "eclipse",
+   "name": "Eclipse",
+   "continent": "noche",
    "anchor": [
-    920.6,
-    787.9
-   ]
-  },
-  {
-   "id": "puente-largo",
-   "name": "Puente Largo",
-   "continent": "rio",
-   "anchor": [
-    773.7,
-    841.5
-   ]
-  },
-  {
-   "id": "remanso",
-   "name": "Remanso",
-   "continent": "rio",
-   "anchor": [
-    796,
-    736.8
-   ]
-  },
-  {
-   "id": "cauce",
-   "name": "Cauce",
-   "continent": "rio",
-   "anchor": [
-    1180.5,
-    763.7
-   ]
-  },
-  {
-   "id": "trucha",
-   "name": "Trucha",
-   "continent": "rio",
-   "anchor": [
-    1042,
-    722.1
+    648.2,
+    715.5
    ]
   },
   {
@@ -353,8 +299,62 @@
    "name": "Sauce",
    "continent": "rio",
    "anchor": [
-    665.1,
-    753.4
+    737.8,
+    839.8
+   ]
+  },
+  {
+   "id": "puente-largo",
+   "name": "Puente Largo",
+   "continent": "rio",
+   "anchor": [
+    780.8,
+    718.3
+   ]
+  },
+  {
+   "id": "remanso",
+   "name": "Remanso",
+   "continent": "rio",
+   "anchor": [
+    842.5,
+    801.6
+   ]
+  },
+  {
+   "id": "nutria",
+   "name": "Nutria",
+   "continent": "rio",
+   "anchor": [
+    964.4,
+    774.6
+   ]
+  },
+  {
+   "id": "trucha",
+   "name": "Trucha",
+   "continent": "rio",
+   "anchor": [
+    1091.4,
+    809.3
+   ]
+  },
+  {
+   "id": "cauce",
+   "name": "Cauce",
+   "continent": "rio",
+   "anchor": [
+    1119,
+    717.6
+   ]
+  },
+  {
+   "id": "ribazo",
+   "name": "Ribazo",
+   "continent": "rio",
+   "anchor": [
+    1202.5,
+    835.6
    ]
   },
   {
@@ -362,8 +362,8 @@
    "name": "Iris",
    "continent": "ojo",
    "anchor": [
-    679.6,
-    466.5
+    657.9,
+    407.2
    ]
   },
   {
@@ -371,17 +371,8 @@
    "name": "Pupila",
    "continent": "ojo",
    "anchor": [
-    761.8,
-    524.8
-   ]
-  },
-  {
-   "id": "pestana",
-   "name": "Pestaña",
-   "continent": "ojo",
-   "anchor": [
-    942.3,
-    470.2
+    651.7,
+    507
    ]
   },
   {
@@ -389,8 +380,8 @@
    "name": "Espejo",
    "continent": "ojo",
    "anchor": [
-    816,
-    418
+    803.3,
+    482.5
    ]
   },
   {
@@ -398,163 +389,220 @@
    "name": "Lágrima",
    "continent": "ojo",
    "anchor": [
-    862.3,
-    526.8
+    930.8,
+    539.9
+   ]
+  },
+  {
+   "id": "pestana",
+   "name": "Pestaña",
+   "continent": "ojo",
+   "anchor": [
+    1021,
+    485.6
    ]
   }
  ],
  "links": [
   [
-   "umbral",
+   "primera-luz",
+   "gallo"
+  ],
+  [
+   "primera-luz",
    "rocalba"
   ],
   [
-   "umbral",
-   "gallo"
+   "primera-luz",
+   "cauce"
   ],
   [
-   "umbral",
+   "primera-luz",
+   "ribazo"
+  ],
+  [
+   "gallo",
+   "rocalba"
+  ],
+  [
+   "gallo",
+   "girasol"
+  ],
+  [
+   "gallo",
+   "ambar"
+  ],
+  [
+   "gallo",
    "miel"
   ],
   [
-   "cometa",
-   "luna-nueva"
+   "rocalba",
+   "ambar"
   ],
   [
-   "cometa",
-   "lechuza"
-  ],
-  [
-   "cometa",
-   "penumbra"
-  ],
-  [
-   "cometa",
-   "vela"
-  ],
-  [
-   "cometa",
-   "crepusculo"
-  ],
-  [
-   "cometa",
-   "buho"
-  ],
-  [
-   "girasol",
-   "gallo"
-  ],
-  [
-   "girasol",
+   "rocalba",
    "ribazo"
   ],
   [
    "girasol",
-   "ambar"
+   "umbral"
   ],
   [
    "girasol",
    "miel"
   ],
   [
-   "rubi",
-   "mediodia"
+   "girasol",
+   "clavel"
   ],
   [
-   "rubi",
-   "lavanda"
+   "ambar",
+   "miel"
   ],
   [
-   "rubi",
-   "susurro"
+   "umbral",
+   "clavel"
   ],
   [
-   "ribazo",
-   "trucha"
+   "mediodia",
+   "solana"
   ],
   [
-   "ribazo",
-   "cauce"
+   "mediodia",
+   "pico-sol"
   ],
   [
-   "ribazo",
-   "ambar"
-  ],
-  [
-   "penumbra",
-   "vela"
-  ],
-  [
-   "penumbra",
-   "lechuza"
-  ],
-  [
-   "penumbra",
-   "susurro"
-  ],
-  [
-   "nutria",
-   "trucha"
-  ],
-  [
-   "nutria",
-   "remanso"
-  ],
-  [
-   "nutria",
-   "puente-largo"
-  ],
-  [
-   "lavanda",
-   "malva"
-  ],
-  [
-   "lavanda",
-   "vela"
-  ],
-  [
-   "lavanda",
-   "susurro"
-  ],
-  [
-   "puente-largo",
-   "remanso"
-  ],
-  [
-   "puente-largo",
-   "sauce"
-  ],
-  [
-   "malva",
+   "mediodia",
    "crepusculo"
   ],
   [
-   "malva",
-   "vela"
-  ],
-  [
-   "solana",
-   "mediodia"
-  ],
-  [
-   "solana",
-   "centella"
+   "mediodia",
+   "penumbra"
   ],
   [
    "solana",
    "pico-sol"
   ],
   [
-   "susurro",
+   "solana",
+   "centella"
+  ],
+  [
+   "pico-sol",
+   "centella"
+  ],
+  [
+   "pico-sol",
+   "penumbra"
+  ],
+  [
+   "centella",
+   "arcilla"
+  ],
+  [
+   "arcilla",
+   "terraza"
+  ],
+  [
+   "terraza",
+   "clavel"
+  ],
+  [
+   "crepusculo",
+   "malva"
+  ],
+  [
+   "crepusculo",
    "vela"
   ],
   [
-   "susurro",
-   "mediodia"
+   "crepusculo",
+   "penumbra"
   ],
   [
-   "sombra",
-   "zafiro"
+   "malva",
+   "vela"
+  ],
+  [
+   "malva",
+   "buho"
+  ],
+  [
+   "vela",
+   "penumbra"
+  ],
+  [
+   "vela",
+   "lavanda"
+  ],
+  [
+   "vela",
+   "buho"
+  ],
+  [
+   "penumbra",
+   "lavanda"
+  ],
+  [
+   "penumbra",
+   "susurro"
+  ],
+  [
+   "lavanda",
+   "susurro"
+  ],
+  [
+   "lavanda",
+   "buho"
+  ],
+  [
+   "lavanda",
+   "luna-nueva"
+  ],
+  [
+   "lavanda",
+   "cometa"
+  ],
+  [
+   "susurro",
+   "rubi"
+  ],
+  [
+   "susurro",
+   "cometa"
+  ],
+  [
+   "rubi",
+   "cometa"
+  ],
+  [
+   "rubi",
+   "lechuza"
+  ],
+  [
+   "rubi",
+   "eclipse"
+  ],
+  [
+   "buho",
+   "luna-nueva"
+  ],
+  [
+   "luna-nueva",
+   "cometa"
+  ],
+  [
+   "luna-nueva",
+   "sombra"
+  ],
+  [
+   "cometa",
+   "sombra"
+  ],
+  [
+   "cometa",
+   "lechuza"
   ],
   [
    "sombra",
@@ -562,23 +610,15 @@
   ],
   [
    "sombra",
-   "luna-nueva"
+   "zafiro"
   ],
   [
-   "clavel",
-   "terraza"
+   "lechuza",
+   "zafiro"
   ],
   [
-   "clavel",
-   "primera-luz"
-  ],
-  [
-   "clavel",
-   "rocalba"
-  ],
-  [
-   "remanso",
-   "sauce"
+   "lechuza",
+   "eclipse"
   ],
   [
    "zafiro",
@@ -586,75 +626,55 @@
   ],
   [
    "zafiro",
-   "lechuza"
-  ],
-  [
-   "buho",
-   "crepusculo"
-  ],
-  [
-   "buho",
-   "luna-nueva"
-  ],
-  [
-   "miel",
-   "gallo"
-  ],
-  [
-   "miel",
-   "ambar"
-  ],
-  [
-   "arcilla",
-   "terraza"
-  ],
-  [
-   "arcilla",
-   "pico-sol"
-  ],
-  [
-   "arcilla",
-   "centella"
-  ],
-  [
-   "crepusculo",
-   "vela"
-  ],
-  [
-   "cauce",
-   "ambar"
-  ],
-  [
-   "cauce",
-   "trucha"
-  ],
-  [
-   "centella",
-   "pico-sol"
-  ],
-  [
-   "gallo",
-   "primera-luz"
-  ],
-  [
-   "gallo",
-   "rocalba"
+   "sauce"
   ],
   [
    "eclipse",
    "sauce"
   ],
   [
-   "rocalba",
-   "primera-luz"
+   "eclipse",
+   "puente-largo"
   ],
   [
-   "luna-nueva",
-   "lechuza"
+   "sauce",
+   "puente-largo"
   ],
   [
-   "primera-luz",
-   "terraza"
+   "sauce",
+   "remanso"
+  ],
+  [
+   "puente-largo",
+   "remanso"
+  ],
+  [
+   "puente-largo",
+   "nutria"
+  ],
+  [
+   "remanso",
+   "nutria"
+  ],
+  [
+   "nutria",
+   "trucha"
+  ],
+  [
+   "nutria",
+   "cauce"
+  ],
+  [
+   "trucha",
+   "cauce"
+  ],
+  [
+   "trucha",
+   "ribazo"
+  ],
+  [
+   "cauce",
+   "ribazo"
   ],
   [
    "iris",
@@ -666,42 +686,34 @@
   ],
   [
    "pupila",
-   "lagrima"
-  ],
-  [
-   "pupila",
    "espejo"
-  ],
-  [
-   "pestana",
-   "espejo"
-  ],
-  [
-   "pestana",
-   "lagrima"
   ],
   [
    "espejo",
    "lagrima"
   ],
   [
-   "espejo",
-   "centella",
-   "mar"
+   "lagrima",
+   "pestana"
   ],
   [
-   "pestana",
-   "arcilla",
+   "lagrima",
+   "nutria",
    "mar"
   ],
   [
    "iris",
-   "solana",
+   "centella",
+   "mar"
+  ],
+  [
+   "espejo",
+   "arcilla",
    "mar"
   ],
   [
    "pupila",
-   "sauce",
+   "eclipse",
    "mar"
   ]
  ]

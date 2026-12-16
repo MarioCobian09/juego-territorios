@@ -366,17 +366,6 @@
   font-size: 17px;
   animation: suma-sube var(--dur, 1100ms) ease-out forwards;
 }
-.viaje-ficha {
-  stroke: #fff;
-  stroke-width: 2.5;
-}
-.viaje-texto {
-  fill: #fff;
-  font: 900 14px var(--fuente, sans-serif);
-  paint-order: stroke;
-  stroke: rgb(0 0 0 / 0.6);
-  stroke-width: 3px;
-}
 @keyframes suma-sube {
   0% {
     transform: translateY(6px) scale(0.6);

@@ -12,32 +12,50 @@
     {
       "id": "pangea-m1",
       "type": "conquer-continents",
-      "continents": ["altiplano", "costa"]
+      "continents": [
+        "altiplano",
+        "costa"
+      ]
     },
     {
       "id": "pangea-m2",
       "type": "conquer-continents",
-      "continents": ["marismas", "levante"]
+      "continents": [
+        "marismas",
+        "levante"
+      ]
     },
     {
       "id": "pangea-m3",
       "type": "conquer-continents",
-      "continents": ["pampa", "praderas"]
+      "continents": [
+        "pampa",
+        "praderas"
+      ]
     },
     {
       "id": "pangea-m4",
       "type": "conquer-continents",
-      "continents": ["marismas", "praderas"]
+      "continents": [
+        "marismas",
+        "praderas"
+      ]
     },
     {
       "id": "pangea-m5",
       "type": "conquer-continents",
-      "continents": ["pampa", "levante"]
+      "continents": [
+        "pampa",
+        "levante"
+      ]
     },
     {
       "id": "pangea-m6",
       "type": "conquer-continents",
-      "continents": ["fiordos", "costa"]
+      "continents": [
+        "fiordos",
+        "costa"
+      ]
     },
     {
       "id": "pangea-ocupar",

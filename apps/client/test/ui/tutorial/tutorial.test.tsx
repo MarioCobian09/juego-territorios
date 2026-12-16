@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Paso } from "../../../src/flujo/tipos";
-import { colocarGlobo } from "../../../src/ui/tutorial/colocar";
+import { colocarGlobo, quietas } from "../../../src/ui/tutorial/colocar";
 import { leccionDePaso, objetivoDe } from "../../../src/ui/tutorial/lecciones";
 import {
   aprender,
@@ -72,6 +72,21 @@ describe("Tutorial", () => {
       aprender("x");
     });
     expect(memoriaTutorial().aprendidas).toEqual(["x"]);
+  });
+});
+
+describe("esperar al mapa", () => {
+  it("moverse o hacer zoom no es estar quieto; el latido de una insignia sí", () => {
+    const c = { x: 100, y: 100, ancho: 40, alto: 40 };
+    expect(quietas([c], [{ ...c }])).toBe(true);
+    expect(quietas([c], [{ ...c, x: 104 }])).toBe(false);
+    expect(quietas([c], [{ x: 96, y: 96, ancho: 48, alto: 48 }])).toBe(false);
+    expect(quietas([c], [{ x: 98, y: 98, ancho: 44, alto: 44 }])).toBe(true);
+    expect(quietas([c], [])).toBe(false);
+  });
+  it("con algo que señalar, nada se oscurece hasta encontrarlo", () => {
+    render(<Tutorial modo={modo} leccion={colocar} previas={[]} />);
+    expect(document.querySelector(".tutorial")).toHaveClass("espera");
   });
 });
 

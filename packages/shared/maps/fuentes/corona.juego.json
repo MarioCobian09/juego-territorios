@@ -12,27 +12,42 @@
     {
       "id": "corona-m1",
       "type": "conquer-continents",
-      "continents": ["cenit", "ojo"]
+      "continents": [
+        "ocaso",
+        "ojo"
+      ]
     },
     {
       "id": "corona-m2",
       "type": "conquer-continents",
-      "continents": ["ocaso", "rio"]
+      "continents": [
+        "cenit",
+        "alba"
+      ]
     },
     {
       "id": "corona-m3",
       "type": "conquer-continents",
-      "continents": ["alba", "noche"]
+      "continents": [
+        "noche",
+        "rio"
+      ]
     },
     {
       "id": "corona-m5",
       "type": "conquer-continents",
-      "continents": ["alba", "ojo"]
+      "continents": [
+        "noche",
+        "ojo"
+      ]
     },
     {
       "id": "corona-m6",
       "type": "conquer-continents",
-      "continents": ["noche", "cenit"]
+      "continents": [
+        "rio",
+        "ocaso"
+      ]
     },
     {
       "id": "corona-ocupar",

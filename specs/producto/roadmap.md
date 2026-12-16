@@ -69,6 +69,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0035, ADR-0036):** modo «Reinos» jugable en local y en línea, con bots, tutorial propio y aspecto antiguo; preparado el alojamiento en Render ([guía](../arquitectura/alojamiento.md)). Publicarlo queda en manos del usuario. Siguen pendientes: personajes animados, Discord y las misiones del reino.
 
+**Añadido (ADR-0037):** Europa completa, costas naturales en los mapas inventados, mapas `japon`, `norteamerica` y `britanicas`, y en «Reinos» coronas y figuras en el mapa y mercenarios por los que se puja.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

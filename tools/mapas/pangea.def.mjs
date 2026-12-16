@@ -2,7 +2,7 @@
 import { crearFicticio } from "./ficticio.mjs";
 export const jugadores = 8;
 const mapa = crearFicticio({
-  id: "pangea", nombre: "Pangea", semilla: 5, reparto: 1046, frontera: 1.1, forma: 0.45, aspereza: 0.14, areaMin: 22, lagosPx: [[628, 409, 40], [1115, 493, 40]],
+  id: "pangea", nombre: "Pangea", semilla: 5, reparto: 32, frontera: 1.3, areaMin: 16, lagosPx: [[715, 379, 60], [1085, 430, 90]],
   masas: [{ id: "pangea", manchas: [[-24, 8, 24, 19], [14, 12, 26, 15], [6, -12, 24, 14], [38, -6, 14, 14]], lagos: [[-9, 6, 5, 4], [23, 0, 5, 3.5]], zonas: [
     { id: "fiordos", nombre: "Fiordos", color: "#6fa8dc", centro: [-34, 18], nombres: ["Salmonera", "Acantilado", "Runa", "Drakar", "Bosque Gris", "Colmillo"] },
     { id: "praderas", nombre: "Praderas", color: "#7fa83a", centro: [-34, -2], nombres: ["Trigal", "Potrero", "Molino", "Amapola", "Vado", "Granero"] },

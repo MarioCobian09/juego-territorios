@@ -1,0 +1,983 @@
+{
+ "id": "norteamerica",
+ "name": "Norteamérica",
+ "width": 1600,
+ "height": 1459,
+ "continents": [
+  {
+   "id": "pacifico",
+   "name": "Pacífico Norte",
+   "bonus": 4,
+   "color": "#4f9a63"
+  },
+  {
+   "id": "artico",
+   "name": "Ártico",
+   "bonus": 3,
+   "color": "#8f86c9"
+  },
+  {
+   "id": "quebec",
+   "name": "Nueva Francia",
+   "bonus": 4,
+   "color": "#3fa7c9"
+  },
+  {
+   "id": "rocosas",
+   "name": "Montañas Rocosas",
+   "bonus": 3,
+   "color": "#7c93a3"
+  },
+  {
+   "id": "lagos",
+   "name": "Grandes Llanuras",
+   "bonus": 6,
+   "color": "#e08e45"
+  },
+  {
+   "id": "sur",
+   "name": "Sur",
+   "bonus": 5,
+   "color": "#d8c04a"
+  },
+  {
+   "id": "oeste",
+   "name": "Lejano Oeste",
+   "bonus": 3,
+   "color": "#c9674b"
+  },
+  {
+   "id": "mexico",
+   "name": "México",
+   "bonus": 4,
+   "color": "#3fa78a"
+  },
+  {
+   "id": "caribe",
+   "name": "Caribe",
+   "bonus": 3,
+   "color": "#c66aa0"
+  }
+ ],
+ "territories": [
+  {
+   "id": "alaska",
+   "name": "Alaska",
+   "continent": "pacifico",
+   "anchor": [
+    427,
+    235.7
+   ]
+  },
+  {
+   "id": "yukon",
+   "name": "Yukón",
+   "continent": "pacifico",
+   "anchor": [
+    561,
+    295.3
+   ]
+  },
+  {
+   "id": "columbia",
+   "name": "Columbia",
+   "continent": "pacifico",
+   "anchor": [
+    588.1,
+    441.1
+   ]
+  },
+  {
+   "id": "vancouver",
+   "name": "Vancouver",
+   "continent": "pacifico",
+   "anchor": [
+    613.2,
+    565.7
+   ]
+  },
+  {
+   "id": "oregon",
+   "name": "Oregón",
+   "continent": "pacifico",
+   "anchor": [
+    584.3,
+    689.2
+   ]
+  },
+  {
+   "id": "groenlandia",
+   "name": "Groenlandia",
+   "continent": "artico",
+   "anchor": [
+    1216.9,
+    174.8
+   ]
+  },
+  {
+   "id": "ellesmere",
+   "name": "Ellesmere",
+   "continent": "artico",
+   "anchor": [
+    927.5,
+    175.2
+   ]
+  },
+  {
+   "id": "victoria",
+   "name": "Victoria",
+   "continent": "artico",
+   "anchor": [
+    748.7,
+    237.3
+   ]
+  },
+  {
+   "id": "baffin",
+   "name": "Baffin",
+   "continent": "artico",
+   "anchor": [
+    1022.8,
+    277.7
+   ]
+  },
+  {
+   "id": "mackenzie",
+   "name": "Mackenzie",
+   "continent": "artico",
+   "anchor": [
+    773.9,
+    336.5
+   ]
+  },
+  {
+   "id": "quebec",
+   "name": "Quebec",
+   "continent": "quebec",
+   "anchor": [
+    1073.5,
+    467.2
+   ]
+  },
+  {
+   "id": "labrador",
+   "name": "Labrador",
+   "continent": "quebec",
+   "anchor": [
+    1199.8,
+    521.1
+   ]
+  },
+  {
+   "id": "san-lorenzo",
+   "name": "San Lorenzo",
+   "continent": "quebec",
+   "anchor": [
+    1089.8,
+    609.2
+   ]
+  },
+  {
+   "id": "acadia",
+   "name": "Acadia",
+   "continent": "quebec",
+   "anchor": [
+    1182.2,
+    654.9
+   ]
+  },
+  {
+   "id": "nueva-york",
+   "name": "Nueva York",
+   "continent": "quebec",
+   "anchor": [
+    1105.5,
+    747
+   ]
+  },
+  {
+   "id": "detroit",
+   "name": "Detroit",
+   "continent": "quebec",
+   "anchor": [
+    1044,
+    737.3
+   ]
+  },
+  {
+   "id": "alberta",
+   "name": "Alberta",
+   "continent": "rocosas",
+   "anchor": [
+    708.4,
+    617.4
+   ]
+  },
+  {
+   "id": "dakota",
+   "name": "Dakota",
+   "continent": "rocosas",
+   "anchor": [
+    774.1,
+    705.9
+   ]
+  },
+  {
+   "id": "idaho",
+   "name": "Idaho",
+   "continent": "rocosas",
+   "anchor": [
+    673.7,
+    751.2
+   ]
+  },
+  {
+   "id": "colorado",
+   "name": "Colorado",
+   "continent": "rocosas",
+   "anchor": [
+    743.1,
+    833.4
+   ]
+  },
+  {
+   "id": "saskatchewan",
+   "name": "Saskatchewan",
+   "continent": "lagos",
+   "anchor": [
+    740.9,
+    473.4
+   ]
+  },
+  {
+   "id": "manitoba",
+   "name": "Manitoba",
+   "continent": "lagos",
+   "anchor": [
+    857.8,
+    509
+   ]
+  },
+  {
+   "id": "winnipeg",
+   "name": "Winnipeg",
+   "continent": "lagos",
+   "anchor": [
+    823.6,
+    615.2
+   ]
+  },
+  {
+   "id": "ontario",
+   "name": "Ontario",
+   "continent": "lagos",
+   "anchor": [
+    958.5,
+    593.5
+   ]
+  },
+  {
+   "id": "minnesota",
+   "name": "Minnesota",
+   "continent": "lagos",
+   "anchor": [
+    906.4,
+    709
+   ]
+  },
+  {
+   "id": "nebraska",
+   "name": "Nebraska",
+   "continent": "lagos",
+   "anchor": [
+    820.8,
+    773.3
+   ]
+  },
+  {
+   "id": "iowa",
+   "name": "Iowa",
+   "continent": "lagos",
+   "anchor": [
+    881.2,
+    790.2
+   ]
+  },
+  {
+   "id": "michigan",
+   "name": "Illinois",
+   "continent": "lagos",
+   "anchor": [
+    969.4,
+    773.6
+   ]
+  },
+  {
+   "id": "oklahoma",
+   "name": "Oklahoma",
+   "continent": "sur",
+   "anchor": [
+    851,
+    866.5
+   ]
+  },
+  {
+   "id": "texas",
+   "name": "Texas",
+   "continent": "sur",
+   "anchor": [
+    814.9,
+    972.1
+   ]
+  },
+  {
+   "id": "luisiana",
+   "name": "Luisiana",
+   "continent": "sur",
+   "anchor": [
+    908.9,
+    947.5
+   ]
+  },
+  {
+   "id": "misisipi",
+   "name": "Misisipi",
+   "continent": "sur",
+   "anchor": [
+    976.8,
+    947
+   ]
+  },
+  {
+   "id": "kentucky",
+   "name": "Kentucky",
+   "continent": "sur",
+   "anchor": [
+    987.5,
+    860.9
+   ]
+  },
+  {
+   "id": "virginia",
+   "name": "Virginia",
+   "continent": "sur",
+   "anchor": [
+    1087.5,
+    843.4
+   ]
+  },
+  {
+   "id": "georgia",
+   "name": "Georgia",
+   "continent": "sur",
+   "anchor": [
+    1053.7,
+    912.6
+   ]
+  },
+  {
+   "id": "florida",
+   "name": "Florida",
+   "continent": "sur",
+   "anchor": [
+    1054.8,
+    1005.3
+   ]
+  },
+  {
+   "id": "nevada",
+   "name": "Nevada",
+   "continent": "oeste",
+   "anchor": [
+    589.5,
+    784.9
+   ]
+  },
+  {
+   "id": "california",
+   "name": "California",
+   "continent": "oeste",
+   "anchor": [
+    565.6,
+    849
+   ]
+  },
+  {
+   "id": "arizona",
+   "name": "Arizona",
+   "continent": "oeste",
+   "anchor": [
+    675.7,
+    900.4
+   ]
+  },
+  {
+   "id": "baja",
+   "name": "Baja California",
+   "continent": "oeste",
+   "anchor": [
+    607.5,
+    992.2
+   ]
+  },
+  {
+   "id": "sonora",
+   "name": "Sonora",
+   "continent": "oeste",
+   "anchor": [
+    656.4,
+    980.5
+   ]
+  },
+  {
+   "id": "chihuahua",
+   "name": "Chihuahua",
+   "continent": "oeste",
+   "anchor": [
+    719.7,
+    1019.9
+   ]
+  },
+  {
+   "id": "monterrey",
+   "name": "Monterrey",
+   "continent": "mexico",
+   "anchor": [
+    798.5,
+    1092.1
+   ]
+  },
+  {
+   "id": "guadalajara",
+   "name": "Guadalajara",
+   "continent": "mexico",
+   "anchor": [
+    737,
+    1145.5
+   ]
+  },
+  {
+   "id": "ciudad-mexico",
+   "name": "México",
+   "continent": "mexico",
+   "anchor": [
+    810.5,
+    1183
+   ]
+  },
+  {
+   "id": "oaxaca",
+   "name": "Oaxaca",
+   "continent": "mexico",
+   "anchor": [
+    867,
+    1237.1
+   ]
+  },
+  {
+   "id": "yucatan",
+   "name": "Yucatán",
+   "continent": "mexico",
+   "anchor": [
+    970.8,
+    1198.4
+   ]
+  },
+  {
+   "id": "guatemala",
+   "name": "Guatemala",
+   "continent": "caribe",
+   "anchor": [
+    998.3,
+    1275.2
+   ]
+  },
+  {
+   "id": "nicaragua",
+   "name": "Nicaragua",
+   "continent": "caribe",
+   "anchor": [
+    1053.1,
+    1307.2
+   ]
+  },
+  {
+   "id": "panama",
+   "name": "Panamá",
+   "continent": "caribe",
+   "anchor": [
+    1111.7,
+    1370.6
+   ]
+  },
+  {
+   "id": "cuba",
+   "name": "Cuba",
+   "continent": "caribe",
+   "anchor": [
+    1130.4,
+    1137.2
+   ]
+  },
+  {
+   "id": "la-espanola",
+   "name": "La Española",
+   "continent": "caribe",
+   "anchor": [
+    1261.5,
+    1160.4
+   ]
+  }
+ ],
+ "links": [
+  [
+   "alaska",
+   "yukon"
+  ],
+  [
+   "yukon",
+   "columbia"
+  ],
+  [
+   "yukon",
+   "mackenzie"
+  ],
+  [
+   "columbia",
+   "vancouver"
+  ],
+  [
+   "columbia",
+   "mackenzie"
+  ],
+  [
+   "columbia",
+   "saskatchewan"
+  ],
+  [
+   "vancouver",
+   "oregon"
+  ],
+  [
+   "vancouver",
+   "alberta"
+  ],
+  [
+   "vancouver",
+   "saskatchewan"
+  ],
+  [
+   "oregon",
+   "alberta"
+  ],
+  [
+   "oregon",
+   "idaho"
+  ],
+  [
+   "oregon",
+   "nevada"
+  ],
+  [
+   "mackenzie",
+   "saskatchewan"
+  ],
+  [
+   "mackenzie",
+   "manitoba"
+  ],
+  [
+   "quebec",
+   "labrador"
+  ],
+  [
+   "quebec",
+   "san-lorenzo"
+  ],
+  [
+   "labrador",
+   "san-lorenzo"
+  ],
+  [
+   "san-lorenzo",
+   "nueva-york"
+  ],
+  [
+   "san-lorenzo",
+   "detroit"
+  ],
+  [
+   "san-lorenzo",
+   "ontario"
+  ],
+  [
+   "acadia",
+   "nueva-york"
+  ],
+  [
+   "nueva-york",
+   "detroit"
+  ],
+  [
+   "nueva-york",
+   "virginia"
+  ],
+  [
+   "detroit",
+   "ontario"
+  ],
+  [
+   "detroit",
+   "michigan"
+  ],
+  [
+   "detroit",
+   "kentucky"
+  ],
+  [
+   "detroit",
+   "virginia"
+  ],
+  [
+   "alberta",
+   "dakota"
+  ],
+  [
+   "alberta",
+   "idaho"
+  ],
+  [
+   "alberta",
+   "saskatchewan"
+  ],
+  [
+   "alberta",
+   "winnipeg"
+  ],
+  [
+   "dakota",
+   "idaho"
+  ],
+  [
+   "dakota",
+   "colorado"
+  ],
+  [
+   "dakota",
+   "winnipeg"
+  ],
+  [
+   "dakota",
+   "minnesota"
+  ],
+  [
+   "dakota",
+   "nebraska"
+  ],
+  [
+   "idaho",
+   "colorado"
+  ],
+  [
+   "idaho",
+   "nevada"
+  ],
+  [
+   "idaho",
+   "arizona"
+  ],
+  [
+   "colorado",
+   "nebraska"
+  ],
+  [
+   "colorado",
+   "oklahoma"
+  ],
+  [
+   "colorado",
+   "texas"
+  ],
+  [
+   "colorado",
+   "arizona"
+  ],
+  [
+   "saskatchewan",
+   "manitoba"
+  ],
+  [
+   "saskatchewan",
+   "winnipeg"
+  ],
+  [
+   "manitoba",
+   "winnipeg"
+  ],
+  [
+   "manitoba",
+   "ontario"
+  ],
+  [
+   "winnipeg",
+   "ontario"
+  ],
+  [
+   "winnipeg",
+   "minnesota"
+  ],
+  [
+   "ontario",
+   "minnesota"
+  ],
+  [
+   "ontario",
+   "michigan"
+  ],
+  [
+   "minnesota",
+   "nebraska"
+  ],
+  [
+   "minnesota",
+   "iowa"
+  ],
+  [
+   "minnesota",
+   "michigan"
+  ],
+  [
+   "nebraska",
+   "iowa"
+  ],
+  [
+   "nebraska",
+   "oklahoma"
+  ],
+  [
+   "iowa",
+   "michigan"
+  ],
+  [
+   "iowa",
+   "oklahoma"
+  ],
+  [
+   "michigan",
+   "oklahoma"
+  ],
+  [
+   "michigan",
+   "kentucky"
+  ],
+  [
+   "oklahoma",
+   "texas"
+  ],
+  [
+   "oklahoma",
+   "luisiana"
+  ],
+  [
+   "oklahoma",
+   "kentucky"
+  ],
+  [
+   "texas",
+   "luisiana"
+  ],
+  [
+   "texas",
+   "arizona"
+  ],
+  [
+   "texas",
+   "chihuahua"
+  ],
+  [
+   "texas",
+   "monterrey"
+  ],
+  [
+   "luisiana",
+   "misisipi"
+  ],
+  [
+   "luisiana",
+   "kentucky"
+  ],
+  [
+   "misisipi",
+   "kentucky"
+  ],
+  [
+   "misisipi",
+   "georgia"
+  ],
+  [
+   "misisipi",
+   "florida"
+  ],
+  [
+   "kentucky",
+   "virginia"
+  ],
+  [
+   "kentucky",
+   "georgia"
+  ],
+  [
+   "virginia",
+   "georgia"
+  ],
+  [
+   "georgia",
+   "florida"
+  ],
+  [
+   "nevada",
+   "california"
+  ],
+  [
+   "nevada",
+   "arizona"
+  ],
+  [
+   "california",
+   "arizona"
+  ],
+  [
+   "california",
+   "baja"
+  ],
+  [
+   "arizona",
+   "baja"
+  ],
+  [
+   "arizona",
+   "sonora"
+  ],
+  [
+   "arizona",
+   "chihuahua"
+  ],
+  [
+   "baja",
+   "sonora"
+  ],
+  [
+   "sonora",
+   "chihuahua"
+  ],
+  [
+   "chihuahua",
+   "monterrey"
+  ],
+  [
+   "chihuahua",
+   "guadalajara"
+  ],
+  [
+   "monterrey",
+   "guadalajara"
+  ],
+  [
+   "monterrey",
+   "ciudad-mexico"
+  ],
+  [
+   "guadalajara",
+   "ciudad-mexico"
+  ],
+  [
+   "ciudad-mexico",
+   "oaxaca"
+  ],
+  [
+   "oaxaca",
+   "yucatan"
+  ],
+  [
+   "oaxaca",
+   "guatemala"
+  ],
+  [
+   "yucatan",
+   "guatemala"
+  ],
+  [
+   "guatemala",
+   "nicaragua"
+  ],
+  [
+   "nicaragua",
+   "panama"
+  ],
+  [
+   "groenlandia",
+   "ellesmere",
+   "mar"
+  ],
+  [
+   "groenlandia",
+   "baffin",
+   "mar"
+  ],
+  [
+   "ellesmere",
+   "baffin",
+   "mar"
+  ],
+  [
+   "ellesmere",
+   "victoria",
+   "mar"
+  ],
+  [
+   "victoria",
+   "mackenzie",
+   "mar"
+  ],
+  [
+   "victoria",
+   "baffin",
+   "mar"
+  ],
+  [
+   "baffin",
+   "mackenzie",
+   "mar"
+  ],
+  [
+   "baffin",
+   "quebec",
+   "mar"
+  ],
+  [
+   "florida",
+   "cuba",
+   "mar"
+  ],
+  [
+   "cuba",
+   "yucatan",
+   "mar"
+  ],
+  [
+   "cuba",
+   "la-espanola",
+   "mar"
+  ],
+  [
+   "la-espanola",
+   "panama",
+   "mar"
+  ],
+  [
+   "cuba",
+   "nicaragua",
+   "mar"
+  ]
+ ]
+}

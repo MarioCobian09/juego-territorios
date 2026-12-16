@@ -145,7 +145,7 @@ try {
   });
   await b.reload();
   await b.locator("main.reinos .insignia").first().waitFor();
-  assert.deepEqual([...fases].sort(), ["cartas", "ciudades", "ordenes", "puja"]);
+  assert.deepEqual([...fases].sort(), ["cartas", "ciudades", "mando", "ordenes", "puja"]);
   assert.deepEqual(errores, []);
   console.log(`reinos en línea: 2 rondas; lecciones vistas: ${lecciones.size}`);
   for (const l of lecciones) console.log(` - ${l}`);

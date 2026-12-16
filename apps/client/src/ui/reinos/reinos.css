@@ -114,22 +114,28 @@
 .reinos .mapa-lienzo .insignia > rect {
   opacity: 0;
 }
-.reinos .mapa-lienzo .insignia.sin-insignia > .insignia-numero {
-  display: none;
+.reinos .mapa-lienzo .insignia > .insignia-numero {
+  opacity: 0;
 }
-.reinos .mapa-lienzo .insignia-numero,
-.reinos .rn-numero {
-  fill: #fff8e2;
-  font: 700 16px var(--letra);
+.reinos .rn-cinta {
   stroke: var(--tinta);
-  stroke-width: 3px;
+  stroke-width: 1.5;
+}
+.reinos .rn-cinta.nueva {
+  stroke: var(--oro);
+  stroke-width: 2.6;
+}
+.reinos .rn-corona text {
+  fill: #4a2d05;
+  font: 800 16px var(--letra);
+  stroke: #ffe9ae;
+  stroke-width: 2.6px;
   paint-order: stroke;
   stroke-linejoin: round;
 }
-.reinos .rn-escudo {
-  stroke: var(--tinta);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
+.reinos .rn-corona.negra text {
+  fill: #fff8e2;
+  stroke: #242220;
 }
 .reinos .rn-ciudad {
   fill: var(--tinta);
@@ -140,14 +146,15 @@
   stroke-linejoin: round;
 }
 .reinos .sin-insignia .rn-ciudad {
-  transform: translateY(-23px);
+  transform: translateY(-27px);
 }
 .reinos .rn-cuantos {
-  fill: var(--tinta);
-  font: 800 13px var(--letra);
-  stroke: #f4e7c4;
-  stroke-width: 3px;
+  fill: #fff8e2;
+  font: 800 12px var(--letra);
+  stroke: var(--tinta);
+  stroke-width: 2.4px;
   paint-order: stroke;
+  stroke-linejoin: round;
 }
 .reinos .rn-ventaja {
   fill: #f4e7c4;
@@ -181,9 +188,6 @@
 }
 .reinos .viaje-tropa {
   transform-box: fill-box;
-}
-.reinos .viaje-ficha {
-  stroke: var(--tinta);
 }
 .reinos .viaje-tropa > svg {
   animation: rn-trote 0.26s ease-in-out infinite alternate;
@@ -359,6 +363,33 @@
 }
 .rn-coronas {
   font-size: 1.15rem;
+}
+/* Pista de coronas: una muesca por cada una que hace falta para ganar. */
+.rn-pista {
+  display: flex;
+  gap: 2px;
+  margin: 1px 0 2px;
+}
+.rn-pista i {
+  width: 6px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgb(0 0 0 / 0.45);
+}
+.rn-pista i.lleno {
+  background: var(--oro);
+}
+/* Cinta con el color de quien manda esta ronda a los mercenarios. */
+.rn-mando {
+  position: absolute;
+  top: 7px;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff6dc;
+  border-radius: 50%;
+  background: var(--c);
+  animation: rn-salta 0.5s ease-out;
 }
 .rn-coronas small {
   font-size: 0.7rem;

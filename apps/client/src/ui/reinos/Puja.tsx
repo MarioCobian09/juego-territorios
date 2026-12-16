@@ -4,20 +4,43 @@ import { Glifo } from "./Glifo";
 import { Sello } from "./Sello";
 
 /**
- * Puja por empezar primero: se tocan las monedas propias y caen en el cofre (tocar el cofre las devuelve).
+ * Puja por empezar primero o por mandar esta ronda a los mercenarios: se tocan las monedas propias y caen en el cofre (tocar el cofre las devuelve).
  * Nadie ve cuántas hasta que todos cierran el suyo.
  */
-export function Puja({ oro, alPujar }: { oro: number; alPujar(n: number): void }) {
+export function Puja({
+  oro,
+  mercenarios,
+  alPujar,
+}: {
+  oro: number;
+  /** Color del ejército mercenario que se subasta, si es eso lo que está en juego. */
+  mercenarios: string | null;
+  alPujar(n: number): void;
+}) {
   const [puestas, setPuestas] = useState(0);
   const mover = (n: number) => {
     sonar("moneda", 1);
     setPuestas((x) => Math.min(oro, Math.max(0, x + n)));
   };
   return (
-    <div className="rn-puja" role="group" aria-label="Puja secreta por empezar primero">
+    <div
+      className="rn-puja"
+      role="group"
+      aria-label={
+        mercenarios
+          ? "Puja secreta por mandar a los mercenarios"
+          : "Puja secreta por empezar primero"
+      }
+    >
       <div className="rn-premio" aria-hidden="true">
-        <i className="rn-primero" />
-        <b>1.º</b>
+        {mercenarios ? (
+          <Glifo de="mercenario" color={mercenarios} />
+        ) : (
+          <>
+            <i className="rn-primero" />
+            <b>1.º</b>
+          </>
+        )}
       </div>
       <button
         type="button"

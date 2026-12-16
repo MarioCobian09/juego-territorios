@@ -1,0 +1,85 @@
+{
+  "players": {
+    "min": 2,
+    "max": 8
+  },
+  "camera": {
+    "initialZoom": 1,
+    "maxZoom": 5
+  },
+  "continentLabel": "Región",
+  "missions": [
+    {
+      "id": "japon-m1",
+      "type": "conquer-continents",
+      "continents": [
+        "chubu",
+        "kinai"
+      ]
+    },
+    {
+      "id": "japon-m2",
+      "type": "conquer-continents",
+      "continents": [
+        "tohoku",
+        "tanba"
+      ]
+    },
+    {
+      "id": "japon-m3",
+      "type": "conquer-continents",
+      "continents": [
+        "kyushu",
+        "kanto"
+      ]
+    },
+    {
+      "id": "japon-m4",
+      "type": "conquer-continents",
+      "continents": [
+        "shikoku",
+        "chugoku"
+      ]
+    },
+    {
+      "id": "japon-m5",
+      "type": "conquer-continents",
+      "continents": [
+        "tohoku",
+        "kanto"
+      ]
+    },
+    {
+      "id": "japon-m6",
+      "type": "conquer-continents",
+      "continents": [
+        "kyushu",
+        "tanba"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "japon-m7",
+      "type": "conquer-continents",
+      "continents": [
+        "shikoku",
+        "kinai"
+      ],
+      "plusAny": 1
+    },
+    {
+      "id": "japon-ocupar",
+      "type": "occupy-territories",
+      "count": 26
+    },
+    {
+      "id": "japon-fortificar",
+      "type": "occupy-fortified",
+      "count": 20,
+      "minArmies": 2
+    }
+  ],
+  "defaultOccupyMission": {
+    "count": 26
+  }
+}
