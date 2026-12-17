@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import { useEffect, useRef } from "react";
 import type { Tropa, Unidad } from "@territorios/shared";
 import { UNIDADES } from "../../sesion/comun/reinos";
@@ -42,11 +43,7 @@ export function RuedaTropas({
   const detener = (e: React.PointerEvent) => e.stopPropagation();
   const hayMas = UNIDADES.some((u) => cabe(u, 1));
   return (
-    <div
-      className="rn-rueda"
-      style={{ "--c": color } as React.CSSProperties}
-      onPointerDown={detener}
-    >
+    <div className="rn-rueda" style={conColor(color)} onPointerDown={detener}>
       {alTodos && (
         <button
           type="button"

@@ -1,4 +1,5 @@
 // Escenas cortas del modo Reinos: lo que se cuenta sin palabras entre jugada y jugada.
+import { conColor } from "../colores";
 import { useEffect, useRef } from "react";
 import type { CartaReino, PlayerId, SucesoReinos, TerritoryId } from "@territorios/shared";
 import { dur } from "../../estado/velocidad";
@@ -11,10 +12,7 @@ import type { Casa } from "./Casas";
 export function EscenaRonda({ ronda, primero }: { ronda: number; primero: Casa | undefined }) {
   return (
     <div className="rn-escena rn-ronda" role="status">
-      <div
-        className="rn-banda"
-        style={{ "--c": primero ? primero.css : "#8f3322" } as React.CSSProperties}
-      >
+      <div className="rn-banda" style={conColor(primero ? primero.css : "#8f3322")}>
         <i className="rn-primero" aria-hidden="true" />
         <strong>{romano(ronda)}</strong>
         <span>{primero?.nombre}</span>
@@ -59,7 +57,7 @@ export function EscenaPujas({
           <div
             key={c.id}
             className={`rn-pila${c.id === (suceso.tipo === "MANDO" ? suceso.gana : suceso.primero) ? " gana" : ""}`}
-            style={{ "--c": c.css } as React.CSSProperties}
+            style={conColor(c.css)}
           >
             <span className="rn-monedas">
               {Array.from({ length: n }, (_, i) => (
@@ -81,7 +79,7 @@ export function EscenaPujas({
 /** La carta que se juega: se da la vuelta en el centro. */
 export function EscenaCarta({ carta, color }: { carta: CartaReino; color: string }) {
   return (
-    <div className="rn-escena rn-jugada" style={{ "--c": color } as React.CSSProperties}>
+    <div className="rn-escena rn-jugada" style={conColor(color)}>
       <div className="rn-vuelta">
         <span className="rn-dorso" />
         <Naipe carta={carta} />
@@ -95,7 +93,7 @@ export function EscenaCaida({ casa }: { casa: Casa | undefined }) {
   if (!casa) return null;
   return (
     <div className="rn-escena rn-caida" role="status" aria-label={`Cae ${casa.nombre}`}>
-      <span style={{ "--c": casa.css } as React.CSSProperties}>
+      <span style={conColor(casa.css)}>
         <Glifo de="escudo" color={casa.css} />
         <small>{casa.nombre}</small>
       </span>
@@ -110,7 +108,7 @@ export function Coronacion({ casa, alSeguir }: { casa: Casa; alSeguir(): void })
     <button
       type="button"
       className="rn-escena rn-coronacion"
-      style={{ "--c": color } as React.CSSProperties}
+      style={conColor(color)}
       aria-label={`${casa.nombre} reina en Europa. Ver resultados`}
       onClick={alSeguir}
     >
@@ -129,7 +127,7 @@ export function PergaminoCerrado({ casa, alAbrir }: { casa: Casa; alAbrir(): voi
     <button
       type="button"
       className="rn-cerrado"
-      style={{ "--c": color } as React.CSSProperties}
+      style={conColor(color)}
       aria-label={`Soy ${casa.nombre}`}
       onClick={alAbrir}
     >

@@ -5,11 +5,10 @@ import type { EstadoUI, Paso, Resaltado } from "../../flujo/tipos";
 import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { cantidadActual, colocadoEn } from "../../flujo/paso";
-import { infoColor } from "../colores";
+import { COLOR_NEUTRAL, infoColor } from "../colores";
 
-/** Territorios neutrales y sin dueño (aún sin reclamar). */
-const COLOR_NEUTRAL = "#7c8591";
-const COLOR_LIBRE = "#4f5865";
+/** Territorios aún sin reclamar. */
+const COLOR_LIBRE = "#5d5648";
 
 /**
  * Solo los dos territorios en combate conservan su color; lo demás se oscurece. El estado de antes de la
@@ -97,6 +96,7 @@ export function estadoMapa(
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
       ejercitos:
         t.armies + secreto + Math.min(0, cambio) + (mov?.to === id ? n : mov?.from === id ? -n : 0),
+      ...(c?.filo ? { filo: c.filo } : {}),
       emblema: c ? c.emblema : t.owner === "neutral" ? "○" : "·",
       ...(r !== undefined ? { resaltado: r } : {}),
       ...(cambio > 0 ? { cambio } : {}),

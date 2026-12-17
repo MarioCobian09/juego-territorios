@@ -1,6 +1,9 @@
 import type { PlayerId } from "@territorios/shared";
-import { useRef, useState } from "react";
-import { useApp } from "../estado/app";
+import { useEffect, useRef, useState } from "react";
+import type { Ambiente } from "../audio/ambiente";
+import { ponerMusica } from "../audio/musica";
+import type { Sesion } from "../sesion/tipos";
+import { useApp, type DatosPartida } from "../estado/app";
 import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
 import { Confeti } from "./Confeti";
@@ -20,6 +23,20 @@ const TEXTO_MOTIVO: Record<Motivo, string> = {
   reinos: "reunió las coronas de Europa",
 };
 
+/** Celebra si ganó quien mira (en un mismo dispositivo, si ganó alguna persona). */
+function musicaFinal(sesion: Sesion | null, partida: DatosPartida | null): Ambiente {
+  const fin = sesion
+    ?.eventos()
+    .reverse()
+    .find((e) => e.type === "GAME_OVER");
+  if (fin?.type !== "GAME_OVER" || !partida || partida.local === "") return "normal";
+  const gano =
+    partida.local !== undefined
+      ? fin.winner === partida.local
+      : partida.jugadores.some((j) => j.id === fin.winner && !j.bot);
+  return gano ? "ganando" : "perdiendo";
+}
+
 /** Pantalla de resultados: ganador, motivo y estadísticas públicas (territorios y ejércitos). */
 export function Resultados() {
   const sesion = useApp((s) => s.sesion);
@@ -34,6 +51,9 @@ export function Resultados() {
 
   const cronica = useCronica(sesion, sala?.codigo ?? null);
   const [repitiendo, setRepitiendo] = useState(false);
+
+  const musica = musicaFinal(sesion, partida);
+  useEffect(() => ponerMusica(repitiendo ? "normal" : musica), [repitiendo, musica]);
 
   // Solo se lee estado público: vale cualquier jugador como punto de vista (se usa el primero).
   const yo: PlayerId | undefined = partida?.jugadores[0]?.id;

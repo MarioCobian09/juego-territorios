@@ -43,7 +43,7 @@ Que cada acción se **vea y se escuche**, al estilo de un tablero animado, sin q
 - **PixiJS v8** para el render del tablero (WebGL, con WebGPU cuando esté disponible).
 - **GSAP** para las interpolaciones y líneas de tiempo de cada animación.
 - **Partículas:** emisor ligero propio o `@pixi/particle-emitter` si es compatible con v8.
-- **Web Audio** para los efectos, sintetizados por código, y `<audio>` para la música (ADR-0030; sustituye a Howler.js). Por las políticas del navegador, el audio se desbloquea con la primera interacción del usuario.
+- **Web Audio** para los efectos, sintetizados por código, y tramos OGG enlazados para la música, que cambia según cómo va cada jugador (ADR-0030, ADR-0038; sustituye a Howler.js). Por las políticas del navegador, el audio se desbloquea con la primera interacción del usuario.
 
 ## 6. Criterios de aceptación
 - [ ] CA-1: Un auto-ataque de 8 tiradas se anima completo en menos de 5 s.
@@ -56,3 +56,4 @@ Que cada acción se **vea y se escuche**, al estilo de un tablero animado, sin q
 | 2026-12-05 | Creación |
 | 2026-12-12 | Sonido, música y cambio de turno (ADR-0030). |
 | 2026-12-15 | Catálogo de §2 completo en el cliente, con animaciones propias en SVG y CSS (sin PixiJS ni GSAP) (ADR-0033). |
+| 2026-12-16 | Música por ambiente y dados que esperan a la cámara (ADR-0038). |

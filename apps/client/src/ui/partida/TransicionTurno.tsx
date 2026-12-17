@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Card, PlayerColor, PlayerId } from "@territorios/shared";
 import { sonar } from "../../audio/efectos";
 import { dur } from "../../estado/velocidad";
-import { infoColor } from "../colores";
+import { COLOR_NEUTRAL, infoColor, conColor } from "../colores";
 import { Carta } from "./cartas/Carta";
 import type { SiluetaCarta } from "./cartas/siluetasCartas";
 import "./transicion.css";
@@ -81,7 +81,7 @@ export function TransicionTurno({
         aria-hidden="true"
         style={
           {
-            "--c": infoColor(premio.jugador.color).css,
+            ...conColor(infoColor(premio.jugador.color).css),
             "--dura": `${dur(PREMIO_MS)}ms`,
           } as React.CSSProperties
         }
@@ -114,7 +114,7 @@ export function TransicionTurno({
       aria-hidden="true"
       style={
         {
-          "--c": entra ? infoColor(entra.color).css : "#7c8591",
+          ...conColor(entra ? infoColor(entra.color).css : COLOR_NEUTRAL),
           "--dura": `${dur(TURNO_MS)}ms`,
         } as React.CSSProperties
       }

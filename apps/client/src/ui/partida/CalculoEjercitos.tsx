@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { PlayerColor } from "@territorios/shared";
 import { sonar, sonarConteo } from "../../audio/efectos";
-import { infoColor } from "../colores";
+import { infoColor, conColor } from "../colores";
 
 export interface FilaCalculo {
   texto: string;
@@ -63,7 +63,7 @@ export function CalculoEjercitos({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const estilo = {
-    "--c": infoColor(color).css,
+    ...conColor(infoColor(color).css),
     "--entra": `${entra}s`,
     "--vuela": `${vuela}s`,
     "--apaga": `${vuela - 0.2}s`,

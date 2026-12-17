@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, PlayerColor, PlayerId, PublicGameState } from "@territorios/shared";
 import { sonar } from "../../audio/efectos";
 import { dur } from "../../estado/velocidad";
-import { infoColor } from "../colores";
+import { infoColor, conColor } from "../colores";
 import { plural } from "./textos";
 import "./transicion.css";
 
@@ -72,7 +72,7 @@ export function CartelEliminado({
     <div
       className="transicion transicion-turno transicion-eliminado"
       role="status"
-      style={{ "--c": c.css, "--dura": `${dur(CARTEL_MS)}ms` } as React.CSSProperties}
+      style={{ ...conColor(c.css), "--dura": `${dur(CARTEL_MS)}ms` } as React.CSSProperties}
     >
       <div className="turno-franja">
         <p className="transicion-rotulo">Eliminado por {por}</p>

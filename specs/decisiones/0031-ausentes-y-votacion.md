@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada |
+| Estado | Aceptada (los colores, sustituidos por ADR-0038) |
 | Fecha | 2026-12-13 |
 | Relacionadas | SPEC-ARQ-001 §6, SPEC-ARQ-002, ADR-0027, ADR-0029 |
 

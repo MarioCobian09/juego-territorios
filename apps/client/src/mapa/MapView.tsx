@@ -308,13 +308,35 @@ export function MapView({
   useEffect(() => () => postura.current?.parar(), []);
 
   // Los dados se montan cuando la cámara ya llegó a su sitio: si no, se medían los territorios a
-  // mitad del movimiento y los dados caían fuera de lugar. Con la cámara ya quieta (tirada
-  // siguiente), sin espera.
+  // mitad del movimiento y los dados caían fuera de lugar. Se mira de verdad que el foco esté quieto
+  // (un equipo lento tarda más que la animación) y cada cambio de enfoque empieza de cero: salir y
+  // volver deprisa al mismo ataque no vale como «ya estaba». Con la cámara quieta (tirada siguiente),
+  // sin espera.
   const [listaPara, setListaPara] = useState<string | null>(null);
   useEffect(() => {
-    const t = window.setTimeout(() => setListaPara(clave3d ?? ""), dur(850) + 120);
-    return () => window.clearTimeout(t);
-  }, [clave3d]);
+    const ids = foco3d.current?.foco ?? [];
+    const medir = () => ids.map((id) => (escena ? centroEnPantalla(escena, id) : null));
+    let previas = medir();
+    let quietas = 0;
+    const desde = performance.now();
+    const t = window.setInterval(() => {
+      const ahora = medir();
+      const igual = ahora.every((p, i) => {
+        const q = previas[i];
+        return !p || !q ? p === q : Math.hypot(p.x - q.x, p.y - q.y) < 0.5;
+      });
+      quietas = igual ? quietas + 1 : 0;
+      previas = ahora;
+      const lleva = performance.now() - desde;
+      if (lleva < dur(850) || (quietas < 3 && lleva < dur(850) + 2000)) return;
+      window.clearInterval(t);
+      setListaPara(clave3d ?? "");
+    }, 40);
+    return () => {
+      window.clearInterval(t);
+      setListaPara(null);
+    };
+  }, [escena, clave3d]);
   const camaraLista = listaPara === (clave3d ?? "");
 
   // Batalla: dónde quedan los dos territorios en pantalla (la vista 3D ya los encuadra).

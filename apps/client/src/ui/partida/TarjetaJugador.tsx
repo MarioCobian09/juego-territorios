@@ -1,5 +1,5 @@
 import type { PlayerColor } from "@territorios/shared";
-import { infoColor } from "../colores";
+import { COLOR_NEUTRAL, infoColor, conColor } from "../colores";
 
 /**
  * Tarjeta del jugador que está jugando (arriba a la izquierda, siempre la del jugador actual):
@@ -26,7 +26,7 @@ export function TarjetaJugador({
 }) {
   const c =
     jugador.color === ("neutral" as PlayerColor)
-      ? { css: "#7c8591", emblema: "○" }
+      ? { css: COLOR_NEUTRAL, emblema: "○" }
       : infoColor(jugador.color);
   const contenido = (
     <>
@@ -48,7 +48,7 @@ export function TarjetaJugador({
       </span>
     </>
   );
-  const estilo = { "--c": c.css } as React.CSSProperties;
+  const estilo = conColor(c.css);
   return alTocar ? (
     <button
       type="button"

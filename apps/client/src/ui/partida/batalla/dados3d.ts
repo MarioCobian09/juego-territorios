@@ -25,7 +25,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { ritmo } from "../../../estado/velocidad";
+import { relojAnimacion } from "../../../estado/velocidad";
+import { disponerDados, type SitioDado } from "./disposicion";
 
 export interface Punto2D {
   x: number;
@@ -87,6 +88,10 @@ const DUELO_PASO_MS = 520;
 const EMBESTIDA_MS = 420;
 const ESTALLIDO_MS = 800;
 const FRAGMENTOS = 10;
+/** Dados y fragmentos se dibujan después que la flecha y las sombras: nada del tablero los tapa. */
+const ENCIMA = 2;
+/** Del centro de un dado a la punta de la flecha (en lados): ocupa solo el hueco entre los dos. */
+const HUECO_FLECHA = 0.68;
 
 /** Puntos de cada valor en una cara de 0..1. */
 const PUNTOS: Record<number, [number, number][]> = {
@@ -241,15 +246,6 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     return { x: camara.position.x + dir.x * t, y: alto - (camara.position.y + dir.y * t) };
   };
   const lado = acotar(Math.min(ancho, alto) * 0.12, 34, 76);
-  const origen = alPlano(op.origen);
-  const destino = alPlano(op.destino);
-  // Los dados nunca caen fuera de lo que se ve (un territorio en el borde los sacaba de pantalla).
-  const dentro = (p: Punto2D) => {
-    p.x = acotar(p.x, lado * 1.1, ancho - lado * 1.1);
-    p.y = acotar(p.y, lado * 1.6, alto - lado * 1.6);
-  };
-  dentro(origen);
-  dentro(destino);
   const mitad0 = { x: (op.origen.x + op.destino.x) / 2, y: (op.origen.y + op.destino.y) / 2 };
   const camaraX0 = camara.position.x;
   const camaraY0 = camara.position.y;
@@ -272,22 +268,26 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     camara.lookAt(mira0.x - dx, mira0.y + dy, 0);
     camara.updateMatrixWorld();
   };
-  // Distancia mínima entre los bandos (territorios pegados): se separan a lo largo de su recta.
-  {
-    const dx = destino.x - origen.x;
-    const dy = destino.y - origen.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const minimo = acotar(Math.min(ancho, alto) * 0.12, 34, 76) * 3.4;
-    if (dist < minimo) {
-      const falta = (minimo - dist) / 2;
-      const ux = dist > 1 ? dx / dist : 1;
-      const uy = dist > 1 ? dy / dist : 0;
-      origen.x -= ux * falta;
-      origen.y -= uy * falta;
-      destino.x += ux * falta;
-      destino.y += uy * falta;
-    }
-  }
+  // Lo que se ve del tablero: con la cámara inclinada, la fila de abajo es la más estrecha.
+  const esquinas = [
+    { x: 0, y: 0 },
+    { x: 0, y: alto },
+    { x: ancho, y: 0 },
+    { x: ancho, y: alto },
+  ].map(alPlano) as [Punto2D, Punto2D, Punto2D, Punto2D];
+  const sitios = disponerDados({
+    zona: {
+      x0: Math.max(esquinas[0].x, esquinas[1].x),
+      x1: Math.min(esquinas[2].x, esquinas[3].x),
+      y0: esquinas[0].y,
+      y1: esquinas[1].y,
+    },
+    lado,
+    origen: alPlano(op.origen),
+    destino: alPlano(op.destino),
+    atacante: op.dadosAtacante.length,
+    defensor: op.dadosDefensor.length,
+  });
   escena.add(new AmbientLight(0xffffff, 0.95));
   const sol = new DirectionalLight(0xffffff, 1.5);
   sol.position.set(ancho * 0.3, alto * 0.9, zCamara * 0.8);
@@ -307,7 +307,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   const pares = Math.min(a.length, d.length);
 
   const dados: Dado[] = [];
-  const crear = (valores: number[], ancla: Punto2D, color: string, bando: "a" | "d") => {
+  const crear = (valores: number[], suyos: SitioDado[], color: string, bando: "a" | "d") => {
     valores.forEach((valor, i) => {
       const propios: MeshStandardMaterial[] = [];
       const caras = VALOR_CARAS.map((v) => {
@@ -324,6 +324,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         return m;
       });
       const cuerpo = new Mesh(geometria, caras);
+      cuerpo.renderOrder = ENCIMA;
       const sombra = new Mesh(
         geometriaSombra,
         new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }),
@@ -332,11 +333,10 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       grupo.add(sombra, cuerpo);
       escena.add(grupo);
 
-      // En columna sobre su territorio (los bandos quedan a izquierda y derecha): así los de un bando
-      // no caen encima de los del otro.
-      const separacion = lado * 1.35;
-      const x = ancla.x + (Math.random() - 0.5) * lado * 0.3;
-      const y = ancla.y + (i - (valores.length - 1) / 2) * separacion + (Math.random() - 0.5) * 6;
+      // En columna sobre su territorio, con un poco de desorden para que no parezcan colocados.
+      const { cae, alineado } = suyos[i] as SitioDado;
+      const x = cae.x + (Math.random() - 0.5) * lado * 0.2;
+      const y = cae.y + (Math.random() - 0.5) * lado * 0.1;
       const fin = new Vector3(x, alto - y, lado / 2);
       const inicio = new Vector3(
         x + (Math.random() - 0.5) * lado * 3,
@@ -362,7 +362,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         retraso: (bando === "a" ? 0 : 70) + par * ESCALONADO_MS,
         objetivo: giro.multiply(q0.clone()),
         recto: q0,
-        alineado: fin.clone(),
+        alineado: new Vector3(alineado.x, alto - alineado.y, lado / 2),
         fila: i,
         botes: 0,
         materiales: propios,
@@ -380,24 +380,8 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     });
   };
   // Cada bando se coloca en el orden de sus dados (de mayor a menor) para que los pares se lean.
-  crear(a, origen, op.colorAtacante, "a");
-  crear(d, destino, op.colorDefensor, "d");
-
-  // Al alinearse: cada pareja en una fila entre los dos territorios, frente a frente.
-  const sentido = destino.x >= origen.x ? 1 : -1;
-  const medioX = (origen.x + destino.x) / 2;
-  const medioY = (origen.y + destino.y) / 2;
-  const mitad = Math.max(lado * 1.4, Math.abs(destino.x - origen.x) * 0.3);
-  for (const x of dados) {
-    const signo = x.lado === "a" ? -sentido : sentido;
-    if (x.resultado === "sin-par") {
-      // Se retira hacia atrás, a su lado.
-      x.alineado.set(x.fin.x + signo * lado * 1.6, x.fin.y, lado / 2);
-    } else {
-      const fy = medioY + (x.fila - (pares - 1) / 2) * lado * 1.45;
-      x.alineado.set(medioX + signo * mitad, alto - fy, lado / 2);
-    }
-  }
+  crear(a, sitios.atacante, op.colorAtacante, "a");
+  crear(d, sitios.defensor, op.colorDefensor, "d");
 
   // Flecha del ganador y fragmentos del perdedor, por pareja.
   const forma = new Shape();
@@ -437,6 +421,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
       depthWrite: false,
     });
     const flecha = new Mesh(geometriaFlecha, materialFlecha);
+    flecha.renderOrder = 1;
     escena.add(flecha);
     const materialFragmento = new MeshStandardMaterial({
       color: new Color(perdedor.lado === "a" ? op.colorAtacante : op.colorDefensor),
@@ -446,6 +431,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
     const fragmentos = Array.from({ length: FRAGMENTOS }, () => {
       const malla = new Mesh(geometriaFragmento, materialFragmento);
       malla.visible = false;
+      malla.renderOrder = ENCIMA;
       escena.add(malla);
       const ang = Math.random() * Math.PI * 2;
       const vel = lado * (3 + Math.random() * 4);
@@ -471,7 +457,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   /** Al saltar no suena todo junto. */
   let callado = false;
   let fotograma = 0;
-  const inicioReloj = performance.now();
+  const reloj = relojAnimacion(performance.now());
   const temp = new Quaternion();
   const temp2 = new Quaternion();
   const altura0 = (x: Dado) => x.inicio.z - lado / 2;
@@ -550,11 +536,13 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
         }
       }
       // Flecha del ganador al perdedor: aparece con la embestida y se desvanece.
-      const largo = Math.max(lado * 0.8, dist - lado * 1.2);
+      // A ras del tablero: los dados pasan por encima.
+      const separados = Math.hypot(pp.x - d.ganador.alineado.x, pp.y - d.ganador.alineado.y);
+      const largo = separados - lado * HUECO_FLECHA * 2;
       d.flecha.position.set(
-        d.ganador.alineado.x + ux * lado * 0.6,
-        d.ganador.alineado.y + uy * lado * 0.6,
-        lado * 1.25,
+        d.ganador.alineado.x + ux * lado * HUECO_FLECHA,
+        d.ganador.alineado.y + uy * lado * HUECO_FLECHA,
+        2,
       );
       d.flecha.rotation.z = Math.atan2(uy, ux);
       d.flecha.scale.set(largo, lado * 1.1, 1);
@@ -603,7 +591,7 @@ export function reproducirBatalla(op: OpcionesBatalla): BatallaEnCurso {
   };
 
   const bucle = () => {
-    const t = (performance.now() - inicioReloj) * ritmo();
+    const t = reloj(performance.now());
     pintar(t);
     if (t >= (op.sinMovimiento ? 1100 : FIN_MS)) terminar();
     else fotograma = requestAnimationFrame(bucle);

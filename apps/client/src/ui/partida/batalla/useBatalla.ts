@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, PlayerId } from "@territorios/shared";
 import type { EstadoMapa } from "../../../mapa/tipos";
 import type { Sesion } from "../../../sesion/tipos";
-import { infoColor } from "../../colores";
+import { COLOR_NEUTRAL, infoColor } from "../../colores";
 import { resumirTirada, type ResumenTirada } from "../resumen";
 import { hayWebGL } from "./BatallaDados";
 
@@ -47,7 +47,7 @@ export function useBatalla(sesion: Sesion, visor: PlayerId) {
       clave: ++contador.current,
       resumen,
       colorAtacante: jugadorAt ? infoColor(jugadorAt.color).css : "#4aa3e8",
-      colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : "#7c8591",
+      colorDefensor: jugadorDef ? infoColor(jugadorDef.color).css : COLOR_NEUTRAL,
       estadoAntes,
       defensor: defensor ?? undefined,
     };

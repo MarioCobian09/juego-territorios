@@ -363,4 +363,40 @@ describe("MapView: rótulos y rueda sobre los botones", () => {
     fireEvent.wheel(getByLabelText("Acercar"), { deltaY: -300, clientX: 400, clientY: 200 });
     expect(camara.current?.zoom()).toBe(1);
   });
+
+  it("los dados esperan a la cámara también al salir y volver deprisa al mismo ataque", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    try {
+      const ataque = { clave: "a>b", foco: ["a", "b"], inclinacion: 0 };
+      const vista = (enfocado: boolean) => (
+        <MapView
+          mapaId="prueba"
+          estado={estadoBase}
+          onToque={() => undefined}
+          recursos={recursos}
+          enfoque3d={enfocado ? ataque : null}
+          batalla={
+            enfocado
+              ? { clave: 1, origen: "a", destino: "b", contenido: () => <i id="dados" /> }
+              : null
+          }
+        />
+      );
+      const r = render(vista(true));
+      const hayDados = () => r.container.querySelector("#dados") !== null;
+      const pasa = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+      expect(hayDados()).toBe(false);
+      pasa(3000);
+      expect(hayDados()).toBe(true);
+      r.rerender(vista(false));
+      pasa(200);
+      r.rerender(vista(true));
+      pasa(200);
+      expect(hayDados()).toBe(false);
+      pasa(3000);
+      expect(hayDados()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

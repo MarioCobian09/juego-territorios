@@ -78,6 +78,7 @@
 
 /* Turno: una franja del color del jugador cruza la pantalla. */
 .turno-franja {
+  color: var(--sobre, #fff);
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -96,7 +97,7 @@
   font-size: clamp(1.6rem, 5vw, 2.6rem);
   line-height: 1.1;
   text-transform: uppercase;
-  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+  text-shadow: var(--sombra, 0 3px 0 rgb(0 0 0 / 0.35));
 }
 .turno-orden {
   display: flex;
@@ -110,7 +111,8 @@
 .turno-orden li {
   padding: 2px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--j) 60%, #04121a);
+  background: color-mix(in srgb, var(--j) 45%, #04121a);
+  color: #fff;
   font-weight: 700;
   font-size: 0.75rem;
   opacity: 0.65;
@@ -199,10 +201,10 @@
   border: 3px solid #fff;
   border-radius: 27px;
   background: var(--c);
-  color: #fff;
+  color: var(--sobre, #fff);
   font-weight: 900;
   font-size: 1.5rem;
-  text-shadow: 0 2px 0 rgb(0 0 0 / 0.5);
+  text-shadow: var(--sombra, 0 2px 0 rgb(0 0 0 / 0.5));
   box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
   pointer-events: none;
 }

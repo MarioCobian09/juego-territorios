@@ -335,7 +335,7 @@ export function crearEscena(
   /** `color` (el del dueño) con el tono de su resaltado: apagado, aclarado o tal cual. */
   const tono = (color: string, resaltado: ResaltadoMapa | undefined): string =>
     resaltado === "atenuado"
-      ? `color-mix(in srgb, ${color} ${enPelea ? 26 : 45}%, #000)`
+      ? `color-mix(in srgb, ${color} ${enPelea ? 26 : 62}%, #000)`
       : resaltado === "objetivo"
         ? `color-mix(in srgb, ${color} 78%, #fff)`
         : color;

@@ -17,17 +17,20 @@
   --radio: 8px;
   --fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Colores de jugador (modo claro) */
-  --jugador-1: #1457e0; /* azul */
-  --jugador-2: #e01b24; /* rojo */
-  --jugador-3: #0b9a3c; /* verde */
-  --jugador-4: #e8399f; /* rosa */
-  --jugador-5: #ff9800; /* naranja */
-  --jugador-6: #22bdf2; /* celeste */
-  --jugador-7: #f5d90a; /* amarillo */
-  --jugador-8: #7a35d8; /* morado */
-  --jugador-9: #8a5a33; /* café */
-  --jugador-10: #9be015; /* lima */
+  /* Colores de jugador (los mismos en claro y oscuro: ADR-0038) */
+  --jugador-1: #348acb; /* azul */
+  --jugador-2: #d83b35; /* rojo */
+  --jugador-3: #399447; /* verde */
+  --jugador-4: #df6397; /* rosa */
+  --jugador-5: #ed812b; /* naranja */
+  --jugador-6: #24afa5; /* turquesa */
+  --jugador-7: #ebc52c; /* amarillo */
+  --jugador-8: #9147b8; /* morado */
+  --jugador-9: #292929; /* negro */
+  --jugador-10: #e8e8e8; /* blanco */
+
+  /* Territorios y ejércitos de nadie: piedra cálida, para no confundirse con el blanco ni el negro */
+  --neutral: #94866f;
 
   /* Emblemas (uno por jugador, para usar como contenido de texto o aria) */
   --emblema-1: "●";
@@ -52,17 +55,6 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --jugador-1: #2f7bff;
-    --jugador-2: #ff3030;
-    --jugador-3: #16b84e;
-    --jugador-4: #ff58b4;
-    --jugador-5: #ffa620;
-    --jugador-6: #4fd0ff;
-    --jugador-7: #ffe436;
-    --jugador-8: #9a5cf5;
-    --jugador-9: #a8733f;
-    --jugador-10: #b2f233;
-
     --fondo: #12151a;
     --superficie: #1c2128;
     --texto: #e8eaee;

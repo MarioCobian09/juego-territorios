@@ -1,5 +1,6 @@
 // Pantalla del modo Reinos (SPEC-REG-004): un tablero de pergamino donde todo se juega tocando el mapa, las
 // cartas y las monedas. El estado llega de golpe; `ColaSucesos` lo enseña jugada a jugada.
+import { conColor } from "../colores";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type {
   CartaReino,
@@ -14,7 +15,7 @@ import { useApp, type DatosPartida } from "../../estado/app";
 import { dur } from "../../estado/velocidad";
 import { humanoQueDecide } from "../../flujo/relevo";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
-import { ciudadDe, ejercitoDe } from "../../sesion/comun/reinos";
+import { ciudadDe, coronasDe, ejercitoDe } from "../../sesion/comun/reinos";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
@@ -51,6 +52,7 @@ import { flechasDe, llegadaDe, marchaDe } from "./movimientos";
 import { Puja } from "./Puja";
 import { sobreElMapa } from "./SobreElMapa";
 import { useSonidosReinos } from "./useSonidosReinos";
+import { useAmbiente } from "../useAmbiente";
 import "../partida/partida.css";
 import "./reinos.css";
 import "./escenas.css";
@@ -199,6 +201,15 @@ export function PartidaReinos({
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coronando]);
+  useAmbiente(
+    Object.fromEntries(
+      publico.turnOrder
+        .filter((id) => !publico.players[id]?.eliminated)
+        .map((id) => [id, coronasDe(tablero, id)]),
+    ),
+    visor,
+    espectador || fin || tablero.ronda < 2,
+  );
   useSonidosReinos(foto, meToca && !secreto ? clave : null);
 
   // --- El mapa ---
@@ -361,10 +372,7 @@ export function PartidaReinos({
 
       {/* La carta en juego y, si es mía y tiene dos partes, cuál hago primero. */}
       {turno && (
-        <div
-          className={`rn-enjuego${meToca ? " mia" : ""}`}
-          style={{ "--c": cssDe(quienJuega) } as React.CSSProperties}
-        >
+        <div className={`rn-enjuego${meToca ? " mia" : ""}`} style={conColor(cssDe(quienJuega))}>
           <Naipe carta={turno.carta} />
           {dosPartes && (
             <button

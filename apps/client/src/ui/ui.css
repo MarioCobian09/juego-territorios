@@ -204,8 +204,10 @@ legend {
   margin-bottom: var(--espacio-3);
 }
 
+/* El filo hace legibles el negro sobre oscuro y el blanco sobre claro. */
 .jugador-etiqueta {
   font-weight: 600;
+  text-shadow: 0 0 2px var(--texto-suave);
 }
 
 /* Relevo: tapa toda la pantalla. */
@@ -661,7 +663,8 @@ td {
   height: var(--toque);
   border-radius: var(--radio);
   background: var(--c, #0a2447);
-  color: #0a2447;
+  color: var(--tinta, #0a2447);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
   font-size: 1.3rem;
   font-weight: 700;
 }

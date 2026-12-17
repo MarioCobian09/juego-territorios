@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import type { CartaReino, EstadoReinos, PlayerId } from "@territorios/shared";
 import { coronasDe } from "../../sesion/comun/reinos";
 import { NaipeChico } from "./Cartas";
@@ -44,7 +45,7 @@ export function Casas({
             key={c.id}
             data-jugador={c.id}
             className={`rn-casa${c.id === activa ? " activa" : ""}${c.id === mia ? " mia" : ""}${c.caida ? " caida" : ""}`}
-            style={{ "--c": c.css } as React.CSSProperties}
+            style={conColor(c.css)}
             aria-current={c.id === activa ? "true" : undefined}
             aria-label={`${c.nombre}: ${coronas} ${c.suelto ? "" : `de ${tablero.objetivo} `}coronas, ${j?.oro ?? 0} monedas`}
           >

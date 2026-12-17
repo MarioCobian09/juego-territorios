@@ -4,7 +4,7 @@ import type { GameEvent, PublicGameState } from "@territorios/shared";
 import { MapView } from "../mapa/MapView";
 import type { EstadoMapa } from "../mapa/tipos";
 import { cuadrosDe } from "../sesion/comun/cronica";
-import { infoColor } from "./colores";
+import { COLOR_NEUTRAL, infoColor } from "./colores";
 import { lineaRegistro } from "./partida/resumen";
 import { crearNombres } from "./partida/textos";
 import "./repeticion.css";
@@ -56,7 +56,12 @@ export function Repeticion({
     for (const [id, t] of Object.entries(cuadro?.tablero ?? {})) {
       const j = jugadores[t.owner];
       const c = j ? infoColor(j.color) : null;
-      r[id] = { color: c?.css ?? "#7c8591", ejercitos: t.armies, emblema: c?.emblema ?? "○" };
+      r[id] = {
+        color: c?.css ?? COLOR_NEUTRAL,
+        ejercitos: t.armies,
+        emblema: c?.emblema ?? "○",
+        ...(c?.filo ? { filo: c.filo } : {}),
+      };
     }
     return r;
   }, [cuadro, jugadores]);

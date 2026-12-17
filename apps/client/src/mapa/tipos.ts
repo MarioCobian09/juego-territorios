@@ -21,6 +21,8 @@ export interface EstadoTerritorio {
   todoAqui?: boolean;
   /** Aquí está el cuartel general de alguien: color CSS de su dueño original (modo Cuartel General). */
   cuartel?: string;
+  /** Filo del círculo, si el blanco de siempre no se vería sobre su color. */
+  filo?: string;
   /** Dibujo SVG propio bajo la insignia (modo Reinos: ciudades, castillos, disputas). */
   adorno?: string;
   /** Sin círculo de ejércitos (territorio vacío): solo se ve el adorno. */

@@ -16,6 +16,7 @@
   "dependencies": {
     "@colyseus/sdk": "^0.18.10",
     "@territorios/shared": "workspace:*",
+    "@wasm-audio-decoders/ogg-vorbis": "^0.1.20",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.187.0",

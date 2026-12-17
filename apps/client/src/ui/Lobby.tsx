@@ -239,7 +239,7 @@ export function Lobby() {
                 <li
                   key={id}
                   className="fila-jugador asiento"
-                  style={{ "--c": c.css } as React.CSSProperties}
+                  style={{ "--c": c.css, "--tinta": c.tinta } as React.CSSProperties}
                 >
                   <span className="asiento-datos">
                     <strong className="asiento-nombre">{p.name}</strong>

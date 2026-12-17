@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import "./transicion.css";
 
 export interface Fuerza {
@@ -17,11 +18,7 @@ export function FuerzasCombate({ atacante, defensor }: { atacante: Fuerza; defen
           ["defensor", defensor],
         ] as const
       ).map(([lado, f]) => (
-        <span
-          key={lado}
-          className={`fuerza fuerza-${lado}`}
-          style={{ "--c": f.color } as React.CSSProperties}
-        >
+        <span key={lado} className={`fuerza fuerza-${lado}`} style={conColor(f.color)}>
           <span key={f.bajas} className={`fuerza-numero${f.bajas > 0 ? " fuerza-baja" : ""}`}>
             {Math.max(0, f.ejercitos - f.bajas)}
           </span>

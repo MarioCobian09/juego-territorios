@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import type { CardSymbol } from "@territorios/shared";
 import { Icono } from "./cartas/Carta";
 import type { Fuerza } from "./FuerzasCombate";
@@ -25,11 +26,7 @@ export function FranjaCombate({ atacante, defensor }: { atacante: Fuerza; defens
           ["defensor", defensor],
         ] as const
       ).map(([bando, f]) => (
-        <div
-          key={bando}
-          className={`franja-bando franja-${bando}`}
-          style={{ "--c": f.color } as React.CSSProperties}
-        >
+        <div key={bando} className={`franja-bando franja-${bando}`} style={conColor(f.color)}>
           {filaDe(f.ejercitos).map((s, i) => (
             <svg key={i} viewBox="0 0 24 24" className={i < f.bajas ? "caida" : undefined}>
               <Icono simbolo={s} />

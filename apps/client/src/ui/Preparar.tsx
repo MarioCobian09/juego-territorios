@@ -178,7 +178,7 @@ export function Preparar() {
             <li
               key={j.clave}
               className="fila-jugador"
-              style={{ "--c": c.css } as React.CSSProperties}
+              style={{ "--c": c.css, "--tinta": c.tinta } as React.CSSProperties}
             >
               <div className="fila-sup">
                 {j.bot ? (

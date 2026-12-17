@@ -48,7 +48,7 @@ import { TarjetaJugador } from "./TarjetaJugador";
 import { TarjetaInferior } from "./TarjetaInferior";
 import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
 import { ConfirmarPais, RuedaPais } from "./RuedaPais";
-import { infoColor } from "../colores";
+import { COLOR_NEUTRAL, infoColor } from "../colores";
 import { sonar } from "../../audio/efectos";
 import { ultimoCambioTurno } from "./cambioTurno";
 import { useSiluetasCartas } from "./cartas/siluetasCartas";
@@ -59,6 +59,8 @@ import { PanelAjustes } from "./PanelAjustes";
 import { CartelEliminado, useEliminaciones, VentanaEliminado } from "./Eliminacion";
 import { hayTransicion, TransicionTurno, type JugadorTransicion } from "./TransicionTurno";
 import { useSonidos } from "./useSonidos";
+import { fuerzasDe } from "../../audio/ambiente";
+import { useAmbiente } from "../useAmbiente";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
@@ -409,6 +411,9 @@ function PartidaActiva({
   // Lo que hacen los demás (bots; en línea, también los otros jugadores): la flecha con la mira de
   // su ataque, explosiones donde se pierden ejércitos y «+n» donde colocan. Lo propio no: ya se ve.
   const deBot = ataqueBot(registro, (p) => p !== humano);
+  const { publico: p0 } = vista;
+  const fuerzas = useMemo(() => fuerzasDe(p0), [p0]);
+  useAmbiente(fuerzas, visor, espectador || p0.status !== "IN_TURN" || (p0.round ?? 1) < 2);
   useSonidos({
     fase: etapaDePaso(paso, vista.publico.phase).actual,
     menuAbierto: panel !== null || ajustes,
@@ -859,7 +864,7 @@ function PartidaActiva({
   const fuerza = (id: string, bando: "a" | "d") => ({
     ejercitos: base[id]?.ejercitos ?? 0,
     bajas: batalla && bajas.clave === batalla.clave ? bajas[bando] : 0,
-    color: base[id]?.color ?? "#7c8591",
+    color: base[id]?.color ?? COLOR_NEUTRAL,
   });
   const enTransicion =
     cambio !== null && cambio.clave !== turnoVisto && !batalla && !fin && hayTransicion();

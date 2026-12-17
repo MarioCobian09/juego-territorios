@@ -176,10 +176,12 @@ export function crearCapaInsignias(
         i.fondo.style.fill = e.todoAqui
           ? "#fff"
           : e.resaltado === "atenuado"
-            ? `color-mix(in srgb, ${e.color} 45%, #000)`
+            ? `color-mix(in srgb, ${e.color} 62%, #000)`
             : e.color;
-        if (e.todoAqui) i.numero.style.fill = `color-mix(in srgb, ${e.color} 80%, #000)`;
-        else i.numero.style.removeProperty("fill");
+        i.fondo.style.stroke = e.filo ?? "";
+        i.numero.style.fill =
+          e.filo ?? (e.todoAqui ? `color-mix(in srgb, ${e.color} 80%, #000)` : "");
+        i.numero.style.stroke = e.filo ? "none" : "";
         if (e.cuartel && !i.cuartel) {
           i.cuartel = el("g", { class: "insignia-cuartel" });
           const estrella = el("text", { "text-anchor": "middle", y: "-18" });

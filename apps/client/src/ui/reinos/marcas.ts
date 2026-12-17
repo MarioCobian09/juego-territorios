@@ -22,8 +22,15 @@ export const colorDeEjercito = (
     : infoColor(colorDe(p)).css;
 const PERGAMINO = "#ead9ab";
 
+/** El blanco y el negro se pierden en el pergamino si se apagan como los demás. */
+const FUERZA: Record<string, number> = {
+  [infoColor("lime").css]: 92,
+  [infoColor("brown").css]: 78,
+};
+
 /** Color de acuarela: el del jugador, apagado sobre el pergamino. */
-export const acuarela = (css: string): string => `color-mix(in srgb, ${css} 58%, ${PERGAMINO})`;
+export const acuarela = (css: string): string =>
+  `color-mix(in srgb, ${css} ${FUERZA[css] ?? 62}%, ${PERGAMINO})`;
 
 /** Lo que da cada ciudad mayor, en dibujo. */
 export const DIBUJO_VENTAJA: Record<string, NombreGlifo> = {

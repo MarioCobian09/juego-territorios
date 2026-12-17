@@ -2,8 +2,6 @@
 // un territorio, colocar, los dados) suena donde ocurre; aquí va lo que pasa solo.
 import { useEffect, useRef } from "react";
 import { sonar } from "../../audio/efectos";
-import { instalarAudio } from "../../audio/motor";
-import { ponerMusica } from "../../audio/musica";
 import type { AtaqueBot } from "./ataqueBot";
 
 /** Llama a `f` cuando `valor` cambia (no al montar). */
@@ -29,8 +27,6 @@ export function useSonidos(o: {
   deBot: AtaqueBot;
 }): void {
   useEffect(() => {
-    instalarAudio();
-    const parar = ponerMusica();
     // Un toque de botón suena igual en todas partes; los que tienen su propio sonido se excluyen.
     const alPulsar = (e: MouseEvent) => {
       const b = e.target instanceof Element ? e.target.closest("button") : null;
@@ -38,10 +34,7 @@ export function useSonidos(o: {
         sonar("boton");
     };
     document.addEventListener("click", alPulsar);
-    return () => {
-      parar();
-      document.removeEventListener("click", alPulsar);
-    };
+    return () => document.removeEventListener("click", alPulsar);
   }, []);
   useAlCambiar(o.fase, () => sonar("fase"));
   useAlCambiar(o.menuAbierto, (abierto) => sonar(abierto ? "menuAbrir" : "menuCerrar"));

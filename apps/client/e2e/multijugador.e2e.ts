@@ -86,7 +86,7 @@ async function nuevoJugador(
     if (ventanaDeRed && /WebSocket|ERR_|Failed to load resource|fetch/i.test(m.text())) return;
     const url = m.location().url;
     // La música se descarga por partes: el reinicio del servidor corta la descarga en curso.
-    if (/\/audio\/musica\.mp3/.test(url) && /ERR_/.test(m.text()))
+    if (/\/audio\/[\w-]+\.ogg/.test(url) && /ERR_/.test(m.text()))
       return log(`descarga de la música cortada en ${etiqueta}`);
     errores.push(`${etiqueta} console: ${m.text()} (${url})`);
   });

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada |
+| Estado | Aceptada (la música, sustituida por ADR-0038) |
 | Fecha | 2026-12-12 |
 | Relacionadas | SPEC-UX-002, ADR-0010, ADR-0029 |
 

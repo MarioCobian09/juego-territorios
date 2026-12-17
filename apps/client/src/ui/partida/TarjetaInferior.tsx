@@ -1,5 +1,5 @@
 import type { PlayerColor } from "@territorios/shared";
-import { infoColor } from "../colores";
+import { infoColor, conColor } from "../colores";
 import { useContadorAnimado } from "./useContadorAnimado";
 
 /**
@@ -26,7 +26,7 @@ export function TarjetaInferior({
   enFila?: boolean;
 }) {
   const numero = useContadorAnimado(retener ? 0 : (disponibles ?? 0));
-  const estilo = { "--c": color ? infoColor(color).css : "#aab3bd" } as React.CSSProperties;
+  const estilo = conColor(color ? infoColor(color).css : "#aab3bd");
   return (
     <div
       className={`tarjeta-inferior${color ? "" : " gris"}${enFila ? " en-fila" : ""}${disponibles === null ? " sin-numero" : ""}`}

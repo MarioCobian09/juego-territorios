@@ -15,6 +15,12 @@ export interface Motor {
 
 let motor: Motor | null = null;
 let fallido = false;
+const esperando = new Set<(m: Motor) => void>();
+
+/** Avisa cuando el motor exista (con el primer toque). */
+export function alDespertar(f: (m: Motor) => void): void {
+  esperando.add(f);
+}
 
 /** Respuesta de un espacio abierto: ruido que se apaga, cada vez más grave. */
 function respuestaDeEco(ctx: AudioContext, segundos: number): AudioBuffer {
@@ -81,6 +87,7 @@ export function despertarAudio(): Motor | null {
       const p = preferenciasAudio();
       motor.efectos.gain.value = p.silencio ? 0 : p.efectos ** 2 * 1.4;
       motor.musica.gain.value = p.silencio ? 0 : p.musica ** 2;
+      for (const f of esperando) f(motor);
     }
   }
   if (motor && motor.ctx.state !== "running") void motor.ctx.resume().catch(() => {});

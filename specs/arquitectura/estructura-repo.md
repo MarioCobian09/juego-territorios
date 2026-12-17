@@ -18,7 +18,7 @@ juego-territorios/
 │  │  │  ├─ ui/                  componentes React (lobby, HUD, paneles, chat)
 │  │  │  ├─ board/               escena PixiJS: mapa, territorios, ejércitos
 │  │  │  ├─ animation/           cola de animaciones y animaciones por evento (GSAP)
-│  │  │  ├─ audio/               Howler: efectos y música
+│  │  │  ├─ audio/               Web Audio: efectos sintetizados y música por ambiente
 │  │  │  ├─ net/                 cliente Colyseus, sincronización y reconexión
 │  │  │  └─ main.tsx
 │  │  ├─ public/                 mapas compilados, sprites y sonidos servidos

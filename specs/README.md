@@ -136,6 +136,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0035](decisiones/0035-modo-reinos-antiguo-y-contado-con-animaciones.md) | «Reinos» con aspecto antiguo, contado con animaciones | Aceptada |
 | [0036](decisiones/0036-alojamiento-en-render.md) | Alojamiento en Render con un contenedor | Aceptada |
 | [0037](decisiones/0037-europa-completa-mapas-naturales-y-mercenarios.md) | Europa completa, costas naturales, tres mapas más y «Reinos» con coronas y mercenarios | Aceptada |
+| [0038](decisiones/0038-musica-por-ambiente-dados-y-colores.md) | Música según cómo vas, dados siempre en su sitio y diez colores nuevos | Aceptada |
 
 ## Convenciones
 

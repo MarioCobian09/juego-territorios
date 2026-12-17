@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import { useEffect, useRef } from "react";
 import { sonar } from "../../audio/efectos";
 import { dur } from "../../estado/velocidad";
@@ -35,7 +36,7 @@ export function CanjeCartas({
     <div
       className="canje-animado"
       role="status"
-      style={{ "--c": color, "--dura": `${dur(CANJE_MS)}ms` } as React.CSSProperties}
+      style={{ ...conColor(color), "--dura": `${dur(CANJE_MS)}ms` } as React.CSSProperties}
     >
       <div className="canje-cartas" aria-hidden="true">
         {canje.simbolos.map((s, i) => (

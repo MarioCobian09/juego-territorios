@@ -1,3 +1,4 @@
+import { conColor } from "../colores";
 import { useEffect, useRef } from "react";
 
 /** Tras aparecer el selector, cuánto se ignoran los clics (el del propio toque que lo abrió). */
@@ -72,7 +73,7 @@ export function RuedaPais({
     <div
       className="botones-circulo"
       aria-hidden="true"
-      style={{ "--c": color } as React.CSSProperties}
+      style={conColor(color)}
       onWheel={(e) => {
         if (e.deltaY < 0 && puedeSubir) onSubir();
         else if (e.deltaY > 0 && puedeBajar) onBajar();

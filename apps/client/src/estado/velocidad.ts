@@ -48,3 +48,20 @@ export function dur(ms: number): number {
 export function ritmo(): number {
   return actual / LENTITUD;
 }
+
+/** Un cuadro que tarda más que esto (equipo lento, pestaña oculta) no adelanta la animación de golpe. */
+const CUADRO_MAX_MS = 60;
+
+/**
+ * Reloj de una animación: se le da la hora en cada cuadro y devuelve cuánto lleva. Cambiar de velocidad a
+ * medias solo afecta a lo que falta.
+ */
+export function relojAnimacion(inicio: number): (ahora: number) => number {
+  let previo = inicio;
+  let t = 0;
+  return (ahora) => {
+    t += Math.min(CUADRO_MAX_MS, Math.max(0, ahora - previo)) * ritmo();
+    previo = ahora;
+    return t;
+  };
+}

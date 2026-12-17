@@ -37,7 +37,7 @@
 }
 .canje-carta svg {
   width: 46px;
-  fill: #fff;
+  fill: var(--sobre, #fff);
 }
 .canje-total {
   font-size: 4rem;

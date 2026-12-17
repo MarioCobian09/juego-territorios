@@ -71,6 +71,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0037):** Europa completa, costas naturales en los mapas inventados, mapas `japon`, `norteamerica` y `britanicas`, y en «Reinos» coronas y figuras en el mapa y mercenarios por los que se puja.
 
+**Añadido (ADR-0038):** música en tramos cortos que cambia según cómo va cada jugador, dados que no se descolocan con ataques seguidos y diez colores de jugador nuevos.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

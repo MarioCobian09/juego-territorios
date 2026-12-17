@@ -1,4 +1,6 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { instalarAudio } from "./audio/motor";
+import { ponerMusica } from "./audio/musica";
 import { useApp } from "./estado/app";
 import { AvisoGuardado } from "./ui/AvisoGuardado";
 import { AvisoRed } from "./ui/AvisoRed";
@@ -27,6 +29,12 @@ export function App() {
   useLayoutEffect(() => {
     iniciarDesdeUrl();
   }, [iniciarDesdeUrl]);
+  useEffect(() => instalarAudio(), []);
+  // La partida y los resultados ponen la suya (según cómo va cada quien).
+  const enMenu = pantalla !== "partida" && pantalla !== "resultados";
+  useEffect(() => {
+    if (enMenu) ponerMusica("menu");
+  }, [enMenu]);
   const conAvisos =
     pantalla !== "inicio" &&
     pantalla !== "enlinea" &&
