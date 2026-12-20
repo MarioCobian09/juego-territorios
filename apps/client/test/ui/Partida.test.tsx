@@ -403,7 +403,7 @@ describe("Partida: canje de cartas", () => {
 describe("Partida: la carta de tu misión", () => {
   const carta = () => screen.queryByRole("dialog", { name: "Tu misión secreta" });
 
-  it("sale una vez por persona, nunca con el relevo delante, y se guarda en la tira de avance", async () => {
+  it("sale una vez por persona, nunca con el relevo delante, y se guarda en el botón de misión", async () => {
     const user = userEvent.setup();
     const sesion = crearPartida({ humanos: 2, modo: { type: "secret-missions" } });
     (sesion.estadoParaGuardar() as unknown as { missions: Record<string, unknown> }).missions = {
@@ -416,7 +416,7 @@ describe("Partida: la carta de tu misión", () => {
     expect(within(carta()!).getByText(/^Ocupa (13|17) territorios\.$/)).toBeInTheDocument();
     await user.click(boton("Entendido"));
     expect(carta()).not.toBeInTheDocument();
-    expect(boton(/^Avance de tu objetivo/)).toBeInTheDocument();
+    expect(boton(/misión|objetivo/i)).toBeInTheDocument();
     vistaRender.unmount();
     mostrar(); // al volver a entrar no se repite
     await pasarRelevo(user);

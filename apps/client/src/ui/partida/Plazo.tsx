@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Sesion } from "../../sesion/tipos";
 
 /** «1:05» (o «1:00:00» desde la hora): el tiempo que queda, redondeado hacia arriba al segundo. */
@@ -32,10 +32,14 @@ export function Plazo({ sesion, pausado = false }: { sesion: Sesion; pausado?: b
     return () => clearInterval(id);
   }, [hayPlazo]);
   // Mientras se ve una batalla el reloj se queda quieto (el servidor devuelve ese rato).
-  const visto = useRef<number | null>(null);
+  const [pausa, setPausa] = useState<{ activa: boolean; valor: number | null }>({
+    activa: false,
+    valor: null,
+  });
+  if (pausado !== pausa.activa)
+    setPausa({ activa: pausado, valor: pausado ? (plazo?.restante ?? null) : null });
   if (plazo === null) return null;
-  if (!pausado || visto.current === null) visto.current = plazo.restante;
-  const restante = visto.current;
+  const restante = pausa.valor ?? plazo.restante;
   return (
     <span className={`plazo${restante <= URGENTE_S * 1000 ? " urgente" : ""}`} role="timer">
       {pausado ? "Pausa" : "Plazo"}: {formatearPlazo(restante)}
