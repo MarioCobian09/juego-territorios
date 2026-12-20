@@ -95,6 +95,21 @@ describe("Resultados", () => {
     expect(screen.queryByText(/neutral/i)).toBeNull();
   });
 
+  it("tocar a un jugador lo marca y volver a tocarlo lo suelta", async () => {
+    render(<Resultados />);
+    const ana = screen.getByRole("button", { name: "Ana" });
+    await userEvent.click(ana);
+    expect(ana).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(ana);
+    expect(ana).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("sin crónica no hay pestañas: quedan el mapa y el ranking", () => {
+    render(<Resultados />);
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByRole("region", { name: "Mapa final" })).toBeInTheDocument();
+  });
+
   it("«Revancha» recrea la sesión con la misma configuración y jugadores", async () => {
     render(<Resultados />);
     const antes = useApp.getState().sesion;

@@ -1,0 +1,241 @@
+/* Pantalla final: el mapa manda; el panel va a la derecha (abajo en vertical). */
+.pantalla.resultados.final {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 34%, 400px);
+  gap: 0;
+  --fondo: #0f2742;
+  --superficie: #16345a;
+  --texto: #f2f7fd;
+  --texto-suave: #c4d9ee;
+  --borde: rgb(190 225 255 / 0.4);
+  --acento: #f2b933;
+  background: #0d1b2a;
+  color: var(--texto);
+}
+.final .boton {
+  background: var(--superficie);
+  color: var(--texto);
+}
+.final .boton.primario {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: #10243a;
+}
+.final-mapa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.final-ganador {
+  padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+  border-bottom: 4px solid;
+  background: rgb(8 28 56 / 0.95);
+  text-align: center;
+}
+.final-lienzo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.final-lienzo > * {
+  position: absolute;
+  inset: 0;
+}
+.final .final-ganador h1 {
+  font-size: clamp(1.05rem, 3.2vh, 1.5rem);
+}
+.final-ganador p {
+  margin: 0;
+  font-size: clamp(0.9rem, 2.6vh, 1.15rem);
+}
+.final-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 10px;
+  border-left: 1px solid var(--borde);
+  background: var(--fondo);
+}
+.final-pestanas {
+  display: flex;
+  gap: 4px;
+}
+.final-pestanas button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.final-pestanas button[aria-selected="true"] {
+  border-color: #f4c542;
+  background: #f4c542;
+  color: #10243a;
+  font-weight: 700;
+}
+.final-contenido {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.final-contenido :is(th, td) {
+  padding: 6px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.final-contenido thead th {
+  font-size: 0.8rem;
+}
+.final-contenido tr.elegida {
+  background: rgb(244 197 66 / 0.18);
+}
+.ranking-jugador {
+  display: block;
+  min-height: 36px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.ranking-mision {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.ranking-mision.cumplida {
+  color: #7ee08a;
+  opacity: 1;
+}
+.final-detalle summary {
+  min-height: 40px;
+  padding-top: 10px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.final-detalle .tabla-envoltura {
+  font-size: 0.8rem;
+}
+.destacados,
+.evolucion-leyenda {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.destacados {
+  display: grid;
+  gap: 6px;
+}
+.destacados button,
+.evolucion-leyenda button {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.destacados button {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+}
+.destacados small {
+  color: #f4c542;
+  font-weight: 700;
+}
+.evolucion-titulo {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+.evolucion-titulo span {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.evolucion svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+.evolucion-guia line {
+  stroke: var(--borde);
+  stroke-width: 0.5;
+}
+.evolucion-guia text {
+  fill: currentColor;
+  font-size: 9px;
+  opacity: 0.7;
+}
+.evolucion-cursor {
+  stroke: currentColor;
+  stroke-width: 0.75;
+  opacity: 0.6;
+}
+.evolucion-leyenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+.evolucion-leyenda button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 8px;
+}
+.evolucion-leyenda b {
+  margin-left: auto;
+}
+.evolucion-leyenda button[aria-pressed="true"] {
+  border-color: #f4c542;
+}
+.final-acciones .boton {
+  flex: 1;
+}
+
+@media (orientation: portrait) {
+  .pantalla.resultados.final {
+    grid-template: minmax(0, 44%) minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .final-panel {
+    border-top: 1px solid var(--borde);
+    border-left: 0;
+  }
+}
+@media (max-height: 420px) {
+  .final-panel {
+    gap: 4px;
+    padding-top: 6px;
+  }
+  .final-pestanas button,
+  .final-acciones .boton {
+    min-height: 36px;
+    padding: 2px 4px;
+    font-size: 0.85rem;
+  }
+  .final-acciones {
+    gap: 6px;
+  }
+  .evolucion svg {
+    max-height: 38vh;
+  }
+}

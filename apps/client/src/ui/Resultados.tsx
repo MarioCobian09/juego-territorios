@@ -1,5 +1,6 @@
 import type { PlayerId } from "@territorios/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Ambiente } from "../audio/ambiente";
 import { ponerMusica } from "../audio/musica";
 import type { Sesion } from "../sesion/tipos";
@@ -7,11 +8,22 @@ import { useApp, type DatosPartida } from "../estado/app";
 import { borrarAsiento } from "../net/identidad";
 import { infoColor } from "./colores";
 import { Confeti } from "./Confeti";
+import { misionCumplida } from "../sesion/comun/misionCumplida";
+import { coronasDe } from "../sesion/comun/reinos";
 import { Estadisticas } from "./Estadisticas";
 import { Repeticion } from "./Repeticion";
 import { useCronica } from "./useCronica";
 import { crearNombres, describirMision } from "./partida/textos";
 import { comoRemota } from "./usarSesion";
+import { destacados, evolucion } from "./resultados/datos";
+import { Destacados } from "./resultados/Destacados";
+import { Evolucion } from "./resultados/Evolucion";
+import { MapaFinal } from "./resultados/MapaFinal";
+import { Ranking, type Fila } from "./resultados/Ranking";
+import "./resultados/resultados.css";
+
+const PESTANAS = ["Ranking", "Destacados", "Evolución"] as const;
+type Pestana = (typeof PESTANAS)[number];
 
 type Motivo = "world-conquest" | "mission" | "headquarters" | "turn-limit" | "reinos";
 
@@ -37,7 +49,7 @@ function musicaFinal(sesion: Sesion | null, partida: DatosPartida | null): Ambie
   return gano ? "ganando" : "perdiendo";
 }
 
-/** Pantalla de resultados: ganador, motivo y estadísticas públicas (territorios y ejércitos). */
+/** Pantalla final: el mapa como quedó, quién ganó y, al lado, ranking, destacados y evolución. */
 export function Resultados() {
   const sesion = useApp((s) => s.sesion);
   const partida = useApp((s) => s.partida);
@@ -51,6 +63,20 @@ export function Resultados() {
 
   const cronica = useCronica(sesion, sala?.codigo ?? null);
   const [repitiendo, setRepitiendo] = useState(false);
+  const [pestana, setPestana] = useState<Pestana>("Ranking");
+  const [elegido, setElegido] = useState<PlayerId | null>(null);
+  const alElegir = (id: PlayerId) => setElegido((antes) => (antes === id ? null : id));
+
+  const ids = useMemo(
+    () =>
+      Object.keys(
+        sesion && partida?.jugadores[0]
+          ? sesion.vista(partida.jugadores[0].id).publico.players
+          : {},
+      ),
+    [sesion, partida],
+  );
+  const puntos = useMemo(() => (cronica ? evolucion(cronica, ids) : []), [cronica, ids]);
 
   const musica = musicaFinal(sesion, partida);
   useEffect(() => ponerMusica(repitiendo ? "normal" : musica), [repitiendo, musica]);
@@ -79,7 +105,7 @@ export function Resultados() {
   const ganador = fin?.type === "GAME_OVER" ? { winner: fin.winner, reason: fin.reason } : null;
   const misiones = fin?.type === "GAME_OVER" ? fin.missions : undefined;
   const nombres = misiones && partida ? crearNombres(partida.mapa) : null;
-  const filas = Object.entries(publico.players).map(([id, j]) => {
+  const filas: Fila[] = Object.entries(publico.players).map(([id, j]) => {
     let territorios = 0;
     let ejercitos = 0;
     for (const t of Object.values(publico.territories)) {
@@ -88,9 +114,35 @@ export function Resultados() {
         ejercitos += t.armies;
       }
     }
-    return { id, nombre: j.name, color: j.color, eliminado: j.eliminated, territorios, ejercitos };
+    const fila: Fila = {
+      id,
+      nombre: j.name,
+      color: j.color,
+      eliminado: j.eliminated,
+      territorios,
+      ejercitos,
+    };
+    if (publico.reinos) fila.coronas = coronasDe(publico.reinos, id);
+    const mision = misiones?.[id];
+    if (mision && nombres) {
+      fila.mision = {
+        texto: describirMision(mision, vista, nombres),
+        cumplida:
+          (ganador?.reason === "mission" && ganador.winner === id) ||
+          misionCumplida(publico, id, mision),
+      };
+    }
+    return fila;
   });
-  filas.sort((a, b) => b.territorios - a.territorios || b.ejercitos - a.ejercitos);
+  // Quien ganó va primero; después, por coronas (Reinos), territorios y ejércitos.
+  const puesto = (f: Fila) => (f.id === ganador?.winner ? 1 : 0);
+  filas.sort(
+    (a, b) =>
+      puesto(b) - puesto(a) ||
+      (b.coronas ?? 0) - (a.coronas ?? 0) ||
+      b.territorios - a.territorios ||
+      b.ejercitos - a.ejercitos,
+  );
   const infoGanador = ganador ? publico.players[ganador.winner] : undefined;
   // En línea: solo el anfitrión crea la revancha (sala nueva con el mismo grupo); salir libera el asiento.
   const remota = comoRemota(sesion);
@@ -114,103 +166,139 @@ export function Resultados() {
     irAInicio();
   }
 
-  return (
-    <main className="pantalla resultados">
-      {infoGanador && (
-        <Confeti colores={[infoColor(infoGanador.color).css, "#ffffff", "#f4c542"]} />
-      )}
-      <h1>Fin de la partida</h1>
-      <div aria-live="polite">
-        {ganador && infoGanador ? (
-          <p className="ganador">
-            <span className="jugador-etiqueta" style={{ color: infoColor(infoGanador.color).css }}>
-              <span aria-hidden="true">{infoColor(infoGanador.color).emblema}</span>{" "}
-              <strong>{infoGanador.name}</strong>
-            </span>{" "}
-            ganó: {TEXTO_MOTIVO[ganador.reason]}.
+  const logros = cronica
+    ? destacados(cronica, ids, (id) => publico.players[id]?.name ?? "un neutral").filter(
+        (d) => publico.players[d.jugador],
+      )
+    : [];
+  // Sin crónica (o en Reinos, que no la tiene de territorios) quedan el mapa y el ranking.
+  const pestanas = PESTANAS.filter(
+    (p) =>
+      p === "Ranking" ||
+      (p === "Destacados"
+        ? cronica !== null && logros.length > 0
+        : puntos.length > 1 && !publico.reinos),
+  );
+  const activa = pestanas.includes(pestana) ? pestana : "Ranking";
+  const colorGanador = infoGanador ? infoColor(infoGanador.color).css : undefined;
+
+  // Fuera de la pantalla: ocupa todo y ninguna animación de entrada encierra lo fijo.
+  return createPortal(
+    <main className="pantalla resultados final">
+      {infoGanador && <Confeti colores={[colorGanador!, "#ffffff", "#f4c542"]} />}
+      <section className="final-mapa" aria-label="Mapa final">
+        <header className="final-ganador" style={{ borderColor: colorGanador }}>
+          <h1>Fin de la partida</h1>
+          <div aria-live="polite">
+            {ganador && infoGanador ? (
+              <p className="ganador">
+                <span className="jugador-etiqueta" style={{ color: colorGanador }}>
+                  <span aria-hidden="true">{infoColor(infoGanador.color).emblema}</span>{" "}
+                  <strong>{infoGanador.name}</strong>
+                </span>{" "}
+                ganó: {TEXTO_MOTIVO[ganador.reason]}.
+              </p>
+            ) : (
+              <p>La partida terminó sin ganador registrado.</p>
+            )}
+          </div>
+        </header>
+        <div className="final-lienzo">
+          {partida && (
+            <MapaFinal
+              mapa={partida.mapa}
+              publico={publico}
+              elegido={elegido}
+              alElegir={setElegido}
+            />
+          )}
+        </div>
+      </section>
+
+      <aside className="final-panel">
+        {pestanas.length > 1 && (
+          <div className="final-pestanas" role="tablist">
+            {pestanas.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={p === activa}
+                onClick={() => setPestana(p)}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="final-contenido">
+          {activa === "Ranking" && (
+            <>
+              <Ranking filas={filas} elegido={elegido} alElegir={alElegir} />
+              {cronica && !publico.reinos && (
+                <details className="final-detalle">
+                  <summary>Batallas, dados y cartas</summary>
+                  <Estadisticas
+                    eventos={cronica}
+                    jugadores={publico.players}
+                    orden={filas.map((f) => f.id)}
+                  />
+                </details>
+              )}
+            </>
+          )}
+          {activa === "Destacados" && (
+            <Destacados destacados={logros} jugadores={publico.players} alElegir={alElegir} />
+          )}
+          {activa === "Evolución" && (
+            <Evolucion
+              puntos={puntos}
+              jugadores={publico.players}
+              orden={filas.map((f) => f.id)}
+              elegido={elegido}
+              alElegir={alElegir}
+            />
+          )}
+        </div>
+
+        <div aria-live="polite">
+          {errorRevancha && (
+            <p className="aviso error" role="alert">
+              {errorRevancha}
+            </p>
+          )}
+        </div>
+        {remota !== null && !soyAnfitrion && remota.rol() === "player" && (
+          <p className="detalle">
+            Si el anfitrión crea una revancha, te pasará un enlace nuevo para volver a entrar.
           </p>
-        ) : (
-          <p>La partida terminó sin ganador registrado.</p>
         )}
-      </div>
-
-      <div className="tabla-envoltura">
-        <table>
-          <caption>Territorios y ejércitos por jugador</caption>
-          <thead>
-            <tr>
-              <th scope="col">Jugador</th>
-              <th scope="col">Territorios</th>
-              <th scope="col">Ejércitos</th>
-              {misiones && <th scope="col">Misión secreta</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => {
-              const c = infoColor(f.color);
-              return (
-                <tr key={f.id}>
-                  <th scope="row">
-                    <span className="jugador-etiqueta" style={{ color: c.css }}>
-                      <span aria-hidden="true">{c.emblema}</span>
-                    </span>{" "}
-                    {f.nombre}
-                    {f.eliminado ? " (eliminado)" : ""}
-                  </th>
-                  <td>{f.territorios}</td>
-                  <td>{f.ejercitos}</td>
-                  {misiones && nombres && (
-                    <td>
-                      {misiones[f.id] ? describirMision(misiones[f.id]!, vista, nombres) : "—"}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {cronica && (
-        <Estadisticas
-          eventos={cronica}
-          jugadores={publico.players}
-          orden={filas.map((f) => f.id)}
-        />
-      )}
-
-      <div aria-live="polite">
-        {errorRevancha && (
-          <p className="aviso error" role="alert">
-            {errorRevancha}
-          </p>
-        )}
-      </div>
-      {remota !== null && !soyAnfitrion && remota.rol() === "player" && (
-        <p className="detalle">
-          Si el anfitrión crea una revancha, te pasará un enlace nuevo para volver a entrar.
-        </p>
-      )}
-      <div className="acciones-fila">
-        {remota === null && (
-          <button type="button" className="boton primario" onClick={() => revancha()}>
-            Revancha
+        <div className="acciones-fila final-acciones">
+          {remota === null && (
+            <button type="button" className="boton primario" onClick={() => revancha()}>
+              Revancha
+            </button>
+          )}
+          {remota !== null && soyAnfitrion && (
+            <button
+              type="button"
+              className="boton primario"
+              disabled={creando}
+              onClick={alRevancha}
+            >
+              {creando ? "Creando la sala…" : "Revancha"}
+            </button>
+          )}
+          {cronica && partida && !publico.reinos && (
+            <button type="button" className="boton" onClick={() => setRepitiendo(true)}>
+              Ver repetición
+            </button>
+          )}
+          <button type="button" className="boton" onClick={volver}>
+            Volver al inicio
           </button>
-        )}
-        {remota !== null && soyAnfitrion && (
-          <button type="button" className="boton primario" disabled={creando} onClick={alRevancha}>
-            {creando ? "Creando la sala…" : "Revancha"}
-          </button>
-        )}
-        {cronica && partida && (
-          <button type="button" className="boton" onClick={() => setRepitiendo(true)}>
-            Ver repetición
-          </button>
-        )}
-        <button type="button" className="boton" onClick={volver}>
-          Volver al inicio
-        </button>
-      </div>
+        </div>
+      </aside>
       {repitiendo && cronica && partida && (
         <Repeticion
           eventos={cronica}
@@ -219,6 +307,7 @@ export function Resultados() {
           alCerrar={() => setRepitiendo(false)}
         />
       )}
-    </main>
+    </main>,
+    document.body,
   );
 }

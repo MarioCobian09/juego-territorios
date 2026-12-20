@@ -223,6 +223,26 @@ async function partida(
     }
     await sinDesbordes("resultados");
     await captura("resultados");
+    for (const pestana of ["Destacados", "Evolución"]) {
+      const boton = page.getByRole("tab", { name: pestana });
+      if ((await boton.count()) === 0) continue;
+      await boton.click();
+      await sinDesbordes(pestana);
+      await captura(pestana);
+    }
+    // Tras recargar no hay crónica: sin pestañas, queda solo el ranking.
+    const ranking = page.getByRole("tab", { name: "Ranking" });
+    if (await ranking.count()) await ranking.click();
+    await page.locator(".ranking-jugador").last().click();
+    await captura("resaltado");
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.waitForTimeout(300);
+    await sinDesbordes("resultados 667x375");
+    await captura("resultados-667");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    await sinDesbordes("resultados en vertical");
+    await captura("resultados-vertical");
     assert.deepEqual(errores, [], `${etiqueta}: errores de consola`);
     resumen.push(
       `OK ${etiqueta} (${Math.round((Date.now() - t0) / 1000)} s, ${est.pasos.length} pasos propios)`,
