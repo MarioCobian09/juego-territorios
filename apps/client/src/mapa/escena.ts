@@ -170,9 +170,6 @@ export function crearEscena(
   }
   let claveRotulos = "";
   const capaPintura = crearCapa(raiz, "capa-pintura", nombres);
-  // Los nombres de los océanos van por encima de la tierra: debajo los tapaban los territorios.
-  const oceanos = raiz.querySelector("#oceanos");
-  if (oceanos) raiz.insertBefore(oceanos, capaPintura.nextSibling);
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
   let enPelea = false;

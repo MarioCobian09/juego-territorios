@@ -938,3 +938,6 @@ const datos = {
 fs.writeFileSync(path.join(outDir, `${mapId}.datos.json`), JSON.stringify(datos, null, 1));
 const vertices = Object.values(shapes).flat().reduce((n, p) => n + p.rings.reduce((m, r) => m + r.length, 0), 0);
 console.log(`OK ${out}  ${W}x${H}  ${(fs.statSync(out).size / 1024).toFixed(0)} KB  · vértices: ${vertices} · olas: ${waves.length} · polígonos descartados por pequeños: ${dropped}`);
+
+// Océanos en el agua y relieve (ADR-0041).
+await (await import("./decorar.mjs")).decorar(mapId);

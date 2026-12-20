@@ -127,6 +127,49 @@
   stroke: #ffd76a;
   stroke-width: 2;
 }
+/* La torre sube desde el suelo al revelarse y tiembla con un destello al ser capturada. */
+.mapa-lienzo .insignia-cuartel image {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.mapa-lienzo .insignia-cuartel.sube image {
+  animation: torre-sube 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.mapa-lienzo .insignia-cuartel.tiembla image {
+  animation: torre-tiembla 0.8s ease-out both;
+}
+@keyframes torre-sube {
+  from {
+    opacity: 0;
+    transform: scale(1, 0.05);
+  }
+}
+@keyframes torre-tiembla {
+  0%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  15% {
+    transform: translateX(-3px) rotate(-5deg);
+    filter: brightness(2.2);
+  }
+  35% {
+    transform: translateX(3px) rotate(5deg);
+  }
+  55% {
+    transform: translateX(-2px) rotate(-3deg);
+    filter: brightness(1.5);
+  }
+  75% {
+    transform: translateX(1px) rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-lienzo .insignia-cuartel image {
+    animation: none;
+  }
+}
 .mapa-lienzo .insignia-cuartel text {
   fill: #ffd76a;
   font-size: 14px;
@@ -417,7 +460,7 @@
   }
 }
 
-/* Nombres de océanos: encima de la tierra, legibles y sin atrapar toques. */
+/* Nombres de océanos: solo sobre el agua (tools/mapas/oceanos.mjs), legibles y sin atrapar toques. */
 .mapa-lienzo svg #oceanos {
   pointer-events: none;
   fill-opacity: 0.5;
