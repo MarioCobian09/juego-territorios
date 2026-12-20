@@ -66,3 +66,6 @@ El modo de juego se elige aparte del preset. Cualquier cambio manual convierte e
 | 2026-12-05 | **Aceptada** para la Fase 0. Una configuración inválida se rechaza con `INVALID_CONFIG`. |
 | 2026-12-05 | Cierre de la Fase 0: topes de `validateConfig`, `turnTimerSeconds` ≤ 3600 y `rounds` ≤ 500; `UPDATE_CONFIG` rechaza un `maxPlayers` menor que los jugadores de la sala. |
 | 2026-12-05 | Cierre de la Fase 0: CA-1 a CA-4 en verde con pruebas del motor (`packages/shared/test`, buscar el ID del CA). |
+
+## Cambios en plena partida (ADR-0039)
+El anfitrión puede cambiar los dados del defensor y el tiempo por turno; el nuevo tiempo vale desde ese momento. El plazo se detiene durante las batallas (ADR-0042).

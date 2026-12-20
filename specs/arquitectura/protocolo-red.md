@@ -185,6 +185,12 @@ interface PrivateSnapshot {
 }
 ```
 
+### Añadidos (ADR-0039, ADR-0042)
+- Acción `SET_TURN_TIMER { seconds }` (solo anfitrión) y evento `CONFIG_CHANGED`.
+- El mensaje `private` lleva `ack` con la jugada atendida; el estado público lleva `setupDone`.
+- `REINFORCEMENTS_GRANTED` lleva `capitals` cuando hay refuerzo por capitales.
+- La crónica de una partida en curso se pide con la cabecera `x-asiento`.
+
 ## 5. Códigos de error
 
 `NOT_YOUR_TURN`, `WRONG_PHASE`, `INVALID_TERRITORY`, `NOT_OWNER`, `NOT_ADJACENT`, `NOT_CONNECTED`, `INSUFFICIENT_ARMIES`, `INVALID_COUNT`, `INVALID_CARD_SET`, `MUST_TRADE_CARDS`, `PENDING_CONQUEST_MOVE`, `NOT_HOST`, `GAME_FULL`, `RATE_LIMITED`, `INVALID_CONFIG`, `COLOR_TAKEN`, `PLAYERS_NOT_READY`, `INVALID_ACTION` (acción no permitida en esta configuración o tras `GAME_OVER`).

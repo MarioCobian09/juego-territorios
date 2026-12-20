@@ -137,6 +137,10 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0036](decisiones/0036-alojamiento-en-render.md) | Alojamiento en Render con un contenedor | Aceptada |
 | [0037](decisiones/0037-europa-completa-mapas-naturales-y-mercenarios.md) | Europa completa, costas naturales, tres mapas más y «Reinos» con coronas y mercenarios | Aceptada |
 | [0038](decisiones/0038-musica-por-ambiente-dados-y-colores.md) | Música según cómo vas, dados siempre en su sitio y diez colores nuevos | Aceptada |
+| [0039](decisiones/0039-preparacion-creacion-y-ajustes-en-vivo.md) | Orden de preparación, crear partida y ajustes en vivo | Aceptada |
+| [0040](decisiones/0040-botones-estadisticas-y-pantalla-final.md) | Botones nuevos, estadísticas en vivo y pantalla final | Aceptada |
+| [0041](decisiones/0041-oceanos-relieve-y-torres.md) | Océanos en el agua, relieve y capitales en 3D | Aceptada |
+| [0042](decisiones/0042-reloj-en-pausa-y-bono-de-capitales.md) | Reloj en pausa en las batallas y refuerzos por capitales | Aceptada |
 
 ## Convenciones
 

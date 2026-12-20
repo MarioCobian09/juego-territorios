@@ -73,6 +73,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0038):** música en tramos cortos que cambia según cómo va cada jugador, dados que no se descolocan con ataques seguidos y diez colores de jugador nuevos.
 
+**Añadido (ADR-0039 a ADR-0042):** misión y preparación claras, crear partida rediseñado, botones y estadísticas en vivo, pantalla final con el mapa, relieve y capitales en 3D, reloj en pausa durante las batallas y refuerzos por capitales. **Ideas en espera:** dinámicas de mapa (objetivos que desbloquean poderes).
+
 ## Historial
 | Fecha | Cambio |
 |---|---|
