@@ -1,0 +1,87 @@
+/* Crear la partida: tarjetas de modo, mapa y preparación, y el resumen «Así empezará». */
+.tarjetas.modos,
+.tarjetas.preparaciones,
+.tarjetas.mapas {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+.modo-hueco {
+  display: grid;
+  align-content: start;
+}
+.modo-icono {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+.tarjetas .tarjeta[aria-disabled="true"] {
+  opacity: 0.5;
+}
+/* La miniatura no se come el toque: el botón de la tarjeta está debajo. */
+.tarjetas.mapas .vista-mapa {
+  margin: 0;
+  pointer-events: none;
+}
+.tarjetas.mapas {
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+}
+.a-mi-manera {
+  display: grid;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-3);
+}
+.botones-opcion {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.botones-opcion > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+.botones-opcion label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid rgb(127 127 127 / 0.45);
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.botones-opcion label.elegida {
+  border-color: #ffb020;
+  background: rgb(255 176 32 / 0.18);
+}
+.botones-opcion label:focus-within {
+  outline: 3px solid #ffb020;
+  outline-offset: 2px;
+}
+.botones-opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.resumen-inicio {
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 2px solid rgb(255 176 32 / 0.55);
+  border-radius: 14px;
+  background: rgb(8 28 52 / 0.85);
+  color: #fff;
+}
+.resumen-inicio h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.resumen-inicio ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resumen-inicio li:not(:last-child)::after {
+  content: " →";
+  opacity: 0.6;
+}

@@ -86,7 +86,7 @@ try {
   const enlace = `${servidor.url}/?sala=${codigo}`;
   for (const [name, value, titulo] of [
     ["mapa", "clasico", "Mapa"],
-    ["preset", "official-2016", "Reglas"],
+    ["preset", "official-2016", "Preparación"],
   ] as const) {
     await abrirApartado(ana, titulo);
     const radio = ana.locator(`input[name="${name}"][value="${value}"]`);

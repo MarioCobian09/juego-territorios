@@ -137,7 +137,7 @@ describe("Lobby: anfitrión y no anfitrión", () => {
     // …pero sí ve la configuración en lectura.
     const lectura = screen.getByRole("region", { name: "Configuración de la partida" });
     expect(lectura).toHaveTextContent("Conquista del mundo");
-    expect(lectura).toHaveTextContent("Recomendado");
+    expect(lectura).toHaveTextContent("Rápida");
     expect(lectura).toHaveTextContent("Sin límite");
     expect(screen.getByText("Esperando a que Ana empiece la partida.")).toBeInTheDocument();
   });

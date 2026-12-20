@@ -90,6 +90,8 @@ async function partida(
     await page.reload();
     await sinDesbordes("inicio");
     await pulsar(page, "Partida local");
+    await sinDesbordes("preparar-modo");
+    await pulsar(page, /^Siguiente$/);
     await page.locator(`input[name="mapa"][value="${mapa}"]`).check();
     await sinDesbordes("preparar");
     await captura("preparar");
@@ -98,7 +100,7 @@ async function partida(
     await pulsar(page, humanos === 2 ? "Añadir jugador" : "Añadir bot");
     await sinDesbordes("preparar-jugadores");
     await pulsar(page, /^Siguiente$/);
-    await pulsar(page, /^Siguiente$/);
+    await sinDesbordes("preparar-preparacion");
     await pulsar(page, "Empezar");
     await page
       .locator(".panel-acciones, button:has-text('Soy ')")

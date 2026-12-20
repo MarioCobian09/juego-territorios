@@ -76,12 +76,12 @@ try {
 
     await page.goto("http://127.0.0.1:4176/");
     await pulsar(page, "Partida local");
+    await page.locator('input[name="modo"][value="reinos"]').check();
+    await captura("00-modo");
+    await pulsar(page, /^Siguiente$/);
     await pulsar(page, /^Siguiente$/);
     for (let i = 0; i < pantalla.bots; i++) await pulsar(page, /Añadir bot/);
     await pulsar(page, /^Siguiente$/);
-    await pulsar(page, /^Siguiente$/);
-    await page.locator('input[name="modo"][value="reinos"]').check();
-    await captura("00-modo");
     await pulsar(page, /^Empezar$/);
     await page.locator("main.reinos .insignia").first().waitFor();
     await page.getByRole("button", { name: "Animaciones al doble de velocidad" }).click();

@@ -105,6 +105,7 @@ describe("ajustes y UPDATE_CONFIG", () => {
       espectadores: true,
       reparto: lim.territoryDistribution,
       colocacion: lim.initialPlacement,
+      capital: "secret",
       dadosDefensor: lim.defenderDice,
     });
   });
@@ -174,7 +175,7 @@ describe("ajustes y UPDATE_CONFIG", () => {
     });
     expect(accionDeCambio({ preset: "official-2016" }, CONFIG, null, 3)).toEqual({
       type: "UPDATE_CONFIG",
-      config: { preset: "official-2016" },
+      config: { preset: "official-2016", hqChoice: "secret" },
     });
     expect(accionDeCambio({}, CONFIG, null, 3)).toBeNull();
   });

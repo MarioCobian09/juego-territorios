@@ -19,6 +19,7 @@ import { Chat, useChatNuevo } from "./Chat";
 import { infoColor } from "./colores";
 import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
+import { ResumenInicio } from "./configuracion/ResumenInicio";
 import { comoRemota, useVersionSesion } from "./usarSesion";
 import "./lobby.css";
 
@@ -298,7 +299,13 @@ export function Lobby() {
           )}
         </section>
         <section id="panel-partida" className="lobby-panel lobby-partida" aria-label="Partida">
+          <ResumenInicio config={config} jugadores={Math.max(2, asientos.length)} />
           <ConfiguracionPartida
+            inicio={{
+              config,
+              alElegir: (preset) => alCambiarAjustes({ preset }),
+              alCambiar: alCambiarSala,
+            }}
             ajustes={ajustes}
             alCambiar={alCambiarAjustes}
             jugadores={jugadoresValidables}

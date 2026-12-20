@@ -59,17 +59,18 @@ try {
       page.screenshot({ path: `${CAPTURAS}modo-${modo}-${que}.png` });
     await page.goto("http://127.0.0.1:4173/?auto=1&semilla=3");
     await pulsar(page, "Partida local");
-    await page.locator('input[name="mapa"][value="clasico"]').check();
-    await pulsar(page, /^Siguiente$/);
-    await pulsar(page, "Añadir bot"); // 3 jugadores: misiones y cuartel piden 3 o más
-    await pulsar(page, /^Siguiente$/);
-    await pulsar(page, /^Siguiente$/);
     await page.locator(`input[name="modo"][value="${modo}"]`).check();
     if (modo === "turn-limit") {
       const rondas = page.getByRole("spinbutton", { name: "Número de rondas" });
       await rondas.fill("3");
       await rondas.blur();
     }
+    await pulsar(page, /^Siguiente$/);
+    await page.locator('input[name="mapa"][value="clasico"]').check();
+    await pulsar(page, /^Siguiente$/);
+    // Misiones y cuartel ya añadieron el tercer jugador; con límite de rondas se añade aquí.
+    if (modo === "turn-limit") await pulsar(page, "Añadir bot");
+    await pulsar(page, /^Siguiente$/);
     await captura("preparar");
     await pulsar(page, "Empezar");
     await page.locator(".panel-acciones").waitFor({ state: "attached" });

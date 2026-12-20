@@ -90,6 +90,9 @@ export interface AjustesPreparacion {
   reparto?: GameConfig["territoryDistribution"];
   /** Cómo se ponen los ejércitos iniciales; sin valor, lo que diga el preset. */
   colocacion?: GameConfig["initialPlacement"];
+  dados?: GameConfig["defenderDice"];
+  /** Cuartel General: si la capital la elige cada quien o sola. */
+  capital?: NonNullable<GameConfig["hqChoice"]>;
 }
 
 /**
@@ -114,6 +117,8 @@ export function construirConfig(a: AjustesPreparacion): GameConfig {
   const config = { ...applyPreset(base, a.preset), turnTimerSeconds: null };
   if (a.reparto !== undefined) config.territoryDistribution = a.reparto;
   if (a.colocacion !== undefined) config.initialPlacement = a.colocacion;
+  if (a.dados !== undefined) config.defenderDice = a.dados;
+  if (a.capital !== undefined) config.hqChoice = a.capital;
   return config;
 }
 

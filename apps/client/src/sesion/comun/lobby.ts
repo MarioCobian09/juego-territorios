@@ -56,6 +56,8 @@ export interface AjustesSala {
   colocacion: GameConfig["initialPlacement"];
   /** Si el defensor elige 1 o 2 dados, o siempre tira el máximo. */
   dadosDefensor: GameConfig["defenderDice"];
+  /** Cuartel General: si la capital la elige cada quien o sola. */
+  capital: NonNullable<GameConfig["hqChoice"]>;
 }
 
 export const RONDAS_POR_DEFECTO = 20;
@@ -78,6 +80,7 @@ export function ajustesDeSala(c: GameConfig): AjustesSala {
     reparto: c.territoryDistribution,
     colocacion: c.initialPlacement,
     dadosDefensor: c.defenderDice,
+    capital: c.hqChoice ?? "secret",
   };
 }
 
@@ -130,7 +133,11 @@ export function accionDeCambio(
       ) as GameConfig["maxPlayers"];
     }
   }
-  if (cambio.preset !== undefined && cambio.preset !== "custom") config.preset = cambio.preset;
+  if (cambio.preset !== undefined && cambio.preset !== "custom") {
+    config.preset = cambio.preset;
+    config.hqChoice = "secret";
+  }
+  if (cambio.capital !== undefined) config.hqChoice = cambio.capital;
   if (
     cambio.modo !== undefined ||
     cambio.rondas !== undefined ||

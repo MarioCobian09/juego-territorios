@@ -12,6 +12,8 @@ import { MAPA_REINOS } from "../sesion/comun/reinos";
 import { COLORES, infoColor } from "./colores";
 import { FlechasColor } from "./FlechasColor";
 import { ConfiguracionPartida } from "./configuracion/ConfiguracionPartida";
+import type { CambioInicio } from "./configuracion/OpcionesInicio";
+import { ResumenInicio } from "./configuracion/ResumenInicio";
 
 interface JugadorForm {
   clave: number;
@@ -23,7 +25,7 @@ interface JugadorForm {
 let contadorClaves = 0;
 const siguienteClave = () => ++contadorClaves;
 
-const ETAPAS = ["Mapa", "Jugadores", "Reglas", "Victoria"] as const;
+const ETAPAS = ["Modo", "Mapa", "Jugadores", "Preparación"] as const;
 
 /** Un jugador y un bot: lo mínimo para empezar. */
 function jugadoresIniciales(): JugadorForm[] {
@@ -71,6 +73,8 @@ export function Preparar() {
   // Reparto elegido a mano; mientras sea null manda el reglamento elegido.
   const [reparto, setReparto] = useState<GameConfig["territoryDistribution"] | null>(null);
   const [colocacion, setColocacion] = useState<GameConfig["initialPlacement"] | null>(null);
+  const [dados, setDados] = useState<GameConfig["defenderDice"] | null>(null);
+  const [capital, setCapital] = useState<NonNullable<GameConfig["hqChoice"]> | null>(null);
 
   const mapa = mapas.find((m) => m.id === mapaId);
   const minJug = mapa?.jugadoresMin ?? 2;
@@ -91,6 +95,8 @@ export function Preparar() {
       jugadores: jugadores.length,
       ...(reparto ? { reparto } : {}),
       ...(colocacion ? { colocacion } : {}),
+      ...(dados ? { dados } : {}),
+      ...(capital ? { capital } : {}),
     });
   const validacion = validarPreparacion(configDe(tipoModo), jugadores);
 
@@ -101,15 +107,26 @@ export function Preparar() {
     }
     if (c.preset !== undefined && c.preset !== "custom") {
       setPreset(c.preset);
-      setReparto(null);
-      setColocacion(null);
+      olvidarCambios();
     }
     if (c.modo !== undefined) {
       setTipoModo(c.modo);
       if (c.modo === "reinos") elegirMapa(MAPA_REINOS);
+      // Misiones y Cuartel General son de 3 o más: se añade el bot que falta.
+      if (c.modo === "secret-missions" || c.modo === "headquarters") {
+        setJugadores((js) => (js.length < 3 ? conNuevo(js, true) : js));
+      }
     }
     if (c.rondas !== undefined) setRondas(c.rondas);
     if (c.cuartelCorto !== undefined) setCuartelCorto(c.cuartelCorto);
+  }
+
+  /** Vuelve a lo que diga la preparación elegida. */
+  function olvidarCambios() {
+    setReparto(null);
+    setColocacion(null);
+    setDados(null);
+    setCapital(null);
   }
 
   function elegirMapa(id: string) {
@@ -148,15 +165,17 @@ export function Preparar() {
     ajustes,
     alCambiar: alCambiarAjustes,
     jugadores,
-    reparto: {
-      territorios: efectiva.territoryDistribution,
-      colocacion: efectiva.initialPlacement,
-      alCambiar: (c: {
-        territorios?: GameConfig["territoryDistribution"];
-        colocacion?: GameConfig["initialPlacement"];
-      }) => {
-        if (c.territorios) setReparto(c.territorios);
+    inicio: {
+      config: efectiva,
+      alElegir: (p: PresetId) => {
+        setPreset(p);
+        olvidarCambios();
+      },
+      alCambiar: (c: CambioInicio) => {
+        if (c.reparto) setReparto(c.reparto);
         if (c.colocacion) setColocacion(c.colocacion);
+        if (c.dadosDefensor) setDados(c.dadosDefensor);
+        if (c.capital) setCapital(c.capital);
       },
     },
   };
@@ -253,10 +272,12 @@ export function Preparar() {
         </ol>
       </nav>
 
-      {etapa === 0 && <ConfiguracionPartida {...propsConfig} solo="mapa" />}
-      {etapa === 1 && jugadoresUI}
-      {etapa === 2 && <ConfiguracionPartida {...propsConfig} solo="reglas" />}
-      {etapa === 3 && <ConfiguracionPartida {...propsConfig} solo="modo" />}
+      {etapa === 0 && <ConfiguracionPartida {...propsConfig} solo="modo" />}
+      {etapa === 1 && <ConfiguracionPartida {...propsConfig} solo="mapa" />}
+      {etapa === 2 && jugadoresUI}
+      {etapa === 3 && <ConfiguracionPartida {...propsConfig} solo="preparacion" />}
+
+      <ResumenInicio config={efectiva} jugadores={jugadores.length} />
 
       <div aria-live="polite" className="validacion">
         {!validacion.ok && (

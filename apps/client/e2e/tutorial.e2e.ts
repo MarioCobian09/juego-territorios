@@ -36,10 +36,10 @@ try {
   page.setDefaultTimeout(8000);
   await page.goto("http://127.0.0.1:4174/?semilla=1");
   await pulsar(page, "Partida local");
+  await pulsar(page, /^Siguiente$/);
   await page.locator('input[name="mapa"][value="pangea"]').check();
   await pulsar(page, /^Siguiente$/);
   await pulsar(page, "Añadir bot");
-  await pulsar(page, /^Siguiente$/);
   await pulsar(page, /^Siguiente$/);
   await pulsar(page, "Empezar");
   const globo = page.locator(".tutorial-globo");

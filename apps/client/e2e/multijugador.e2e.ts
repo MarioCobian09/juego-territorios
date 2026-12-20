@@ -167,7 +167,7 @@ async function crearSalaYConfigurar(anf: Jugador): Promise<{ codigo: string; enl
       (await page.getByRole("spinbutton", { name: "Número de rondas" }).inputValue()) === "2",
     { mensaje: "2 rondas" },
   );
-  await abrirApartado(page, "Turnos y reparto");
+  await abrirApartado(page, "Turnos y sala");
   await page.getByLabel("Tiempo por turno").selectOption(String(PLAZO_TURNO));
   await esperar(
     async () => (await page.getByLabel("Tiempo por turno").inputValue()) === String(PLAZO_TURNO),
