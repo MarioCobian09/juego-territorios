@@ -155,7 +155,7 @@ export function crearCapaInsignias(
       if (!url || !g || i.torre !== clave) return;
       let imagen = g.querySelector("image");
       if (!imagen) {
-        imagen = el("image", { x: "-20", y: "-61", width: "40", height: "50" });
+        imagen = el("image", { x: "-25", y: "-70", width: "50", height: "62" });
         g.replaceChildren(imagen);
       }
       imagen.setAttribute("href", url);

@@ -80,13 +80,20 @@ async function dibujar(base: string, bandera: string): Promise<string | null> {
   return url;
 }
 
+/** Los colores de jugador son variables CSS: Three.js necesita su valor. */
+function colorReal(css: string): string {
+  const variable = /^var\((--[\w-]+)\)$/.exec(css)?.[1];
+  if (!variable) return css;
+  return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || "#888888";
+}
+
 /** La imagen de la torre, o `null` si aquí no se puede dibujar en 3D. */
 export function imagenTorre(base: string, bandera: string): Promise<string | null> {
   if (!hayWebGL()) return Promise.resolve(null);
   const clave = `${base}|${bandera}`;
   let hecha = hechas.get(clave);
   if (!hecha) {
-    hecha = dibujar(base, bandera).catch(() => null);
+    hecha = dibujar(colorReal(base), colorReal(bandera)).catch(() => null);
     hechas.set(clave, hecha);
   }
   return hecha;

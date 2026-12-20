@@ -131,6 +131,8 @@
 .mapa-lienzo .insignia-cuartel image {
   transform-box: fill-box;
   transform-origin: 50% 100%;
+  /* Contorno: la base es del color del territorio y sin él se perdería. */
+  filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
 }
 .mapa-lienzo .insignia-cuartel.sube image {
   animation: torre-sube 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
