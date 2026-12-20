@@ -1068,6 +1068,7 @@ export class NucleoSala {
           seq: this.#seq,
           snapshot: snapshotPrivado(this.#estado, player),
           events: structuredClone(mios),
+          ...(plaza.conn === origen.conn && origen.ref !== undefined ? { ack: origen.ref } : {}),
         });
       }
       const msg: MensajeServidor = {

@@ -32,10 +32,17 @@ export function BarraZonas({
             <p>
               {falta.faltan.length === 0
                 ? "¡Es tuya! No pierdas ninguno de sus territorios."
-                : `Tienes ${falta.mios} de ${zona.territorios.length}. Te ${falta.faltan.length === 1 ? "falta" : "faltan"} ${falta.faltan
-                    .map((f) => `${f.nombre} (${f.dueno})`)
-                    .join(", ")}.`}
+                : `Tienes ${falta.mios} de ${zona.territorios.length}. Te ${falta.faltan.length === 1 ? "falta" : "faltan"}:`}
             </p>
+            {falta.faltan.length > 0 && (
+              <ul className="zonas-faltan">
+                {falta.faltan.map((f) => (
+                  <li key={f.nombre} style={{ "--j": f.color } as React.CSSProperties}>
+                    {f.nombre} <small>{f.dueno}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         ) : (
           <p>Cada color es una zona. Toca una para ver qué territorios te faltan.</p>

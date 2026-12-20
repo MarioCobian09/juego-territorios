@@ -299,13 +299,13 @@ describe("preparación (D8)", () => {
       limite: SIN_LIMITE,
     });
     arrancar(m, 3);
-    m.reloj.avanzar(30_000); // fin de la colocación simultánea (3 × 10 s)
-    const e = estadoCompleto(m);
-    expect(e.status).toBe("SETUP_HQ");
-    expect(e.turnDeadline).toBe(m.reloj.ahora() + 30_000);
+    expect(estadoCompleto(m).status).toBe("SETUP_HQ");
+    expect(estadoCompleto(m).turnDeadline).toBe(m.reloj.ahora() + 30_000);
     m.salida.limpiar();
     m.reloj.avanzar(30_000);
     expect(eventosDe(m, "c1").filter((x) => x.type === "TURN_TIMED_OUT")).toHaveLength(3);
+    expect(estadoCompleto(m).status).toBe("SETUP_PLACE");
+    m.reloj.avanzar(30_000); // fin de la colocación simultánea (3 × 10 s)
     expect(estadoCompleto(m).status).toBe("IN_TURN");
   });
 

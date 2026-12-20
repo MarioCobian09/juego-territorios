@@ -76,22 +76,31 @@ try {
 
     const est: EstadoJugador = { ataques: 0, movio: false, terminados: 0, pasos: [] };
     let visto = false;
+    let cartaVista = false;
     for (let i = 0; est.terminados < 1 && i < 600; i++) {
       if ((await page.getByRole("heading", { name: "Fin de la partida" }).count()) > 0) break;
+      // La carta de la misión sale sola; desde ella se ve en el mapa.
+      if (modo === "secret-missions" && !cartaVista) {
+        // Sale al empezar el primer turno y el cálculo de refuerzos espera a que se cierre.
+        if ((await pasoEnPantalla(page)) === "inicio-turno")
+          await page.getByRole("button", { name: "Ver en el mapa" }).waitFor();
+      }
+      if (await hayBoton(page, "Ver en el mapa")) {
+        await pulsar(page, "Ver en el mapa");
+        const texto = await page.getByRole("region", { name: "Misión" }).innerText();
+        assert.match(texto, /Conquista|Ocupa|Elimina/, "la misión se lee en la franja");
+        await page.waitForTimeout(900);
+        await captura("mision");
+        await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+        cartaVista = true;
+      }
       if (!visto && (await pasoEnPantalla(page)) === "refuerzo") {
         visto = true;
         if (modo === "headquarters") {
           // Los tres cuarteles, a la vista de todos.
           assert.equal(await page.locator(".insignia-cuartel").count(), 3, "cuarteles en el mapa");
         }
-        if (modo === "secret-missions") {
-          await page.getByRole("button", { name: /Misión/ }).click();
-          const texto = await page.locator('[aria-label="Misión"].panel-lateral').innerText();
-          assert.match(texto, /Conquista|Ocupa|Elimina/, "la misión se lee en el panel");
-          await page.waitForTimeout(400);
-        }
         await captura("turno");
-        if (modo === "secret-missions") await page.getByRole("button", { name: "Cerrar" }).click();
       }
       await jugarUnPaso(page, est, 1);
     }
@@ -101,6 +110,7 @@ try {
       if (await hayBoton(page, "Auto (desarrollo)")) await pulsar(page, "Auto (desarrollo)");
       else await page.waitForTimeout(250);
     }
+    if (modo === "secret-missions") assert.ok(cartaVista, "salió la carta de la misión");
     const ganador = await page.locator(".ganador").innerText();
     assert.match(ganador, motivo, `${modo}: motivo de la victoria`);
     if (modo === "secret-missions")

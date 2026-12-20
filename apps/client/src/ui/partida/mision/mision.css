@@ -1,0 +1,351 @@
+/* Misión secreta: carta que se revela, franja de avance y tira siempre a la vista. */
+.mision-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+  background: rgb(4 10 20 / 0.72);
+  animation: mision-aparece 0.25s ease-out;
+}
+.mision-velo.guardando {
+  animation: mision-se-va 0.42s ease-in forwards;
+}
+.mision-carta {
+  width: min(520px, 100%);
+  perspective: 1200px;
+  animation: mision-entra 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.mision-velo.guardando .mision-carta {
+  animation: mision-guardar 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+.mision-giro {
+  display: grid;
+  transform-style: preserve-3d;
+  animation: mision-voltea 0.8s 0.4s cubic-bezier(0.3, 0.7, 0.3, 1.1) both;
+}
+.mision-dorso,
+.mision-frente {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  max-height: calc(100dvh - var(--toque) - 56px);
+  border: 3px solid #f4c542;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.mision-dorso {
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.07) 0 8px, transparent 8px 16px), #14324a;
+  color: #f4c542;
+  font-size: 5rem;
+  font-weight: 900;
+  transform: rotateY(180deg);
+}
+.mision-frente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px;
+  background: linear-gradient(180deg, #1e3a52, #12222f);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.6);
+  color: #fff;
+  text-align: center;
+}
+.mision-rotulo {
+  margin: 0;
+  color: #f4c542;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.mision-texto {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.mision-dibujo {
+  font-size: 4rem;
+}
+.mision-zonas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mision-zonas li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 140px;
+  padding: 8px;
+  border: 2px solid var(--z);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+}
+.mision-zonas span {
+  opacity: 0.75;
+  font-size: 0.8rem;
+}
+.mision-silueta {
+  width: 100%;
+  height: 92px;
+}
+/* Fuera de la carta: botones de juego, con relieve, que entran cuando ya se volteó. */
+.mision-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  animation: mision-botones 0.35s 1s ease-out both;
+}
+.mision-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 190px;
+  min-height: var(--toque);
+  padding: 6px 22px;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2f5878, #1b364d);
+  box-shadow:
+    0 5px 0 #0a1824,
+    0 10px 18px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.mision-boton.principal {
+  border-color: #ffe9a8;
+  background: linear-gradient(180deg, #ffd65a, #eda712);
+  box-shadow:
+    0 5px 0 #9a6600,
+    0 10px 18px rgb(0 0 0 / 0.45);
+  color: #3a2600;
+}
+.mision-boton:active {
+  translate: 0 4px;
+  box-shadow: 0 1px 0 #0a1824;
+}
+.mision-boton:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@keyframes mision-botones {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (max-height: 500px) {
+  .barra-mision {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  /* El texto ya se leyó en la carta y las partes nombran las zonas: el mapa necesita el alto. */
+  .barra-mision h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .barra-mision .zonas-cerrar {
+    top: 4px;
+  }
+  .mision-faltan li {
+    font-size: 0.75rem;
+  }
+  .mision-partes button {
+    min-height: 32px;
+    padding: 2px 8px 6px;
+    font-size: 0.78rem;
+  }
+}
+@media (max-height: 460px) {
+  .mision-velo {
+    gap: 10px;
+  }
+  .mision-dorso {
+    min-height: 0;
+  }
+  .mision-silueta {
+    height: 54px;
+  }
+  .mision-dibujo {
+    font-size: 2.4rem;
+  }
+  .mision-texto {
+    font-size: 1.05rem;
+  }
+  .mision-frente {
+    gap: 6px;
+    padding: 10px;
+  }
+}
+@keyframes mision-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mision-se-va {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mision-entra {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.8);
+  }
+}
+@keyframes mision-voltea {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+/* Vuela hacia la columna de botones (arriba a la derecha). */
+@keyframes mision-guardar {
+  to {
+    opacity: 0.2;
+    transform: translate(42vw, -30vh) scale(0.08);
+  }
+}
+
+.barra-mision {
+  position: absolute;
+  bottom: calc(var(--espacio-2) + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 27;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(820px, calc(100% - 2 * var(--toque) - 48px));
+  max-height: min(46dvh, 300px);
+  overflow-y: auto;
+  padding: 10px 52px 10px 16px;
+  border-radius: 16px;
+  background: rgb(8 20 36 / 0.94);
+  color: #fff;
+  transform: translateX(-50%);
+}
+.barra-mision h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.mision-partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mision-partes button {
+  position: relative;
+  flex: 1 1 140px;
+  min-height: 40px;
+  padding: 4px 10px 8px;
+  overflow: hidden;
+  border: 2px solid var(--z);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--z) 18%, transparent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+.mision-partes button[aria-pressed="true"] {
+  outline: 2px solid #fff;
+}
+.mision-partes span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mision-partes i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: var(--z);
+}
+.mision-faltan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mision-faltan li {
+  padding: 2px 9px;
+  border-left: 6px solid var(--j);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.85rem;
+}
+.mision-faltan small {
+  opacity: 0.7;
+}
+
+.tira-mision {
+  position: absolute;
+  top: 100px;
+  left: var(--espacio-2);
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(46vw, 360px);
+  min-height: 34px;
+  padding: 3px 10px;
+  border: 2px solid #f4c542;
+  border-radius: 999px;
+  background: rgb(8 20 36 / 0.88);
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tira-avance {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: tira-cambia 0.9s ease-out;
+}
+@media (max-height: 500px) {
+  .tira-mision {
+    top: 68px;
+    font-size: 0.72rem;
+  }
+}
+@keyframes tira-cambia {
+  0% {
+    color: #f4c542;
+    transform: scale(1.15);
+  }
+}

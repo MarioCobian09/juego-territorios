@@ -188,7 +188,23 @@ export function repartirRefuerzos(
 ): { territory: TerritoryId; count: number }[] {
   const propios = ownedBy(state, p).sort(compararIds);
   if (n <= 0 || propios.length === 0) return [];
-  if (state.status.startsWith("SETUP")) return repartirInicial(state, propios, n);
+  if (state.status.startsWith("SETUP")) {
+    // La capital se elige antes de colocar (ADR-0039): primero se le da lo suyo, o caería enseguida.
+    const capital = state.status === "SETUP_PLACE" ? state.pendingHqChoices[p] : undefined;
+    if (capital === undefined || !propios.includes(capital)) {
+      return repartirInicial(state, propios, n);
+    }
+    const tiene =
+      (state.territories[capital]?.armies ?? 0) + (state.setup?.hidden[p]?.[capital] ?? 0);
+    const inicial = propios.reduce((s, t) => s + (state.territories[t]?.armies ?? 0), 0);
+    const meta = Math.ceil((inicial + (state.players[p]?.armiesToPlace ?? 0)) / 4);
+    const suyos = Math.max(0, Math.min(n, meta - tiene));
+    if (suyos === 0) return repartirInicial(state, propios, n);
+    const resto = n > suyos ? repartirInicial(state, propios, n - suyos) : [];
+    const otros = resto.filter((x) => x.territory !== capital);
+    const extra = resto.find((x) => x.territory === capital)?.count ?? 0;
+    return [{ territory: capital, count: suyos + extra }, ...otros];
+  }
   const fronterizos = propios.filter((t) => tieneVecinoAjeno(state, t));
   const candidatos = fronterizos.length > 0 ? fronterizos : propios;
   const amenaza = new Map(candidatos.map((t) => [t, threat(state, t)]));

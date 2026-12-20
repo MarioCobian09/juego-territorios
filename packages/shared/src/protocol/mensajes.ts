@@ -87,7 +87,8 @@ export type MensajeCliente =
 export type MensajeServidor =
   | { type: "sync"; seq: number; t: number; state: PublicGameState; you: Yo }
   | { type: "events"; seq: number; t: number; events: GameEvent[]; state: PublicGameState }
-  | { type: "private"; seq: number; snapshot: PrivateSnapshot; events: PrivateEvent[] }
+  /** `ack`: la `ref` de la jugada propia que este cambio atendió (suelta el cerrojo del cliente). */
+  | { type: "private"; seq: number; snapshot: PrivateSnapshot; events: PrivateEvent[]; ack?: number }
   | { type: "error"; code: ErrorCode; message: string; actionRef?: number }
   /** Mensajes nuevos del chat; con `historial`, los últimos de la sala (al entrar o volver). */
   | { type: "chat"; mensajes: MensajeChat[]; historial?: true }

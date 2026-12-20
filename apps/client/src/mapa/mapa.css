@@ -135,6 +135,39 @@
   paint-order: stroke;
 }
 
+/* ✓ de «ya cuenta» (vista de misión). */
+.mapa-lienzo .insignia-marca circle {
+  fill: #2fae5a;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.mapa-lienzo .insignia-marca text {
+  fill: #fff;
+  font: 800 11px var(--fuente, sans-serif);
+}
+
+/* Zonas de la misión: contorno brillante y nombre encima. */
+.mapa-lienzo .resalte-zona {
+  fill: none;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 5px var(--z));
+}
+.mapa-lienzo .rotulo-zona {
+  fill: #fff;
+  stroke: #0b1b24;
+  stroke-width: 5px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font: 900 18px var(--fuente, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.mapa-lienzo #nombres text.nombre-oculto {
+  display: none;
+}
+
 /* Controles */
 .mapa-controles {
   position: absolute;

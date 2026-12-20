@@ -10,6 +10,7 @@ import type { GameConfig, PlayerId } from "@territorios/shared";
 import { crearSala, ErrorApi } from "../net/api";
 import { codigoDeUrl, fijarSalaEnUrl } from "../net/enlace";
 import { borrarAsiento, leerAsiento } from "../net/identidad";
+import { olvidarMisionesLocales } from "../ui/partida/mision/memoriaMision";
 import { crearSesionRemota, type SesionRemota } from "../sesion/remota/SesionRemota";
 import type { Sesion } from "../sesion/tipos";
 
@@ -246,6 +247,7 @@ export const useApp = create<EstadoApp>((set, get) => ({
     }
   },
   empezar(datos, semilla = semillaAleatoria()) {
+    olvidarMisionesLocales();
     pararBots(get().sesion);
     cerrarRed(get().sesion);
     const sesion = crearSesionLocal({ ...datos, semilla });

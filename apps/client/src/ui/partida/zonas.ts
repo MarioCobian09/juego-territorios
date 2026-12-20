@@ -3,6 +3,7 @@
 import type { EstadoMapa } from "../../mapa/tipos";
 import type { ContinenteMapa } from "../../sesion/comun/continentes";
 import type { Vista } from "../../sesion/tipos";
+import { infoColor } from "../colores";
 
 /** Por si un mapa no trae color de zona. */
 const RESERVA = ["#c9674b", "#4f9a63", "#5b84c4", "#d8a63a", "#a06ab4", "#3fa7a3", "#b5563c"];
@@ -33,17 +34,20 @@ export function estadoPorZonas(
 export function loQueFalta(
   zona: ContinenteMapa,
   vista: Vista,
-): { mios: number; faltan: { nombre: string; dueno: string }[] } {
-  const faltan: { nombre: string; dueno: string }[] = [];
+): { mios: number; faltan: { nombre: string; dueno: string; color: string }[] } {
+  const faltan: { nombre: string; dueno: string; color: string }[] = [];
   let mios = 0;
   for (const t of zona.territorios) {
     const d = vista.publico.territories[t.id]?.owner;
     if (d === vista.yo) mios++;
-    else
+    else {
+      const j = d && d !== "neutral" ? vista.publico.players[d] : undefined;
       faltan.push({
         nombre: t.nombre,
-        dueno: d ? (vista.publico.players[d]?.name ?? "neutral") : "libre",
+        dueno: j?.name ?? (d ? "neutral" : "libre"),
+        color: j ? infoColor(j.color).css : "var(--neutral)",
       });
+    }
   }
   return { mios, faltan };
 }

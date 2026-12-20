@@ -151,6 +151,8 @@ interface Cerrojo {
   /** Cuántas jugadas de este lote siguen sin respuesta. */
   esperadas: number;
   refs: Set<number>;
+  /** `seq` que respondió la última jugada del lote (llega en el `private`, antes del `events`). */
+  respondido: number | null;
   temporizador: ReturnType<typeof setTimeout>;
 }
 
@@ -344,7 +346,10 @@ export class SesionRemota implements Sesion {
     if (!this.enLote) {
       const lobby = e.publico.status === "LOBBY" && ACCIONES_LOBBY.has(accion.type);
       // SKIP_TURN y SET_DEFENDER_DICE (anfitrión) no están en `validActions`: el servidor decide.
-      const delAnfitrion = accion.type === "SKIP_TURN" || accion.type === "SET_DEFENDER_DICE";
+      const delAnfitrion =
+        accion.type === "SKIP_TURN" ||
+        accion.type === "SET_DEFENDER_DICE" ||
+        accion.type === "SET_TURN_TIMER";
       if (!lobby && !delAnfitrion) {
         const { acciones, colocacion } = this.vista(jugador);
         if (accion.type === "REINOS") {
@@ -375,6 +380,7 @@ export class SesionRemota implements Sesion {
         accionesAlEnviar: this.firmaDeAcciones(),
         esperadas: 0,
         refs: new Set(),
+        respondido: null,
         temporizador: setTimeout(() => this.cerrojoVencido(), this.esperaCerrojoMs),
       };
     }
@@ -415,6 +421,7 @@ export class SesionRemota implements Sesion {
     this.espejo = espejo;
     if (m.type === "sync" || (cambio && m.type === "events")) this.desfase = m.t - this.reloj();
     if (m.type === "sync") this.resyncPedidoEn = null;
+    if (m.type === "private" && m.ack !== undefined) this.anotarAck(m.ack, m.seq);
     if (this.cerrojo !== null && (m.type === "sync" || this.respondeAlCerrojo(m))) {
       this.liberarCerrojo();
     }
@@ -429,17 +436,25 @@ export class SesionRemota implements Sesion {
     this.notificar();
   }
 
+  /** El servidor atendió una jugada del lote; con todas, basta esperar el `events` de esa `seq`. */
+  private anotarAck(ref: number, seq: number): void {
+    const c = this.cerrojo;
+    if (c === null || !c.refs.delete(ref)) return;
+    if (c.refs.size === 0) c.respondido = seq;
+  }
+
   /**
    * ¿Este `events` cubre la respuesta a lo enviado? Solo si su `seq` llega a `seqEnvio + enviadas` Y
    * trae eventos de juego (no solo `PLAYER_CONNECTION`) o cambió la lista de `acciones`: un cambio
    * ajeno (entra un espectador, otro se desconecta) no suelta el cerrojo. Riesgo residual: otro
    * jugador que actúa a la vez puede soltarlo antes de tiempo (lo peor: un doble envío posible);
-   * y una jugada aceptada sin eventos ni cambio de acciones solo se suelta por el plazo de 6 s.
+   * y una jugada aceptada sin eventos ni cambio de acciones solo se suelta con el `ack`.
    */
   private respondeAlCerrojo(m: MensajeServidor): boolean {
     const c = this.cerrojo;
-    if (c === null || m.type !== "events" || this.espejo.seq < c.seqEnvio + c.esperadas)
-      return false;
+    if (c === null) return false;
+    if (c.respondido !== null && this.espejo.seq >= c.respondido) return true;
+    if (m.type !== "events" || this.espejo.seq < c.seqEnvio + c.esperadas) return false;
     if (c.lobby) return true;
     if (m.events.some((e) => e.type !== "PLAYER_CONNECTION" && e.type !== "PLAYER_SUBSTITUTED"))
       return true;

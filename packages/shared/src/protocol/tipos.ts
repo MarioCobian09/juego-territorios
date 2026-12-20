@@ -55,6 +55,8 @@ export interface GameConfig {
   initialPlacement: "simultaneous" | "one-by-one" | "automatic"; // §3.4 (automatic: el motor reparte)
   defenderDice: "auto-max" | "defender-chooses"; // §5.2
   turnTimerSeconds: number | null; // §7 (null = sin límite)
+  /** Capital en Cuartel General: la elige cada quien (por defecto) o el juego (ADR-0039). */
+  hqChoice?: "secret" | "automatic";
   allowAutoAttack: boolean; // §5.4
   showOdds: boolean; // SPEC-UX-003 §4
   // Sala
@@ -84,6 +86,7 @@ export type Action =
   | { type: "REMOVE_PLAYER"; player: PlayerId } // solo el anfitrión, solo en LOBBY; no puede quitarse a sí mismo
   // Anfitrión, en partida
   | { type: "SET_DEFENDER_DICE"; mode: GameConfig["defenderDice"] } // solo el anfitrión, en vivo (no con una defensa pendiente)
+  | { type: "SET_TURN_TIMER"; seconds: number | null } // solo el anfitrión, en vivo
   | { type: "SKIP_TURN" } // solo el anfitrión: el servidor resuelve lo pendiente como si venciera el plazo
   // Cualquier jugador, en partida (lo atiende el servidor, no el motor)
   | { type: "VOTE_ABSENT"; player: PlayerId; choice: Substitute }
@@ -166,6 +169,7 @@ export type GameEvent =
   | { type: "DEFENSE_REQUESTED"; territory: TerritoryId; deadline: number } // defensor elige dados
   | { type: "REINOS"; suceso: SucesoReinos }
   | { type: "HQ_REVEALED"; headquarters: Record<PlayerId, TerritoryId> }
+  | { type: "CONFIG_CHANGED"; turnTimerSeconds: number | null } // ajuste del anfitrión en partida
   | {
       type: "GAME_OVER";
       winner: PlayerId;
@@ -204,6 +208,8 @@ export interface PublicGameState {
   >;
   /** Votaciones abiertas por cada ausente (ADR-0031). */
   absences?: Record<PlayerId, { deadline: number; votes: Record<PlayerId, Substitute> }>;
+  /** En la preparación: quién ya terminó de colocar o de elegir capital (nunca qué ni dónde). */
+  setupDone?: PlayerId[];
   turnOrder: PlayerId[];
   currentPlayer: PlayerId | null;
   phase: "REINFORCE" | "ATTACK" | "FORTIFY" | null;

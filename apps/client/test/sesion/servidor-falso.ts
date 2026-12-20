@@ -175,7 +175,7 @@ export class ServidorFalso {
       this.error(c, r.error, m.ref);
       return;
     }
-    this.aceptar(r.state, r.events);
+    this.aceptar(r.state, r.events, { c, ref: m.ref });
   }
 
   private idChat = 0;
@@ -193,7 +193,11 @@ export class ServidorFalso {
     this.aceptar(r.state, r.events);
   }
 
-  private aceptar(estado: GameState, eventos: GameEvent[]): void {
+  private aceptar(
+    estado: GameState,
+    eventos: GameEvent[],
+    de?: { c: ClienteFalso; ref: number },
+  ): void {
     this.state = estado;
     for (const e of eventos) {
       if (e.type === "TURN_STARTED") this.canjeTurno = 0;
@@ -201,7 +205,7 @@ export class ServidorFalso {
         this.canjeTurno += e.armies;
       }
     }
-    this.publicar(eventos, true);
+    this.publicar(eventos, true, de);
   }
 
   // --- Salida ---
@@ -265,7 +269,11 @@ export class ServidorFalso {
   }
 
   /** Sube `seq` y difunde: `private` a cada jugador (si `conPrivate`) antes del `events` de todos. */
-  private publicar(eventos: GameEvent[], conPrivate: boolean): void {
+  private publicar(
+    eventos: GameEvent[],
+    conPrivate: boolean,
+    de?: { c: ClienteFalso; ref: number },
+  ): void {
     this.seq++;
     for (const c of this.clientes) {
       if (conPrivate && c.player !== null) {
@@ -274,6 +282,7 @@ export class ServidorFalso {
           seq: this.seq,
           snapshot: snapshotPrivado(this.state, c.player),
           events: [],
+          ...(de?.c === c ? { ack: de.ref } : {}),
         });
       }
     }

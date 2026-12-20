@@ -10,13 +10,14 @@ import type {
   GameState,
   PlayerColor,
   PlayerId,
+  PrivateEvent,
   PublicGameState,
 } from "../protocol/tipos";
 import { MAX_JUGADORES } from "../protocol/tipos";
 import { ROTACION_SIMBOLOS, type MapDefinition } from "../maps/definicion";
 import { getMap } from "../maps/registro";
 import type { Manejador } from "./aplicar";
-import { startSetup } from "./preparacion";
+import { conMisiones, startSetup } from "./preparacion";
 import { createRng } from "./rng";
 import { MAPA_REINOS } from "../reinos/datos";
 import { empezarReinos } from "../reinos/motor";
@@ -137,6 +138,7 @@ export function validateConfig(config: GameConfig, playerCount?: number): ErrorC
   if (!REPARTOS.includes(c.territoryDistribution)) return "INVALID_CONFIG";
   if (!COLOCACIONES.includes(c.initialPlacement)) return "INVALID_CONFIG";
   if (!DADOS_DEFENSOR.includes(c.defenderDice)) return "INVALID_CONFIG";
+  if (![undefined, "secret", "automatic"].includes(c.hqChoice as string | undefined)) return "INVALID_CONFIG";
   if (
     c.turnTimerSeconds !== null &&
     !esEnteroPositivo(c.turnTimerSeconds, MAX_TURN_TIMER_SECONDS)
@@ -279,6 +281,15 @@ export function createGame(
 
 // --- Vista pública ---
 
+/** Quién ya terminó la colocación secreta o la elección de capital (null fuera de ellas). */
+function terminados(state: GameState): PlayerId[] | null {
+  if (state.status === "SETUP_HQ") return state.turnOrder.filter((p) => p in state.pendingHqChoices);
+  if (state.status === "SETUP_PLACE" && state.config.initialPlacement === "simultaneous") {
+    return state.turnOrder.filter((p) => state.setup?.confirmed.includes(p) === true);
+  }
+  return null;
+}
+
 /**
  * Estado público (SPEC-ARQ-002 §4): copia solo los campos listados en la spec; `cardCount`
  * sale de `hands`. Nunca incluye manos, mazo, misiones, semilla, RNG ni datos de preparación.
@@ -317,6 +328,7 @@ export function toPublicState(state: GameState): PublicGameState {
     tradesCount: state.tradesCount,
     conqueredThisTurn: state.conqueredThisTurn,
     spectators: state.spectators,
+    ...(terminados(state) ? { setupDone: terminados(state) as PlayerId[] } : {}),
     ...(state.reinos ? { reinos: publicarReinos(state.reinos) } : {}),
     ...(state.absences && Object.keys(state.absences).length > 0
       ? { absences: state.absences }
@@ -334,6 +346,7 @@ const CLAVES_CONFIG: readonly (keyof GameConfig)[] = [
   ...OPCIONES_PRESET,
   "allowSpectators",
   "fogOfWar",
+  "hqChoice",
 ];
 
 /** Copia limpia de un modo ya validado (sin claves extra). */
@@ -435,6 +448,31 @@ export const updateConfig: Manejador<"UPDATE_CONFIG"> = (state, playerId, action
 };
 
 /**
+ * SET_TURN_TIMER (solo el anfitrión, en vivo): cambia el tiempo por turno desde este momento y
+ * reinicia el plazo del turno en curso. En la preparación el plazo lo pone el núcleo.
+ */
+export const setTurnTimer: Manejador<"SET_TURN_TIMER"> = (state, playerId, action, _rng, now) => {
+  if (!state.players[playerId]?.isHost) return { ok: false, error: "NOT_HOST" };
+  if (state.status === "LOBBY" || state.status === "GAME_OVER") {
+    return { ok: false, error: "WRONG_PHASE" };
+  }
+  const { seconds } = action;
+  if (seconds !== null && !esEnteroPositivo(seconds, MAX_TURN_TIMER_SECONDS)) {
+    return { ok: false, error: "INVALID_CONFIG" };
+  }
+  const config = { ...state.config, turnTimerSeconds: seconds };
+  const turnDeadline =
+    state.status === "IN_TURN"
+      ? seconds === null
+        ? null
+        : now + seconds * 1000
+      : state.turnDeadline;
+  return aceptada({ ...state, config, turnDeadline }, [
+    { type: "CONFIG_CHANGED", turnTimerSeconds: seconds },
+  ]);
+};
+
+/**
  * SET_DEFENDER_DICE (solo el anfitrión, en vivo): cambia cómo se eligen los dados del defensor sin tocar
  * lo demás. No se acepta con una defensa pendiente (el defensor está decidiendo) ni al terminar la partida.
  */
@@ -471,8 +509,17 @@ export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng
   const hands: GameState["hands"] = {};
   for (const id of ids) hands[id] = [];
 
-  const prep = startSetup({ ...state, turnOrder, deck, hands }, rng);
-  return aceptada(prep.state, [{ type: "GAME_STARTED", turnOrder }, ...prep.events]);
+  let listo: GameState = { ...state, turnOrder, deck, hands };
+  let privateEvents: { player: PlayerId; event: PrivateEvent }[] = [];
+  // La misión se conoce desde el principio, para elegir territorios sabiendo qué buscas.
+  if (state.config.mode.type === "secret-missions") {
+    const reparto = conMisiones(listo, rng);
+    listo = reparto.state;
+    privateEvents = reparto.privateEvents;
+  }
+  const prep = startSetup(listo, rng);
+  const events: GameEvent[] = [{ type: "GAME_STARTED", turnOrder }, ...prep.events];
+  return { ...aceptada(prep.state, events), privateEvents } as ApplyResult;
 };
 
 /** Resultado aceptado sin eventos privados. */

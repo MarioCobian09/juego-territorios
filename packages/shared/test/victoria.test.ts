@@ -118,7 +118,13 @@ function pendientesOcultos(state: GameState, p: PlayerId): number {
  * Crea una partida de `n` jugadores (a, b, c, …) con el modo dado, la empieza y completa la
  * colocación simultánea. Devuelve el estado al salir de SETUP_PLACE y todos los eventos.
  */
-function prepararPartida(n: number, mode: GameMode, semilla = 7, now = 0) {
+function prepararPartida(
+  n: number,
+  mode: GameMode,
+  semilla = 7,
+  now = 0,
+  colocarTrasCapital = false,
+) {
   const jugadores = Array.from({ length: n }, (_, i) => ({
     id: String.fromCharCode(97 + i),
     name: `Jugador ${i + 1}`,
@@ -139,6 +145,13 @@ function prepararPartida(n: number, mode: GameMode, semilla = 7, now = 0) {
   };
   for (const j of jugadores.slice(1)) paso(j.id, { type: "SET_READY", ready: true });
   paso("a", { type: "START_GAME" });
+  // En Cuartel General la capital se elige antes de colocar.
+  if (s.status === "SETUP_HQ" && colocarTrasCapital) {
+    for (const p of s.turnOrder) {
+      const t = Object.keys(s.territories).find((x) => s.territories[x]?.owner === p);
+      paso(p, { type: "CHOOSE_HQ", territory: t as string });
+    }
+  }
   while (s.status === "SETUP_PLACE") {
     for (const p of s.turnOrder) {
       const propios = pendientesOcultos(s, p);
@@ -636,11 +649,11 @@ describe("cuartel general", () => {
     return con(s, { status: "SETUP_HQ", currentPlayer: null, phase: null, turn: 0 });
   }
 
-  it("finishSetup en modo cuartel general pasa a SETUP_HQ sin empezar el turno", () => {
+  it("en cuartel general se elige la capital antes de colocar, sin empezar el turno", () => {
     const { state, eventos } = prepararPartida(3, { type: "headquarters", short: false }, 5);
     expect(state.status).toBe("SETUP_HQ");
     expect(state.currentPlayer).toBeNull();
-    expect(state.setup).toBeNull();
+    expect(state.setup).not.toBeNull();
     expect(state.headquarters).toBeNull();
     expect(eventos.some((e) => e.type === "TURN_STARTED")).toBe(false);
   });
@@ -697,18 +710,12 @@ describe("cuartel general", () => {
     }
   });
 
-  it("partida completa: de SETUP_HQ a IN_TURN con las elecciones de todos", () => {
-    const { state } = prepararPartida(3, { type: "headquarters", short: false }, 9);
-    let s = state;
-    for (const p of s.turnOrder) {
-      const t = Object.keys(s.territories).find(
-        (x) => s.territories[x]?.owner === p,
-      ) as TerritoryId;
-      s = aplicarOk(s, p, elegirHq(t), rngProhibido(), 100).state;
-    }
-    expect(s.status).toBe("IN_TURN");
-    expect(s.currentPlayer).toBe(s.turnOrder[0]);
-    expect(Object.keys(s.headquarters ?? {}).sort()).toEqual([...s.turnOrder].sort());
+  it("partida completa: capital, ejércitos y turno 1 con las capitales a la vista", () => {
+    const { state, eventos } = prepararPartida(3, { type: "headquarters", short: false }, 9, 0, true);
+    expect(state.status).toBe("IN_TURN");
+    expect(state.currentPlayer).toBe(state.turnOrder[0]);
+    expect(eventos.some((e) => e.type === "HQ_REVEALED")).toBe(true);
+    expect(Object.keys(state.headquarters ?? {}).sort()).toEqual([...state.turnOrder].sort());
   });
 });
 

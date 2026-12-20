@@ -24,7 +24,7 @@ import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
 import { suavizarContornos } from "./suavizar";
 import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
-import type { EstadoMapa, ResaltadoMapa } from "./tipos";
+import type { EstadoMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -60,6 +60,10 @@ export interface Escena {
   flechas(lista: readonly Flecha[]): void;
   /** Gira las insignias para compensar un giro del mapa (grados). */
   girarInsignias(grados: number): void;
+  /** Perfila las zonas dadas y escribe su nombre encima (vacío: ninguna). */
+  zonas(lista: readonly ZonaMapa[]): void;
+  /** Deja visibles solo los nombres de estos territorios (null: todos). */
+  soloNombres(ids: readonly string[] | null): void;
   /** Pelea de dados: lo que no pelea se apaga más y los círculos se ocultan (van en el HUD). */
   pelea(si: boolean): void;
   /** Explosión en la insignia de un territorio (perdió ejércitos en una batalla). */
@@ -175,6 +179,16 @@ export function crearEscena(
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
 
+  // Contornos y nombres de las zonas resaltadas (vista de misión); los nombres van encima de todo.
+  const capaZonas = crearCapa(raiz, "capa-zonas", capaFlechas);
+  const capaRotulosZona = crearCapa(raiz, "capa-rotulos-zona", null);
+  let posicionZonas: { texto: SVGTextElement; x: number; y: number }[] = [];
+  const colocarZonas = () => {
+    const s = escalaPantalla(camara, geometria);
+    for (const z of posicionZonas)
+      z.texto.setAttribute("transform", `translate(${z.x} ${z.y - 24 / s}) scale(${1 / s})`);
+  };
+
   let geometria: Geometria = {
     mapaAncho: recursos.ancho,
     mapaAlto: recursos.alto,
@@ -256,6 +270,7 @@ export function crearEscena(
       g.setAttribute("transform", `translate(${x} ${p.y}) scale(${kb})`);
     }
     colocarNombres();
+    colocarZonas();
     for (const f of oyentes) f();
   };
 
@@ -497,6 +512,46 @@ export function crearEscena(
         recursos.ancho,
         (geometria.envolver ?? 0) !== 0,
       );
+    },
+    zonas(lista) {
+      capaZonas.replaceChildren();
+      capaRotulosZona.replaceChildren();
+      posicionZonas = [];
+      for (const z of lista) {
+        const silueta = raiz.querySelector(`#silueta-${z.id}`);
+        if (silueta) {
+          const c = document.createElementNS(NS, "path");
+          c.setAttribute("d", silueta.getAttribute("d") ?? "");
+          c.setAttribute("class", "resalte-zona");
+          c.style.stroke = z.color;
+          c.style.setProperty("--z", z.color);
+          capaZonas.appendChild(c);
+        }
+        const anclas = z.territorios.flatMap((t) => {
+          const a = recursos.anclas[t];
+          return a ? [a] : [];
+        });
+        if (anclas.length === 0) continue;
+        const texto = document.createElementNS(NS, "text");
+        texto.setAttribute("class", "rotulo-zona");
+        texto.setAttribute("text-anchor", "middle");
+        texto.textContent = z.nombre;
+        capaRotulosZona.appendChild(texto);
+        posicionZonas.push({
+          texto,
+          x: anclas.reduce((n, a) => n + a[0], 0) / anclas.length,
+          y: Math.min(...anclas.map((a) => a[1])),
+        });
+      }
+      colocarZonas();
+    },
+    soloNombres(ids) {
+      const ver = ids === null ? null : new Set(ids);
+      for (const t of rotulos)
+        t.classList.toggle(
+          "nombre-oculto",
+          ver !== null && !ver.has(t.getAttribute("data-territorio") ?? ""),
+        );
     },
     pelea(si) {
       if (si === enPelea) return;

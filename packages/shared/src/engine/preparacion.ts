@@ -14,6 +14,7 @@ import type {
 import type { Manejador } from "./aplicar";
 import { mapOf } from "./consultas";
 import { startTurn } from "./refuerzo";
+import { suggestHq } from "./sugerencias";
 import { pozoDeMisiones, repartirMisiones } from "./victoria";
 
 type Setup = NonNullable<GameState["setup"]>;
@@ -150,7 +151,7 @@ export function startSetup(state: GameState, rng: Rng): { state: GameState; even
   const neutrales = Object.values(assignments).filter((d) => d === NEUTRAL).length;
   const neutralToPlace = esDosJugadores(state) ? total - neutrales : 0;
 
-  const r = empezarColocacion(repartido, neutralToPlace);
+  const r = trasReparto(repartido, neutralToPlace);
   return { state: r.state, events: [{ type: "TERRITORIES_ASSIGNED", assignments }, ...r.events] };
 }
 
@@ -186,6 +187,28 @@ function empezarColocacion(
   return pasarTurnoColocacion(base, 0);
 }
 
+/**
+ * Con los territorios ya repartidos (ADR-0039): en Cuartel General primero se elige la capital y
+ * después se colocan los ejércitos; en los demás modos se coloca directamente.
+ */
+function trasReparto(
+  state: GameState,
+  neutralToPlace: number,
+): { state: GameState; events: GameEvent[] } {
+  if (state.config.mode.type !== "headquarters") return empezarColocacion(state, neutralToPlace);
+  if (state.config.hqChoice !== "automatic") {
+    const setup = setupNuevo(state, neutralToPlace);
+    const s: GameState = { ...state, status: "SETUP_HQ", currentPlayer: null, setup };
+    return { state: s, events: [] };
+  }
+  const elecciones: Record<PlayerId, TerritoryId> = {};
+  for (const p of state.turnOrder) {
+    const t = suggestHq(state, p);
+    if (t !== null) elecciones[p] = t;
+  }
+  return empezarColocacion({ ...state, pendingHqChoices: elecciones }, neutralToPlace);
+}
+
 // --- Draft ---
 
 /** CLAIM (draft): el jugador de turno toma un territorio libre con 1 ejército. */
@@ -214,7 +237,7 @@ export const claim: Manejador<"CLAIM"> = (state, playerId, action, rng, now) => 
     });
   }
   // Sin territorios libres: empieza la colocación (el draft no existe con 2 jugadores).
-  const r = empezarColocacion(s, 0);
+  const r = trasReparto(s, 0);
   return cerrar({ state: r.state, events: [evento, ...r.events] }, rng, now);
 };
 
@@ -544,11 +567,10 @@ export const confirmPlacement: Manejador<"CONFIRM_PLACEMENT"> = (
 
 /**
  * Termina la preparación y borra `setup`:
- * - Cuartel general: pasa a `SETUP_HQ` sin jugador actual; el turno 1 empieza cuando todos
- *   eligieron su cuartel (CHOOSE_HQ).
- * - Misiones secretas: reparte las misiones (decisión 7; única parte que usa el RNG) y emite
- *   MISSION_ASSIGNED privado a cada jugador, en orden de turno.
- * - En los demás casos (y tras repartir misiones), empieza el turno 1 del primero en el orden.
+ * - Cuartel general: revela las capitales elegidas antes de colocar y empieza el turno 1. Si no hay
+ *   (partida guardada con el orden anterior), pasa a `SETUP_HQ` y empieza al elegirlas.
+ * - Misiones secretas: ya se repartieron al empezar; solo una partida guardada con el orden
+ *   anterior las reparte aquí (MISSION_ASSIGNED privado).
  */
 export function finishSetup(
   state: GameState,
@@ -562,6 +584,9 @@ export function finishSetup(
   const base: GameState = { ...state, setup: null };
   const modo = state.config.mode.type;
   if (modo === "headquarters") {
+    if (state.turnOrder.every((p) => Object.hasOwn(state.pendingHqChoices, p))) {
+      return { ...revelarCapitales(base, state.pendingHqChoices, now), privateEvents: [] };
+    }
     return {
       state: { ...base, status: "SETUP_HQ", currentPlayer: null, phase: null, turnDeadline: null },
       events: [],
@@ -569,46 +594,38 @@ export function finishSetup(
     };
   }
 
-  let s = base;
+  const reparto =
+    modo === "secret-missions" && !base.missions ? conMisiones(base, rng) : undefined;
+  const s = reparto?.state ?? base;
+  const r = startTurn(s, s.turnOrder[0] as PlayerId, now);
+  return { state: r.state, events: r.events, privateEvents: reparto?.privateEvents ?? [] };
+}
+
+/** Reparte las misiones secretas (decisión 7) y avisa a cada quien de la suya, en orden de turno. */
+export function conMisiones(
+  state: GameState,
+  rng: Rng,
+): { state: GameState; privateEvents: { player: PlayerId; event: PrivateEvent }[] } {
+  const missions = repartirMisiones(pozoDeMisiones(state), state.turnOrder, rng);
   const privateEvents: { player: PlayerId; event: PrivateEvent }[] = [];
-  if (modo === "secret-missions") {
-    const missions = repartirMisiones(pozoDeMisiones(base), base.turnOrder, rng);
-    s = { ...base, missions };
-    for (const p of base.turnOrder) {
-      const m = missions[p];
-      if (!m) continue;
-      // Copia: el evento no comparte referencias con el estado.
+  for (const p of state.turnOrder) {
+    const m = missions[p];
+    // Copia: el evento no comparte referencias con el estado.
+    if (m)
       privateEvents.push({
         player: p,
         event: { type: "MISSION_ASSIGNED", mission: structuredClone(m) },
       });
-    }
   }
-  const primero = s.turnOrder[0] as PlayerId;
-  const r = startTurn(s, primero, now);
-  return { state: r.state, events: r.events, privateEvents };
+  return { state: { ...state, missions }, privateEvents };
 }
 
-// --- Cuartel general (SPEC-REG-003 §4.1) ---
-
-/**
- * CHOOSE_HQ: en SETUP_HQ, cada jugador elige en secreto uno de sus territorios (se guarda en
- * `pendingHqChoices`, que no es público). Cuando eligieron todos: `headquarters` público,
- * HQ_REVEALED, se retiran del mazo las cartas de esos territorios y empieza el turno 1.
- */
-export const chooseHq: Manejador<"CHOOSE_HQ"> = (state, playerId, action, _rng, now) => {
-  if (state.status !== "SETUP_HQ") return rechazo("WRONG_PHASE");
-  if (Object.hasOwn(state.pendingHqChoices, playerId)) return rechazo("WRONG_PHASE");
-  const t: unknown = action.territory;
-  if (!territorioValido(state, t)) return rechazo("INVALID_TERRITORY");
-  if (state.territories[t]?.owner !== playerId) return rechazo("NOT_OWNER");
-
-  const elecciones = { ...state.pendingHqChoices, [playerId]: t };
-  if (!state.turnOrder.every((p) => Object.hasOwn(elecciones, p))) {
-    return aceptada({ state: { ...state, pendingHqChoices: elecciones }, events: [] });
-  }
-
-  // Revelación simultánea.
+/** Capitales a la vista: se retiran sus cartas del mazo y empieza el turno 1. */
+function revelarCapitales(
+  state: GameState,
+  elecciones: Record<PlayerId, TerritoryId>,
+  now: number,
+): { state: GameState; events: GameEvent[] } {
   const headquarters: Record<PlayerId, TerritoryId> = {};
   for (const p of state.turnOrder) headquarters[p] = elecciones[p] as TerritoryId;
   const retiradas = new Set(Object.values(headquarters).map((x) => `c-${x}`));
@@ -619,8 +636,32 @@ export const chooseHq: Manejador<"CHOOSE_HQ"> = (state, playerId, action, _rng, 
     deck: state.deck.filter((c) => !retiradas.has(c.id)),
   };
   const r = startTurn(revelado, state.turnOrder[0] as PlayerId, now);
-  return aceptada({
+  return {
     state: r.state,
     events: [{ type: "HQ_REVEALED", headquarters: { ...headquarters } }, ...r.events],
-  });
+  };
+}
+
+// --- Cuartel general (SPEC-REG-003 §4.1) ---
+
+/**
+ * CHOOSE_HQ: en SETUP_HQ, cada jugador elige en secreto uno de sus territorios (se guarda en
+ * `pendingHqChoices`, que no es público). Cuando eligieron todos se pasa a colocar los ejércitos;
+ * las capitales se revelan al terminar.
+ */
+export const chooseHq: Manejador<"CHOOSE_HQ"> = (state, playerId, action, rng, now) => {
+  if (state.status !== "SETUP_HQ") return rechazo("WRONG_PHASE");
+  if (Object.hasOwn(state.pendingHqChoices, playerId)) return rechazo("WRONG_PHASE");
+  const t: unknown = action.territory;
+  if (!territorioValido(state, t)) return rechazo("INVALID_TERRITORY");
+  if (state.territories[t]?.owner !== playerId) return rechazo("NOT_OWNER");
+
+  const elecciones = { ...state.pendingHqChoices, [playerId]: t };
+  const s: GameState = { ...state, pendingHqChoices: elecciones };
+  if (!state.turnOrder.every((p) => Object.hasOwn(elecciones, p))) {
+    return aceptada({ state: s, events: [] });
+  }
+  // Orden anterior (partida guardada): la colocación ya se hizo.
+  if (!state.setup) return aceptada(revelarCapitales(s, elecciones, now));
+  return cerrar(empezarColocacion(s, state.setup.neutralToPlace), rng, now);
 };

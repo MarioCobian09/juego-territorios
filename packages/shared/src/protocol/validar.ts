@@ -36,6 +36,7 @@ const CLAVES_CONFIG: readonly string[] = [
   "initialPlacement",
   "defenderDice",
   "turnTimerSeconds",
+  "hqChoice",
   "allowAutoAttack",
   "showOdds",
   "allowSpectators",
@@ -120,6 +121,15 @@ function accionValida(a: unknown): a is Action {
       return clavesExactas(a, ["type"]);
     case "MOVE_AFTER_CONQUEST":
       return clavesExactas(a, ["type", "count"]) && esEntero(a.count);
+    case "SET_TURN_TIMER":
+      return (
+        clavesExactas(a, ["type", "seconds"]) &&
+        (a.seconds === null ||
+          (typeof a.seconds === "number" &&
+            Number.isInteger(a.seconds) &&
+            a.seconds >= 1 &&
+            a.seconds <= 3600))
+      );
     case "SET_DEFENDER_DICE":
       return (
         clavesExactas(a, ["type", "mode"]) &&

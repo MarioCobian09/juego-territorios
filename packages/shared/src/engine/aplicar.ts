@@ -2,7 +2,7 @@
 // Función pura: no muta `state`, nunca lanza ante entradas del cliente y escribe
 // `rngState` solo cuando la acción se acepta.
 import type { Action, ApplyResult, ErrorCode, GameState, PlayerId, Rng } from "../protocol/tipos";
-import { pickColor, setDefenderDice, setReady, startGame, updateConfig } from "./partida";
+import { pickColor, setDefenderDice, setReady, setTurnTimer, startGame, updateConfig } from "./partida";
 import {
   chooseHq,
   claim,
@@ -174,6 +174,9 @@ function aplicarUna(
       r = fortify(state, playerId, action, rng, now);
       break;
     // Cuartel General
+    case "SET_TURN_TIMER":
+      r = setTurnTimer(state, playerId, action, rng, now);
+      break;
     case "CHOOSE_HQ":
       r = chooseHq(state, playerId, action, rng, now);
       break;

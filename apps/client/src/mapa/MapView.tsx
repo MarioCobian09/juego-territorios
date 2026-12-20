@@ -20,7 +20,7 @@ import {
 import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
-import type { CamaraControl, EstadoMapa } from "./tipos";
+import type { CamaraControl, EstadoMapa, ZonaMapa } from "./tipos";
 import type { Camara, MargenEncuadre, Postura } from "./camara";
 import { controlarPostura, type ControlPostura } from "./postura";
 import "./mapa.css";
@@ -82,6 +82,8 @@ export interface MapViewProps {
     foco: readonly TerritoryId[];
     izquierda?: TerritoryId;
     derecha?: TerritoryId;
+    /** No unir bordes opuestos con la copia del mapa (vistas de zonas y misión). */
+    sinCopia?: boolean;
     /** Grados de inclinación (por defecto 34). */
     inclinacion?: number;
     /** Aire alrededor al encuadrar (más arriba y abajo para no quedar bajo las tarjetas). */
@@ -99,6 +101,10 @@ export interface MapViewProps {
     /** Recibe `medir`, que da dónde quedan los territorios con la cámara ya acercada. */
     contenido: (medir: () => GeometriaBatalla | null) => ReactNode;
   } | null;
+  /** Zonas perfiladas con su nombre (vista de misión). */
+  zonasResaltadas?: readonly ZonaMapa[];
+  /** Con esto se ven solo los nombres de estos territorios. */
+  nombresDe?: readonly TerritoryId[] | null;
   onHover?: (territorio: TerritoryId | null, sobreCirculo: boolean) => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
@@ -136,6 +142,8 @@ export function MapView({
   origenesAtaque,
   viaje = null,
   decorado = "",
+  zonasResaltadas,
+  nombresDe = null,
   parpadeo,
   recursos,
 }: MapViewProps) {
@@ -261,7 +269,7 @@ export function MapView({
     const primero = clave3d !== null ? e?.foco[0] : undefined;
     let lado: -1 | 0 | 1 = 0;
     const desplazados: Record<string, number> = {};
-    if (primero !== undefined && e) {
+    if (primero !== undefined && e && !e.sinCopia) {
       for (const id of e.foco.slice(1)) {
         const l = escena.ladoEnvolver(primero, id);
         if (l === 0 || (lado !== 0 && l !== lado)) continue;
@@ -407,6 +415,16 @@ export function MapView({
   }, [escena, viaje]);
 
   useEffect(() => escena?.decorar(decorado), [escena, decorado]);
+
+  const firmaZonas = JSON.stringify(zonasResaltadas ?? []);
+  useEffect(() => {
+    escena?.zonas(JSON.parse(firmaZonas) as ZonaMapa[]);
+  }, [escena, firmaZonas]);
+
+  const firmaNombres = nombresDe === null ? null : nombresDe.join(",");
+  useEffect(() => {
+    escena?.soloNombres(firmaNombres === null ? null : firmaNombres.split(","));
+  }, [escena, firmaNombres]);
 
   // Tamaño de la vista.
   useEffect(() => {
@@ -616,7 +634,11 @@ export function MapView({
   return (
     <div ref={vistaRef} className="mapa-vista" role="group" aria-label="Mapa">
       <div ref={tresRef} className="mapa-3d">
-        <div ref={lienzoRef} className="mapa-lienzo" data-nombres={mostrarNombres ? "si" : "no"} />
+        <div
+          ref={lienzoRef}
+          className="mapa-lienzo"
+          data-nombres={mostrarNombres || nombresDe !== null ? "si" : "no"}
+        />
       </div>
       {!escena && (
         <p className="mapa-estado" role="status">

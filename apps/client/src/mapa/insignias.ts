@@ -40,6 +40,7 @@ interface Insignia {
   conteo?: number;
   /** Estrella del cuartel general, si lo hay. */
   cuartel?: SVGGElement;
+  marca?: SVGGElement;
   /** Dibujo propio del territorio y su código, para no rehacerlo si no cambia. */
   adorno?: SVGGElement;
   codigoAdorno?: string;
@@ -193,6 +194,14 @@ export function crearCapaInsignias(
           i.cuartel.style.display = e.cuartel ? "" : "none";
           if (e.cuartel) i.cuartel.style.setProperty("--cuartel", e.cuartel);
         }
+        if (e.marca && !i.marca) {
+          i.marca = el("g", { class: "insignia-marca" });
+          const signo = el("text", { "text-anchor": "middle", x: "-15", y: "-7" });
+          signo.textContent = e.marca;
+          i.marca.append(el("circle", { r: "8", cx: "-15", cy: "-11" }), signo);
+          i.g.appendChild(i.marca);
+        }
+        if (i.marca) i.marca.style.display = e.marca ? "" : "none";
         if ((e.adorno ?? "") !== (i.codigoAdorno ?? "")) {
           if (!i.adorno) {
             i.adorno = el("g", { class: "insignia-adorno" });

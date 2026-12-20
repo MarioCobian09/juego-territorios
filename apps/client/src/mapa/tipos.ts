@@ -21,12 +21,22 @@ export interface EstadoTerritorio {
   todoAqui?: boolean;
   /** Aquí está el cuartel general de alguien: color CSS de su dueño original (modo Cuartel General). */
   cuartel?: string;
+  /** Marca pequeña sobre el círculo (✓: ya cuenta para la misión). */
+  marca?: string;
   /** Filo del círculo, si el blanco de siempre no se vería sobre su color. */
   filo?: string;
   /** Dibujo SVG propio bajo la insignia (modo Reinos: ciudades, castillos, disputas). */
   adorno?: string;
   /** Sin círculo de ejércitos (territorio vacío): solo se ve el adorno. */
   sinInsignia?: boolean;
+}
+
+/** Zona que se perfila en el mapa, con su nombre encima (vista de misión). */
+export interface ZonaMapa {
+  id: string;
+  nombre: string;
+  color: string;
+  territorios: readonly string[];
 }
 
 export type EstadoMapa = Record<TerritoryId, EstadoTerritorio>;

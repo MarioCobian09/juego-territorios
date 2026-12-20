@@ -57,6 +57,12 @@ export function enPreparacion(estado: Pick<GameState, "status">): boolean {
  * cada fase; la colocación simultánea y el cuartel tienen un único plazo por fase.
  */
 export function clavePreparacion(estado: GameState): string | null {
+  const decision = decisionPreparacion(estado);
+  // Si el anfitrión cambia el tiempo en vivo, el plazo vuelve a contar desde ahora.
+  return decision === null ? null : `${decision}@${estado.config.turnTimerSeconds}`;
+}
+
+function decisionPreparacion(estado: GameState): string | null {
   switch (estado.status) {
     case "SETUP_CLAIM": {
       let libres = 0;

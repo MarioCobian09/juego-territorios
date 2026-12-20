@@ -34,6 +34,11 @@ import { aprender } from "../tutorial/memoria";
 import { continentesDelMapa } from "../../sesion/comun/continentes";
 import { BarraZonas } from "./BarraZonas";
 import { estadoPorZonas } from "./zonas";
+import { marcarMisionVista, misionVista } from "./mision/memoriaMision";
+import { estadoMision, focoMision, misionEnMapa } from "./mision/misionMapa";
+import { RevelarMision } from "./mision/RevelarMision";
+import { TiraMision } from "./mision/TiraMision";
+import { VistaMision } from "./mision/VistaMision";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
 import { guardarUIs, leerUIs } from "./persistirUI";
@@ -78,7 +83,7 @@ import {
   robaCarta,
   type ResumenTirada,
 } from "./resumen";
-import { crearNombres, lineaEstado } from "./textos";
+import { crearNombres, describirMision, lineaEstado } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
@@ -205,6 +210,10 @@ function PartidaActiva({
   /** Vista de zonas (el mapa pintado por bono) y la zona elegida en ella. */
   const [zonas, setZonas] = useState<{ elegida: string | null } | null>(null);
   const listaZonas = useMemo(() => continentesDelMapa(partida.mapa), [partida.mapa]);
+  /** Vista de la misión en el mapa y la parte elegida. */
+  const [mision, setMision] = useState<{ elegida: string | null } | null>(null);
+  /** Repinta al guardar la carta (lo visto se recuerda en el navegador). */
+  const [, setCartaGuardada] = useState<string | null>(null);
   const remota = comoRemota(sesion);
   const chat = useChatNuevo(remota, panel === "chat");
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
@@ -287,7 +296,10 @@ function PartidaActiva({
     enJuego &&
     avisoVisto !== claveAviso &&
     // Todos a la vez (en secreto) no hay turnos: solo se avisa a quien mira de que le toca colocar.
-    (actorAhora === visor || vista.publico.config.initialPlacement !== "simultaneous") &&
+    // Elegir territorios sí va por turnos, también en secreto.
+    (actorAhora === visor ||
+      vista.publico.status === "SETUP_CLAIM" ||
+      vista.publico.config.initialPlacement !== "simultaneous") &&
     !(vista.publico.status === "IN_TURN" && hayTransicion())
       ? { clave: claveAviso, jugador: actorAhora }
       : null;
@@ -382,6 +394,27 @@ function PartidaActiva({
   const hayBatalla = batalla !== null;
   // Una batalla se ve siempre con el mapa normal.
   const viendoZonas = zonas !== null && !hayBatalla && !fin;
+  // Las cartas y la misión son privadas: solo con un humano al mando (o si es el único humano).
+  const verPrivado = remoto ? !espectador : humano !== null || humanos.length === 1;
+  const infoMision = misionEnMapa(vista, listaZonas);
+  const viendoMision = mision !== null && infoMision !== null && verPrivado && !hayBatalla && !fin;
+  const cartaPendiente =
+    infoMision !== null &&
+    vista.mision !== null &&
+    verPrivado &&
+    !fin &&
+    !misionVista(codigoSala, visor, vista.mision.id);
+  function guardarCarta(): void {
+    if (!vista.mision) return;
+    marcarMisionVista(codigoSala, visor, vista.mision.id);
+    setCartaGuardada(`${visor}-${vista.mision.id}`);
+  }
+  function verMision(): void {
+    guardarCarta();
+    setPanel(null);
+    setZonas(null);
+    setMision({ elegida: null });
+  }
   // Eliminaciones (ADR-0030): el cartel sale al acabar de verse la batalla. «Es mía» en línea si es mi
   // asiento; en un mismo dispositivo, si ya no queda ningún humano jugando.
   const eliminaciones = useEliminaciones(registro, vista.publico, (id) =>
@@ -578,10 +611,16 @@ function PartidaActiva({
   function verZona(id: string | null): void {
     aprender("zonas");
     setPanel(null);
+    setMision(null);
     setZonas({ elegida: id });
   }
 
   function alToque(id: string | null): void {
+    if (viendoMision) {
+      const parte = infoMision.partes.find((p) => id !== null && p.territorios.includes(id));
+      setMision({ elegida: parte && parte.id !== mision.elegida ? parte.id : null });
+      return;
+    }
     if (viendoZonas) {
       const z = id === null ? null : nombres.continenteDe(id);
       setZonas({ elegida: z === zonas?.elegida ? null : z });
@@ -603,6 +642,7 @@ function PartidaActiva({
   const cancelar = (): void => {
     if (ajustes) setAjustes(false);
     else if (viendoZonas) setZonas(null);
+    else if (viendoMision) setMision(null);
     else if (panel !== null) setPanel(null);
     else if (paso.tipo === "canje" && !paso.obligatorio) despachar({ tipo: "ahoraNo" });
     else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
@@ -703,8 +743,6 @@ function PartidaActiva({
       .map((id) => publico.players[id]?.name)
       .filter((n): n is string => n !== undefined)
       .join(" y ") || (enPreparacion ? null : (activo?.name ?? null));
-  // Las cartas y la misión son privadas: solo con un humano al mando (o si es el único humano).
-  const verPrivado = remoto ? !espectador : humano !== null || humanos.length === 1;
   const hayMisiones = publico.config.mode.type === "secret-missions";
   const tipoPanel: PanelLateral = panel ?? "jugadores";
   const misTerritorios = Object.entries(publico.territories)
@@ -858,9 +896,47 @@ function PartidaActiva({
   const base = batalla?.estadoAntes ?? estado;
   const estadoVisible = viendoZonas
     ? estadoPorZonas(base, listaZonas, zonas.elegida)
-    : parAtaque && (luchando || esperandoDefensa)
-      ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
-      : base;
+    : viendoMision
+      ? estadoMision(base, infoMision, mision.elegida)
+      : parAtaque && (luchando || esperandoDefensa)
+        ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
+        : base;
+  // Zonas y misión: la cámara encuadra lo elegido dejando libre la franja de abajo.
+  const bajo = ventanaAlto <= 500;
+  const franja = (inf: number) => ({ x: 30, sup: bajo ? 72 : 96, inf });
+  const aireMision = franja(mision?.elegida ? (bajo ? 130 : 180) : bajo ? 70 : 130);
+  const aireZonas = franja(bajo ? 180 : 240);
+  const enfoque = viendoMision
+    ? {
+        clave: `mision-${mision.elegida ?? "todo"}`,
+        foco: focoMision(infoMision, mision.elegida),
+        inclinacion: 0,
+        margen: aireMision,
+        sinCopia: true,
+      }
+    : viendoZonas
+      ? zonas.elegida === null
+        ? null
+        : {
+            clave: `zona-${zonas.elegida}`,
+            foco:
+              listaZonas.find((z) => z.id === zonas.elegida)?.territorios.map((t) => t.id) ?? [],
+            inclinacion: 0,
+            margen: aireZonas,
+            sinCopia: true,
+          }
+      : enfoque3d;
+  const zonasDeMision = viendoMision
+    ? infoMision.partes
+        .filter((p) => p.zona !== null && (mision.elegida === null || p.id === mision.elegida))
+        .map((p) => ({
+          id: p.id,
+          // Elegida en pantalla baja, el nombre ya está en su botón y taparía los territorios.
+          nombre: bajo && mision.elegida !== null ? "" : p.nombre,
+          color: p.color,
+          territorios: p.territorios,
+        }))
+    : [];
   const fuerza = (id: string, bando: "a" | "d") => ({
     ejercitos: base[id]?.ejercitos ?? 0,
     bajas: batalla && bajas.clave === batalla.clave ? bajas[bando] : 0,
@@ -1035,7 +1111,7 @@ function PartidaActiva({
   const cantidadMover = movimiento ? (cantidadActual(movimiento, ui, vista) ?? 0) : 0;
   // Durante la animación de los dados no hay selector: la conquista empieza cuando terminan.
   const superposicion =
-    batalla || viendoZonas
+    batalla || viendoZonas || viendoMision
       ? null
       : eligiendo && ui.seleccion !== null
         ? {
@@ -1109,7 +1185,7 @@ function PartidaActiva({
               : null;
 
   return (
-    <main className={`pantalla partida${viendoZonas ? " viendo-zonas" : ""}`}>
+    <main className={`pantalla partida${viendoZonas || viendoMision ? " viendo-zonas" : ""}`}>
       <h1 className="solo-lector">Partida</h1>
       <GirarTelefono />
       {ataqueAuto && (
@@ -1174,18 +1250,22 @@ function PartidaActiva({
           alSalir={irAInicio}
         />
       )}
-      {avisoPreparacion && !enTransicion && !cartelEliminado && (
-        <TransicionTurno
-          key={avisoPreparacion.clave}
-          jugadores={publico.turnOrder.map(jugadorTransicion)}
-          siguiente={avisoPreparacion.jugador}
-          turno={publico.turn}
-          esMio={avisoPreparacion.jugador === visor && !espectador}
-          premio={null}
-          {...(rotuloPreparacion ? { rotulo: rotuloPreparacion } : {})}
-          alTerminar={() => setAvisoVisto(claveAviso)}
-        />
-      )}
+      {avisoPreparacion &&
+        !enTransicion &&
+        !cartelEliminado &&
+        // Con la carta delante, el turno ajeno no se anuncia encima (la desmontaría una y otra vez).
+        !(cartaPendiente && avisoPreparacion.jugador !== visor) && (
+          <TransicionTurno
+            key={avisoPreparacion.clave}
+            jugadores={publico.turnOrder.map(jugadorTransicion)}
+            siguiente={avisoPreparacion.jugador}
+            turno={publico.turn}
+            esMio={avisoPreparacion.jugador === visor && !espectador}
+            premio={null}
+            {...(rotuloPreparacion ? { rotulo: rotuloPreparacion } : {})}
+            alTerminar={() => setAvisoVisto(claveAviso)}
+          />
+        )}
       {enTransicion && cambio && !cartelEliminado && (
         <TransicionTurno
           key={cambio.clave}
@@ -1289,13 +1369,21 @@ function PartidaActiva({
             className="hud-boton"
             aria-label={texto}
             title={texto}
-            aria-pressed={id === "bonos" ? viendoZonas : panel === id}
+            aria-pressed={
+              id === "bonos" ? viendoZonas : id === "mision" && viendoMision ? true : panel === id
+            }
             onClick={() => {
               if (id === "bonos") {
                 if (viendoZonas) setZonas(null);
                 else verZona(null);
                 return;
               }
+              if (id === "mision" && infoMision && verPrivado) {
+                if (viendoMision) setMision(null);
+                else verMision();
+                return;
+              }
+              setMision(null);
               setZonas(null);
               setPanel(panel === id ? null : id);
             }}
@@ -1320,7 +1408,10 @@ function PartidaActiva({
             aria-label={chat.sinLeer > 0 ? `Chat, ${chat.sinLeer} sin leer` : "Chat"}
             title="Chat"
             aria-pressed={panel === "chat"}
-            onClick={() => setPanel(panel === "chat" ? null : "chat")}
+            onClick={() => {
+              setMision(null);
+              setPanel(panel === "chat" ? null : "chat");
+            }}
           >
             <span aria-hidden="true">💬</span>
             {chat.sinLeer > 0 && (
@@ -1361,6 +1452,8 @@ function PartidaActiva({
         panel === null &&
         !ajustes &&
         !viendoZonas &&
+        !viendoMision &&
+        !cartaPendiente &&
         avisoPreparacion === null &&
         cartelEliminado === null && (
           <Tutorial modo={modo} leccion={leccionDePaso(paso, ui, resalte)} />
@@ -1378,6 +1471,45 @@ function PartidaActiva({
           alCerrar={() => setZonas(null)}
         />
       )}
+      {viendoMision && vista.mision && (
+        <VistaMision
+          texto={describirMision(vista.mision, vista, nombres)}
+          info={infoMision}
+          elegida={mision.elegida}
+          cumplida={vista.progreso?.complete === true}
+          alElegir={(id) => setMision({ elegida: id })}
+          alCerrar={() => setMision(null)}
+        />
+      )}
+      {infoMision && verPrivado && !cartaPendiente && !viendoMision && !viendoZonas && !fin && (
+        <TiraMision info={infoMision} alAbrir={verMision} />
+      )}
+      {cartaPendiente &&
+        vista.mision &&
+        panel === null &&
+        mision === null &&
+        !enTransicion &&
+        !hayBatalla &&
+        (avisoPreparacion === null || avisoPreparacion.jugador !== visor) &&
+        cartelEliminado === null && (
+          <RevelarMision
+            key={`${visor}-${vista.mision.id}`}
+            texto={describirMision(vista.mision, vista, nombres)}
+            info={infoMision}
+            siluetas={siluetas}
+            alVer={verMision}
+            alGuardar={guardarCarta}
+          />
+        )}
+      {!espectador &&
+        paso.tipo === "espera" &&
+        (vista.publico.status === "SETUP_HQ" ||
+          (vista.publico.status === "SETUP_PLACE" &&
+            vista.publico.config.initialPlacement === "simultaneous")) && (
+          <p className="espera-preparacion" role="status">
+            Listo. Esperando a los demás jugadores…
+          </p>
+        )}
       <div className="partida-cuerpo">
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
         {panel !== null && (
@@ -1446,13 +1578,23 @@ function PartidaActiva({
                   id !== selRueda &&
                   !batalla &&
                   !viendoZonas &&
+                  !viendoMision &&
                   objetivosRueda.includes(id)
                 )
                   despachar({ tipo: "tocarTerritorio", id });
               }}
               superposicion={superposicion}
-              enfoque3d={viendoZonas ? null : enfoque3d}
-              flechas={viendoZonas ? [] : flechas}
+              enfoque3d={enfoque}
+              flechas={viendoZonas || viendoMision ? [] : flechas}
+              zonasResaltadas={zonasDeMision}
+              nombresDe={
+                viendoMision
+                  ? // En pantallas bajas los nombres se enciman: solo al elegir una parte.
+                    bajo && mision.elegida === null
+                    ? []
+                    : focoMision(infoMision, mision.elegida)
+                  : null
+              }
               estallidos={deBot.estallidos}
               colocacion={deBot.colocacion}
               origenesAtaque={origenes}
@@ -1502,15 +1644,20 @@ function PartidaActiva({
                 defensor={fuerza(parAtaque.destino, "d")}
               />
             )}
-            {activo && tarjetaAbajo && !viendoZonas && !enTransicion && etiquetaOrigen === null && (
-              <TarjetaInferior
-                color={tarjetaAbajo.color}
-                texto={tarjetaAbajo.texto}
-                disponibles={tarjetaAbajo.disponibles}
-                retener={mostrandoCalculo}
-              />
-            )}
-            {mostrandoCalculo && activo && !enTransicion && (
+            {activo &&
+              tarjetaAbajo &&
+              !viendoZonas &&
+              !viendoMision &&
+              !enTransicion &&
+              etiquetaOrigen === null && (
+                <TarjetaInferior
+                  color={tarjetaAbajo.color}
+                  texto={tarjetaAbajo.texto}
+                  disponibles={tarjetaAbajo.disponibles}
+                  retener={mostrandoCalculo}
+                />
+              )}
+            {mostrandoCalculo && activo && !enTransicion && !cartaPendiente && !viendoMision && (
               <CalculoEjercitos
                 key={claveCalculo}
                 titulo={
