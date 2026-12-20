@@ -185,6 +185,10 @@ interface PrivateSnapshot {
 }
 ```
 
+### Dinámicas de mapa (ADR-0043)
+
+Con `config.dynamics`: estado público `dynamics`, acciones `BOMB` y `SHIELD` (`{ territory }`), eventos `BOMB_GRANTED`, `BOMB_DROPPED`, `SHIELD_RAISED` y `shielded` en `BATTLE_RESOLVED`.
+
 ### Añadidos (ADR-0039, ADR-0042)
 - Acción `SET_TURN_TIMER { seconds }` (solo anfitrión) y evento `CONFIG_CHANGED`.
 - El mensaje `private` lleva `ack` con la jugada atendida; el estado público lleva `setupDone`.

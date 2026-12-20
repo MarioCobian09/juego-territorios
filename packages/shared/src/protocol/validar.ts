@@ -41,6 +41,7 @@ const CLAVES_CONFIG: readonly string[] = [
   "showOdds",
   "allowSpectators",
   "fogOfWar",
+  "dynamics",
 ];
 
 /** Claves de un `GameMode`. */
@@ -146,6 +147,8 @@ function accionValida(a: unknown): a is Action {
     case "CLAIM":
     case "PLACE_NEUTRAL":
     case "CHOOSE_HQ":
+    case "BOMB":
+    case "SHIELD":
       return clavesExactas(a, ["type", "territory"]) && esCadena(a.territory);
     case "PLACE":
     case "UNPLACE":

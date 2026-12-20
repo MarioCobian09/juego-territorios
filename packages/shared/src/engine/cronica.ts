@@ -23,6 +23,8 @@ export function aplicarAlTablero(t: Tablero, e: GameEvent): Tablero {
       return sumar(e.territory, e.count, e.player);
     case "ARMIES_REMOVED":
       return sumar(e.territory, -e.count);
+    case "BOMB_DROPPED":
+      return sumar(e.territory, -e.removed);
     case "BATTLE_RESOLVED": {
       const a = t[e.from];
       const d = t[e.to];

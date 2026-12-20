@@ -14,6 +14,7 @@ export interface CambioInicio {
   colocacion?: GameConfig["initialPlacement"];
   capital?: NonNullable<GameConfig["hqChoice"]>;
   dadosDefensor?: GameConfig["defenderDice"];
+  dinamicas?: boolean;
 }
 
 export interface InicioProps {
@@ -85,6 +86,16 @@ export function OpcionesInicio({ inicio, jugadores }: { inicio: InicioProps; jug
           </label>
         ))}
       </div>
+      <Botones
+        titulo="Dinámicas de mapa (bomba, puerto y fortaleza)"
+        nombre="dinamicas"
+        valor={config.dynamics ? "si" : "no"}
+        opciones={[
+          ["no", "Sin ellas"],
+          ["si", "Con dinámicas"],
+        ]}
+        alCambiar={(v) => alCambiar({ dinamicas: v === "si" })}
+      />
       {elegida === "propia" && (
         <div className="a-mi-manera">
           {aplica.territorios && (

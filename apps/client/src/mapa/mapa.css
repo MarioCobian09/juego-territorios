@@ -471,3 +471,17 @@
   stroke-width: 3px;
   paint-order: stroke;
 }
+
+/* Arsenal, puerto y blindaje (ADR-0043): marca grande, que se vea de lejos. */
+.mapa-lienzo .insignia-marca.dinamica circle {
+  r: 19px;
+  cx: -26px;
+  cy: -18px;
+  fill: #fff;
+  stroke: #e9a91f;
+  stroke-width: 4;
+}
+.mapa-lienzo .insignia-marca.dinamica text {
+  font-size: 24px;
+  transform: translate(-11px, -2px);
+}

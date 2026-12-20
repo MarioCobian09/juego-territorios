@@ -142,11 +142,13 @@ export const insignias = (page: Page): Promise<string> =>
 
 /** Como `insignias`, cuando los números ya no corren (tras colocar cuentan hasta el nuevo valor). */
 export async function insigniasQuietas(page: Page): Promise<string> {
+  // 3 s sin cambios: entre dos ataques que aún se están viendo hay pausas de más de medio segundo.
   let antes = await insignias(page);
-  for (let i = 0; i < 10; i++) {
+  let quietas = 0;
+  for (let i = 0; i < 40 && quietas < 6; i++) {
     await page.waitForTimeout(500);
     const ahora = await insignias(page);
-    if (ahora === antes) return ahora;
+    quietas = ahora === antes ? quietas + 1 : 0;
     antes = ahora;
   }
   return antes;

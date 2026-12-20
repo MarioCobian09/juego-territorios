@@ -13,6 +13,7 @@ import type {
 } from "../protocol/tipos";
 import type { Manejador } from "./aplicar";
 import { controlsContinent, mapOf, ownedBy, threat } from "./consultas";
+import { alEmpezarTurno } from "./dinamicas";
 
 /** Ejércitos que da el bono de territorio de un canje. */
 const BONO_TERRITORIO = 2;
@@ -125,8 +126,9 @@ export function startTurn(
   const deadline = segundos ? now + segundos * 1000 : null;
   const turn = state.turn + 1;
   const r = reinforcementsFor(state, playerId);
+  const din = alEmpezarTurno(state, playerId);
   const s: GameState = {
-    ...state,
+    ...din.state,
     status: "IN_TURN",
     phase: "REINFORCE",
     currentPlayer: playerId,
@@ -149,6 +151,7 @@ export function startTurn(
         continents: r.continents,
         ...(r.capitals > 0 ? { capitals: r.capitals } : {}),
       },
+      ...din.events,
     ],
   };
 }

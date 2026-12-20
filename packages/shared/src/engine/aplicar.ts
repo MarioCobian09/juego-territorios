@@ -15,6 +15,7 @@ import {
 import { attack, autoAttack, defend, moveAfterConquest } from "./ataque";
 import { endPhase, masAmenazado, placeReinforcement, tradeCards } from "./refuerzo";
 import { endFortify, fortify } from "./fortificacion";
+import { bomb, shield } from "./dinamicas";
 import { checkVictory } from "./victoria";
 import { addBot, removePlayer } from "./sala";
 import { ownedBy } from "./consultas";
@@ -172,6 +173,12 @@ function aplicarUna(
       break;
     case "FORTIFY":
       r = fortify(state, playerId, action, rng, now);
+      break;
+    case "BOMB":
+      r = bomb(state, playerId, action, rng, now);
+      break;
+    case "SHIELD":
+      r = shield(state, playerId, action, rng, now);
       break;
     // Cuartel General
     case "SET_TURN_TIMER":

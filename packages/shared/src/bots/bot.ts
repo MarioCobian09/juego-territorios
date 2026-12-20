@@ -2,7 +2,7 @@
 // elige siempre entre `validActions` y una función que juega una partida entera con él.
 import type { Action, GameConfig, GameEvent, GameState, PlayerId, Rng } from "../protocol/tipos";
 import { applyAction } from "../engine/aplicar";
-import { mustTrade } from "../engine/refuerzo";
+import { masAmenazado, mustTrade } from "../engine/refuerzo";
 import { applyTimeout } from "../engine/tiempo";
 import { createGame } from "../engine/partida";
 import { createRng } from "../engine/rng";
@@ -154,7 +154,21 @@ export function botAction(
       if (obligatorio) return delTipo(acciones, "TRADE_CARDS")[0] as Action;
     }
   }
+  // Dinámicas: la bomba sobre el enemigo con más ejércitos; el blindaje, donde más amenazan.
+  const bombas = delTipo(acciones, "BOMB");
+  if (bombas.length > 0) {
+    const fuerza = (t: string) => state.territories[t]?.armies ?? 0;
+    return bombas.reduce((a, b) => (fuerza(b.territory) > fuerza(a.territory) ? b : a));
+  }
   if (hay("PLACE")) return colocar(state, p, acciones, repartir);
+  const blindajes = delTipo(acciones, "SHIELD");
+  if (blindajes.length > 0) {
+    const t = masAmenazado(
+      state,
+      blindajes.map((a) => a.territory),
+    );
+    if (t !== undefined) return { type: "SHIELD", territory: t };
+  }
 
   if (state.phase === "ATTACK") {
     const ataque = mejorAtaque(state, acciones);

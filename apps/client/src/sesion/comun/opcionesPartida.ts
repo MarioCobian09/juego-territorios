@@ -90,6 +90,7 @@ export function pasosDeInicio(c: GameConfig, jugadores: number): string[] {
         ? "Colocan sus ejércitos a la vez, en secreto"
         : "Colocan sus ejércitos por turnos",
     ...(cuartel ? ["Se revelan las capitales"] : []),
+    ...(c.dynamics ? ["Aparecen el arsenal y el puerto en el mapa"] : []),
     "Empieza el primer turno",
   ];
 }

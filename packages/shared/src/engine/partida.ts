@@ -18,6 +18,7 @@ import { ROTACION_SIMBOLOS, type MapDefinition } from "../maps/definicion";
 import { getMap } from "../maps/registro";
 import type { Manejador } from "./aplicar";
 import { conMisiones, startSetup } from "./preparacion";
+import { crearDinamicas } from "./dinamicas";
 import { createRng } from "./rng";
 import { MAPA_REINOS } from "../reinos/datos";
 import { empezarReinos } from "../reinos/motor";
@@ -138,7 +139,10 @@ export function validateConfig(config: GameConfig, playerCount?: number): ErrorC
   if (!REPARTOS.includes(c.territoryDistribution)) return "INVALID_CONFIG";
   if (!COLOCACIONES.includes(c.initialPlacement)) return "INVALID_CONFIG";
   if (!DADOS_DEFENSOR.includes(c.defenderDice)) return "INVALID_CONFIG";
-  if (![undefined, "secret", "automatic"].includes(c.hqChoice as string | undefined)) return "INVALID_CONFIG";
+  if (![undefined, "secret", "automatic"].includes(c.hqChoice as string | undefined)) {
+    return "INVALID_CONFIG";
+  }
+  if (c.dynamics !== undefined && typeof c.dynamics !== "boolean") return "INVALID_CONFIG";
   if (
     c.turnTimerSeconds !== null &&
     !esEnteroPositivo(c.turnTimerSeconds, MAX_TURN_TIMER_SECONDS)
@@ -328,6 +332,7 @@ export function toPublicState(state: GameState): PublicGameState {
     tradesCount: state.tradesCount,
     conqueredThisTurn: state.conqueredThisTurn,
     spectators: state.spectators,
+    ...(state.dynamics ? { dynamics: state.dynamics } : {}),
     ...(terminados(state) ? { setupDone: terminados(state) as PlayerId[] } : {}),
     ...(state.reinos ? { reinos: publicarReinos(state.reinos) } : {}),
     ...(state.absences && Object.keys(state.absences).length > 0
@@ -347,6 +352,7 @@ const CLAVES_CONFIG: readonly (keyof GameConfig)[] = [
   "allowSpectators",
   "fogOfWar",
   "hqChoice",
+  "dynamics",
 ];
 
 /** Copia limpia de un modo ya validado (sin claves extra). */
@@ -517,6 +523,7 @@ export const startGame: Manejador<"START_GAME"> = (state, playerId, _action, rng
     listo = reparto.state;
     privateEvents = reparto.privateEvents;
   }
+  if (state.config.dynamics) listo = { ...listo, dynamics: crearDinamicas(listo, rng) };
   const prep = startSetup(listo, rng);
   const events: GameEvent[] = [{ type: "GAME_STARTED", turnOrder }, ...prep.events];
   return { ...aceptada(prep.state, events), privateEvents } as ApplyResult;

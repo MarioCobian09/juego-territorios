@@ -37,6 +37,21 @@ const DIBUJOS = {
       <path d="M16 14l2 4 4 .5-3 3 1 4.5-4-2.4-4 2.4 1-4.5-3-3 4-.5z" fill="#fff" />
     </>
   ),
+  bomba: (
+    <>
+      <circle cx="14" cy="20" r="9" fill="#2b2f3a" />
+      <rect x="17" y="8" width="6" height="6" rx="1" fill="#2b2f3a" transform="rotate(40 20 11)" />
+      <path d="M22 9c2-4 5-3 6-1" stroke="#8a5a2b" strokeWidth="2" fill="none" />
+      <circle cx="28" cy="8" r="3" fill="#f08a1d" />
+      <circle cx="11" cy="17" r="2.5" fill="#fff" opacity="0.6" />
+    </>
+  ),
+  escudo: (
+    <>
+      <path d="M16 3l11 4v8c0 7-4.5 11.5-11 14C9.5 26.5 5 22 5 15V7z" fill="#3b55b0" />
+      <path d="M16 8l6 2.2V15c0 4-2.5 7-6 8.6z" fill="#8ea2e6" />
+    </>
+  ),
   mision: (
     <>
       <circle cx="16" cy="16" r="13" fill="#d6423b" />

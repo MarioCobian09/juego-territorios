@@ -4,6 +4,7 @@
 import type { Action, Card, CardId, GameState, PlayerId, TerritoryId } from "../protocol/tipos";
 import { neighbors } from "../maps/registro";
 import { connectedOwned, mapOf, ownedBy } from "./consultas";
+import { costas, objetivosBlindaje, objetivosBomba, porPuerto } from "./dinamicas";
 import { colocacionPendiente } from "./preparacion";
 import { bloqueoDeTurno, isValidSet } from "./refuerzo";
 
@@ -109,6 +110,16 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
     }
   }
 
+  // Dinámicas de mapa.
+  if (state.dynamics && !bloqueoDeTurno(state, p, true, { canje: true, porColocar: false })) {
+    if (fase === "REINFORCE" || fase === "ATTACK") {
+      for (const territory of objetivosBomba(state, p))
+        acciones.push({ type: "BOMB", territory });
+    }
+    for (const territory of objetivosBlindaje(state, p))
+      acciones.push({ type: "SHIELD", territory });
+  }
+
   // Lo demás exige no tener canje obligatorio ni ejércitos por colocar.
   if (bloqueoDeTurno(state, p, true, { canje: true, porColocar: true })) return acciones;
 
@@ -117,7 +128,11 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
     for (const from of ownedBy(state, p)) {
       const ejercitos = state.territories[from]?.armies ?? 0;
       if (ejercitos < 2) continue;
-      for (const to of neighbors(mapa, from)) {
+      const destinos = new Set(neighbors(mapa, from));
+      if (from === state.dynamics?.port) {
+        for (const t of costas(state)) if (porPuerto(state, p, from, t)) destinos.add(t);
+      }
+      for (const to of destinos) {
         const dueno = state.territories[to]?.owner;
         if (dueno === undefined || dueno === null || dueno === p) continue;
         for (let dice = 1; dice <= Math.min(3, ejercitos - 1); dice++) {

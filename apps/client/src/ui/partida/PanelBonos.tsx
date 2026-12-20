@@ -5,6 +5,8 @@ import { continentesDelMapa } from "../../sesion/comun/continentes";
 export function PanelBonos({ vista }: { vista: Vista }) {
   const { territories, players } = vista.publico;
   const continentes = continentesDelMapa(vista.publico.config.mapId);
+  const nombreDe = (id: string) =>
+    continentes.flatMap((c) => c.territorios).find((t) => t.id === id)?.nombre ?? id;
   const hechos = vista.publico.tradesCount;
   const valores = Array.from({ length: Math.max(6, hechos + 1) }, (_, i) =>
     vista.ayudas.valorCanje(i),
@@ -17,6 +19,16 @@ export function PanelBonos({ vista }: { vista: Vista }) {
         Al empezar tu turno recibes uno por cada 3 territorios que tengas (mínimo 3), más el bono de
         cada zona completa y lo que canjees con cartas.
       </p>
+      {vista.publico.dynamics && (
+        <>
+          <h3>Dinámicas de mapa</h3>
+          <p className="detalle">
+            💣 Arsenal ({nombreDe(vista.publico.dynamics.arsenal)}): si es tuyo al empezar tu turno,
+            recibes una bomba. ⚓ Puerto ({nombreDe(vista.publico.dynamics.port)}): desde él atacas
+            una costa lejana. 🛡 Con una zona completa puedes blindar un territorio.
+          </p>
+        </>
+      )}
       <h3>Zonas</h3>
       <p className="detalle">
         Si al empezar tu turno controlas todos los territorios de una zona, recibes su bono en

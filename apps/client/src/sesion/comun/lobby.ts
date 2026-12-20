@@ -58,6 +58,8 @@ export interface AjustesSala {
   dadosDefensor: GameConfig["defenderDice"];
   /** Cuartel General: si la capital la elige cada quien o sola. */
   capital: NonNullable<GameConfig["hqChoice"]>;
+  /** Dinámicas de mapa (ADR-0043). */
+  dinamicas: boolean;
 }
 
 export const RONDAS_POR_DEFECTO = 20;
@@ -81,6 +83,7 @@ export function ajustesDeSala(c: GameConfig): AjustesSala {
     colocacion: c.initialPlacement,
     dadosDefensor: c.defenderDice,
     capital: c.hqChoice ?? "secret",
+    dinamicas: c.dynamics ?? false,
   };
 }
 
@@ -138,6 +141,7 @@ export function accionDeCambio(
     config.hqChoice = "secret";
   }
   if (cambio.capital !== undefined) config.hqChoice = cambio.capital;
+  if (cambio.dinamicas !== undefined) config.dynamics = cambio.dinamicas;
   if (
     cambio.modo !== undefined ||
     cambio.rondas !== undefined ||

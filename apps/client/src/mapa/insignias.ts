@@ -229,7 +229,12 @@ export function crearCapaInsignias(
           i.marca.append(el("circle", { r: "8", cx: "-15", cy: "-11" }), signo);
           i.g.appendChild(i.marca);
         }
-        if (i.marca) i.marca.style.display = e.marca ? "" : "none";
+        if (i.marca) {
+          i.marca.style.display = e.marca ? "" : "none";
+          const signo = i.marca.querySelector("text");
+          if (e.marca && signo && signo.textContent !== e.marca) signo.textContent = e.marca;
+          i.marca.classList.toggle("dinamica", !!e.marca && e.marca !== "✓");
+        }
         if ((e.adorno ?? "") !== (i.codigoAdorno ?? "")) {
           if (!i.adorno) {
             i.adorno = el("g", { class: "insignia-adorno" });

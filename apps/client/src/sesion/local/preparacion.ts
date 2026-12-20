@@ -93,6 +93,7 @@ export interface AjustesPreparacion {
   dados?: GameConfig["defenderDice"];
   /** Cuartel General: si la capital la elige cada quien o sola. */
   capital?: NonNullable<GameConfig["hqChoice"]>;
+  dinamicas?: boolean;
 }
 
 /**
@@ -119,6 +120,7 @@ export function construirConfig(a: AjustesPreparacion): GameConfig {
   if (a.colocacion !== undefined) config.initialPlacement = a.colocacion;
   if (a.dados !== undefined) config.defenderDice = a.dados;
   if (a.capital !== undefined) config.hqChoice = a.capital;
+  if (a.dinamicas) config.dynamics = true;
   return config;
 }
 

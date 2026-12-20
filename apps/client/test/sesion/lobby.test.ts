@@ -106,6 +106,7 @@ describe("ajustes y UPDATE_CONFIG", () => {
       reparto: lim.territoryDistribution,
       colocacion: lim.initialPlacement,
       capital: "secret",
+      dinamicas: false,
       dadosDefensor: lim.defenderDice,
     });
   });

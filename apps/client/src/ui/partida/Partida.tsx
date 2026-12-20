@@ -75,6 +75,7 @@ import { SeccionPartida, textoTiempo } from "./SeccionPartida";
 import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelBonos } from "./PanelBonos";
+import { Dinamicas } from "./Dinamicas";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
 import { Registro } from "./Registro";
@@ -1515,6 +1516,16 @@ function PartidaActiva({
               </span>
             )}
           </button>
+        )}
+        {!espectador && !hayBatalla && (remoto || humano === visor) && (
+          <Dinamicas
+            vista={vista}
+            nombres={nombres}
+            alElegir={(accion) => {
+              const r = sesion.enviar(visor, accion);
+              if (!r.ok) setAviso("La jugada no se pudo aplicar. Inténtalo de nuevo.");
+            }}
+          />
         )}
         <BotonVelocidad />
         {remoto && <Plazo sesion={sesion} pausado={hayBatalla} />}

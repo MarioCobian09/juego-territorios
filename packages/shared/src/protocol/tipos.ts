@@ -62,6 +62,21 @@ export interface GameConfig {
   // Sala
   allowSpectators: boolean;
   fogOfWar: boolean; // variante futura
+  /** Dinámicas de mapa: arsenal, puerto y fortaleza (ADR-0043). Apagadas por defecto. */
+  dynamics?: boolean;
+}
+
+export interface Dinamicas {
+  arsenal: TerritoryId;
+  port: TerritoryId;
+  /** Quién tiene una bomba sin usar. */
+  bombs: PlayerId[];
+  /** Quién la usó y en su próximo turno no recibe otra. */
+  resting: PlayerId[];
+  /** Territorio blindado de cada quien, hasta que empieza su turno. */
+  shields: Record<PlayerId, TerritoryId>;
+  /** Costa lejana atacada por el puerto en este turno. */
+  portTarget: TerritoryId | null;
 }
 
 /** Qué se hace con un jugador ausente: juega un bot por él o se saltan sus turnos (ADR-0031). */
@@ -106,6 +121,9 @@ export type Action =
   | { type: "MOVE_AFTER_CONQUEST"; count: number }
   | { type: "FORTIFY"; from: TerritoryId; to: TerritoryId; count: number }
   | { type: "REINOS"; jugada: JugadaReinos } // modo Reinos (SPEC-REG-004)
+  // Dinámicas de mapa
+  | { type: "BOMB"; territory: TerritoryId }
+  | { type: "SHIELD"; territory: TerritoryId }
   | { type: "END_PHASE" }; // refuerzo→ataque (si ya colocó todo), ataque→fortificar, fortificar→fin del turno
 
 // --- Eventos (SPEC-ARQ-002 §3) ---
@@ -144,7 +162,12 @@ export type GameEvent =
       defenderDice: number[];
       attackerLosses: number;
       defenderLosses: number;
+      /** El defensor estaba blindado: sus dados ya incluyen el +1. */
+      shielded?: boolean;
     }
+  | { type: "BOMB_GRANTED"; player: PlayerId }
+  | { type: "BOMB_DROPPED"; player: PlayerId; territory: TerritoryId; removed: number }
+  | { type: "SHIELD_RAISED"; player: PlayerId; territory: TerritoryId }
   | {
       type: "TERRITORY_CONQUERED";
       territory: TerritoryId;
@@ -223,6 +246,8 @@ export interface PublicGameState {
   pendingConquestMove: { from: TerritoryId; to: TerritoryId; min: number; max: number } | null;
   pendingDefense: { territory: TerritoryId; deadline: number } | null;
   headquarters: Record<PlayerId, TerritoryId> | null; // visible tras HQ_REVEALED
+  /** Solo con las dinámicas de mapa activadas. */
+  dynamics?: Dinamicas;
   tradesCount: number;
   conqueredThisTurn: boolean;
   spectators: number;

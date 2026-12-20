@@ -75,6 +75,7 @@ export function Preparar() {
   const [colocacion, setColocacion] = useState<GameConfig["initialPlacement"] | null>(null);
   const [dados, setDados] = useState<GameConfig["defenderDice"] | null>(null);
   const [capital, setCapital] = useState<NonNullable<GameConfig["hqChoice"]> | null>(null);
+  const [dinamicas, setDinamicas] = useState(false);
 
   const mapa = mapas.find((m) => m.id === mapaId);
   const minJug = mapa?.jugadoresMin ?? 2;
@@ -97,6 +98,7 @@ export function Preparar() {
       ...(colocacion ? { colocacion } : {}),
       ...(dados ? { dados } : {}),
       ...(capital ? { capital } : {}),
+      ...(dinamicas ? { dinamicas } : {}),
     });
   const validacion = validarPreparacion(configDe(tipoModo), jugadores);
 
@@ -176,6 +178,7 @@ export function Preparar() {
         if (c.colocacion) setColocacion(c.colocacion);
         if (c.dadosDefensor) setDados(c.dadosDefensor);
         if (c.capital) setCapital(c.capital);
+        if (c.dinamicas !== undefined) setDinamicas(c.dinamicas);
       },
     },
   };
