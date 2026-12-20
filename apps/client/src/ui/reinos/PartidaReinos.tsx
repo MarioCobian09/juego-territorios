@@ -21,6 +21,7 @@ import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Chat, useChatNuevo } from "../Chat";
 import { comoRemota } from "../usarSesion";
+import { IconoHud } from "../iconos/IconoHud";
 import { BotonVelocidad } from "../partida/BotonVelocidad";
 import { GirarTelefono } from "../partida/GirarTelefono";
 import { PanelAjustes } from "../partida/PanelAjustes";
@@ -476,25 +477,25 @@ export function PartidaReinos({
       <nav className="hud-botones" aria-label="Ajustes de la partida">
         <button
           type="button"
-          className="hud-boton"
+          className="hud-boton cuadrado"
           aria-label="Ajustes"
           title="Sonido, música y salir"
           aria-pressed={ajustes}
           onClick={() => setAjustes(true)}
         >
-          <span aria-hidden="true">⚙</span>
+          <IconoHud nombre="ajustes" activo={ajustes} />
         </button>
         <BotonVelocidad />
         {remota && (
           <button
             type="button"
-            className="hud-boton con-cuenta"
+            className="hud-boton cuadrado con-cuenta"
             aria-label={chat.sinLeer > 0 ? `Chat, ${chat.sinLeer} sin leer` : "Chat"}
             title="Chat"
             aria-pressed={panel === "chat"}
             onClick={() => setPanel(panel === "chat" ? null : "chat")}
           >
-            <span aria-hidden="true">💬</span>
+            <IconoHud nombre="chat" activo={panel === "chat"} />
             {chat.sinLeer > 0 && (
               <span className="sin-leer" aria-hidden="true">
                 {chat.sinLeer}

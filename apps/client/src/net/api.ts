@@ -118,8 +118,14 @@ export async function consultarSala(
 export async function pedirCronica(
   codigo: string,
   op: OpcionesApi = {},
+  /** Token de mi asiento: con él se puede pedir también la de la partida en curso. */
+  token?: string,
 ): Promise<GameEvent[] | null> {
-  const r = await pedir(`/api/salas/${encodeURIComponent(codigo)}/cronica`, { method: "GET" }, op);
+  const r = await pedir(
+    `/api/salas/${encodeURIComponent(codigo)}/cronica`,
+    { method: "GET", ...(token ? { headers: { "x-asiento": token } } : {}) },
+    op,
+  );
   if (r.status !== 200) return null;
   const c = await json(r);
   return esObjeto(c) && Array.isArray(c.eventos) ? (c.eventos as GameEvent[]) : null;

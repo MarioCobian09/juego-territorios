@@ -2930,13 +2930,13 @@ button.carta-juego:hover {
 }
 
 /* Pantallas muy bajas (teléfono con la barra del navegador a la vista): botones más pequeños. */
-@media (max-height: 380px) {
+@media (max-height: 420px) {
   .hud-botones {
     gap: 4px;
   }
   .hud-botones .hud-boton {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     font-size: 1rem;
   }
 }

@@ -143,9 +143,10 @@ export interface Repositorio {
   consultarPartida(codigo: string): Promise<ResumenGuardado | null>;
   /**
    * Eventos públicos, en orden, de una partida **terminada** (estadísticas y repetición), o `null` si no
-   * existe o no ha acabado.
+   * existe o no ha acabado. Con el `tokenHash` de un asiento de la partida, también mientras se juega
+   * (estadísticas en vivo, ADR-0040).
    */
-  cronica(codigo: string): Promise<GameEvent[] | null>;
+  cronica(codigo: string, tokenHash?: string): Promise<GameEvent[] | null>;
   /** ¿Algún registro (en cualquier estado) usa ya este código de sala? */
   existeCodigo(codigo: string): Promise<boolean>;
   /** Borra las partidas sin cambios desde antes de `antesDe` (ms). Devuelve cuántas. */
@@ -352,14 +353,23 @@ class RepositorioSqlite implements Repositorio {
     };
   }
 
-  async cronica(codigo: string): Promise<GameEvent[] | null> {
+  async cronica(codigo: string, tokenHash?: string): Promise<GameEvent[] | null> {
     const f = await this.#db
-      .select({ id: partidas.id })
+      .select({ id: partidas.id, estado: partidas.estado })
       .from(partidas)
-      .where(and(eq(partidas.codigo, codigo), eq(partidas.estado, "terminada")))
+      .where(and(eq(partidas.codigo, codigo), inArray(partidas.estado, ["curso", "terminada"])))
       .limit(1);
     const id = f[0]?.id;
     if (id === undefined) return null;
+    if (f[0]?.estado === "curso") {
+      if (tokenHash === undefined) return null;
+      const propio = await this.#db
+        .select({ player: asientos.playerId })
+        .from(asientos)
+        .where(and(eq(asientos.partidaId, id), eq(asientos.tokenHash, tokenHash)))
+        .limit(1);
+      if (propio.length === 0) return null;
+    }
     const filas = await this.#db
       .select({ eventos: acciones.eventos })
       .from(acciones)

@@ -21,7 +21,7 @@ export interface GestorSalas {
     codigo: string,
   ): (ResumenSala & { roomId: string }) | null | Promise<(ResumenSala & { roomId: string }) | null>;
   /** Eventos públicos de una partida terminada, o null. */
-  cronica?(codigo: string): Promise<GameEvent[] | null>;
+  cronica?(codigo: string, token?: string): Promise<GameEvent[] | null>;
 }
 
 /** Cuerpo de `GET /api/salas/:codigo`. */
@@ -96,13 +96,17 @@ export function crearApp(gestor: GestorSalas, opciones: OpcionesApp = {}): Expre
     res.json(cuerpo);
   });
 
-  // Estadísticas y repetición: solo eventos públicos y solo cuando la partida ya terminó.
+  // Estadísticas y repetición: solo eventos públicos. Terminada, con el código basta; en curso hace
+  // falta el token de un asiento (cabecera, nunca en la dirección).
   app.get(
     "/api/salas/:codigo/cronica",
     frenarConsultas,
     async (req: Request, res: Response) => {
       const codigo = String(req.params["codigo"] ?? "").toUpperCase();
-      const eventos = esCodigoValido(codigo) ? ((await gestor.cronica?.(codigo)) ?? null) : null;
+      const token = req.get("x-asiento");
+      const eventos = esCodigoValido(codigo)
+        ? ((await gestor.cronica?.(codigo, token)) ?? null)
+        : null;
       if (eventos === null) res.status(404).json({ error: "Partida no encontrada o sin terminar" });
       else res.json({ eventos });
     },

@@ -449,6 +449,12 @@ async function principal(): Promise<void> {
   log(
     `los tres humanos jugaron su primer turno completo (plazos agotados en la primera vuelta: ${[...agotadosA].join(", ") || "ninguno"})`,
   );
+  // Estadísticas en vivo: la crónica de la partida en curso llega con el asiento (ADR-0040).
+  const deAnf = humanos[0]!.page;
+  await deAnf.getByRole("button", { name: "Estadísticas" }).click({ force: true });
+  await deAnf.getByRole("columnheader", { name: "Conquistas" }).waitFor({ state: "attached" });
+  await deAnf.getByRole("button", { name: "Cerrar" }).click();
+  log("estadísticas en vivo con las batallas");
   for (const h of humanos) {
     const veces: Record<string, number> = {};
     for (const p of h.est.pasos) veces[p] = (veces[p] ?? 0) + 1;

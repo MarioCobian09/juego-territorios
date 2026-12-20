@@ -1,5 +1,6 @@
 // Persistencia (Fase 2, Tarea 6; SPEC-ARQ-001 CA-3, D10, D14): repositorio SQLite, guardado antes
 // de transmitir, reversión si falla, recuperación tras reiniciar y arrastres de la Tarea 5.
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1159,6 +1160,16 @@ describe("cerrar() y eliminación de la sala", () => {
     expect(m.ctl.borrados).toBe(1);
     expect(await repo.existeCodigo("ABC234")).toBe(false);
     expect(await repo.cargarActivas()).toEqual([]);
+  });
+
+  it("la crónica de una partida en curso solo se la lleva quien tiene asiento en ella", async () => {
+    const repo = await repoMemoria();
+    const m = await crearMundo({ repo, config: CONFIG_CORTA });
+    const tokens = await arrancarP(m, 1, 2);
+    const hash = createHash("sha256").update(tokens["c1"] as string).digest("hex");
+    expect(await repo.cronica("ABC234")).toBeNull();
+    expect(await repo.cronica("ABC234", "otro")).toBeNull();
+    expect((await repo.cronica("ABC234", hash))?.length).toBeGreaterThan(0);
   });
 
   it("una partida terminada sin nadie conectado se elimina a los 30 min y borra su fila; con alguien conectado no", async () => {

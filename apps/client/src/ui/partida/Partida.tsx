@@ -69,7 +69,9 @@ import { useAmbiente } from "../useAmbiente";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
+import { IconoHud } from "../iconos/IconoHud";
 import { EsperaPreparacion } from "./EsperaPreparacion";
+import { EstadisticasDePartida } from "./EstadisticasDePartida";
 import { SeccionPartida, textoTiempo } from "./SeccionPartida";
 import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
@@ -208,6 +210,7 @@ function PartidaActiva({
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  const [verEstadisticas, setVerEstadisticas] = useState(false);
   /** Vista de zonas (el mapa pintado por bono) y la zona elegida en ella. */
   const [zonas, setZonas] = useState<{ elegida: string | null } | null>(null);
   const listaZonas = useMemo(() => continentesDelMapa(partida.mapa), [partida.mapa]);
@@ -465,7 +468,7 @@ function PartidaActiva({
   useAmbiente(fuerzas, visor, espectador || p0.status !== "IN_TURN" || (p0.round ?? 1) < 2);
   useSonidos({
     fase: etapaDePaso(paso, vista.publico.phase).actual,
-    menuAbierto: panel !== null || ajustes,
+    menuAbierto: panel !== null || ajustes || verEstadisticas,
     luchando: batalla !== null || ataqueAuto !== null,
     deBot,
   });
@@ -657,6 +660,7 @@ function PartidaActiva({
 
   const cancelar = (): void => {
     if (ajustes) setAjustes(false);
+    if (verEstadisticas) setVerEstadisticas(false);
     else if (viendoZonas) setZonas(null);
     else if (viendoMision) setMision(null);
     else if (panel !== null) setPanel(null);
@@ -1358,6 +1362,14 @@ function PartidaActiva({
           alTerminar={() => setCanjeVisto(canje.clave)}
         />
       )}
+      {verEstadisticas && (
+        <EstadisticasDePartida
+          sesion={sesion}
+          codigo={remoto ? codigoSala : null}
+          publico={publico}
+          alCerrar={() => setVerEstadisticas(false)}
+        />
+      )}
       {ajustes && (
         <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
           {ajustesDePartida}
@@ -1414,16 +1426,16 @@ function PartidaActiva({
       <nav className="hud-botones" aria-label="Información de la partida">
         {(
           [
-            ["jugadores", "Jugadores", "👥"],
-            ["bonos", "Bonos por zona", "🏅"],
-            ...(espectador ? [] : ([["cartas", "Mis cartas", "🃏"]] as const)),
-            ...(hayMisiones && !espectador ? ([["mision", "Misión", "🎯"]] as const) : []),
+            ["jugadores", "Jugadores", "jugadores"],
+            ["bonos", "Bonos por zona", "bonos"],
+            ...(espectador ? [] : ([["cartas", "Mis cartas", "cartas"]] as const)),
+            ...(hayMisiones && !espectador ? ([["mision", "Misión", "mision"]] as const) : []),
           ] as const
         ).map(([id, texto, icono]) => (
           <button
             key={id}
             type="button"
-            className="hud-boton"
+            className="hud-boton cuadrado"
             aria-label={texto}
             title={texto}
             aria-pressed={
@@ -1445,23 +1457,38 @@ function PartidaActiva({
               setPanel(panel === id ? null : id);
             }}
           >
-            <span aria-hidden="true">{icono}</span>
+            <IconoHud
+              nombre={icono}
+              activo={
+                id === "bonos" ? viendoZonas : id === "mision" && viendoMision ? true : panel === id
+              }
+            />
           </button>
         ))}
         <button
           type="button"
-          className="hud-boton"
+          className="hud-boton cuadrado"
+          aria-label="Estadísticas"
+          title="Estadísticas"
+          aria-pressed={verEstadisticas}
+          onClick={() => setVerEstadisticas(true)}
+        >
+          <IconoHud nombre="estadisticas" activo={verEstadisticas} />
+        </button>
+        <button
+          type="button"
+          className="hud-boton cuadrado"
           aria-label="Nombres de territorios"
           title="Nombres de territorios"
           aria-pressed={verNombres}
           onClick={() => setVerNombres(!verNombres)}
         >
-          <span aria-hidden="true">Aa</span>
+          <IconoHud nombre="mundo" activo={verNombres} />
         </button>
         {remota && (
           <button
             type="button"
-            className="hud-boton con-cuenta"
+            className="hud-boton cuadrado con-cuenta"
             aria-label={chat.sinLeer > 0 ? `Chat, ${chat.sinLeer} sin leer` : "Chat"}
             title="Chat"
             aria-pressed={panel === "chat"}
@@ -1470,7 +1497,7 @@ function PartidaActiva({
               setPanel(panel === "chat" ? null : "chat");
             }}
           >
-            <span aria-hidden="true">💬</span>
+            <IconoHud nombre="chat" activo={panel === "chat"} />
             {chat.sinLeer > 0 && (
               <span className="sin-leer" aria-hidden="true">
                 {chat.sinLeer}
@@ -1487,13 +1514,13 @@ function PartidaActiva({
         )}
         <button
           type="button"
-          className="hud-boton"
+          className="hud-boton cuadrado"
           aria-label="Ajustes"
           title="Sonido, música y salir"
           aria-pressed={ajustes}
           onClick={() => setAjustes(true)}
         >
-          <span aria-hidden="true">⚙</span>
+          <IconoHud nombre="ajustes" activo={ajustes} />
         </button>
       </nav>
       {chat.globo && (

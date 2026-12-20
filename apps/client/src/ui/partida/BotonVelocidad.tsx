@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { alCambiarVelocidad, cambiarVelocidad, velocidad } from "../../estado/velocidad";
+import { IconoHud } from "../iconos/IconoHud";
 
 /** Alterna la velocidad de las animaciones: normal (×1) o el doble (×2). */
 export function BotonVelocidad() {
@@ -8,7 +9,7 @@ export function BotonVelocidad() {
   return (
     <button
       type="button"
-      className={`hud-boton boton-velocidad${doble ? " activo" : ""}`}
+      className={`hud-boton cuadrado boton-velocidad${doble ? " activo" : ""}`}
       aria-label="Animaciones al doble de velocidad"
       title={
         doble ? "Animaciones al doble (toca para normal)" : "Animaciones normales (toca para ×2)"
@@ -16,7 +17,7 @@ export function BotonVelocidad() {
       aria-pressed={doble}
       onClick={() => cambiarVelocidad(doble ? 1 : 2)}
     >
-      <span aria-hidden="true">×{v}</span>
+      <IconoHud nombre={doble ? "x2" : "x1"} activo={doble} />
     </button>
   );
 }
