@@ -24,7 +24,7 @@ import { comoRemota } from "../usarSesion";
 import { BotonVelocidad } from "../partida/BotonVelocidad";
 import { GirarTelefono } from "../partida/GirarTelefono";
 import { PanelAjustes } from "../partida/PanelAjustes";
-import { PanelAnfitrion } from "../partida/PanelAnfitrion";
+import { SeccionPartida } from "../partida/SeccionPartida";
 import { Plazo } from "../partida/Plazo";
 import { VotacionAusente } from "../partida/VotacionAusente";
 import { Tutorial } from "../tutorial/Tutorial";
@@ -58,7 +58,7 @@ import "./reinos.css";
 import "./escenas.css";
 
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
-type Panel = "chat" | "anfitrion";
+type Panel = "chat";
 
 const SIN_PAUSA: OpcionesJugarBots = { sinPausa: true };
 /** Pasar con la carta sin usar pide un segundo toque antes de estos ms. */
@@ -502,18 +502,6 @@ export function PartidaReinos({
             )}
           </button>
         )}
-        {esAnfitrion && (
-          <button
-            type="button"
-            className="hud-boton"
-            aria-label="Panel del anfitrión"
-            title="Panel del anfitrión"
-            aria-pressed={panel === "anfitrion"}
-            onClick={() => setPanel(panel === "anfitrion" ? null : "anfitrion")}
-          >
-            <span aria-hidden="true">🛠</span>
-          </button>
-        )}
         {auto && !remoto && humano !== null && (
           <button type="button" className="hud-boton" onClick={() => pasarABot(humano)}>
             Auto (desarrollo)
@@ -531,20 +519,31 @@ export function PartidaReinos({
           <div className="velo-panel" aria-hidden="true" onClick={() => setPanel(null)} />
           <aside className="partida-lateral abierto">
             {panel === "chat" && remota && <Chat sesion={remota} jugadores={publico.players} />}
-            {panel === "anfitrion" && esAnfitrion && (
-              <PanelAnfitrion
-                vista={vista}
-                actual={quienJuega ?? decide[0] ?? visor}
-                alTerminarTurno={() => {
-                  sesion.enviar(visor, { type: "SKIP_TURN" });
-                  setPanel(null);
-                }}
-              />
-            )}
           </aside>
         </>
       )}
-      {ajustes && <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio} />}
+      {ajustes && (
+        <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
+          {esAnfitrion && !fin && (
+            <SeccionPartida
+              tiempo={{
+                valor: publico.config.turnTimerSeconds,
+                alCambiar: (seconds) => {
+                  sesion.enviar(visor, { type: "SET_TURN_TIMER", seconds });
+                },
+              }}
+              turno={{
+                nombre: publico.players[quienJuega ?? decide[0] ?? visor]?.name ?? "—",
+                deTodos: false,
+                alTerminar: () => {
+                  sesion.enviar(visor, { type: "SKIP_TURN" });
+                  setAjustes(false);
+                },
+              }}
+            />
+          )}
+        </PanelAjustes>
+      )}
       {leccion && (
         <Tutorial
           modo={publico.config.mode}

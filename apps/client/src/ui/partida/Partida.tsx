@@ -69,7 +69,8 @@ import { useAmbiente } from "../useAmbiente";
 import { BotonPrincipal } from "./BotonPrincipal";
 import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
-import { PanelAnfitrion } from "./PanelAnfitrion";
+import { EsperaPreparacion } from "./EsperaPreparacion";
+import { SeccionPartida, textoTiempo } from "./SeccionPartida";
 import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelBonos } from "./PanelBonos";
@@ -87,7 +88,7 @@ import { crearNombres, describirMision, lineaEstado } from "./textos";
 import { autoActivo } from "../../ayudaAuto";
 import "./partida.css";
 
-type PanelLateral = "chat" | "jugadores" | "bonos" | "cartas" | "mision" | "anfitrion";
+type PanelLateral = "chat" | "jugadores" | "bonos" | "cartas" | "mision";
 
 /** La sesión local, si es capaz de mover a los bots (la de pruebas puede no serlo). */
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
@@ -269,7 +270,7 @@ function PartidaActiva({
     partida.local ?? humano ?? confirmado ?? humanos[0]?.id ?? partida.jugadores[0]?.id ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vista = useMemo(() => sesion.vista(visor), [sesion, visor, version]);
-  /** Anfitrión de una partida en línea ya empezada: tiene el panel de ayuda. */
+  /** Anfitrión de una partida en línea: en Ajustes puede cambiar cosas de la partida. */
   const esAnfitrion = remoto && vista.publico.players[visor]?.isHost === true;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const registro = useMemo(() => sesion.eventos(), [sesion, version]);
@@ -303,6 +304,10 @@ function PartidaActiva({
     !(vista.publico.status === "IN_TURN" && hayTransicion())
       ? { clave: claveAviso, jugador: actorAhora }
       : null;
+  const avisoAjenoAlElegir =
+    vista.publico.status === "SETUP_CLAIM" &&
+    avisoPreparacion !== null &&
+    avisoPreparacion.jugador !== visor;
   const rotuloPreparacion =
     vista.publico.status === "SETUP_CLAIM"
       ? "Elegir territorios"
@@ -333,6 +338,10 @@ function PartidaActiva({
             ? `Un bot juega por ${quien} hasta que vuelva.`
             : `Se saltan los turnos de ${quien} hasta que vuelva.`,
         );
+      }
+      const cambiado = registro.slice(-nuevos).find((e) => e.type === "CONFIG_CHANGED");
+      if (cambiado && cambiado.type === "CONFIG_CHANGED") {
+        setNoticia(`Tiempo por turno: ${textoTiempo(cambiado.turnTimerSeconds).toLowerCase()}.`);
       }
       const agotado = registro.slice(-nuevos).find((e) => e.type === "TURN_TIMED_OUT");
       if (agotado && agotado.type === "TURN_TIMED_OUT") {
@@ -373,6 +382,13 @@ function PartidaActiva({
   }, []);
   const resalte = resaltados(paso, vista);
   const estado = estadoMapa(vista, ui, paso, resalte);
+  // Mi capital elegida, visible solo para mí mientras coloco (las demás siguen ocultas).
+  const yoVisor = vista.publico.players[visor];
+  const miCapital = vista.capital;
+  if (miCapital && yoVisor && (remoto ? !espectador : humano !== null || humanos.length === 1)) {
+    const e = estado[miCapital];
+    if (e) estado[miCapital] = { ...e, cuartel: infoColor(yoVisor.color).css };
+  }
 
   // En línea la batalla se abre al llegar los eventos (también para quien defiende); en local, en despachar.
   const {
@@ -737,6 +753,44 @@ function PartidaActiva({
       : `Turno ${publico.turn}`;
   const idActivo = actorAhora;
   const activo = publico.players[idActivo] ?? publico.players[visor];
+  // ⚙ «Partida»: en línea la ve el anfitrión; en un mismo dispositivo, solo los dados si hay dos o más.
+  const idAnfitrion = publico.turnOrder.find((id) => publico.players[id]?.isHost === true);
+  const puedeAjustar =
+    !fin && (remoto ? esAnfitrion : humanos.length > 1 && idAnfitrion !== undefined);
+  const quienAjusta = remoto ? visor : (idAnfitrion ?? visor);
+  const ajustesDePartida = puedeAjustar ? (
+    <SeccionPartida
+      {...(publico.config.mode.type !== "reinos"
+        ? {
+            dados: publico.config.defenderDice,
+            alCambiarDados: (mode) => {
+              sesion.enviar(quienAjusta, { type: "SET_DEFENDER_DICE", mode });
+            },
+          }
+        : {})}
+      {...(remoto
+        ? {
+            tiempo: {
+              valor: publico.config.turnTimerSeconds,
+              alCambiar: (seconds: number | null) => {
+                sesion.enviar(quienAjusta, { type: "SET_TURN_TIMER", seconds });
+              },
+            },
+            turno: {
+              nombre: publico.players[actorAhora]?.name ?? "—",
+              deTodos:
+                publico.status === "SETUP_HQ" ||
+                (publico.status === "SETUP_PLACE" &&
+                  publico.config.initialPlacement === "simultaneous"),
+              alTerminar: () => {
+                sesion.enviar(visor, { type: "SKIP_TURN" });
+                setAjustes(false);
+              },
+            },
+          }
+        : {})}
+    />
+  ) : null;
   const esperaA =
     decide
       .filter((id) => id !== visor)
@@ -1254,7 +1308,7 @@ function PartidaActiva({
         !enTransicion &&
         !cartelEliminado &&
         // Con la carta delante, el turno ajeno no se anuncia encima (la desmontaría una y otra vez).
-        !(cartaPendiente && avisoPreparacion.jugador !== visor) && (
+        !(cartaPendiente && avisoAjenoAlElegir) && (
           <TransicionTurno
             key={avisoPreparacion.clave}
             jugadores={publico.turnOrder.map(jugadorTransicion)}
@@ -1304,7 +1358,11 @@ function PartidaActiva({
           alTerminar={() => setCanjeVisto(canje.clave)}
         />
       )}
-      {ajustes && <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio} />}
+      {ajustes && (
+        <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
+          {ajustesDePartida}
+        </PanelAjustes>
+      )}
       {etiquetaOrigen !== null && (
         <div className="etiquetas-ataque" aria-hidden="true">
           {/* La misma tarjeta que la de abajo al colocar (TarjetaInferior), en fila. */}
@@ -1360,7 +1418,6 @@ function PartidaActiva({
             ["bonos", "Bonos por zona", "🏅"],
             ...(espectador ? [] : ([["cartas", "Mis cartas", "🃏"]] as const)),
             ...(hayMisiones && !espectador ? ([["mision", "Misión", "🎯"]] as const) : []),
-            ...(esAnfitrion ? ([["anfitrion", "Panel del anfitrión", "🛠"]] as const) : []),
           ] as const
         ).map(([id, texto, icono]) => (
           <button
@@ -1490,7 +1547,7 @@ function PartidaActiva({
         mision === null &&
         !enTransicion &&
         !hayBatalla &&
-        (avisoPreparacion === null || avisoPreparacion.jugador !== visor) &&
+        (avisoPreparacion === null || avisoAjenoAlElegir) &&
         cartelEliminado === null && (
           <RevelarMision
             key={`${visor}-${vista.mision.id}`}
@@ -1506,9 +1563,16 @@ function PartidaActiva({
         (vista.publico.status === "SETUP_HQ" ||
           (vista.publico.status === "SETUP_PLACE" &&
             vista.publico.config.initialPlacement === "simultaneous")) && (
-          <p className="espera-preparacion" role="status">
-            Listo. Esperando a los demás jugadores…
-          </p>
+          <EsperaPreparacion
+            jugadores={publico.turnOrder.map((id) => ({
+              id,
+              nombre: publico.players[id]?.name ?? id,
+              color: publico.players[id]?.color ?? "red",
+            }))}
+            listos={publico.setupDone ?? []}
+            accion={publico.status === "SETUP_HQ" ? "eligiendo capital" : "colocando"}
+            yo={visor}
+          />
         )}
       <div className="partida-cuerpo">
         {/* Cartas, jugadores y misión: ventana grande al centro; tocar fuera la cierra (ADR-0029). */}
@@ -1533,18 +1597,6 @@ function PartidaActiva({
           {tipoPanel === "chat" && remota && <Chat sesion={remota} jugadores={publico.players} />}
           {tipoPanel === "jugadores" && <PanelJugadores vista={vista} actual={actorAhora} />}
           {tipoPanel === "bonos" && <PanelBonos vista={vista} />}
-          {tipoPanel === "anfitrion" && esAnfitrion && (
-            <PanelAnfitrion
-              vista={vista}
-              actual={actorAhora}
-              alTerminarTurno={() => {
-                sesion.enviar(visor, { type: "SKIP_TURN" });
-              }}
-              alCambiarDados={(modo) => {
-                sesion.enviar(visor, { type: "SET_DEFENDER_DICE", mode: modo });
-              }}
-            />
-          )}
           {tipoPanel === "cartas" &&
             (verPrivado ? (
               <PanelCartas vista={vista} nombres={nombres} />

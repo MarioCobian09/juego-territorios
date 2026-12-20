@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { sonar } from "../../audio/efectos";
 import {
   alCambiarAudio,
@@ -15,7 +15,16 @@ import {
 import "./transicion.css";
 
 /** Menú de la partida: volumen de la música y de los efectos, silencio y salir (ADR-0030). */
-export function PanelAjustes({ alCerrar, alSalir }: { alCerrar(): void; alSalir(): void }) {
+export function PanelAjustes({
+  alCerrar,
+  alSalir,
+  children,
+}: {
+  alCerrar(): void;
+  alSalir(): void;
+  /** La sección «Partida» del anfitrión. */
+  children?: ReactNode;
+}) {
   const p = useSyncExternalStore(alCambiarAudio, preferenciasAudio, preferenciasAudio);
   const tutorial = useSyncExternalStore(alCambiarTutorial, memoriaTutorial, memoriaTutorial);
   const barra = (clave: "musica" | "efectos", texto: string) => (
@@ -67,6 +76,7 @@ export function PanelAjustes({ alCerrar, alSalir }: { alCerrar(): void; alSalir(
         >
           {tutorial.sabeJugar ? "Ver el tutorial en mi turno" : "Saltar el tutorial"}
         </button>
+        {children}
         <div className="ajustes-fila">
           <button type="button" className="boton" onClick={alSalir}>
             Salir al inicio

@@ -23,6 +23,9 @@ export function construirVista(state: GameState, p: PlayerId, canjeTurno: number
     mision: mision ? structuredClone(mision) : null,
     progreso: mision ? missionProgress(state, p) : null,
     acciones: validActions(state, p),
+    ...(!state.headquarters && state.pendingHqChoices[p]
+      ? { capital: state.pendingHqChoices[p] }
+      : {}),
     colocacion:
       state.status === "SETUP_PLACE"
         ? {

@@ -49,6 +49,8 @@ export interface Vista {
   mano: Card[];
   mision: Mission | null;
   progreso: MissionProgress | null;
+  /** Mi capital ya elegida y aún sin revelar (solo la mía). */
+  capital?: TerritoryId;
   acciones: Action[];
   /**
    * Colocación inicial (null fuera de ella): lo que `yo` aún puede colocar (propios y neutrales) y lo
