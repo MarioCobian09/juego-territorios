@@ -115,7 +115,11 @@ try {
     const ganador = await page.locator(".ganador").innerText();
     assert.match(ganador, motivo, `${modo}: motivo de la victoria`);
     if (modo === "secret-missions")
-      assert.equal(await page.locator(".ranking-mision").count(), 3, "las tres misiones, reveladas");
+      assert.equal(
+        await page.locator(".ranking-mision").count(),
+        3,
+        "las tres misiones, reveladas",
+      );
     await captura("fin");
     assert.deepEqual(errores, [], `${modo}: errores de consola`);
     console.log(`OK ${modo} (${Math.round((Date.now() - t0) / 1000)} s): ${ganador}`);

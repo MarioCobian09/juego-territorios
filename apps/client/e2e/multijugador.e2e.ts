@@ -158,15 +158,19 @@ async function crearSalaYConfigurar(anf: Jugador): Promise<{ codigo: string; enl
   await elegirRadio(page, "mapa", "clasico");
   await captura(anf, "lobby-mapa");
   await abrirApartado(page, "Modo de victoria");
-  await elegirRadio(page, "modo", "turn-limit");
-  const rondas = page.getByRole("spinbutton", { name: "Número de rondas" });
-  await rondas.fill("2");
-  await rondas.blur();
-  await esperar(
-    async () =>
-      (await page.getByRole("spinbutton", { name: "Número de rondas" }).inputValue()) === "2",
-    { mensaje: "2 rondas" },
-  );
+  // Variante `E2E_MODO=headquarters|secret-missions`: preparación en secreto hasta el primer turno.
+  const modoSecreto = process.env["E2E_MODO"];
+  await elegirRadio(page, "modo", modoSecreto ?? "turn-limit");
+  if (!modoSecreto) {
+    const rondas = page.getByRole("spinbutton", { name: "Número de rondas" });
+    await rondas.fill("2");
+    await rondas.blur();
+    await esperar(
+      async () =>
+        (await page.getByRole("spinbutton", { name: "Número de rondas" }).inputValue()) === "2",
+      { mensaje: "2 rondas" },
+    );
+  }
   await abrirApartado(page, "Turnos y sala");
   await page.getByLabel("Tiempo por turno").selectOption(String(PLAZO_TURNO));
   await esperar(
@@ -365,7 +369,7 @@ async function principal(): Promise<void> {
     // El invitado ve la configuración del anfitrión, solo en lectura.
     const cfg = await inv.page.locator(".config-lectura").innerText();
     assert.match(cfg, /Clásico|clasico/i, "el invitado ve el mapa");
-    assert.match(cfg, /\(2 rondas\)/, "el invitado ve las 2 rondas");
+    if (!process.env["E2E_MODO"]) assert.match(cfg, /\(2 rondas\)/, "el invitado ve las 2 rondas");
     assert.match(cfg, /1 minuto/, "el invitado ve el plazo de 1 minuto");
     await captura(inv, "lobby");
   }
@@ -376,6 +380,42 @@ async function principal(): Promise<void> {
   await anf.page.getByRole("button", { name: "Empezar" }).click();
   for (const j of humanos) await j.page.locator(".hud-superior .hud-jugador").waitFor();
   log("partida empezada");
+  const modoSecreto = process.env["E2E_MODO"];
+  if (modoSecreto) {
+    const tope = Date.now() + 4 * 60_000;
+    while (!(await quienJuega(anf.page))?.turno) {
+      assert.ok(Date.now() < tope, `no se llegó al primer turno (${anf.est.pasos.slice(-6)})`);
+      for (const j of humanos) {
+        await jugarPasoRemoto(
+          j.page,
+          j.est,
+          1,
+          humanos.filter((h) => h !== j).map((h) => h.page),
+        );
+      }
+    }
+    for (const j of humanos) {
+      if (modoSecreto === "headquarters")
+        await esperar(async () => (await j.page.locator(".insignia-cuartel").count()) === 4, {
+          mensaje: `${j.nombre} ve las cuatro capitales`,
+        });
+      else
+        await esperar(
+          async () => (await j.page.getByRole("button", { name: /misi[oó]n/i }).count()) > 0,
+          { mensaje: `${j.nombre} tiene su misión` },
+        );
+      await captura(j, `secreto-${modoSecreto}`);
+    }
+    for (const j of humanos)
+      for (const f of j.monitor.recibidos)
+        for (const prohibido of ["rngState", "missions", "pendingHqChoices", "hands"])
+          assert.ok(
+            !f.replaceAll("secret-missions", "").includes(prohibido),
+            `${j.etiqueta}: un fotograma contiene «${prohibido}»`,
+          );
+    log(`e2e secreto (${modoSecreto}): los tres humanos llegaron al primer turno`);
+    return;
+  }
   // El registro empieza plegado: se abre una vez para leer en él los plazos agotados.
   // (Mientras esperas turno va oculto con el resto del panel: el clic se hace en el DOM.)
   await inv1.page.evaluate(() => document.querySelector<HTMLElement>(".registro-boton")?.click());
@@ -635,7 +675,10 @@ function comprobarPrivacidad(humanos: Jugador[], esp: Jugador, codigo: string): 
       for (const prohibido of ["rngState", "seed", "deck", "hands", "missions", "token"]) {
         // `token` solo viaja en su mensaje propio, dirigido al dueño del asiento.
         if (prohibido === "token") continue;
-        assert.ok(!f.includes(prohibido), `${j.etiqueta}: un fotograma contiene «${prohibido}»`);
+        assert.ok(
+          !f.replaceAll("secret-missions", "").includes(prohibido),
+          `${j.etiqueta}: un fotograma contiene «${prohibido}»`,
+        );
       }
     }
   }

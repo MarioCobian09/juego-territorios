@@ -306,8 +306,9 @@ function PartidaActiva({
     !(vista.publico.status === "IN_TURN" && hayTransicion())
       ? { clave: claveAviso, jugador: actorAhora }
       : null;
+  // En toda la preparación (eligiendo o colocando por turnos), no solo al elegir.
   const avisoAjenoAlElegir =
-    vista.publico.status === "SETUP_CLAIM" &&
+    vista.publico.status.startsWith("SETUP_") &&
     avisoPreparacion !== null &&
     avisoPreparacion.jugador !== visor;
   const rotuloPreparacion =

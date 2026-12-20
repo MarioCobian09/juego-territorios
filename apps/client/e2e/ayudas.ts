@@ -215,6 +215,9 @@ export async function jugarUnPaso(
     await page.waitForTimeout(350); // el relevo ignora toques durante 300 ms
     return void (await soy.first().click());
   }
+  // La carta de la misión tarda un momento en guardarse: se espera a que se vaya.
+  if (await page.locator(".mision-velo.guardando").count())
+    return void (await page.waitForTimeout(60));
   if (await hayBoton(page, "Entendido")) return void (await pulsar(page, "Entendido"));
   const paso = await pasoEnPantalla(page);
   const [primero] = await resaltados(page, "elegible");
