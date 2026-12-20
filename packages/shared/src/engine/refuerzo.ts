@@ -36,17 +36,31 @@ function conPendientes(state: GameState, p: PlayerId, n: number): GameState["pla
 
 // --- Cálculos ---
 
-/** Refuerzos de `p`: max(3, ⌊territorios/3⌋) + bonos de los continentes completos (en el orden del mapa). */
+/** Ejércitos extra por cada capital que se controla, propia o ajena (modo Cuartel General). */
+export const BONO_CAPITAL = 2;
+
+/**
+ * Refuerzos de `p`: max(3, ⌊territorios/3⌋) + bonos de los continentes completos (en el orden del mapa)
+ * + `BONO_CAPITAL` por cada capital ya revelada que controle.
+ */
 export function reinforcementsFor(
   state: GameState,
   p: PlayerId,
-): { base: number; continents: { id: string; bonus: number }[]; total: number } {
+): {
+  base: number;
+  continents: { id: string; bonus: number }[];
+  capitals: number;
+  total: number;
+} {
   const base = Math.max(3, Math.floor(ownedBy(state, p).length / 3));
   const continents = mapOf(state)
     .continents.filter((c) => controlsContinent(state, p, c.id))
     .map((c) => ({ id: c.id, bonus: c.bonus }));
-  const total = continents.reduce((s, c) => s + c.bonus, base);
-  return { base, continents, total };
+  const capitals =
+    BONO_CAPITAL *
+    Object.values(state.headquarters ?? {}).filter((t) => state.territories[t]?.owner === p).length;
+  const total = continents.reduce((s, c) => s + c.bonus, base + capitals);
+  return { base, continents, capitals, total };
 }
 
 /** Ejércitos del canje número `tradesCount` de la partida (0 = el primero): 4, 6, 8, 10, 12, 15, 20, 25… */
@@ -133,6 +147,7 @@ export function startTurn(
         player: playerId,
         base: r.base,
         continents: r.continents,
+        ...(r.capitals > 0 ? { capitals: r.capitals } : {}),
       },
     ],
   };

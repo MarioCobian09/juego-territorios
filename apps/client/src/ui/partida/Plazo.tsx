@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Sesion } from "../../sesion/tipos";
 
 /** «1:05» (o «1:00:00» desde la hora): el tiempo que queda, redondeado hacia arriba al segundo. */
@@ -22,7 +22,7 @@ const URGENTE_S = 10;
  * tiempo lo corrige la sesión con el reloj del servidor (`t`); aquí solo se repinta cada segundo.
  * Sin plazo (partida sin límite, o sesión local) no muestra nada.
  */
-export function Plazo({ sesion }: { sesion: Sesion }) {
+export function Plazo({ sesion, pausado = false }: { sesion: Sesion; pausado?: boolean }) {
   const [, repintar] = useState(0);
   const plazo = (sesion as ConPlazo).plazo?.() ?? null;
   const hayPlazo = plazo !== null;
@@ -31,10 +31,14 @@ export function Plazo({ sesion }: { sesion: Sesion }) {
     const id = setInterval(() => repintar((n) => n + 1), 1000);
     return () => clearInterval(id);
   }, [hayPlazo]);
+  // Mientras se ve una batalla el reloj se queda quieto (el servidor devuelve ese rato).
+  const visto = useRef<number | null>(null);
   if (plazo === null) return null;
+  if (!pausado || visto.current === null) visto.current = plazo.restante;
+  const restante = visto.current;
   return (
-    <span className={`plazo${plazo.restante <= URGENTE_S * 1000 ? " urgente" : ""}`} role="timer">
-      Plazo: {formatearPlazo(plazo.restante)}
+    <span className={`plazo${restante <= URGENTE_S * 1000 ? " urgente" : ""}`} role="timer">
+      {pausado ? "Pausa" : "Plazo"}: {formatearPlazo(restante)}
     </span>
   );
 }

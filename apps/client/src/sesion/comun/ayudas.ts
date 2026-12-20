@@ -44,6 +44,7 @@ export function crearAyudas(state: GameState, p: PlayerId, canjeTurno: number): 
       return {
         territorios: r.base,
         continentes,
+        capitales: r.capitals,
         canje: canjeTurno,
         total: r.total + canjeTurno,
       };

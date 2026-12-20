@@ -73,10 +73,18 @@ describe("reinforcementsFor", () => {
       expect(reinforcementsFor(s, "p1")).toEqual({
         base: esperado,
         continents: [],
+        capitals: 0,
         total: esperado,
       });
     });
   }
+
+  it("ADR-0042: cada capital que controlas, propia o ajena, da 2 ejércitos más", () => {
+    const s = estadoEnTurno({ jugadores: 2, duenos: duenosDe(["n1", "n2", "s1"]) });
+    const conCapitales = { ...s, headquarters: { p1: "n1", p2: "s1", p3: "e1" } };
+    expect(reinforcementsFor(conCapitales, "p1")).toMatchObject({ capitals: 4, total: 7 });
+    expect(reinforcementsFor(conCapitales, "p2")).toMatchObject({ capitals: 2 });
+  });
 
   it("SPEC-REG-001 CA-1: con 17 territorios la base es 5", () => {
     const s = estadoEnTurno({ jugadores: 2, duenos: duenosDe(TODOS.filter((t) => t !== "e6")) });
@@ -93,6 +101,7 @@ describe("reinforcementsFor", () => {
         { id: "norte", bonus: 3 },
         { id: "sur", bonus: 2 },
       ],
+      capitals: 0,
       total: 9,
     });
   });

@@ -122,6 +122,8 @@ export type GameEvent =
       player: PlayerId;
       base: number;
       continents: { id: string; bonus: number }[];
+      /** Extra por las capitales que controla (solo en Cuartel General). */
+      capitals?: number;
     }
   | {
       type: "CARDS_TRADED";

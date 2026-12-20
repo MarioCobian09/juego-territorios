@@ -31,6 +31,8 @@ export interface Ayudas {
   desgloseRefuerzos(): {
     territorios: number;
     continentes: { id: string; bono: number }[];
+    /** Extra por capitales (Cuartel General); 0 en los demás modos. */
+    capitales?: number;
     canje: number;
     total: number;
   } | null;

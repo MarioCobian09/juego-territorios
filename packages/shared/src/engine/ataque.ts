@@ -194,6 +194,16 @@ function aceptar(r: Resultado): ApplyResult {
   return { ok: true, ...r };
 }
 
+/** Lo que tarda en verse una tirada de dados: ese rato no cuenta en el plazo del turno. */
+export const PAUSA_BATALLA_MS = 4500;
+
+/** Devuelve al turno `ms` de plazo (sin plazo, no hay nada que devolver). */
+function pausarReloj(state: GameState, ms: number): GameState {
+  return state.turnDeadline === null || state.turnDeadline === undefined
+    ? state
+    : { ...state, turnDeadline: state.turnDeadline + ms };
+}
+
 // --- Manejadores ---
 
 /** ATTACK (§5.1–§5.3). Con `defender-chooses` y un defensor que no es el neutral, espera DEFEND. */
@@ -225,11 +235,15 @@ export const attack: Manejador<"ATTACK"> = (state, playerId, action, rng, now) =
   const dadosAtacante = tirar(rng, dice);
   const dadosDefensor = tirar(rng, Math.min(2, destino.armies));
   const r = aplicarTirada(state, from, to, dadosAtacante, dadosDefensor);
-  return aceptar({ ...r, events: [declarado, ...r.events] });
+  return aceptar({
+    ...r,
+    state: pausarReloj(r.state, PAUSA_BATALLA_MS),
+    events: [declarado, ...r.events],
+  });
 };
 
 /** DEFEND: el dueño del territorio atacado elige 1..min(2, ejércitos) dados; se resuelve la tirada. */
-export const defend: Manejador<"DEFEND"> = (state, playerId, action, rng) => {
+export const defend: Manejador<"DEFEND"> = (state, playerId, action, rng, now) => {
   if (state.status !== "IN_TURN") return rechazo("WRONG_PHASE");
   const pendiente = state.pendingAttack;
   if (!state.pendingDefense || !pendiente) return rechazo("WRONG_PHASE");
@@ -244,7 +258,10 @@ export const defend: Manejador<"DEFEND"> = (state, playerId, action, rng) => {
   const dadosAtacante = tirar(rng, pendiente.dice);
   const dadosDefensor = tirar(rng, dice);
   const limpio: GameState = { ...state, pendingAttack: null, pendingDefense: null };
-  return aceptar(aplicarTirada(limpio, pendiente.from, pendiente.to, dadosAtacante, dadosDefensor));
+  // Tampoco cuenta lo que se esperó al defensor: el turno no es suyo.
+  const esperado = Math.max(0, now - (state.pendingDefense.deadline - VENTANA_DEFENSA_MS));
+  const r = aplicarTirada(limpio, pendiente.from, pendiente.to, dadosAtacante, dadosDefensor);
+  return aceptar({ ...r, state: pausarReloj(r.state, esperado + PAUSA_BATALLA_MS) });
 };
 
 /**
@@ -280,7 +297,7 @@ export const autoAttack: Manejador<"AUTO_ATTACK"> = (state, playerId, action, rn
     events.push(...r.events);
     privateEvents = [...privateEvents, ...r.privateEvents];
   }
-  return aceptar({ state: s, events, privateEvents });
+  return aceptar({ state: pausarReloj(s, PAUSA_BATALLA_MS), events, privateEvents });
 };
 
 /** MOVE_AFTER_CONQUEST (§5.5): mueve entre `min` y `max` del origen al territorio conquistado. */

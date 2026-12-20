@@ -402,6 +402,32 @@ describe("AUTO_ATTACK", () => {
   });
 });
 
+describe("el reloj del turno se detiene durante las batallas", () => {
+  const conPlazo = (config: Partial<GameConfig> = {}) => ({
+    ...enAtaque({ ejercitos: { n1: 4, n2: 2 }, config }),
+    turnDeadline: 100_000,
+  });
+
+  it("una tirada devuelve al turno lo que tarda en verse", () => {
+    const r = aplicarOk(conPlazo(), "p1", atacar("n1", "n2", 3), rngFijo([1, 1, 1, 6, 6]), 1000);
+    expect(r.state.turnDeadline).toBe(104_500);
+  });
+
+  it("tampoco cuenta lo que se espera al defensor", () => {
+    const s = conPlazo({ defenderDice: "defender-chooses" });
+    const atacado = aplicarOk(s, "p1", atacar("n1", "n2", 3), rngProhibido(), 1000);
+    expect(atacado.state.turnDeadline).toBe(100_000);
+    const r = aplicarOk(
+      atacado.state,
+      "p2",
+      { type: "DEFEND", dice: 2 },
+      rngFijo([1, 1, 1, 6, 6]),
+      4000,
+    );
+    expect(r.state.turnDeadline).toBe(107_500);
+  });
+});
+
 describe("eliminación", () => {
   it("SPEC-REG-001 CA-10: al eliminar a un rival con 3 cartas teniendo 4 propias, se exige canjear antes de continuar", () => {
     const s = enAtaque({

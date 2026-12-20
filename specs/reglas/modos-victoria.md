@@ -59,6 +59,9 @@ El sistema muestra al dueño el progreso de su misión (por ejemplo, "Continente
 - El sistema sugiere el más defendible (más ejércitos y menos fronteras enemigas). Si se acaba el tiempo, se usa la sugerencia.
 - Cuando todos eligieron, se revelan simultáneamente con una animación. Las cartas de esos territorios se retiran del mazo.
 
+### 4.1 bis Refuerzos por capitales (ADR-0042)
+- Cada capital revelada que controlas al empezar tu turno, la tuya o una ajena, da **2 ejércitos extra**.
+
 ### 4.2 Objetivo
 
 | Jugadores | Normal (por defecto) | Corto (`short: true`) |

@@ -37,7 +37,6 @@ import { estadoPorZonas } from "./zonas";
 import { marcarMisionVista, misionVista } from "./mision/memoriaMision";
 import { estadoMision, focoMision, misionEnMapa } from "./mision/misionMapa";
 import { RevelarMision } from "./mision/RevelarMision";
-import { TiraMision } from "./mision/TiraMision";
 import { VistaMision } from "./mision/VistaMision";
 import { BatallaDados, hayWebGL, precargarDados } from "./batalla/BatallaDados";
 import { useBatalla, useBatallaRemota } from "./batalla/useBatalla";
@@ -851,6 +850,17 @@ function PartidaActiva({
         n: x.bono,
         territorios: misTerritorios.filter((t) => nombres.continenteDe(t) === x.id),
       })),
+      ...(d.capitales
+        ? [
+            {
+              texto: "Capitales",
+              n: d.capitales,
+              territorios: misTerritorios.filter((t) =>
+                Object.values(publico.headquarters ?? {}).includes(t),
+              ),
+            },
+          ]
+        : []),
       ...(d.canje > 0 ? [{ texto: "Canje de cartas", n: d.canje }] : []),
     ];
     totalCalculo = d.total;
@@ -1506,7 +1516,7 @@ function PartidaActiva({
           </button>
         )}
         <BotonVelocidad />
-        {remoto && <Plazo sesion={sesion} />}
+        {remoto && <Plazo sesion={sesion} pausado={hayBatalla} />}
         {auto && !remoto && humano !== null && (
           <button type="button" className="hud-boton" onClick={() => pasarABot(humano)}>
             Auto (desarrollo)
@@ -1564,9 +1574,6 @@ function PartidaActiva({
           alElegir={(id) => setMision({ elegida: id })}
           alCerrar={() => setMision(null)}
         />
-      )}
-      {infoMision && verPrivado && !cartaPendiente && !viendoMision && !viendoZonas && !fin && (
-        <TiraMision info={infoMision} alAbrir={verMision} />
       )}
       {cartaPendiente &&
         vista.mision &&

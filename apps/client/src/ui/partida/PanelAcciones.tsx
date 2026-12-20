@@ -227,6 +227,7 @@ function Contenido({
       const partes = [
         `${d.territorios} por territorios`,
         ...d.continentes.map((x) => `${x.bono} por ${nombres.continente(x.id)}`),
+        ...(d.capitales ? [`${d.capitales} por capitales`] : []),
         ...(d.canje > 0 ? [`${d.canje} por canje`] : []),
       ];
       return (
@@ -251,6 +252,7 @@ function Contenido({
             {[
               { texto: "Territorios", n: d.territorios },
               ...d.continentes.map((x) => ({ texto: nombres.continente(x.id), n: x.bono })),
+              ...(d.capitales ? [{ texto: "Capitales", n: d.capitales }] : []),
               ...(d.canje > 0 ? [{ texto: "Canje", n: d.canje }] : []),
             ].map((f, i) => (
               <li key={f.texto} style={{ animationDelay: `${0.25 + i * 0.45}s` }}>
