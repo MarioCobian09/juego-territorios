@@ -3,23 +3,27 @@ import type { PlayerId } from "@territorios/shared";
 import { ambienteSegun, type Ambiente, type Fuerzas } from "../audio/ambiente";
 import { ponerMusica } from "../audio/musica";
 
-/** Lo mínimo que dura un ambiente: una batalla suelta no cambia la música. */
-const MINIMO_MS = 25_000;
+/** Lo mínimo que dura un ambiente: ni una batalla suelta ni un turno relámpago cambian la música. */
+const MINIMO_MS = 8_000;
 
 /**
- * La música de una partida según cómo va `yo` (ADR-0038). En un mismo dispositivo `yo` es quien tiene el
- * turno. `neutra`: aún es pronto para decir quién gana, o solo se mira.
+ * La música de una partida según cómo va quien tiene el turno (`enTurno`), así todos oyen el mismo
+ * ambiente (ADR-0044). `neutra`: no hay a quién seguir o aún es pronto para decir quién gana.
  */
-export function useAmbiente(fuerzas: Fuerzas, yo: PlayerId, neutra: boolean): void {
+export function useAmbiente(fuerzas: Fuerzas, enTurno: PlayerId, neutra: boolean): void {
+  const deQuien = useRef(enTurno);
   const suena = useRef<Ambiente>("normal");
   const desde = useRef(-Infinity);
   useEffect(() => ponerMusica("normal"), []);
   const firma = JSON.stringify(fuerzas);
   useEffect(() => {
-    const toca = neutra ? "normal" : ambienteSegun(JSON.parse(firma) as Fuerzas, yo, suena.current);
+    // El margen para no ir y venir vale para el mismo jugador: con otro turno se juzga de cero.
+    const previo = deQuien.current === enTurno ? suena.current : "normal";
+    const toca = neutra ? "normal" : ambienteSegun(JSON.parse(firma) as Fuerzas, enTurno, previo);
     if (toca === suena.current) return;
     const t = window.setTimeout(
       () => {
+        deQuien.current = enTurno;
         suena.current = toca;
         desde.current = performance.now();
         ponerMusica(toca);
@@ -27,5 +31,5 @@ export function useAmbiente(fuerzas: Fuerzas, yo: PlayerId, neutra: boolean): vo
       Math.max(0, desde.current + MINIMO_MS - performance.now()),
     );
     return () => window.clearTimeout(t);
-  }, [firma, yo, neutra]);
+  }, [firma, enTurno, neutra]);
 }

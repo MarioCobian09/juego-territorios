@@ -142,6 +142,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0041](decisiones/0041-oceanos-relieve-y-torres.md) | Océanos en el agua, relieve y capitales en 3D | Aceptada |
 | [0042](decisiones/0042-reloj-en-pausa-y-bono-de-capitales.md) | Reloj en pausa en las batallas y refuerzos por capitales | Aceptada |
 | [0043](decisiones/0043-dinamicas-de-mapa.md) | Dinámicas de mapa: arsenal, puerto y fortaleza | Aceptada |
+| [0044](decisiones/0044-musica-segun-el-turno.md) | La música sigue a quien tiene el turno | Aceptada |
 
 ## Convenciones
 

@@ -466,7 +466,7 @@ function PartidaActiva({
   const deBot = ataqueBot(registro, (p) => p !== humano);
   const { publico: p0 } = vista;
   const fuerzas = useMemo(() => fuerzasDe(p0), [p0]);
-  useAmbiente(fuerzas, visor, espectador || p0.status !== "IN_TURN" || (p0.round ?? 1) < 2);
+  useAmbiente(fuerzas, p0.currentPlayer ?? visor, p0.status !== "IN_TURN" || (p0.round ?? 1) < 2);
   useSonidos({
     fase: etapaDePaso(paso, vista.publico.phase).actual,
     menuAbierto: panel !== null || ajustes || verEstadisticas,

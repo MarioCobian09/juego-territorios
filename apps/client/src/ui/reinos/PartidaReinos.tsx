@@ -208,8 +208,9 @@ export function PartidaReinos({
         .filter((id) => !publico.players[id]?.eliminated)
         .map((id) => [id, coronasDe(tablero, id)]),
     ),
-    visor,
-    espectador || fin || tablero.ronda < 2,
+    decide[0] ?? visor,
+    // Solo en las órdenes hay un turno: en pujas y cartas deciden varios a la vez.
+    fin || tablero.ronda < 2 || real.fase !== "ordenes",
   );
   useSonidosReinos(foto, meToca && !secreto ? clave : null);
 
