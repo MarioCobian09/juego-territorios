@@ -1,11 +1,19 @@
-// Curvas de nivel y sombra suave sobre la tierra, recortadas a los territorios (ADR-0041).
-// Son vectores translúcidos en blanco y negro: se ve el color de quien tiene cada territorio.
+// El terreno de los mapas: montañas levantadas sobre las sierras, erosionadas por lluvia simulada e
+// iluminadas por un solo sol (ADR-0045). El resultado es una imagen translúcida en blanco y negro, así
+// que se ve el color de quien tiene cada territorio.
+import fs from "node:fs";
 import { geoNaturalEarth1 } from "d3-geo";
-import { CORDILLERAS } from "./cordilleras.mjs";
-import { enTierra, territorios } from "./svg.mjs";
+import { CORDILLERAS, REGIONALES } from "./cordilleras.mjs";
+import { territorios } from "./svg.mjs";
 
-const PASO = 4;
-const NIVELES = [0.2, 0.42, 0.66];
+/** Celdas de la rejilla por unidad del mapa. */
+const FINURA = 2;
+/** Ancho de la imagen que se guarda (px por unidad del mapa). */
+const NITIDEZ = 1.75;
+/** Hacia el sol: x (este), y (sur), z (arriba). El mismo que ilumina las bases (base3d.ts). */
+const SOL = [-0.7, -0.38, 0.62];
+/** Desde este ancho (unidades del mapa) una sierra se afina. */
+const ANCHO_SIERRA = 17;
 const INVENTADOS = new Set(["archipielago", "corona", "pangea"]);
 
 /** Ruido suave y repetible en [0, 1]. */
@@ -26,6 +34,55 @@ function ruido(semilla) {
     const a = azar(i, j) + (azar(i + 1, j) - azar(i, j)) * u;
     const b = azar(i, j + 1) + (azar(i + 1, j + 1) - azar(i, j + 1)) * u;
     return a + (b - a) * v;
+  };
+}
+
+/** Ruido de gradiente por octavas, giradas para que no se note la rejilla. */
+function ruidoFino(semilla) {
+  const r = ruido(semilla);
+  const direcciones = Array.from({ length: 256 }, (_, k) => {
+    const a = r(k * 3.7, k * 1.3, 1) * Math.PI * 2;
+    return [Math.cos(a), Math.sin(a)];
+  });
+  const orden = Array.from({ length: 256 }, (_, k) => k);
+  for (let k = 255; k > 0; k--) {
+    const q = Math.floor(r(k, 7, 1) * (k + 1)) % 256;
+    [orden[k], orden[q]] = [orden[q], orden[k]];
+  }
+  const curva = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const punto = (x, y) => {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const u = x - i;
+    const v = y - j;
+    const g = (a, b) => {
+      const d = direcciones[orden[(orden[(i + a) & 255] + j + b) & 255]];
+      return d[0] * (u - a) + d[1] * (v - b);
+    };
+    const p = g(0, 0) + (g(1, 0) - g(0, 0)) * curva(u);
+    const q = g(0, 1) + (g(1, 1) - g(0, 1)) * curva(u);
+    return (p + (q - p) * curva(v)) * 1.5;
+  };
+  const octavas = (x0, y0, escala, n, f) => {
+    let x = x0 / escala;
+    let y = y0 / escala;
+    let suma = 0;
+    let peso = 1;
+    let total = 0;
+    for (let k = 0; k < n; k++) {
+      suma += peso * f(punto(x, y));
+      total += peso;
+      peso *= 0.45;
+      [x, y] = [(x * 0.8 - y * 0.6) * 2.03 + 17.3, (x * 0.6 + y * 0.8) * 2.03 + 9.1];
+    }
+    return suma / total;
+  };
+  return {
+    /** Ondulación suave en [0, 1]. */
+    onda: (x, y, escala, n) => 0.5 + 0.5 * octavas(x, y, escala, n, (v) => v),
+    /** Líneas de cumbres: 1 en la cresta, 0 en el valle. */
+    cresta: (x, y, escala, n) =>
+      octavas(x, y, escala, n, (v) => (1 - Math.min(1, Math.abs(v) * 1.7)) ** 1.5),
   };
 }
 
@@ -53,7 +110,7 @@ function proyeccion(svg, def) {
 function sierras(svg, def, mapa, tierra, semilla) {
   if (!INVENTADOS.has(mapa)) {
     const P = proyeccion(svg, def);
-    return CORDILLERAS.map((c) => {
+    return (REGIONALES[mapa] ?? CORDILLERAS).map((c) => {
       const linea = c.linea.map(P).filter(Boolean);
       const [ax, ay] = P(c.linea[0]);
       const [bx, by] = P([c.linea[0][0], c.linea[0][1] + c.ancho]);
@@ -87,122 +144,205 @@ const distancia = (x, y, [ax, ay], [bx, by]) => {
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 };
 
-/** Curvas cerradas de una rejilla a una altura (cuadrados en marcha). */
-function curvas(rejilla, nx, ny, nivel) {
-  const tramos = new Map();
-  const punto = (clave, x, y) => ({ clave, x, y });
-  const h = (i, j) => rejilla[j * nx + i] - nivel;
-  const corte = (i, j, k, l) => {
-    const a = h(i, j);
-    const b = h(k, l);
-    const t = a / (a - b);
-    return punto(`${i},${j},${k},${l}`, (i + (k - i) * t) * PASO, (j + (l - j) * t) * PASO);
+/** Gotas de lluvia que bajan por la pendiente, arrancan tierra y la dejan en los valles. */
+function erosionar(h, nx, ny, semilla, gotas) {
+  let azar = semilla;
+  const al = () => {
+    azar = (azar * 1664525 + 1013904223) >>> 0;
+    return azar / 4294967296;
   };
-  for (let j = 0; j < ny - 1; j++) {
-    for (let i = 0; i < nx - 1; i++) {
-      const lados = [];
-      const esquinas = [h(i, j) > 0, h(i + 1, j) > 0, h(i + 1, j + 1) > 0, h(i, j + 1) > 0];
-      if (esquinas[0] !== esquinas[1]) lados.push(corte(i, j, i + 1, j));
-      if (esquinas[1] !== esquinas[2]) lados.push(corte(i + 1, j, i + 1, j + 1));
-      if (esquinas[3] !== esquinas[2]) lados.push(corte(i, j + 1, i + 1, j + 1));
-      if (esquinas[0] !== esquinas[3]) lados.push(corte(i, j, i, j + 1));
-      for (let n = 0; n + 1 < lados.length; n += 2) {
-        const [a, b] = [lados[n], lados[n + 1]];
-        if (!tramos.has(a.clave)) tramos.set(a.clave, []);
-        if (!tramos.has(b.clave)) tramos.set(b.clave, []);
-        tramos.get(a.clave).push(b);
-        tramos.get(b.clave).push(a);
+  for (let g = 0; g < gotas; g++) {
+    let x = al() * (nx - 3) + 1;
+    let y = al() * (ny - 3) + 1;
+    if (h[Math.floor(y) * nx + Math.floor(x)] < 0.6) continue; // en el llano no hay nada que tallar
+    let dx = 0;
+    let dy = 0;
+    let velocidad = 1;
+    let agua = 1;
+    let tierra = 0;
+    for (let paso = 0; paso < 60; paso++) {
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      const u = x - i;
+      const v = y - j;
+      const c = j * nx + i;
+      const [a, b, d, e] = [h[c], h[c + 1], h[c + nx], h[c + nx + 1]];
+      dx = dx * 0.15 - ((b - a) * (1 - v) + (e - d) * v) * 0.85;
+      dy = dy * 0.15 - ((d - a) * (1 - u) + (e - b) * u) * 0.85;
+      const largo = Math.hypot(dx, dy);
+      if (largo < 1e-6) break;
+      dx /= largo;
+      dy /= largo;
+      const alto = a * (1 - u) * (1 - v) + b * u * (1 - v) + d * (1 - u) * v + e * u * v;
+      x += dx;
+      y += dy;
+      if (x < 1 || y < 1 || x >= nx - 2 || y >= ny - 2) break;
+      const i2 = Math.floor(x);
+      const j2 = Math.floor(y);
+      const u2 = x - i2;
+      const v2 = y - j2;
+      const c2 = j2 * nx + i2;
+      const salto =
+        h[c2] * (1 - u2) * (1 - v2) +
+        h[c2 + 1] * u2 * (1 - v2) +
+        h[c2 + nx] * (1 - u2) * v2 +
+        h[c2 + nx + 1] * u2 * v2 -
+        alto;
+      const cabe = Math.max(-salto, 0.01) * velocidad * agua * 4;
+      const dejar =
+        salto > 0
+          ? Math.min(salto, tierra)
+          : tierra > cabe
+            ? (tierra - cabe) * 0.3
+            : -Math.min((cabe - tierra) * 0.3, -salto);
+      tierra -= dejar;
+      h[c] += dejar * (1 - u) * (1 - v);
+      h[c + 1] += dejar * u * (1 - v);
+      h[c + nx] += dejar * (1 - u) * v;
+      h[c + nx + 1] += dejar * u * v;
+      velocidad = Math.sqrt(Math.max(0, velocidad * velocidad - salto * 4));
+      agua *= 0.98;
+    }
+  }
+}
+
+function suavizar(h, nx, ny, veces) {
+  for (let n = 0; n < veces; n++) {
+    const b = Float32Array.from(h);
+    for (let j = 1; j < ny - 1; j++)
+      for (let i = 1; i < nx - 1; i++) {
+        const c = j * nx + i;
+        h[c] =
+          (b[c] * 4 +
+            (b[c - 1] + b[c + 1] + b[c - nx] + b[c + nx]) * 2 +
+            b[c - nx - 1] +
+            b[c - nx + 1] +
+            b[c + nx - 1] +
+            b[c + nx + 1]) /
+          16;
       }
-    }
   }
-  const vistos = new Set();
-  const bucles = [];
-  for (const inicio of tramos.keys()) {
-    if (vistos.has(inicio)) continue;
-    const bucle = [];
-    let clave = inicio;
-    while (clave && !vistos.has(clave)) {
-      vistos.add(clave);
-      const sig = tramos.get(clave).find((p) => !vistos.has(p.clave));
-      if (!sig) break;
-      bucle.push([sig.x, sig.y]);
-      clave = sig.clave;
-    }
-    if (bucle.length > 14) bucles.push(bucle); // las motas sueltas ensucian
-  }
-  return bucles;
 }
 
-/** Un punto de cada dos, unidos con curvas: pocas cifras y contornos suaves. */
-function trazo(bucle) {
-  const p = bucle.filter((_, i) => i % 3 === 0);
-  if (p.length < 3) return "";
-  const n = (v) => Math.round(v);
-  const medio = (a, b) => `${n((a[0] + b[0]) / 2)},${n((a[1] + b[1]) / 2)}`;
-  let d = `M${medio(p[p.length - 1], p[0])}`;
-  p.forEach((q, i) => {
-    d += `Q${n(q[0])},${n(q[1])} ${medio(q, p[(i + 1) % p.length])}`;
-  });
-  return d + "Z";
-}
-
-export function ponerRelieve(svg, def, mapa) {
-  const sinEl = svg.replace(/<g id="relieve"[\s\S]*?<!--\/relieve-->\n?/, "");
-  const [, , W, H] = /viewBox="([^"]+)"/.exec(sinEl)[1].split(" ").map(Number);
-  const tierra = territorios(sinEl);
-  const todos = tierra.flatMap((t) => t.anillos);
+/** Altura del terreno en cada celda. */
+function alturas(svg, def, mapa, nx, ny) {
   const semilla = [...mapa].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
-  const r = ruido(semilla);
-  const nx = Math.ceil(W / PASO) + 1;
-  const ny = Math.ceil(H / PASO) + 1;
-  const altura = new Float32Array(nx * ny);
-  for (const s of sierras(sinEl, def, mapa, todos, semilla)) {
+  const { onda, cresta } = ruidoFino(semilla);
+  const h = new Float32Array(nx * ny);
+  // Lomas bajas y sueltas para el resto de la tierra.
+  const lomas = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = i / FINURA;
+      const y = j / FINURA;
+      const alto = onda(x, y, 95, 2) - 0.5;
+      if (alto > 0) lomas[j * nx + i] = 7 * alto * cresta(x + 900, y, 60, 2);
+    }
+  for (const s of sierras(svg, def, mapa, territorios(svg).flatMap((t) => t.anillos), semilla)) {
+    // En los mapas regionales una sierra real ocuparía medio mapa: se afina y se dibuja con
+    // montañas más grandes, para que siga siendo una cordillera con llanos a los lados.
+    if (s.ancho > ANCHO_SIERRA) s.ancho = ANCHO_SIERRA + (s.ancho - ANCHO_SIERRA) * 0.22;
+    const grano = Math.max(1, Math.min(1.7, s.ancho / 13));
     const xs = s.linea.map((p) => p[0]);
     const ys = s.linea.map((p) => p[1]);
-    const radio = s.ancho * 2.5;
-    const i0 = Math.max(1, Math.floor((Math.min(...xs) - radio) / PASO));
-    const i1 = Math.min(nx - 2, Math.ceil((Math.max(...xs) + radio) / PASO));
-    const j0 = Math.max(1, Math.floor((Math.min(...ys) - radio) / PASO));
-    const j1 = Math.min(ny - 2, Math.ceil((Math.max(...ys) + radio) / PASO));
-    for (let j = j0; j <= j1; j++) {
+    const radio = s.ancho * 2.4;
+    const i0 = Math.max(0, Math.floor((Math.min(...xs) - radio) * FINURA));
+    const i1 = Math.min(nx - 1, Math.ceil((Math.max(...xs) + radio) * FINURA));
+    const j0 = Math.max(0, Math.floor((Math.min(...ys) - radio) * FINURA));
+    const j1 = Math.min(ny - 1, Math.ceil((Math.max(...ys) + radio) * FINURA));
+    for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
-        // El ruido tuerce y adelgaza la sierra para que no parezca un tubo.
-        const x = i * PASO + (r(i * PASO, j * PASO, 23) - 0.5) * s.ancho * 1.3;
-        const y = j * PASO + (r(j * PASO, i * PASO, 29) - 0.5) * s.ancho * 1.3;
+        const x = i / FINURA;
+        const y = j / FINURA;
+        // El ruido tuerce la sierra para que no parezca un tubo.
+        const tx = x + (onda(x, y, 34, 2) - 0.5) * s.ancho * 2.4;
+        const ty = y + (onda(y + 500, x, 34, 2) - 0.5) * s.ancho * 2.4;
         let d = Infinity;
         for (let n = 0; n + 1 < s.linea.length; n++)
-          d = Math.min(d, distancia(x, y, s.linea[n], s.linea[n + 1]));
-        const v = s.alto * Math.exp(-((d / s.ancho) ** 2)) * (0.55 + 0.9 * r(i * PASO, j * PASO, 13));
+          d = Math.min(d, distancia(tx, ty, s.linea[n], s.linea[n + 1]));
+        const falda = Math.exp(-((d / (s.ancho * 0.95)) ** 2));
+        if (falda < 0.01) continue;
+        const cumbres = cresta(x + (onda(x, y, 18 * grano, 2) - 0.5) * 14 * grano, y, 30 * grano, 3);
         const c = j * nx + i;
-        if (v > altura[c]) altura[c] = v;
+        h[c] = Math.max(h[c], s.alto * falda * (0.25 + 0.95 * cumbres) * 15 * grano);
       }
-    }
   }
-  // Lomas sueltas y bajas para el resto de la tierra.
+  for (let c = 0; c < h.length; c++) h[c] += lomas[c];
+  erosionar(h, nx, ny, semilla, Math.round((nx * ny) / 12));
+  suavizar(h, nx, ny, 3);
+  return h;
+}
+
+/** Luces y sombras del terreno: RGBA con blanco (al sol) o negro (a la sombra) translúcidos. */
+function iluminar(h, nx, ny) {
+  const largo = Math.hypot(...SOL);
+  const [sx, sy, sz] = SOL.map((v) => v / largo);
+  const paso = (a, b, v) => {
+    const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const rgba = Buffer.alloc(nx * ny * 4);
   for (let j = 1; j < ny - 1; j++)
     for (let i = 1; i < nx - 1; i++) {
-      const loma = (r(i * PASO, j * PASO, 46) - 0.66) * 0.9;
       const c = j * nx + i;
-      if (loma > altura[c]) altura[c] = loma;
+      const dx = h[c + 1] - h[c - 1];
+      const dy = h[c + nx] - h[c - nx];
+      const luz = (-dx * sx - dy * sy + sz) / Math.hypot(dx, dy, 1) - sz;
+      if (luz < 0) {
+        rgba[c * 4 + 3] = 255 * (0.28 * paso(0.05, 0.22, -luz) + 0.18 * paso(0.25, 0.5, -luz));
+      } else {
+        rgba.fill(255, c * 4, c * 4 + 3);
+        rgba[c * 4 + 3] = 255 * 0.13 * paso(0.07, 0.32, luz);
+      }
     }
-  const d = NIVELES.map((nivel) => curvas(altura, nx, ny, nivel).map(trazo).join(""));
-  const id = `rel-${mapa}`;
-  const capas = d
-    .map((camino, n) =>
-      camino
-        ? `<path id="${id}-${n}" d="${camino}" fill="none"/>` +
-          `<use href="#${id}-${n}" transform="translate(3 4)" fill="#000" fill-opacity="0.09"/>` +
-          `<use href="#${id}-${n}" transform="translate(-1 -1.5)" fill="#fff" fill-opacity="0.07"/>` +
-          `<use href="#${id}-${n}" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="0.9"/>`
-        : "",
-    )
-    .join("\n");
-  const grupo =
-    `<g id="relieve" pointer-events="none" fill-rule="evenodd" clip-path="url(#${id})">` +
-    `<clipPath id="${id}"><path d="${tierra.map((t) => t.d).join("")}"/></clipPath>\n` +
-    // Los <use> heredan el relleno: el camino original no pinta nada por sí solo.
-    `<defs>${d.map((c, n) => (c ? `<path id="${id}-${n}" d="${c}"/>` : "")).join("")}</defs>\n` +
-    capas.replace(/<path id="[^"]+" d="[^"]+" fill="none"\/>/g, "") +
-    `</g><!--/relieve-->\n`;
-  return sinEl.replace('<g id="continentes"', () => `${grupo}<g id="continentes"`);
+  return rgba;
+}
+
+/**
+ * Pinta el terreno del mapa y lo guarda en `archivo` (WebP), recortado a la tierra. La imagen la
+ * codifica Chrome: es la única herramienta de imagen que ya usa el proyecto.
+ */
+export async function pintarRelieve(svg, def, mapa, archivo) {
+  const [, , W, H] = /viewBox="([^"]+)"/.exec(svg)[1].split(" ").map(Number);
+  const nx = Math.round(W * FINURA);
+  const ny = Math.round(H * FINURA);
+  const rgba = iluminar(alturas(svg, def, mapa, nx, ny), nx, ny);
+  const { chromium } = await import("playwright-core");
+  const navegador = await chromium.launch({ channel: "chrome" });
+  try {
+    const pagina = await navegador.newPage();
+    const url = await pagina.evaluate(
+      async ({ datos, nx, ny, W, H, k, tierra }) => {
+        const bytes = await (await fetch(`data:application/octet-stream;base64,${datos}`)).arrayBuffer();
+        const grande = new OffscreenCanvas(nx, ny);
+        grande
+          .getContext("2d")
+          .putImageData(new ImageData(new Uint8ClampedArray(bytes), nx, ny), 0, 0);
+        const lienzo = document.createElement("canvas");
+        lienzo.width = Math.round(W * k);
+        lienzo.height = Math.round(H * k);
+        const g = lienzo.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(grande, 0, 0, lienzo.width, lienzo.height);
+        g.globalCompositeOperation = "destination-in";
+        g.setTransform(k, 0, 0, k, 0, 0);
+        g.fill(new Path2D(tierra));
+        return lienzo.toDataURL("image/webp", 0.75);
+      },
+      {
+        datos: rgba.toString("base64"),
+        nx,
+        ny,
+        W,
+        H,
+        k: NITIDEZ,
+        tierra: territorios(svg)
+          .map((t) => t.d)
+          .join(""),
+      },
+    );
+    fs.writeFileSync(archivo, Buffer.from(url.split(",")[1], "base64"));
+  } finally {
+    await navegador.close();
+  }
 }

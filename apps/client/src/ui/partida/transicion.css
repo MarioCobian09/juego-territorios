@@ -256,28 +256,29 @@
     transform: translateY(16px);
   }
 }
-/* Cambio de fase: el nombre de antes sale hacia un lado y entra el nuevo por el otro. */
+/* Cambio de fase: el nombre de antes sale hacia un lado y, ya ido, entra el nuevo por el otro; sin
+   salirse de la tarjeta ni pisarse. */
 .fase-texto {
   display: block;
-  animation: fase-entra 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fase-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;
 }
 .fase-sale {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  animation: fase-sale 0.32s ease-in both;
+  animation: fase-sale 0.16s ease-in both;
 }
 @keyframes fase-entra {
   from {
     opacity: 0;
-    transform: translateX(70px);
+    transform: translateX(22px);
   }
 }
 @keyframes fase-sale {
   to {
     opacity: 0;
-    transform: translateX(-70px);
+    transform: translateX(-22px);
   }
 }
 
@@ -390,6 +391,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  max-width: none;
 }
 .pantalla.partida .fase-fila {
   min-width: 210px;

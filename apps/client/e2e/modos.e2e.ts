@@ -99,7 +99,7 @@ try {
         visto = true;
         if (modo === "headquarters") {
           // Los tres cuarteles, a la vista de todos.
-          assert.equal(await page.locator(".insignia-cuartel").count(), 3, "cuarteles en el mapa");
+          assert.equal(await page.locator(".capital").count(), 3, "cuarteles en el mapa");
         }
         await captura("turno");
       }

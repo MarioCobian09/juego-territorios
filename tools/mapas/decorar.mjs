@@ -1,10 +1,10 @@
-// Océanos en el agua y relieve sobre la tierra para los mapas ya generados (ADR-0041).
+// Océanos en el agua y relieve sobre la tierra para los mapas ya generados (ADR-0041 y ADR-0045).
 // Uso: node decorar.mjs [id…]   (sin ids: todos)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { colocarOceanos } from "./oceanos.mjs";
-import { ponerRelieve } from "./relieve.mjs";
+import { pintarRelieve } from "./relieve.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(here, "../../assets/mapas");
@@ -12,9 +12,15 @@ const dir = path.resolve(here, "../../assets/mapas");
 export async function decorar(mapa) {
   const archivo = path.join(dir, `${mapa}.svg`);
   const def = await import(pathToFileURL(path.join(here, `${mapa}.def.mjs`)).href);
-  const svg = ponerRelieve(colocarOceanos(fs.readFileSync(archivo, "utf8")), def, mapa);
+  const svg = colocarOceanos(fs.readFileSync(archivo, "utf8"))
+    // El relieve en vectores de antes ya no se usa.
+    .replace(/<g id="relieve"[\s\S]*?<!--\/relieve-->\n?/, "");
   fs.writeFileSync(archivo, svg);
-  console.log(`${mapa}: ${(Buffer.byteLength(svg) / 1024).toFixed(0)} KB`);
+  const terreno = path.join(dir, "relieve", `${mapa}.webp`);
+  fs.mkdirSync(path.dirname(terreno), { recursive: true });
+  await pintarRelieve(svg, def, mapa, terreno);
+  const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
+  console.log(`${mapa}: ${kb(Buffer.byteLength(svg))}, terreno ${kb(fs.statSync(terreno).size)}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

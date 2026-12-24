@@ -3,6 +3,8 @@
 import { dibujarFlechas, type Flecha } from "./flechas";
 import {
   detalleDe,
+  escalaBase,
+  tamanoInsignia,
   PX_NOMBRE,
   encuadrar,
   escalaBono,
@@ -23,7 +25,8 @@ import {
 import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
 import { suavizarContornos } from "./suavizar";
-import { ALTO_INSIGNIA, crearCapaInsignias, type CapaInsignias } from "./insignias";
+import { crearCapaBases } from "./bases";
+import { ALTO_INSIGNIA, anchoInsignia, crearCapaInsignias, type CapaInsignias } from "./insignias";
 import type { EstadoMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
@@ -140,6 +143,18 @@ export function crearEscena(
   suavizarContornos(raiz);
   const bajaCosta = aligerarCosta(raiz);
 
+  // El terreno: una imagen translúcida con las luces y sombras de las montañas, ya recortada a la
+  // tierra, bajo las fronteras de continente y los números (ADR-0045).
+  const continentes = raiz.querySelector("#continentes");
+  if (recursos.relieve && continentes) {
+    const terreno = document.createElementNS(NS, "image");
+    terreno.setAttribute("id", "relieve");
+    terreno.setAttribute("width", String(recursos.ancho));
+    terreno.setAttribute("height", String(recursos.alto));
+    terreno.setAttribute("href", recursos.relieve);
+    continentes.before(terreno);
+  }
+
   const caminos = new Map<string, SVGPathElement>();
   for (const p of raiz.querySelectorAll<SVGPathElement>("path.territorio[id]")) {
     caminos.set(p.id, p);
@@ -172,6 +187,7 @@ export function crearEscena(
   const capaPintura = crearCapa(raiz, "capa-pintura", nombres);
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
+  const bases = crearCapaBases(crearCapa(raiz, "capa-bases", nombres), recursos.anclas, caminos);
   let enPelea = false;
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
   const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
@@ -282,6 +298,9 @@ export function crearEscena(
       geometria.cubrir === true && camara.zoom <= 1
         ? vistaGeneral(geometria)
         : limitar(camara, geometria);
+    const s = escalaBase(geometria);
+    const k = tamanoInsignia(geometria) / s;
+    bases.medir({ escala: s, insignia: [(anchoInsignia("10") / 2) * k, (ALTO_INSIGNIA / 2) * k] });
     aplicarCamara();
   };
 
@@ -498,6 +517,7 @@ export function crearEscena(
         }
       }
 
+      bases.actualizar(estado);
       insignias.actualizar(estado);
     },
     flechas(lista) {
@@ -625,6 +645,7 @@ export function crearEscena(
         copia = null;
       }
       insignias.desplazar(desplazamientos);
+      bases.desplazar(desplazamientos);
       geometria = { ...geometria, envolver: lado };
       escena.flechas(ultimasFlechas); // con o sin copia, la flecha cambia de forma
     },

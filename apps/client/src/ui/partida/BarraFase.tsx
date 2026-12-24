@@ -22,8 +22,8 @@ export interface BarraFaseProps {
 }
 
 /**
- * Fases del turno (SPEC-UX-001 §3, CA-5): la fase actual en grande al centro, qué viene después en
- * una píldora y tres pestañas (la actual en naranja). La línea de estado va solo para lectores.
+ * Fases del turno (SPEC-UX-001 §3, CA-5): la fase actual en grande al centro, pegada a ella una
+ * tira con los tres pasos (el actual en naranja) y debajo el botón de avanzar. La línea de estado va solo para lectores.
  */
 export function BarraFase({
   etapa,
@@ -52,17 +52,6 @@ export function BarraFase({
         </p>
         {fuerzas}
       </div>
-      {alAvanzar !== undefined ? (
-        <button
-          type="button"
-          className={`hud-despues${listo === true ? " listo" : ""}`}
-          disabled={alAvanzar === null}
-          title={alAvanzar === null ? "Aún no puedes avanzar" : undefined}
-          onClick={() => alAvanzar?.()}
-        >
-          {textoBoton ?? "Finalizar"} <span aria-hidden="true">▸</span>
-        </button>
-      ) : null}
       <ol className={`hud-pestanas${indice < 0 ? " sin-pasos" : ""}`} aria-label="Pasos del turno">
         {PASOS.map((p, i) => (
           <li
@@ -74,6 +63,17 @@ export function BarraFase({
           </li>
         ))}
       </ol>
+      {alAvanzar !== undefined ? (
+        <button
+          type="button"
+          className={`hud-despues${listo === true ? " listo" : ""}`}
+          disabled={alAvanzar === null}
+          title={alAvanzar === null ? "Aún no puedes avanzar" : undefined}
+          onClick={() => alAvanzar?.()}
+        >
+          {textoBoton ?? "Finalizar"} <span aria-hidden="true">▸</span>
+        </button>
+      ) : null}
       <p className="solo-lector">
         <span>
           Ahora: <strong>{etapa.actual}</strong>

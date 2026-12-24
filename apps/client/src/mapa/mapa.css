@@ -121,62 +121,52 @@
   fill: #13212a;
 }
 
-/* Cuartel general: estrella sobre el círculo, con el color de quien lo fundó (aunque lo hayan tomado). */
-.mapa-lienzo .insignia-cuartel circle {
-  fill: var(--cuartel, #888);
-  stroke: #ffd76a;
-  stroke-width: 2;
-}
-/* La torre sube desde el suelo al revelarse y tiembla con un destello al ser capturada. */
-.mapa-lienzo .insignia-cuartel image {
+/* Capital: la base sube desde el suelo al revelarse y tiembla con un destello al ser capturada. */
+.mapa-lienzo .capital image {
   transform-box: fill-box;
-  transform-origin: 50% 100%;
-  /* Contorno: la base es del color del territorio y sin él se perdería. */
-  filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
+  transform-origin: 47% 72%;
 }
-.mapa-lienzo .insignia-cuartel.sube image {
-  animation: torre-sube 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+.mapa-lienzo .capital.apagada image {
+  filter: brightness(0.66);
 }
-.mapa-lienzo .insignia-cuartel.tiembla image {
-  animation: torre-tiembla 0.8s ease-out both;
+.mapa-lienzo .capital.sube image {
+  animation: base-sube 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-@keyframes torre-sube {
+.mapa-lienzo .capital.tiembla image {
+  animation: base-tiembla 0.8s ease-out both;
+}
+@keyframes base-sube {
   from {
     opacity: 0;
     transform: scale(1, 0.05);
   }
 }
-@keyframes torre-tiembla {
-  0%,
-  100% {
-    transform: none;
-    filter: none;
-  }
+@keyframes base-tiembla {
   15% {
-    transform: translateX(-3px) rotate(-5deg);
+    transform: translateX(-1.5px);
     filter: brightness(2.2);
   }
   35% {
-    transform: translateX(3px) rotate(5deg);
+    transform: translateX(1.5px);
   }
   55% {
-    transform: translateX(-2px) rotate(-3deg);
+    transform: translateX(-1px);
     filter: brightness(1.5);
   }
   75% {
-    transform: translateX(1px) rotate(2deg);
+    transform: translateX(0.5px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mapa-lienzo .insignia-cuartel image {
+  .mapa-lienzo .capital image {
     animation: none;
   }
 }
-.mapa-lienzo .insignia-cuartel text {
+.mapa-lienzo .capital text {
   fill: #ffd76a;
-  font-size: 14px;
+  font-size: 26px;
   stroke: #13212a;
-  stroke-width: 2px;
+  stroke-width: 3px;
   paint-order: stroke;
 }
 

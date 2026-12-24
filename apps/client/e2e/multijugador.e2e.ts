@@ -396,7 +396,7 @@ async function principal(): Promise<void> {
     }
     for (const j of humanos) {
       if (modoSecreto === "headquarters")
-        await esperar(async () => (await j.page.locator(".insignia-cuartel").count()) === 4, {
+        await esperar(async () => (await j.page.locator(".capital").count()) === 4, {
           mensaje: `${j.nombre} ve las cuatro capitales`,
         });
       else

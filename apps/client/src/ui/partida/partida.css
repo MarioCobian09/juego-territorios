@@ -760,19 +760,30 @@ button.hud-jugador {
 }
 .hud-pestanas {
   display: flex;
-  gap: 4px;
+  align-self: stretch;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .hud-pestana {
-  width: 62px;
-  height: 14px;
+  /* Sin texto a la vista (es para lectores) y opacas: el mapa no se ve a través. */
+  flex: 1;
+  height: 9px;
   overflow: hidden;
-  background: rgb(40 56 78 / 0.9);
+  background: #2b3d52;
+  color: transparent;
   font-size: 0;
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
   transition: background 0.25s ease;
+}
+/* La tira sigue los lados de la tarjeta: solo se inclinan los extremos. */
+.hud-pestana:first-child {
+  border-radius: 3px 0 0 5px;
+  clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%);
+}
+.hud-pestana:last-child {
+  border-radius: 0 3px 5px 0;
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 0 100%);
 }
 .hud-pestana.actual {
   background: #f39a12;
@@ -799,9 +810,6 @@ button.hud-jugador {
   .hud-fase-actual {
     min-width: 150px;
     padding: var(--espacio-1) var(--espacio-4);
-  }
-  .hud-pestana {
-    width: 44px;
   }
 }
 
@@ -993,8 +1001,7 @@ button.hud-jugador {
   padding-block: 0;
 }
 .hud-barra,
-.hud-despues,
-.hud-pestana {
+.hud-despues {
   border-radius: 0 0 16px 16px;
 }
 .hud-despues {
@@ -1063,10 +1070,9 @@ button.hud-despues {
   pointer-events: auto;
 }
 button.hud-despues:disabled {
-  background: #fff;
+  background: #dfe4ea;
   color: #14202e;
   cursor: default;
-  opacity: 0.85;
 }
 
 /* Esquinas: redondeadas un poco en todas, sin cortes en diagonal. */
@@ -1084,10 +1090,6 @@ button.hud-despues:disabled {
   width: auto;
   align-self: flex-start;
   padding-right: var(--espacio-4);
-}
-.hud-pestana {
-  clip-path: none;
-  border-radius: 6px;
 }
 
 /* Tarjetas con corte en diagonal y esquinas redondeadas: el fondo va en un ::before inclinado. */
@@ -1122,10 +1124,6 @@ button.hud-despues:disabled {
 }
 .hud-fase-actual::before {
   background: linear-gradient(180deg, #e9ecef, #aeb6bf);
-}
-.hud-pestana {
-  transform: skewX(-12deg);
-  border-radius: 5px;
 }
 
 /* Alineación: tarjeta del jugador y fases arriba, a la misma altura. */
@@ -1215,9 +1213,6 @@ button.hud-despues:disabled {
   transform: skewX(-20deg);
   left: -8px;
 }
-.hud-pestana {
-  transform: skewX(-20deg);
-}
 .hud-fase-actual::before,
 .hud-fase-actual::after {
   content: "";
@@ -1230,12 +1225,15 @@ button.hud-despues:disabled {
   border-bottom: 3px solid rgb(0 0 0 / 0.5);
   border-radius: 12px;
 }
+/* Por dentro sin redondear: la esquina de una mitad asomaba como una marca sobre la otra. */
 .hud-fase-actual::before {
   left: 0;
+  border-radius: 12px 0 0 12px;
   transform: skewX(-20deg);
 }
 .hud-fase-actual::after {
   right: 0;
+  border-radius: 0 12px 12px 0;
   transform: skewX(20deg);
 }
 .hud-fase-actual {
@@ -2848,9 +2846,6 @@ button.carta-juego:hover {
     padding: 6px var(--espacio-4);
     font-size: 1rem;
   }
-  .hud-pestana {
-    width: 56px;
-  }
 }
 
 /* Al colocar, el selector del país (la rueda) y la tarjeta de abajo ya dicen cuántos quedan: el
@@ -2860,12 +2855,6 @@ button.carta-juego:hover {
 .panel-colocar > .contador,
 .panel-colocar > .colocar-sel {
   display: none;
-}
-
-/* Solo se ven las pestañas (sin texto), y se van iluminando. */
-.hud-pestana {
-  font-size: 0;
-  color: transparent;
 }
 
 /* Defensa: la elección de dados va al frente, centrada sobre una pantalla oscurecida. */

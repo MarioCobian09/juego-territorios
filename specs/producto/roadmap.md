@@ -77,6 +77,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0043):** dinámicas de mapa opcionales: arsenal (bomba), puerto (atacar una costa lejana) y fortaleza (blindaje).
 
+**Añadido (ADR-0044 y ADR-0045):** la música sigue a quien tiene el turno; terreno con montañas y bases militares iluminadas por el mismo sol, y tarjeta de fase más limpia.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

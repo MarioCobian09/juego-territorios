@@ -3,7 +3,6 @@
 // con un tamaño en pantalla que crece con √zoom (SPEC-UX-004 §4, CA-4).
 import type { EstadoMapa, EstadoTerritorio } from "./tipos";
 import { dur } from "../estado/velocidad";
-import { imagenTorre } from "./torre3d";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -39,10 +38,6 @@ interface Insignia {
   objetivo?: number;
   mostrado?: number;
   conteo?: number;
-  /** Torre de la capital, si la hay (una estrella mientras no hay imagen 3D). */
-  cuartel?: SVGGElement;
-  /** Colores con los que está dibujada: base (fundador) y bandera (quien la tiene). */
-  torre?: string;
   marca?: SVGGElement;
   /** Dibujo propio del territorio y su código, para no rehacerlo si no cambia. */
   adorno?: SVGGElement;
@@ -144,29 +139,6 @@ export function crearCapaInsignias(
     return i;
   };
 
-  /** Cambia la estrella por la torre en 3D; si cambia de manos, tiembla y destella. */
-  const ponerTorre = (i: Insignia, base: string, bandera: string) => {
-    const clave = `${base}|${bandera}`;
-    if (i.torre === clave) return;
-    const conquistada = i.torre !== undefined && puedeAnimar();
-    i.torre = clave;
-    void imagenTorre(base, bandera).then((url) => {
-      const g = i.cuartel;
-      if (!url || !g || i.torre !== clave) return;
-      let imagen = g.querySelector("image");
-      if (!imagen) {
-        imagen = el("image", { x: "-25", y: "-70", width: "50", height: "62" });
-        g.replaceChildren(imagen);
-      }
-      imagen.setAttribute("href", url);
-      if (conquistada) {
-        g.classList.remove("sube", "tiembla");
-        void g.getBoundingClientRect();
-        g.classList.add("tiembla");
-      }
-    });
-  };
-
   return {
     elemento: capa,
     actualizar(estado) {
@@ -209,19 +181,6 @@ export function crearCapaInsignias(
         i.numero.style.fill =
           e.filo ?? (e.todoAqui ? `color-mix(in srgb, ${e.color} 80%, #000)` : "");
         i.numero.style.stroke = e.filo ? "none" : "";
-        if (e.cuartel && !i.cuartel) {
-          i.cuartel = el("g", { class: "insignia-cuartel" });
-          const estrella = el("text", { "text-anchor": "middle", y: "-18" });
-          estrella.textContent = "★";
-          i.cuartel.append(el("circle", { r: "10", cy: "-23" }), estrella);
-          i.g.insertBefore(i.cuartel, i.fondo);
-          if (puedeAnimar()) i.cuartel.classList.add("sube");
-        }
-        if (i.cuartel) {
-          i.cuartel.style.display = e.cuartel ? "" : "none";
-          if (e.cuartel) i.cuartel.style.setProperty("--cuartel", e.cuartel);
-          if (e.cuartel) ponerTorre(i, e.cuartel, e.color);
-        }
         if (e.marca && !i.marca) {
           i.marca = el("g", { class: "insignia-marca" });
           const signo = el("text", { "text-anchor": "middle", x: "-15", y: "-7" });
