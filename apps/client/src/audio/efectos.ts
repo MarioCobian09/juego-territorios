@@ -23,6 +23,11 @@ export type Sonido =
   | "conquista"
   | "premio"
   | "eliminado"
+  // Dinámicas de mapa (ADR-0046).
+  | "bombaLista"
+  | "misil"
+  | "escudo"
+  | "barco"
   | "victoria"
   | "derrota"
   // Modo Reinos: los mismos avisos con instrumentos de otra época.
@@ -294,6 +299,44 @@ const RECETAS: Record<Sonido, (m: Motor, n: number) => void> = {
   eliminado: (m) => {
     nota(m, { f: 110, hasta: 32, dura: 1.1, sube: 0.006, vol: 0.5, eco: 0.5 });
     nota(m, { f: 98, en: 0.28, dura: 1.2, sube: 0.02, vol: 0.12, onda: "triangle", eco: 0.6 });
+  },
+  // El arsenal carga una bomba: cierre metálico y un tono que sube.
+  bombaLista: (m) => {
+    soplo(m, { tipo: "bandpass", f: 1400, q: 4, dura: 0.07, sube: 0.003, vol: 0.4, eco: 0.3 });
+    nota(m, { f: 210, hasta: 130, dura: 0.14, vol: 0.2, onda: "triangle", eco: 0.3 });
+    nota(m, { f: 330, hasta: 990, en: 0.12, dura: 0.7, sube: 0.3, vol: 0.08, eco: 0.5 });
+    nota(m, { f: 1320, en: 0.72, dura: 0.3, vol: 0.05, eco: 0.6 });
+  },
+  // Despega con un rugido, pasa y cae silbando.
+  misil: (m) => {
+    soplo(m, { tipo: "lowpass", f: 300, hasta: 1500, dura: 0.7, sube: 0.08, vol: 0.55, eco: 0.4 });
+    soplo(m, {
+      tipo: "bandpass",
+      f: 900,
+      hasta: 2600,
+      q: 1.4,
+      en: 0.15,
+      dura: 1,
+      sube: 0.3,
+      vol: 0.18,
+      eco: 0.4,
+    });
+    nota(m, { f: 1500, hasta: 420, en: 0.55, dura: 0.8, sube: 0.35, vol: 0.05, eco: 0.4 });
+  },
+  // Plancha de acero que encaja y resuena.
+  escudo: (m) => {
+    nota(m, { f: 240, hasta: 980, dura: 0.4, sube: 0.2, vol: 0.06, onda: "triangle", eco: 0.4 });
+    nota(m, { f: 130, hasta: 58, en: 0.34, dura: 0.3, sube: 0.003, vol: 0.4, eco: 0.3 });
+    for (const f of [523, 1170, 1870])
+      nota(m, { f, en: 0.34, dura: 0.9, sube: 0.003, vol: 0.045, eco: 0.6 });
+  },
+  // Bocina de barco, grave y larga, y el agua en la proa.
+  barco: (m) => {
+    for (const f of [98, 123]) {
+      nota(m, { f, dura: 1.1, sube: 0.08, vol: 0.13, onda: "triangle", eco: 0.6 });
+      nota(m, { f: f * 2, dura: 1, sube: 0.1, vol: 0.025, onda: "sawtooth", eco: 0.6 });
+    }
+    soplo(m, { tipo: "lowpass", f: 500, hasta: 900, en: 0.4, dura: 1.6, sube: 0.6, vol: 0.12 });
   },
   victoria: (m) => {
     for (const [i, f] of [392, 523, 659, 784, 1047].entries())

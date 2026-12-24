@@ -94,15 +94,10 @@ export function estadoMapa(
     } else if (sel === id && r !== undefined) r = "seleccionado";
     // Dinámicas de mapa: arsenal, puerto y territorios blindados.
     const din = vista.publico.dynamics;
-    const marca = din
-      ? [
-          din.arsenal === id ? "💣" : "",
-          din.port === id ? "⚓" : "",
-          Object.values(din.shields).includes(id) ? "🛡" : "",
-        ].join("")
-      : "";
     estado[id] = {
-      ...(marca ? { marca } : {}),
+      ...(din?.arsenal === id ? { lugar: "arsenal" as const } : {}),
+      ...(din?.port === id ? { lugar: "puerto" as const } : {}),
+      ...(din && Object.values(din.shields).includes(id) ? { blindado: true } : {}),
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
       ejercitos:
         t.armies + secreto + Math.min(0, cambio) + (mov?.to === id ? n : mov?.from === id ? -n : 0),

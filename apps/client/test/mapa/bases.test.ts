@@ -31,6 +31,23 @@ describe("sitio de la base", () => {
     expect(isla(x, y)).toBe(true);
   });
 
+  it("el puerto busca la orilla aunque el número esté tierra adentro", () => {
+    const esTierra = (x: number) => x < 640;
+    const [x] = sitioBase([500, 500], [], insignia, 1, esTierra, {
+      costa: { esTierra, alcance: 200 },
+    });
+    expect(x).toBeGreaterThan(590);
+    expect(x).toBeLessThan(640);
+  });
+
+  it("dos construcciones en el mismo territorio no se pisan", () => {
+    const capital = sitioBase([500, 500], [], insignia, 1, todoTierra);
+    const [x, y] = sitioBase([500, 500], [], insignia, 1, todoTierra, {
+      ocupados: [{ sitio: capital, k: 1 }],
+    });
+    expect(Math.hypot(x - capital[0], y - capital[1])).toBeGreaterThan(30);
+  });
+
   it("es proporcional al territorio, sin pasarse ni desaparecer", () => {
     expect(tamanoBase(400, 1)).toBe(1);
     expect(tamanoBase(70, 1)).toBeLessThan(tamanoBase(90, 1));

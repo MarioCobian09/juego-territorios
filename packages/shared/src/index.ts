@@ -42,7 +42,13 @@ export {
   suggestTrade,
 } from "./engine/sugerencias";
 export { validActions } from "./engine/acciones-validas";
-export { costas, objetivosBlindaje, objetivosBomba, porPuerto } from "./engine/dinamicas";
+export {
+  costas,
+  esperaBomba,
+  objetivosBlindaje,
+  objetivosBomba,
+  porPuerto,
+} from "./engine/dinamicas";
 export { joinLobby, leaveLobby, setConnection, setSpectators } from "./engine/sala";
 export type { ResultadoSala } from "./engine/sala";
 export {

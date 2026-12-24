@@ -1,6 +1,7 @@
 // Dinámicas de mapa (ADR-0043), opcionales: Arsenal (bomba), Puerto (ataque a una costa lejana) y
 // Fortaleza (blindaje). Todo lo de aquí es público y puro.
 import type {
+  Action,
   ApplyResult,
   ErrorCode,
   GameEvent,
@@ -90,6 +91,19 @@ export function objetivosBlindaje(state: GameState, p: PlayerId): TerritoryId[] 
   if (!d || d.shields[p] !== undefined) return [];
   if (!mapOf(state).continents.some((c) => controlsContinent(state, p, c.id))) return [];
   return ownedBy(state, p);
+}
+
+/** Lo que tarda en verse caer una bomba, además de la pausa normal de un bot (ms). */
+export const ESPERA_BOMBA_MS = 2000;
+
+/**
+ * Lo que un bot espera de más para que la bomba se vea (ADR-0046): antes de tirarla, a que pase el aviso
+ * de su turno; después, a que caiga el misil.
+ */
+export function esperaBomba(state: GameState, ultima: Action["type"] | null): number {
+  const p = state.currentPlayer;
+  const lista = p !== null && state.phase === "REINFORCE" && objetivosBomba(state, p).length > 0;
+  return lista || ultima === "BOMB" ? ESPERA_BOMBA_MS : 0;
 }
 
 function rechazo(error: ErrorCode): ApplyResult {

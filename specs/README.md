@@ -144,6 +144,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0043](decisiones/0043-dinamicas-de-mapa.md) | Dinámicas de mapa: arsenal, puerto y fortaleza | Aceptada |
 | [0044](decisiones/0044-musica-segun-el-turno.md) | La música sigue a quien tiene el turno | Aceptada |
 | [0045](decisiones/0045-terreno-y-bases-con-un-solo-sol.md) | Terreno y bases con un solo sol | Aceptada |
+| [0046](decisiones/0046-dinamicas-animadas.md) | Las dinámicas de mapa se ven en el mapa | Aceptada |
 
 ## Convenciones
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Dinamicas, GameState, TerritoryId } from "../src/index";
 import { applyAction } from "../src/engine/aplicar";
 import { validActions } from "../src/engine/acciones-validas";
-import { costas, objetivosBomba } from "../src/engine/dinamicas";
+import { ESPERA_BOMBA_MS, costas, esperaBomba, objetivosBomba } from "../src/engine/dinamicas";
 import { isAdjacent } from "../src/engine/consultas";
 import { startTurn } from "../src/engine/refuerzo";
 import { playGame } from "../src/bots/bot";
@@ -34,6 +34,14 @@ function estado(
 }
 
 describe("arsenal", () => {
+  it("un bot espera a que se vea la bomba: antes de tirarla y después (ADR-0046)", () => {
+    const s = estado(["n1"], { bombs: ["p1"] }, { n2: 7 });
+    expect(esperaBomba({ ...s, phase: "REINFORCE" }, null)).toBe(ESPERA_BOMBA_MS);
+    expect(esperaBomba(s, "BOMB")).toBe(ESPERA_BOMBA_MS);
+    expect(esperaBomba(s, "ATTACK")).toBe(0);
+    expect(esperaBomba({ ...estado(["n1"]), phase: "REINFORCE" }, "PLACE")).toBe(0);
+  });
+
   it("da la bomba al empezar el turno de quien lo tiene, y tras usarla descansa un turno", () => {
     let s = startTurn(estado(["n1"]), "p1", 0).state;
     expect(s.dynamics?.bombs).toEqual(["p1"]);

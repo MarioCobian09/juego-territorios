@@ -23,9 +23,9 @@ export function PanelBonos({ vista }: { vista: Vista }) {
         <>
           <h3>Dinámicas de mapa</h3>
           <p className="detalle">
-            💣 Arsenal ({nombreDe(vista.publico.dynamics.arsenal)}): si es tuyo al empezar tu turno,
-            recibes una bomba. ⚓ Puerto ({nombreDe(vista.publico.dynamics.port)}): desde él atacas
-            una costa lejana. 🛡 Con una zona completa puedes blindar un territorio.
+            Arsenal ({nombreDe(vista.publico.dynamics.arsenal)}): si es tuyo al empezar tu turno,
+            recibes una bomba. Puerto ({nombreDe(vista.publico.dynamics.port)}): desde él atacas una
+            costa lejana. Con una zona completa puedes blindar un territorio.
           </p>
         </>
       )}

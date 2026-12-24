@@ -121,18 +121,19 @@
   fill: #13212a;
 }
 
-/* Capital: la base sube desde el suelo al revelarse y tiembla con un destello al ser capturada. */
-.mapa-lienzo .capital image {
+/* Lo construido (capitales, arsenal, puerto) sube desde el suelo al revelarse y tiembla con un destello
+   al ser capturado. */
+.mapa-lienzo .construccion image {
   transform-box: fill-box;
   transform-origin: 47% 72%;
 }
-.mapa-lienzo .capital.apagada image {
+.mapa-lienzo .construccion.apagada image {
   filter: brightness(0.66);
 }
-.mapa-lienzo .capital.sube image {
+.mapa-lienzo .construccion.sube image {
   animation: base-sube 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.mapa-lienzo .capital.tiembla image {
+.mapa-lienzo .construccion.tiembla image {
   animation: base-tiembla 0.8s ease-out both;
 }
 @keyframes base-sube {
@@ -158,11 +159,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mapa-lienzo .capital image {
+  .mapa-lienzo .construccion image {
     animation: none;
   }
 }
-.mapa-lienzo .capital text {
+.mapa-lienzo .construccion text {
   fill: #ffd76a;
   font-size: 26px;
   stroke: #13212a;
@@ -452,6 +453,10 @@
   }
 }
 
+.suma-texto.resta {
+  fill: #ff8d6b;
+}
+
 /* Nombres de océanos: solo sobre el agua (tools/mapas/oceanos.mjs), legibles y sin atrapar toques. */
 .mapa-lienzo svg #oceanos {
   pointer-events: none;
@@ -462,16 +467,167 @@
   paint-order: stroke;
 }
 
-/* Arsenal, puerto y blindaje (ADR-0043): marca grande, que se vea de lejos. */
-.mapa-lienzo .insignia-marca.dinamica circle {
-  r: 19px;
-  cx: -26px;
-  cy: -18px;
-  fill: #fff;
-  stroke: #e9a91f;
-  stroke-width: 4;
+/* Blindaje (ADR-0046): el número va sobre una placa de acero. Al ponerla cae y encaja, brilla con cada
+   golpe y, si conquistan el territorio, se parte en dos. */
+.mapa-lienzo .insignia-placa path {
+  stroke: #15191c;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
 }
-.mapa-lienzo .insignia-marca.dinamica text {
-  font-size: 24px;
-  transform: translate(-11px, -2px);
+.mapa-lienzo .insignia-placa .placa-0 {
+  fill: #dfe6ea;
+}
+.mapa-lienzo .insignia-placa .placa-1 {
+  fill: #a3afb8;
+}
+.mapa-lienzo .insignia-placa .placa-filo {
+  fill: none;
+  stroke: #6d7a84;
+  stroke-width: 1.4;
+}
+.insignia-placa.cayendo {
+  visibility: hidden;
+}
+.insignia-placa.llega {
+  animation: placa-llega 0.75s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+.insignia-placa.golpeada {
+  animation: placa-golpe 0.6s ease-out;
+}
+.insignia-placa.cae {
+  animation: placa-cae 0.6s ease-in both;
+}
+.insignia-placa.rompe .placa-filo {
+  display: none;
+}
+.insignia-placa.rompe .placa-0 {
+  --lado: -1;
+  animation: placa-rompe 0.65s cubic-bezier(0.2, 0.6, 0.6, 1) both;
+}
+.insignia-placa.rompe .placa-1 {
+  --lado: 1;
+  animation: placa-rompe 0.65s cubic-bezier(0.2, 0.6, 0.6, 1) both;
+}
+@keyframes placa-llega {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px) scale(2.3);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(0.92);
+    filter: brightness(1);
+  }
+  68% {
+    transform: scale(1.12);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+}
+@keyframes placa-golpe {
+  12% {
+    transform: scale(1.14);
+    filter: brightness(1.8);
+  }
+  40% {
+    transform: scale(0.96);
+  }
+}
+@keyframes placa-cae {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
+}
+@keyframes placa-rompe {
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--lado) * 8px), -6px) rotate(calc(var(--lado) * 12deg));
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--lado) * 34px), 30px) rotate(calc(var(--lado) * 85deg));
+  }
+}
+
+/* El lienzo de lo que pasa en 3D: en el plano del mapa y encima de él (tres/teatro.ts). */
+.mapa-lienzo .mapa-teatro {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* Misil y barco (ADR-0046). */
+#capa-suelo,
+#capa-aire {
+  pointer-events: none;
+}
+.misil-llama {
+  animation: llama 0.12s linear infinite alternate;
+}
+.misil-quieto .misil-llama {
+  display: none;
+}
+@keyframes llama {
+  from {
+    transform: scaleX(0.8);
+  }
+  to {
+    transform: scaleX(1.2);
+  }
+}
+.ruta-barco > path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ruta-sombra {
+  stroke: rgb(4 24 36 / 0.45);
+  stroke-width: 7;
+}
+.ruta-trazo {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 2 9;
+  opacity: 0.9;
+}
+.ruta-apunta {
+  opacity: 0.75;
+}
+.ruta-estela {
+  stroke: #dff3fb;
+  stroke-width: 6;
+  opacity: 0;
+}
+.barco path {
+  stroke: #15191c;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.barco path.barco-espuma {
+  fill: #e9f7fc;
+  stroke: none;
+  opacity: 0.85;
+}
+.barco-mece {
+  animation: barco-mece 2.6s ease-in-out infinite;
+}
+@keyframes barco-mece {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-1.5px) rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barco-mece,
+  .insignia-placa {
+    animation: none;
+  }
 }

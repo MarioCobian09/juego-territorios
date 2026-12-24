@@ -8,4 +8,4 @@ Opción al crear la partida («Dinámicas de mapa»), apagada por defecto. No ap
 - **Puerto:** otro territorio sorteado, con conexión por mar (si el mapa no tiene mar, cualquiera). Desde él se puede atacar una costa no vecina; un solo destino por turno.
 - **Fortaleza:** quien controla una zona completa puede blindar un territorio propio. Hasta que empiece su turno, quien lo defienda suma 1 a cada dado (tope 6). Se pierde si lo conquistan.
 
-Motor en `packages/shared/src/engine/dinamicas.ts`; los bots usan las tres. En el mapa, 💣 ⚓ 🛡; los botones de bomba y blindaje solo aparecen cuando se pueden usar.
+Motor en `packages/shared/src/engine/dinamicas.ts`; los bots usan las tres. Cómo se ven en el mapa: ADR-0046. Los botones de bomba y blindaje solo aparecen cuando se pueden usar.

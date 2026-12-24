@@ -21,6 +21,10 @@ export interface EstadoTerritorio {
   todoAqui?: boolean;
   /** Aquí está el cuartel general de alguien: color CSS de su dueño original (modo Cuartel General). */
   cuartel?: string;
+  /** Lugar de las dinámicas de mapa construido aquí (ADR-0046). */
+  lugar?: "arsenal" | "puerto";
+  /** Blindado: el número va sobre una placa de acero (ADR-0046). */
+  blindado?: boolean;
   /** Marca pequeña sobre el círculo (✓: ya cuenta para la misión). */
   marca?: string;
   /** Filo del círculo, si el blanco de siempre no se vería sobre su color. */
@@ -48,4 +52,17 @@ export interface CamaraControl {
   alejar(): void;
   /** Zoom actual (1 = vista general). */
   zoom(): number;
+}
+
+/** Algo que pasa en el mapa con las dinámicas (ADR-0046): cada `clave` nueva se ve una sola vez. */
+export interface DinamicaMapa {
+  clave: string;
+  /** Se recibe la bomba en el arsenal, cae sobre un territorio, o uno queda blindado. */
+  tipo: "bomba-lista" | "bomba" | "escudo";
+  territorio: string;
+  /** Bomba: de dónde sale el misil y cuántos ejércitos quita. */
+  desde?: string | undefined;
+  quitados?: number | undefined;
+  /** Aún no toca verlo (hay algo delante): el número de la víctima ya espera al misil. */
+  enEspera?: boolean;
 }

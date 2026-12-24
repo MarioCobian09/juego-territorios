@@ -2,12 +2,21 @@
 // ejércitos y el emblema. Se coloca en el ancla del territorio y se contra-escala con el zoom
 // con un tamaño en pantalla que crece con √zoom (SPEC-UX-004 §4, CA-4).
 import type { EstadoMapa, EstadoTerritorio } from "./tipos";
+import { LADO_BASE, SUELO_PLACA, imagenDe } from "./base3d";
 import { dur } from "../estado/velocidad";
 
 const NS = "http://www.w3.org/2000/svg";
 
 /** Alto de la insignia en píxeles de pantalla. */
 export const ALTO_INSIGNIA = 28;
+
+/** La placa del blindaje mientras no hay imagen del modelo 3D: sus dos mitades y el filo interior. */
+const PLACA = [
+  "M0,-29 C-8,-24 -16,-22 -24,-22 V-3 C-24,13 -13,23 0,30 Z",
+  "M0,-29 C8,-24 16,-22 24,-22 V-3 C24,13 13,23 0,30 Z",
+];
+const PLACA_FILO =
+  "M0,-23.5 C-7,-19.5 -13,-18 -19.5,-17.5 V-3 C-19.5,10 -11,19 0,25 C11,19 19.5,10 19.5,-3 V-17.5 C13,-18 7,-19.5 0,-23.5 Z";
 
 /** Texto del número: los ejércitos que habrá (los que hay más los colocados sin confirmar). */
 export function textoInsignia(e: Pick<EstadoTerritorio, "ejercitos" | "cambio">): string {
@@ -39,6 +48,11 @@ interface Insignia {
   mostrado?: number;
   conteo?: number;
   marca?: SVGGElement;
+  /** Placa de acero detrás del número mientras el territorio está blindado. */
+  placa?: SVGGElement | undefined;
+  color?: string;
+  /** El número espera (un misil va de camino): este es el que tocará al caer. */
+  retenido?: { valor: number | null };
   /** Dibujo propio del territorio y su código, para no rehacerlo si no cambia. */
   adorno?: SVGGElement;
   codigoAdorno?: string;
@@ -63,7 +77,13 @@ export interface CapaInsignias {
   girar(grados: number): void;
   /** Pequeña explosión en la insignia (perdió ejércitos en una batalla). */
   estallar(id: string): void;
-  /** «+n» que sube desde la insignia y se desvanece, con un destello del color del dueño. */
+  /** El número deja de cambiar hasta `soltar` (el misil aún no ha caído). */
+  retener(id: string): void;
+  soltar(id: string): void;
+  /** La placa de este territorio no se ve hasta `encajarPlaca` (está cayendo en 3D). */
+  esperarPlaca(id: string): void;
+  encajarPlaca(id: string): void;
+  /** «+n» (o «−n») que sube desde la insignia y se desvanece, con un destello del color del dueño. */
   sumar(id: string, n: number): void;
   /** Un dibujo (SVG) que marcha de `desde` a `hasta`, con un pequeño arco. */
   viajar(desde: string, hasta: string, glifo: string, corrimiento?: number): void;
@@ -73,6 +93,8 @@ export interface CapaInsignias {
 export function crearCapaInsignias(
   raiz: SVGSVGElement,
   anclas: Record<string, readonly [number, number]>,
+  /** Rompe en 3D la placa de un territorio conquistado; `false`: no se puede y se cae sin más. */
+  romperPlaca: (id: string) => boolean = () => false,
 ): CapaInsignias {
   const capa = el("g", { id: "capa-insignias", "pointer-events": "none" });
   raiz.appendChild(capa);
@@ -80,6 +102,7 @@ export function crearCapaInsignias(
   let contra = 1;
   let giro = 0;
   let corridas: ReadonlyMap<string, number> = new Map();
+  const placasCayendo = new Set<string>();
 
   const colocar = (id: string, i: Insignia) => {
     const a = anclas[id];
@@ -119,6 +142,40 @@ export function crearCapaInsignias(
     i.conteo = requestAnimationFrame(paso);
   };
 
+  /** Pone, rompe (si el territorio cambió de manos) o retira la placa del blindaje. */
+  const blindar = (id: string, i: Insignia, si: boolean, conquistado: boolean, nueva: boolean) => {
+    if (si === (i.placa !== undefined)) return;
+    if (si) {
+      const placa = el("g", { class: "insignia-placa" });
+      const [izquierda, derecha] = PLACA.map((d, n) => el("path", { class: `placa-${n}`, d }));
+      if (izquierda && derecha) placa.append(izquierda, derecha);
+      placa.append(el("path", { class: "placa-filo", d: PLACA_FILO }));
+      void imagenDe("placa").then((url) => {
+        if (!url || i.placa !== placa) return;
+        placa.replaceChildren(
+          el("image", {
+            href: url,
+            x: String(-SUELO_PLACA.x),
+            y: String(-SUELO_PLACA.y),
+            width: String(LADO_BASE),
+            height: String(LADO_BASE),
+          }),
+        );
+      });
+      if (placasCayendo.has(id)) placa.classList.add("cayendo");
+      else if (!nueva && puedeAnimar()) placa.classList.add("llega");
+      i.g.insertBefore(placa, i.g.firstChild);
+      i.placa = placa;
+      return;
+    }
+    const placa = i.placa;
+    i.placa = undefined;
+    if (!puedeAnimar() || (conquistado && romperPlaca(id))) return placa?.remove();
+    placa?.classList.remove("llega", "golpeada");
+    placa?.classList.add(conquistado && !placa.querySelector("image") ? "rompe" : "cae");
+    window.setTimeout(() => placa?.remove(), dur(700));
+  };
+
   const crear = (id: string): Insignia => {
     const g = el("g", { class: "insignia", "data-territorio": id });
     const fondo = el("rect", { height: String(ALTO_INSIGNIA), y: String(-ALTO_INSIGNIA / 2) });
@@ -133,7 +190,7 @@ export function crearCapaInsignias(
     });
     g.append(fondo, numero, cuerpoEmblema, emblema);
     capa.appendChild(g);
-    const i = { g, fondo, numero, cuerpoEmblema, emblema };
+    const i: Insignia = { g, fondo, numero, cuerpoEmblema, emblema };
     insignias.set(id, i);
     colocar(id, i);
     return i;
@@ -150,10 +207,14 @@ export function crearCapaInsignias(
         const i = insignias.get(id) ?? crear(id);
         const texto = textoInsignia(e);
         const valor = Number(texto);
+        blindar(id, i, e.blindado === true, i.color !== e.color, i.color === undefined);
+        i.color = e.color;
         i.g.removeAttribute("display");
         i.g.setAttribute("opacity", "1");
         // Cambio del estado (no una colocación sin confirmar): el número cuenta hasta el nuevo valor.
-        if (
+        if (i.retenido) {
+          i.retenido.valor = valor;
+        } else if (
           (e.cambio ?? 0) === 0 &&
           i.objetivo !== undefined &&
           valor !== i.objetivo &&
@@ -192,7 +253,6 @@ export function crearCapaInsignias(
           i.marca.style.display = e.marca ? "" : "none";
           const signo = i.marca.querySelector("text");
           if (e.marca && signo && signo.textContent !== e.marca) signo.textContent = e.marca;
-          i.marca.classList.toggle("dinamica", !!e.marca && e.marca !== "✓");
         }
         if ((e.adorno ?? "") !== (i.codigoAdorno ?? "")) {
           if (!i.adorno) {
@@ -211,9 +271,38 @@ export function crearCapaInsignias(
       giro = grados;
       for (const [id, i] of insignias) colocar(id, i);
     },
+    retener(id) {
+      const i = insignias.get(id);
+      if (i && !i.retenido) i.retenido = { valor: null };
+    },
+    soltar(id) {
+      const i = insignias.get(id);
+      const valor = i?.retenido?.valor ?? null;
+      if (!i) return;
+      delete i.retenido;
+      if (valor === null || valor === i.objetivo) return;
+      i.objetivo = valor;
+      if (puedeAnimar()) contar(i, valor);
+      else {
+        i.mostrado = valor;
+        pintarNumero(i, String(valor));
+      }
+    },
+    esperarPlaca: (id) => void placasCayendo.add(id),
+    encajarPlaca(id) {
+      placasCayendo.delete(id);
+      const placa = insignias.get(id)?.placa;
+      if (!placa?.classList.contains("cayendo")) return;
+      placa.classList.replace("cayendo", "golpeada");
+    },
     estallar(id) {
       const i = insignias.get(id);
       if (!i || !puedeAnimar()) return;
+      if (i.placa) {
+        i.placa.classList.remove("llega", "golpeada");
+        void i.g.getBoundingClientRect();
+        i.placa.classList.add("golpeada");
+      }
       const ms = dur(750);
       const chispas = el("g", { class: "estallido" });
       chispas.style.setProperty("--dur", `${ms}ms`);
@@ -245,7 +334,8 @@ export function crearCapaInsignias(
       const onda = el("circle", { class: "suma-onda", r: "15" });
       onda.style.stroke = i.fondo.style.fill || "#fff";
       const texto = el("text", { class: "suma-texto", "text-anchor": "middle", y: "-20" });
-      texto.textContent = `+${n}`;
+      texto.textContent = n > 0 ? `+${n}` : `−${-n}`;
+      texto.classList.toggle("resta", n < 0);
       texto.style.setProperty("--dur", `${ms}ms`);
       g.append(onda, texto);
       i.g.insertBefore(g, i.fondo);

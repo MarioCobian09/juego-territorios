@@ -79,6 +79,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0044 y ADR-0045):** la música sigue a quien tiene el turno; terreno con montañas y bases militares iluminadas por el mismo sol, y tarjeta de fase más limpia.
 
+**Añadido (ADR-0046):** las dinámicas de mapa, animadas en 3D: arsenal y puerto, misil con explosión, barco que navega hasta la costa atacada y placa de acero que cae sobre lo blindado y se rompe al conquistarlo.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

@@ -13,6 +13,7 @@ import {
   castAbsenceVote,
   clearAbsence,
   createGame,
+  esperaBomba,
   joinLobby,
   leaveLobby,
   nextActors,
@@ -27,6 +28,7 @@ import {
   validarMensaje,
   validateConfig,
   votersFor,
+  type Action,
   type ErrorCode,
   type GameConfig,
   type GameEvent,
@@ -250,6 +252,8 @@ export class NucleoSala {
   #cancelarPlan: (() => void) | null = null;
   /** Ms en que mueve el bot pendiente (se fija al aparecer y se limpia al mover). */
   #botEn: number | null = null;
+  /** Última jugada, si fue de un bot (tras una bomba se espera a que caiga). */
+  #ultimaDeBot: Action["type"] | null = null;
   /** Ms en que se resuelve la decisión de un ausente (D9) y la decisión a la que corresponde. */
   #ausenteEn: number | null = null;
   #claveAusente: string | null = null;
@@ -1271,7 +1275,8 @@ export class NucleoSala {
       candidatos.push({ en: vence, tipo: "plazo" });
 
     if (hayBot) {
-      this.#botEn ??= ahora + PAUSA_BOT_MS + (s.reinos?.espera ?? 0);
+      this.#botEn ??=
+        ahora + PAUSA_BOT_MS + (s.reinos?.espera ?? 0) + esperaBomba(s, this.#ultimaDeBot);
       candidatos.push({ en: this.#botEn, tipo: "bot" });
     } else {
       this.#botEn = null;
@@ -1392,6 +1397,7 @@ export class NucleoSala {
         this.#reloj.ahora(),
       );
       if (r.ok) {
+        this.#ultimaDeBot = accion.type;
         this.#publicar(r.state, r.events, r.privateEvents, {
           jugador: p,
           accion,

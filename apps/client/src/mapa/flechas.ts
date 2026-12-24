@@ -1,6 +1,8 @@
 // Flechas de ataque sobre el mapa: curvas naranjas del atacante a sus objetivos («posible», finas y
 // con trazo animado) o al territorio atacado («ataque», gruesa, con una diana que gira encima).
 // Se dibujan dentro del SVG, así se inclinan y giran con el mapa en la vista 3D.
+import { dibujarBarco, type RutaBarco } from "./barco";
+
 const NS = "http://www.w3.org/2000/svg";
 /** Una vuelta de la diana (igual que `diana-gira` en mapa.css). */
 const GIRO_DIANA_MS = 6000;
@@ -13,7 +15,13 @@ export interface Flecha {
    * diana. Al mover tropas, en gris y sin diana: `mueve` (al pasar el cursor) y `movida` (elegida).
    */
   tipo: "mira" | "apunta" | "ataque" | "mueve" | "movida";
+  /** Sale del puerto hacia una costa lejana: en vez de una flecha, un barco con su ruta (ADR-0046). */
+  porMar?: boolean;
+  /** Color de quien ataca (el casco del barco). */
+  color?: string;
 }
+
+type Punto = readonly [number, number];
 
 function el<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -46,6 +54,35 @@ export function tramosFlecha(
   ];
 }
 
+/** La mira que gira sobre un objetivo. */
+function dibujarDiana(capa: SVGGElement, [x, y]: Punto, radio: number, mira: boolean): void {
+  const diana = el("g", {
+    class: `diana${mira ? " diana-mira" : ""}`,
+    transform: `translate(${x} ${y})`,
+  });
+  const giro = el("g", { class: "diana-giro" });
+  // El giro va sincronizado con el reloj: al redibujar (cada cambio de cursor) sigue donde iba
+  // en vez de volver a empezar.
+  giro.style.animationDelay = `-${Math.round(performance.now() % GIRO_DIANA_MS)}ms`;
+  giro.appendChild(
+    el("circle", {
+      r: String(radio),
+      "stroke-width": String(radio * 0.22),
+      class: "diana-aro",
+    }),
+  );
+  for (let i = 0; i < 4; i++) {
+    const t = el("path", {
+      class: "diana-punta",
+      d: `M0,${-radio * 0.62} L${radio * 0.28},${-radio * 1.18} L${-radio * 0.28},${-radio * 1.18} z`,
+      transform: `rotate(${i * 90 + 45})`,
+    });
+    giro.appendChild(t);
+  }
+  diana.appendChild(giro);
+  capa.appendChild(diana);
+}
+
 /** Dibuja `flechas` en `capa` (la vacía antes). `anclas` en coordenadas del mapa. */
 export function dibujarFlechas(
   capa: SVGGElement,
@@ -53,6 +90,8 @@ export function dibujarFlechas(
   flechas: readonly Flecha[],
   anchoMapa = 0,
   continuo = false,
+  /** Por dónde navega un ataque desde el puerto (null: no hay camino por el agua). */
+  rutaPorMar: (f: Flecha) => RutaBarco | null = () => null,
 ): void {
   capa.replaceChildren();
   if (flechas.length === 0) return;
@@ -78,6 +117,14 @@ export function dibujarFlechas(
     const origen = anclas[f.desde];
     const destino = anclas[f.hasta];
     if (!origen || !destino) continue;
+    const mar = f.porMar && f.tipo !== "mira" ? rutaPorMar(f) : null;
+    if (mar) {
+      dibujarBarco(capa, mar, f);
+      if (f.tipo === "ataque")
+        for (const dx of mar.copias)
+          dibujarDiana(capa, [mar.destino[0] + dx, mar.destino[1]], 22, false);
+      continue;
+    }
     const tramos = tramosFlecha(origen, destino, anchoMapa, continuo);
     tramos.forEach(({ a, b, punta }, n) => {
       const final = n === tramos.length - 1;
@@ -131,33 +178,7 @@ export function dibujarFlechas(
         );
         capa.appendChild(g);
       }
-      if ((ataque || mira) && final) {
-        const diana = el("g", {
-          class: `diana${mira ? " diana-mira" : ""}`,
-          transform: `translate(${b[0]} ${b[1]})`,
-        });
-        const giro = el("g", { class: "diana-giro" });
-        // El giro va sincronizado con el reloj: al redibujar (cada cambio de cursor) sigue donde iba
-        // en vez de volver a empezar.
-        giro.style.animationDelay = `-${Math.round(performance.now() % GIRO_DIANA_MS)}ms`;
-        giro.appendChild(
-          el("circle", {
-            r: String(radio),
-            "stroke-width": String(radio * 0.22),
-            class: "diana-aro",
-          }),
-        );
-        for (let i = 0; i < 4; i++) {
-          const t = el("path", {
-            class: "diana-punta",
-            d: `M0,${-radio * 0.62} L${radio * 0.28},${-radio * 1.18} L${-radio * 0.28},${-radio * 1.18} z`,
-            transform: `rotate(${i * 90 + 45})`,
-          });
-          giro.appendChild(t);
-        }
-        diana.appendChild(giro);
-        capa.appendChild(diana);
-      }
+      if ((ataque || mira) && final) dibujarDiana(capa, b, radio, mira);
     });
   }
 }

@@ -20,7 +20,7 @@ import {
 import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
-import type { CamaraControl, EstadoMapa, ZonaMapa } from "./tipos";
+import type { CamaraControl, DinamicaMapa, EstadoMapa, ZonaMapa } from "./tipos";
 import type { Camara, MargenEncuadre, Postura } from "./camara";
 import { controlarPostura, type ControlPostura } from "./postura";
 import "./mapa.css";
@@ -69,6 +69,8 @@ export interface MapViewProps {
   origenesAtaque?: Readonly<Record<TerritoryId, TerritoryId>>;
   /** Ejércitos que viajan de un territorio a otro: cada `clave` nueva se ve una sola vez. */
   viaje?: { clave: number; desde: string; hasta: string; glifo: string } | null;
+  /** Bomba, misil o blindaje (ADR-0046): cada `clave` nueva se ve una sola vez. */
+  dinamica?: DinamicaMapa | null;
   /** SVG que se dibuja sobre el mar, en coordenadas del mapa (modo Reinos). */
   decorado?: string;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
@@ -141,6 +143,7 @@ export function MapView({
   colocacion,
   origenesAtaque,
   viaje = null,
+  dinamica = null,
   decorado = "",
   zonasResaltadas,
   nombresDe = null,
@@ -396,6 +399,19 @@ export function MapView({
   useEffect(() => {
     if (origenesAtaque) escena?.origenesAtaque(origenesAtaque);
   }, [escena, origenesAtaque]);
+
+  // También antes del estado: el número del bombardeado no baja hasta que cae el misil. Lo que ya había
+  // pasado al abrir la pantalla no se repite.
+  const dinamicaVista = useRef<string | null | undefined>(undefined);
+  const firmaDinamica = JSON.stringify(dinamica);
+  useEffect(() => {
+    if (!escena) return;
+    const d = JSON.parse(firmaDinamica) as DinamicaMapa | null;
+    if (dinamicaVista.current === undefined) dinamicaVista.current = d?.clave ?? null;
+    const nueva = d !== null && d.clave !== dinamicaVista.current;
+    if (nueva && !d.enEspera) dinamicaVista.current = d.clave;
+    escena.dinamica(nueva ? d : null);
+  }, [escena, firmaDinamica]);
 
   useEffect(() => {
     escena?.aplicarEstado(estado);

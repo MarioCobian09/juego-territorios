@@ -25,9 +25,17 @@ import {
 import { aligerarCosta } from "./costa";
 import { crearPintura } from "./pintura";
 import { suavizarContornos } from "./suavizar";
+import { sonar } from "../audio/efectos";
+import { dur } from "../estado/velocidad";
 import { crearCapaBases } from "./bases";
+import { GOLPE_PLACA, hayWebGL } from "./base3d";
+import { crearCapaEfectos, puedeAnimar } from "./efectos";
+import { mascaraTierra, rutaPorMar } from "./rutaMar";
+import { muestrear, type RutaBarco } from "./barco";
+import type { DatosBarco } from "./tres/actos";
+import type { Teatro } from "./tres/teatro";
 import { ALTO_INSIGNIA, anchoInsignia, crearCapaInsignias, type CapaInsignias } from "./insignias";
-import type { EstadoMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
+import type { DinamicaMapa, EstadoMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -77,6 +85,8 @@ export interface Escena {
   viajar(desde: string, hasta: string, glifo: string): void;
   /** «+n» que sube y se desvanece sobre la insignia (otro jugador colocó ejércitos). */
   sumar(id: string, n: number): void;
+  /** Lo que pasa con las dinámicas: el misil que cae, la bomba recibida, el blindaje (null: nada). */
+  dinamica(d: DinamicaMapa | null): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
   encuadrar(
     ids: readonly string[],
@@ -126,6 +136,8 @@ function crearCapa(raiz: SVGSVGElement, id: string, antesDe: Element | null): SV
 const MARGEN_BONO = 4;
 /** El SVG se dibuja un 60 % más grande que la vista, centrado, para cubrirla al inclinarse. */
 const MARGEN_SVG = 1.6;
+/** Lo que tarda en caer y encajar la placa del blindaje. */
+const CAIDA_PLACA_MS = 950;
 
 export function crearEscena(
   vista: HTMLElement,
@@ -187,10 +199,59 @@ export function crearEscena(
   const capaPintura = crearCapa(raiz, "capa-pintura", nombres);
   const capaResaltes = crearCapa(raiz, "capa-resaltes", nombres);
   const capaSeleccion = crearCapa(raiz, "capa-seleccion", nombres);
-  const bases = crearCapaBases(crearCapa(raiz, "capa-bases", nombres), recursos.anclas, caminos);
+  let mascara: ReturnType<typeof mascaraTierra> | null = null;
+  const esTierra = (x: number, y: number) =>
+    (mascara ??= mascaraTierra(
+      recursos.ancho,
+      recursos.alto,
+      [...caminos.values()].map((c) => c.getAttribute("d") ?? ""),
+    ))(x, y);
+  const bases = crearCapaBases(
+    crearCapa(raiz, "capa-bases", nombres),
+    recursos.anclas,
+    caminos,
+    esTierra,
+  );
+  const capaSuelo = crearCapa(raiz, "capa-suelo", nombres);
   let enPelea = false;
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
-  const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas);
+  // Lo que pasa en 3D sobre el mapa: se carga cuando la partida tiene dinámicas (ADR-0046).
+  let teatro: Teatro | null = null;
+  let teatroPedido = false;
+  let destruida = false;
+  /** Lo que el tablero está girado, al revés: para que lo alto siga apuntando hacia arriba. */
+  let giroContrario = 0;
+  const enTres = (): Teatro | null => (teatro?.listo() ? teatro : null);
+  const pedirTeatro = () => {
+    if (teatroPedido || !hayWebGL() || !puedeAnimar()) return;
+    teatroPedido = true;
+    void import("./tres/teatro")
+      .then((m) => {
+        if (destruida) return;
+        teatro = m.crearTeatro(lienzo, () => ({
+          escala: escalaPantalla(camara, geometria),
+          x: camara.x,
+          y: camara.y,
+          ancho: geometria.vistaAncho,
+          alto: geometria.vistaAlto,
+          giro: giroContrario,
+        }));
+      })
+      .catch(() => undefined);
+  };
+  const insignias: CapaInsignias = crearCapaInsignias(raiz, recursos.anclas, (id) => {
+    const t = enTres();
+    const ancla = recursos.anclas[id];
+    if (!t || !ancla) return false;
+    const x = ancla[0] + escena.desplazamiento(id);
+    t.romper([x, ancla[1]], escalaContraria(camara, geometria), dur(1000));
+    return true;
+  });
+  const efectos = crearCapaEfectos(capaSuelo, crearCapa(raiz, "capa-aire", null));
+  /** Territorio cuyo número espera a un misil que aún no ha salido. */
+  let enEspera: string | null = null;
+  /** Territorio blindado cuya placa no se ve porque aún tiene que caer. */
+  let placaEnEspera: string | null = null;
 
   // Contornos y nombres de las zonas resaltadas (vista de misión); los nombres van encima de todo.
   const capaZonas = crearCapa(raiz, "capa-zonas", capaFlechas);
@@ -214,6 +275,11 @@ export function crearEscena(
   let copia: SVGUseElement | null = null;
   let desplazamientos = new Map<string, number>();
   let ultimasFlechas: Parameters<Escena["flechas"]>[0] = [];
+  /** El barco que navega: qué ataque es, cuándo zarpó y desde cuándo no se dibuja. */
+  let zarpe: { clave: string; en: number; fuera?: number } | null = null;
+  type Barco3d = { clave: string; datos: () => DatosBarco };
+  let barco3d: Barco3d | null = null;
+  const rutasBarco = new Map<string, readonly (readonly [number, number])[] | null>();
   let animacion = 0;
   /** ¿La animación en curso es un viaje a otro encuadre (`irACamara`)? */
   let viajando = false;
@@ -302,6 +368,51 @@ export function crearEscena(
     const k = tamanoInsignia(geometria) / s;
     bases.medir({ escala: s, insignia: [(anchoInsignia("10") / 2) * k, (ALTO_INSIGNIA / 2) * k] });
     aplicarCamara();
+  };
+
+  /** Cuánto se agrandan los efectos: siempre visibles, y sin llenar la pantalla con mucho zoom. */
+  const escalaEfectos = () =>
+    Math.max(0.95, 0.68 / escalaBase(geometria)) / Math.sqrt(Math.max(1, camara.zoom));
+
+  /** Por dónde navega un ataque del puerto; si el camino corto cruza el borde del mapa, también. */
+  const rutaBarco = (f: Flecha): RutaBarco | null => {
+    const a = bases.puerto(f.desde) ?? recursos.anclas[f.desde];
+    const ancla = recursos.anclas[f.hasta];
+    if (!a || !ancla) return null;
+    const dx = escena.ladoEnvolver(f.desde, f.hasta) * recursos.ancho;
+    const b = [ancla[0] + dx, ancla[1]] as const;
+    const clave = `${f.desde}|${f.hasta}`;
+    let puntos = rutasBarco.get(clave);
+    if (puntos === undefined)
+      rutasBarco.set(clave, (puntos = rutaPorMar(a, b, esTierra, recursos.alto)));
+    if (!puntos || puntos.length < 2) return null;
+    const doble = dx !== 0 && (geometria.envolver ?? 0) === 0;
+    const ahora = performance.now();
+    if (f.tipo === "ataque") {
+      const sigue = zarpe?.clave === clave && ahora - (zarpe.fuera ?? ahora) < 1500;
+      if (!sigue) sonar("barco");
+      zarpe = { clave, en: sigue && zarpe ? zarpe.en : ahora };
+      const muestra = enTres() && muestrear(puntos);
+      if (muestra)
+        barco3d = {
+          clave: `${clave}|${zarpe.en}`,
+          datos: () => ({
+            ...muestra,
+            color: f.color ?? "#5f6b75",
+            viajeMs: dur(Math.min(2800, Math.max(1500, muestra.largo * 3.6))),
+            k: escalaEfectos,
+            vuelta: doble ? recursos.ancho : 0,
+          }),
+        };
+    }
+    return {
+      soloRuta: barco3d !== null,
+      puntos,
+      destino: b,
+      k: escalaEfectos(),
+      copias: doble ? [0, -dx] : [0],
+      llevaMs: zarpe ? ahora - zarpe.en : 0,
+    };
   };
 
   const clonarContorno = (id: string, clase: string): SVGPathElement | null => {
@@ -468,6 +579,7 @@ export function crearEscena(
     medir,
     aplicarEstado(estado) {
       ultimoEstado = estado;
+      if (Object.values(estado).some((e) => e.lugar)) pedirTeatro();
       for (const [id, camino] of caminos) {
         const e = estado[id];
         const relleno = pintura.relleno(id, e?.color, rellenoDe(e), (c) => tono(c, e?.resaltado));
@@ -522,13 +634,19 @@ export function crearEscena(
     },
     flechas(lista) {
       ultimasFlechas = lista;
+      if (zarpe && !lista.some((f) => f.porMar && f.tipo === "ataque"))
+        zarpe.fuera ??= performance.now();
+      barco3d = null;
       dibujarFlechas(
         capaFlechas,
         recursos.anclas,
         lista,
         recursos.ancho,
         (geometria.envolver ?? 0) !== 0,
+        rutaBarco,
       );
+      const navega = barco3d as Barco3d | null; // lo puso `rutaBarco` al dibujarla
+      teatro?.barco(navega?.clave ?? null, navega?.datos, zarpe ? performance.now() - zarpe.en : 0);
     },
     zonas(lista) {
       capaZonas.replaceChildren();
@@ -582,6 +700,74 @@ export function crearEscena(
     sumar(id, n) {
       insignias.sumar(id, n);
     },
+    dinamica(d) {
+      if (enEspera !== null && (d?.tipo !== "bomba" || d.territorio !== enEspera)) {
+        insignias.soltar(enEspera);
+        enEspera = null;
+      }
+      if (placaEnEspera !== null && (d?.tipo !== "escudo" || d.territorio !== placaEnEspera)) {
+        insignias.encajarPlaca(placaEnEspera);
+        placaEnEspera = null;
+      }
+      if (!d) return;
+      const { territorio: id } = d;
+      const ancla = recursos.anclas[id];
+      if (!ancla) return;
+      if (d.tipo === "bomba") {
+        insignias.retener(id);
+        enEspera = id;
+      }
+      const t = enTres();
+      // La placa no asoma antes de caer, aunque el estado ya la traiga.
+      if (d.tipo === "escudo" && t) {
+        insignias.esperarPlaca(id);
+        placaEnEspera = id;
+      }
+      if (d.enEspera) return;
+      const k = escalaEfectos();
+      if (d.tipo === "bomba-lista") {
+        const suelo = bases.plataforma(id) ?? { sitio: ancla, k: k / 2 };
+        const color = ultimoEstado[id]?.color ?? "#5f6b75";
+        efectos.armar(
+          bases.misil(id) ?? ancla,
+          k,
+          t ? (ms) => t.armar(suelo.sitio, suelo.k, k, color, ms) : undefined,
+        );
+      } else if (d.tipo === "escudo") {
+        const onda = () => efectos.onda(caminos.get(id), ancla, k);
+        placaEnEspera = null;
+        if (!t) {
+          insignias.encajarPlaca(id); // por si se quedó esperando a un 3D que ya no está
+          return onda();
+        }
+        const ms = dur(CAIDA_PLACA_MS);
+        t.placa(ancla, escalaContraria(camara, geometria), ms);
+        window.setTimeout(onda, ms * GOLPE_PLACA);
+        window.setTimeout(() => insignias.encajarPlaca(id), ms * 0.97);
+      } else {
+        enEspera = null;
+        const desde = d.desde ?? id;
+        const [x, y] = bases.misil(desde) ?? recursos.anclas[desde] ?? ancla;
+        const corrido = escena.ladoEnvolver(id, desde) * recursos.ancho;
+        const suelo = bases.plataforma(desde) ?? { sitio: [x, y] as const, k: k / 2 };
+        const caer = () => {
+          insignias.soltar(id);
+          insignias.estallar(id);
+          if (d.quitados) insignias.sumar(id, -d.quitados);
+        };
+        const volar = (vueloMs: number) =>
+          t?.misil({
+            a: [suelo.sitio[0] + corrido, suelo.sitio[1]],
+            ka: suelo.k,
+            b: ancla,
+            k,
+            color: ultimoEstado[desde]?.color ?? "#5f6b75",
+            vueloMs,
+            explosionMs: dur(1500),
+          });
+        efectos.misil([x + corrido, y], ancla, k, caer, t ? volar : undefined);
+      }
+    },
     origenesAtaque(origenes) {
       const puntos = new Map<string, readonly [number, number]>();
       for (const [id, desde] of Object.entries(origenes)) {
@@ -602,6 +788,7 @@ export function crearEscena(
       crearCapa(raiz, "capa-decorado", mar?.parentNode === raiz ? mar : null).innerHTML = svg;
     },
     girarInsignias(grados) {
+      giroContrario = grados;
       insignias.girar(grados);
     },
     ladoEnvolver(a, b) {
@@ -681,6 +868,8 @@ export function crearEscena(
     },
     territorioEn,
     destruir() {
+      destruida = true;
+      teatro?.destruir();
       pintura.destruir();
       bajaCosta();
       lienzo.replaceChildren();

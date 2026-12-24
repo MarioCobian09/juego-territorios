@@ -20,6 +20,7 @@ import { resaltados } from "../../flujo/resaltados";
 import { reducirUI } from "../../flujo/reductor";
 import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
+import type { Flecha } from "../../mapa/flechas";
 import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
@@ -76,6 +77,7 @@ import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelBonos } from "./PanelBonos";
 import { Dinamicas } from "./Dinamicas";
+import { ultimaDinamica, vaPorMar } from "./dinamicasMapa";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
 import { Registro } from "./Registro";
@@ -931,7 +933,7 @@ function PartidaActiva({
           foco: [paso.origen, ...destinosAtaque(vista, paso.origen)],
         }
       : null; // al mover tropas no hay acercamiento: el mapa se queda como está
-  const flechas = parAtaque
+  const flechasPlanas = parAtaque
     ? [{ desde: parAtaque.origen, hasta: parAtaque.destino, tipo: "ataque" as const }]
     : deBot.flecha
       ? [{ desde: deBot.flecha.desde, hasta: deBot.flecha.hasta, tipo: "ataque" as const }]
@@ -954,6 +956,12 @@ function PartidaActiva({
           : paso.tipo === "mover-cantidad"
             ? [{ desde: paso.origen, hasta: paso.destino, tipo: "movida" as const }]
             : [];
+  // Desde el puerto a una costa lejana no hay flecha: zarpa un barco (ADR-0046).
+  const flechas: Flecha[] = flechasPlanas.map((f) =>
+    f.tipo !== "mueve" && f.tipo !== "movida" && vaPorMar(vista, f.desde, f.hasta)
+      ? { ...f, porMar: true, color: estado[f.desde]?.color ?? COLOR_NEUTRAL }
+      : f,
+  );
   const duenoRival = batalla
     ? batalla.defensor
     : parAtaque
@@ -1014,6 +1022,13 @@ function PartidaActiva({
   });
   const enTransicion =
     cambio !== null && cambio.clave !== turnoVisto && !batalla && !fin && hayTransicion();
+  // Bomba, misil y blindaje se ven con el mapa despejado: tras el aviso de turno y los dados.
+  const suceso = ultimaDinamica(registro, vista);
+  const dinamica = suceso && {
+    ...suceso,
+    enEspera:
+      enTransicion || mostrandoCalculo || relevo || hayBatalla || viendoZonas || viendoMision,
+  };
   const jugadorTransicion = (id: PlayerId): JugadorTransicion => {
     const j = publico.players[id];
     return {
@@ -1695,6 +1710,7 @@ function PartidaActiva({
               }
               estallidos={deBot.estallidos}
               colocacion={deBot.colocacion}
+              dinamica={dinamica}
               origenesAtaque={origenes}
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null

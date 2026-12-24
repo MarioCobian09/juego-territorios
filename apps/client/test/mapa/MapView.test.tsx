@@ -7,6 +7,7 @@ import { tamanoInsignia } from "../../src/mapa/camara";
 // La vista simulada mide 800×400: el tamaño base de las insignias sale de su geometría.
 const BASE = tamanoInsignia({ mapaAncho: 400, mapaAlto: 200, vistaAncho: 800, vistaAlto: 400 });
 import type { CamaraControl, EstadoMapa } from "../../src/mapa/MapView";
+import type { DinamicaMapa } from "../../src/mapa/tipos";
 import { cargarRecursosMapa, type RecursosMapa } from "../../src/mapa/recursos";
 import { cargarMapa } from "../../src/mapa/datos";
 
@@ -106,6 +107,66 @@ describe("MapView: pintado", () => {
     expect(
       container.querySelector(`.insignia[data-territorio="a"]`)?.classList.contains("pendiente"),
     ).toBe(true);
+  });
+
+  it("ADR-0046: el número del bombardeado espera al misil mientras hay algo delante", () => {
+    const { rerender, container, onToque } = montar();
+    const numero = () =>
+      container.querySelector(`.insignia[data-territorio="b"] .insignia-numero`)?.textContent;
+    const pintar = (ejercitos: number, enEspera: boolean | null) =>
+      rerender(
+        <MapView
+          mapaId="prueba"
+          estado={{ ...estadoBase, b: { ...estadoBase["b"]!, ejercitos } }}
+          onToque={onToque}
+          recursos={recursos}
+          dinamica={
+            enEspera === null
+              ? null
+              : { clave: "7", tipo: "bomba", territorio: "b", desde: "a", quitados: 6, enEspera }
+          }
+        />,
+      );
+    pintar(12, null);
+    pintar(6, true);
+    expect(numero()).toBe("12");
+    pintar(6, false);
+    expect(numero()).toBe("6");
+    // Lo mismo no se repite, y el número vuelve a seguir al estado.
+    pintar(9, false);
+    expect(numero()).toBe("9");
+  });
+
+  it("ADR-0046: si el turno sigue sin que se viera el misil, el número no se queda atrás", () => {
+    const { rerender, container, onToque } = montar();
+    const pintar = (dinamica: DinamicaMapa | null) =>
+      rerender(
+        <MapView
+          mapaId="prueba"
+          estado={{ ...estadoBase, b: { ...estadoBase["b"]!, ejercitos: 6 } }}
+          onToque={onToque}
+          recursos={recursos}
+          dinamica={dinamica}
+        />,
+      );
+    pintar({ clave: "8", tipo: "bomba", territorio: "b", enEspera: true });
+    pintar(null);
+    expect(
+      container.querySelector(`.insignia[data-territorio="b"] .insignia-numero`)?.textContent,
+    ).toBe("6");
+  });
+
+  it("ADR-0046: lo blindado lleva su placa, y arsenal y puerto se construyen en el mapa", () => {
+    const { rerender, container, onToque } = montar({
+      a: { ...estadoBase["a"]!, blindado: true, lugar: "arsenal" },
+      b: { ...estadoBase["b"]!, lugar: "puerto" },
+    });
+    expect(container.querySelectorAll(".insignia-placa")).toHaveLength(1);
+    expect(container.querySelector('.arsenal[data-territorio="a"]')).not.toBeNull();
+    expect(container.querySelector('.puerto[data-territorio="b"]')).not.toBeNull();
+    rerender(<MapView mapaId="prueba" estado={estadoBase} onToque={onToque} recursos={recursos} />);
+    expect(container.querySelector(".insignia-placa")).toBeNull();
+    expect(container.querySelector<SVGElement>(".arsenal")?.style.display).toBe("none");
   });
 
   it("el SVG se inserta una sola vez: cambiar el estado solo cambia atributos", () => {

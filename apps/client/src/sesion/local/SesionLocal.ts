@@ -1,6 +1,13 @@
 // Sesión local (Fase 1): guarda el GameState completo y es la única pieza que ve las manos y
 // misiones de todos. Aplica las acciones con el motor, guarda tras cada una y mueve a los bots.
-import { applyAction, createGame, getMap, nextActors, restoreRng } from "@territorios/shared";
+import {
+  applyAction,
+  createGame,
+  esperaBomba,
+  getMap,
+  nextActors,
+  restoreRng,
+} from "@territorios/shared";
 import type {
   Action,
   GameConfig,
@@ -161,11 +168,14 @@ export class SesionLocal implements Sesion {
     const limite = opciones.pasos ?? Number.POSITIVE_INFINITY;
     const pausa = opciones.sinPausa ? 0 : opciones.pausaMs;
     let hechos = 0;
+    let ultima: Action["type"] | null = null;
     try {
       while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
         if (proximoBot(this.state, (p) => this.esBot(p)) === null) break;
         // La pausa por defecto sigue la velocidad elegida (se lee en cada jugada: puede cambiar).
-        const ms = pausa ?? dur(PAUSA_BOTS_MS + (this.state.reinos?.espera ?? 0));
+        const ms =
+          pausa ??
+          dur(PAUSA_BOTS_MS + (this.state.reinos?.espera ?? 0) + esperaBomba(this.state, ultima));
         if (ms > 0) await esperar(ms);
         else if (hechos > 0 && hechos % JUGADAS_POR_CESION === 0) await esperar(0); // cede el hilo
         if (this.detenida) break;
@@ -177,6 +187,7 @@ export class SesionLocal implements Sesion {
         if (!r.ok) {
           throw new Error(`Acción de bot rechazada (${r.error}): ${bot} ${JSON.stringify(accion)}`);
         }
+        ultima = accion.type;
         hechos++;
       }
     } finally {
