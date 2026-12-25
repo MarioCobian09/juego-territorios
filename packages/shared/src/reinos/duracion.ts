@@ -1,5 +1,7 @@
 // Cuánto dura en pantalla cada cosa que pasa (ms). La pantalla lo usa para animar y el motor para que ni
 // los bots ni los plazos corran mientras todavía se está viendo lo anterior.
+import type { TerritoryId } from "../protocol/tipos";
+import { porMar, vecinos } from "./consultas";
 import type { SucesoReinos } from "./tipos";
 
 /** Entrada y salida de la escena de batalla. */
@@ -8,6 +10,10 @@ export const BATALLA_SALE_MS = 1500;
 
 /** Duración de la tirada `i` de una batalla: las primeras con calma; si se alarga, acelera. */
 export const tiradaMs = (i: number): number => (i < 4 ? 1400 : i < 8 ? 800 : 420);
+
+/** Una marcha: más larga si hay que embarcar o si cruza varios territorios. */
+const marchaMs = (desde: TerritoryId, a: TerritoryId): number =>
+  porMar(desde, a) ? 1900 : vecinos(desde).includes(a) ? 1250 : 1800;
 
 export function duracionSuceso(s: SucesoReinos): number {
   switch (s.tipo) {
@@ -23,13 +29,12 @@ export function duracionSuceso(s: SucesoReinos): number {
     case "CARTA":
       return 1200;
     case "EXPANSION":
-      return 1150;
     case "MANIOBRA":
-      return 950;
+      return marchaMs(s.desde, s.a);
     case "TRIBUTO":
       return 1700;
     case "COMPRA":
-      return 1200;
+      return s.compras.some((c) => c.que === "castillo") ? 1800 : 1200;
     case "FORTIFICA":
       return 950;
     case "ASALTO":

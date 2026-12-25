@@ -44,7 +44,8 @@ const mirar = (page: Page) =>
       rueda: hay(".rn-rueda"),
       sello: hay(".rn-rueda .rn-sello:not(:disabled)"),
       lista: hay(".rn-pasar.lista"),
-      vuela: hay(".rn-vuela") || hay(".viaje"),
+      // En 3D, en el lienzo que hay sobre el mapa; sin 3D, el dibujo plano que viaja.
+      vuela: hay(".rn-vuela") || hay(".viaje") || hay('.mapa-teatro:not([style*="display: none"])'),
       destinos: ids(".res-destino"),
       elegidos: ids(".res-seleccionado"),
       primero: document.querySelector(".rn-casa.activa")?.getAttribute("data-jugador") ?? null,

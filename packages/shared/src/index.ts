@@ -94,6 +94,7 @@ export { BATALLA_ENTRA_MS, BATALLA_SALE_MS, duracionSuceso, tiradaMs } from "./r
 export {
   ciudadesDe,
   ciudadesLibres,
+  caminoManiobra,
   conectados,
   coronasDe,
   cupo,

@@ -58,7 +58,7 @@ Van sobre los territorios del mapa `europa`. «Mayor» = corona dorada: da venta
 | Nóvgorod | Nóvgorod | 4 | no | |
 | Bugía | Argelia | 3 | no | |
 
-En el mapa, cada ciudad lleva su corona (dorada las mayores, negra las demás) con su valor dentro.
+En el mapa, cada ciudad es una maqueta 3D con su monumento, amurallada si tiene castillo (ADR-0047), y lleva al pie su corona (dorada las mayores, negra las demás) con su valor dentro.
 
 La ventaja de una ciudad ganada vale **desde la ronda siguiente**.
 
@@ -126,7 +126,7 @@ Misiones del reino (cartas de corona con misión secreta). Con 5 y 6 jugadores s
 ## 4. Diseño técnico
 - Motor puro aparte en `packages/shared/src/reinos/`: no mezclar sus reglas en `engine/`. Mismo patrón: estado serializable, `aplicar(estado, acción, rng)` → estado y eventos, vista pública sin secretos (pujas y cartas elegidas), azar solo en el servidor.
 - La sala lo elige con `config.mode = { type: "reinos" }`; el servidor y la sesión local delegan en el motor que corresponda.
-- Cliente: pantalla propia en `apps/client/src/ui/reinos/` que reutiliza `MapView`, el tutorial y el chat. Batalla, cartas, mercado y puja son propios, con aspecto antiguo (ADR-0035).
+- Cliente: pantalla propia en `apps/client/src/ui/reinos/` que reutiliza `MapView`, el tutorial y el chat. Batalla, cartas, mercado y puja son propios, con aspecto antiguo (ADR-0035). Mapa, marchas, asaltos y batalla, en 3D con versión plana de respaldo (ADR-0047).
 
 ## 5. Orden de entrega
 1. Motor y pruebas (reglas, secretos, partidas completas al azar). 2. Bots. 3. Partida local. 4. En línea. 5. Animaciones propias y tutorial.
@@ -145,6 +145,7 @@ Misiones del reino (cartas de corona con misión secreta). Con 5 y 6 jugadores s
 ## Historial
 | Fecha | Cambio |
 |---|---|
+| 2026-12-24 | Mapa, marchas, asaltos, castillos y batalla en 3D; las marchas largas o por mar duran algo más (ADR-0047) |
 | 2026-12-16 | Mercenarios con puja, coronas y figuras en el mapa, 10 territorios más (ADR-0037) |
 | 2026-12-15 | Implementada; adaptaciones en ADR-0035 |
 | 2026-12-15 | Creación a partir del reglamento aportado por el usuario |

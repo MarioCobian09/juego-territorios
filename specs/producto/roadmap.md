@@ -81,6 +81,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0046):** las dinámicas de mapa, animadas en 3D: arsenal y puerto, misil con explosión, barco que navega hasta la costa atacada y placa de acero que cae sobre lo blindado y se rompe al conquistarlo.
 
+**Añadido (ADR-0047):** «Reinos» en 3D: relieve a tinta, las 15 ciudades con su monumento, tropas y bosques en miniatura; marchas, asaltos y castillos que se ven ocurrir, y la batalla en un campo 3D.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

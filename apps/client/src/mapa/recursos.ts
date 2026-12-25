@@ -61,15 +61,20 @@ export function mapasConSvg(): string[] {
     .filter((id): id is string => Boolean(id));
 }
 
-/** Carga el SVG y las anclas del mapa. Rechaza si el mapa no tiene SVG. */
-export async function cargarRecursosMapa(id: string): Promise<RecursosMapa> {
+/**
+ * Carga el SVG y las anclas del mapa. Rechaza si el mapa no tiene SVG. Con `antiguo`, el terreno va
+ * dibujado en tinta (modo Reinos).
+ */
+export async function cargarRecursosMapa(id: string, antiguo = false): Promise<RecursosMapa> {
   const cargarSvg = buscar(svgs, `${id}.svg`);
   const cargarDatos = buscar(datos, `${id}.datos.json`);
   if (!cargarSvg || !cargarDatos) throw new Error(`El mapa «${id}» no tiene SVG`);
   const [svg, texto, relieve] = await Promise.all([
     cargarSvg(),
     cargarDatos(),
-    buscar(relieves, `${id}.webp`)?.(),
+    (
+      (antiguo ? buscar(relieves, `${id}-tinta.webp`) : undefined) ?? buscar(relieves, `${id}.webp`)
+    )?.(),
   ]);
   return parsearRecursos(svg, texto, relieve);
 }

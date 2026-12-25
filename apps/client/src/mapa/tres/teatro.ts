@@ -21,6 +21,14 @@ import {
   type DatosMisil,
   type Zona,
 } from "./actos";
+import {
+  actoAsedio,
+  actoMarcha,
+  actoObra,
+  type DatosAsedio,
+  type DatosMarcha,
+  type DatosObra,
+} from "./actosReinos";
 import { crearLuces, mirarMapa } from "./taller";
 
 type Punto = readonly [number, number];
@@ -45,6 +53,10 @@ export interface Teatro {
   barco(clave: string | null, datos?: () => DatosBarco, llevaMs?: number): void;
   placa(p: Punto, k: number, ms: number): void;
   romper(p: Punto, k: number, ms: number): void;
+  /** Modo Reinos (ADR-0047). */
+  marcha(d: DatosMarcha): void;
+  asedio(d: DatosAsedio): void;
+  obra(d: DatosObra): void;
   destruir(): void;
 }
 
@@ -250,6 +262,9 @@ export function crearTeatro(padre: HTMLElement, vista: () => Vista): Teatro | nu
     armar: (a, ka, k, color, ms) => void poner(actoArmar(a, ka, k, color, ms)),
     placa: (p, k, ms) => void poner(actoPlaca(p, k, ms)),
     romper: (p, k, ms) => void poner(actoRotura(p, k, ms)),
+    marcha: (d) => void poner(actoMarcha(d)),
+    asedio: (d) => void poner(actoAsedio(d)),
+    obra: (d) => void poner(actoObra(d)),
     barco(clave, datos, llevaMs = 0) {
       if (barco && barco.clave === clave) return;
       barco?.irse();

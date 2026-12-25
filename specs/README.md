@@ -145,6 +145,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0044](decisiones/0044-musica-segun-el-turno.md) | La música sigue a quien tiene el turno | Aceptada |
 | [0045](decisiones/0045-terreno-y-bases-con-un-solo-sol.md) | Terreno y bases con un solo sol | Aceptada |
 | [0046](decisiones/0046-dinamicas-animadas.md) | Las dinámicas de mapa se ven en el mapa | Aceptada |
+| [0047](decisiones/0047-reinos-en-3d.md) | «Reinos» en 3D: relieve, ciudades, tropas, marchas y batalla | Aceptada |
 
 ## Convenciones
 

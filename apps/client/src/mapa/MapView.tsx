@@ -17,10 +17,11 @@ import {
   type Punto,
   type ToqueRegistrado,
 } from "./camara";
+import type { Arbolado } from "./arboles";
 import { crearEscena, type Escena } from "./escena";
 import type { Flecha } from "./flechas";
 import { cargarRecursosMapa, type RecursosMapa } from "./recursos";
-import type { CamaraControl, DinamicaMapa, EstadoMapa, ZonaMapa } from "./tipos";
+import type { CamaraControl, DinamicaMapa, EstadoMapa, GestaMapa, ZonaMapa } from "./tipos";
 import type { Camara, MargenEncuadre, Postura } from "./camara";
 import { controlarPostura, type ControlPostura } from "./postura";
 import "./mapa.css";
@@ -69,10 +70,14 @@ export interface MapViewProps {
   origenesAtaque?: Readonly<Record<TerritoryId, TerritoryId>>;
   /** Ejércitos que viajan de un territorio a otro: cada `clave` nueva se ve una sola vez. */
   viaje?: { clave: number; desde: string; hasta: string; glifo: string } | null;
+  /** Marcha, asedio u obra de Reinos (ADR-0047): cada `clave` nueva se ve una sola vez. */
+  gesta?: GestaMapa | null;
   /** Bomba, misil o blindaje (ADR-0046): cada `clave` nueva se ve una sola vez. */
   dinamica?: DinamicaMapa | null;
   /** SVG que se dibuja sobre el mar, en coordenadas del mapa (modo Reinos). */
   decorado?: string;
+  /** Mapa antiguo (modo Reinos): el terreno en tinta y con estos bosques. */
+  antiguo?: { bosques: readonly Arbolado[] } | null;
   /** Territorios que parpadean en blanco (explicación de un cálculo). */
   parpadeo?: readonly TerritoryId[];
   /**
@@ -143,8 +148,10 @@ export function MapView({
   colocacion,
   origenesAtaque,
   viaje = null,
+  gesta = null,
   dinamica = null,
   decorado = "",
+  antiguo = null,
   zonasResaltadas,
   nombresDe = null,
   parpadeo,
@@ -170,11 +177,17 @@ export function MapView({
     llenarRef.current = llenar;
   }, [onToque, onHover, onZona, llenar]);
 
+  const conTinta = antiguo !== null;
+  const bosques = antiguo?.bosques;
+  useEffect(() => {
+    if (bosques) escena?.plantar(bosques);
+  }, [escena, bosques]);
+
   // Carga del SVG y las anclas (salvo que lleguen ya por `recursos`).
   useEffect(() => {
     if (recursos) return;
     let vigente = true;
-    cargarRecursosMapa(mapaId)
+    cargarRecursosMapa(mapaId, conTinta)
       .then((r) => {
         if (!vigente) return;
         setFallo(null);
@@ -186,7 +199,7 @@ export function MapView({
     return () => {
       vigente = false;
     };
-  }, [mapaId, recursos]);
+  }, [mapaId, recursos, conTinta]);
 
   const listos = recursos ?? (cargados?.id === mapaId ? cargados.recursos : null);
 
@@ -412,6 +425,17 @@ export function MapView({
     if (nueva && !d.enEspera) dinamicaVista.current = d.clave;
     escena.dinamica(nueva ? d : null);
   }, [escena, firmaDinamica]);
+
+  // Antes del estado: el castillo que se compra no asoma hasta que se levanta.
+  const gestaVista = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!escena) return;
+    const clave = gesta?.clave ?? null;
+    const primera = gestaVista.current === undefined;
+    if (clave === null && !primera) return;
+    if (!primera && gesta && clave !== gestaVista.current) escena.gesta(gesta);
+    gestaVista.current = clave;
+  }, [escena, gesta]);
 
   useEffect(() => {
     escena?.aplicarEstado(estado);

@@ -14,6 +14,12 @@ const NITIDEZ = 1.75;
 const SOL = [-0.7, -0.38, 0.62];
 /** Desde este ancho (unidades del mapa) una sierra se afina. */
 const ANCHO_SIERRA = 17;
+/**
+ * El mapa antiguo de Reinos (ADR-0047): sombras de tinta sepia, luces de papel y más lomas, que en los
+ * llanos del este es lo único que hay.
+ */
+const NEUTRO = { sombra: [0, 0, 0], sol: [255, 255, 255], oscuro: [0.28, 0.18], claro: 0.13, lomas: 7 };
+const TINTA = { sombra: [70, 36, 8], sol: [255, 247, 216], oscuro: [0.36, 0.22], claro: 0.4, lomas: 13 };
 const INVENTADOS = new Set(["archipielago", "corona", "pangea"]);
 
 /** Ruido suave y repetible en [0, 1]. */
@@ -225,7 +231,7 @@ function suavizar(h, nx, ny, veces) {
 }
 
 /** Altura del terreno en cada celda. */
-function alturas(svg, def, mapa, nx, ny) {
+function alturas(svg, def, mapa, nx, ny, altoLomas) {
   const semilla = [...mapa].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
   const { onda, cresta } = ruidoFino(semilla);
   const h = new Float32Array(nx * ny);
@@ -236,7 +242,7 @@ function alturas(svg, def, mapa, nx, ny) {
       const x = i / FINURA;
       const y = j / FINURA;
       const alto = onda(x, y, 95, 2) - 0.5;
-      if (alto > 0) lomas[j * nx + i] = 7 * alto * cresta(x + 900, y, 60, 2);
+      if (alto > 0) lomas[j * nx + i] = altoLomas * alto * cresta(x + 900, y, 60, 2);
     }
   for (const s of sierras(svg, def, mapa, territorios(svg).flatMap((t) => t.anillos), semilla)) {
     // En los mapas regionales una sierra real ocuparía medio mapa: se afina y se dibuja con
@@ -273,8 +279,8 @@ function alturas(svg, def, mapa, nx, ny) {
   return h;
 }
 
-/** Luces y sombras del terreno: RGBA con blanco (al sol) o negro (a la sombra) translúcidos. */
-function iluminar(h, nx, ny) {
+/** Luces y sombras del terreno: RGBA con el color del sol o el de la sombra, translúcidos. */
+function iluminar(h, nx, ny, tono) {
   const largo = Math.hypot(...SOL);
   const [sx, sy, sz] = SOL.map((v) => v / largo);
   const paso = (a, b, v) => {
@@ -289,10 +295,12 @@ function iluminar(h, nx, ny) {
       const dy = h[c + nx] - h[c - nx];
       const luz = (-dx * sx - dy * sy + sz) / Math.hypot(dx, dy, 1) - sz;
       if (luz < 0) {
-        rgba[c * 4 + 3] = 255 * (0.28 * paso(0.05, 0.22, -luz) + 0.18 * paso(0.25, 0.5, -luz));
+        const [suave, hondo] = tono.oscuro;
+        rgba.set(tono.sombra, c * 4);
+        rgba[c * 4 + 3] = 255 * (suave * paso(0.05, 0.22, -luz) + hondo * paso(0.25, 0.5, -luz));
       } else {
-        rgba.fill(255, c * 4, c * 4 + 3);
-        rgba[c * 4 + 3] = 255 * 0.13 * paso(0.07, 0.32, luz);
+        rgba.set(tono.sol, c * 4);
+        rgba[c * 4 + 3] = 255 * tono.claro * paso(0.07, 0.32, luz);
       }
     }
   return rgba;
@@ -300,13 +308,15 @@ function iluminar(h, nx, ny) {
 
 /**
  * Pinta el terreno del mapa y lo guarda en `archivo` (WebP), recortado a la tierra. La imagen la
- * codifica Chrome: es la única herramienta de imagen que ya usa el proyecto.
+ * codifica Chrome: es la única herramienta de imagen que ya usa el proyecto. Con `tinta`, la versión
+ * del mapa antiguo.
  */
-export async function pintarRelieve(svg, def, mapa, archivo) {
+export async function pintarRelieve(svg, def, mapa, archivo, tinta = false) {
   const [, , W, H] = /viewBox="([^"]+)"/.exec(svg)[1].split(" ").map(Number);
   const nx = Math.round(W * FINURA);
   const ny = Math.round(H * FINURA);
-  const rgba = iluminar(alturas(svg, def, mapa, nx, ny), nx, ny);
+  const tono = tinta ? TINTA : NEUTRO;
+  const rgba = iluminar(alturas(svg, def, mapa, nx, ny, tono.lomas), nx, ny, tono);
   const { chromium } = await import("playwright-core");
   const navegador = await chromium.launch({ channel: "chrome" });
   try {

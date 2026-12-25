@@ -27,18 +27,24 @@ import { crearPintura } from "./pintura";
 import { suavizarContornos } from "./suavizar";
 import { sonar } from "../audio/efectos";
 import { dur } from "../estado/velocidad";
+import { crearCapaArboles, type Arbolado, type Claro } from "./arboles";
 import { crearCapaBases } from "./bases";
 import { GOLPE_PLACA, hayWebGL } from "./base3d";
 import { crearCapaEfectos, puedeAnimar } from "./efectos";
 import { mascaraTierra, rutaPorMar } from "./rutaMar";
 import { muestrear, type RutaBarco } from "./barco";
 import type { DatosBarco } from "./tres/actos";
+import type { Tramo } from "./tres/actosReinos";
 import type { Teatro } from "./tres/teatro";
 import { ALTO_INSIGNIA, anchoInsignia, crearCapaInsignias, type CapaInsignias } from "./insignias";
-import type { DinamicaMapa, EstadoMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
+import type { DinamicaMapa, EstadoMapa, GestaMapa, ResaltadoMapa, ZonaMapa } from "./tipos";
 import type { RecursosMapa } from "./recursos";
 
 const NS = "http://www.w3.org/2000/svg";
+/** Parte del asalto (0 a 1) en que caen las piedras de la catapulta. */
+const CAEN_PIEDRAS = 0.5;
+const mezcla = (a: number, b: number, t: number) => a + (b - a) * t;
+type Punto2 = readonly [number, number];
 const CLASES_RESALTADO: ResaltadoMapa[] = [
   "elegible",
   "destino",
@@ -87,6 +93,8 @@ export interface Escena {
   sumar(id: string, n: number): void;
   /** Lo que pasa con las dinámicas: el misil que cae, la bomba recibida, el blindaje (null: nada). */
   dinamica(d: DinamicaMapa | null): void;
+  /** Una marcha, un asedio o una obra de Reinos (ADR-0047). */
+  gesta(g: GestaMapa): void;
   /** Encuadra los territorios dados (vista general si no hay ninguno); con `ms`, animado. Devuelve la cámara final. */
   encuadrar(
     ids: readonly string[],
@@ -117,6 +125,8 @@ export interface Escena {
   territorioEn(objetivo: EventTarget | null, punto?: { x: number; y: number }): string | null;
   /** Dibujos sobre el mar (modo Reinos): SVG en coordenadas del mapa, debajo de la tierra. */
   decorar(svg: string): void;
+  /** Bosques sobre la tierra; se apartan de la tropa y de las ciudades. */
+  plantar(lista: readonly Arbolado[]): void;
   destruir(): void;
 }
 
@@ -206,12 +216,24 @@ export function crearEscena(
       recursos.alto,
       [...caminos.values()].map((c) => c.getAttribute("d") ?? ""),
     ))(x, y);
+  const arboles = crearCapaArboles(crearCapa(raiz, "capa-arboles", nombres), esTierra);
   const bases = crearCapaBases(
     crearCapa(raiz, "capa-bases", nombres),
     recursos.anclas,
     caminos,
     esTierra,
   );
+  /** Los huecos que se dejan entre los árboles. */
+  let despejado = "";
+  const despejar = () => {
+    if (!hayBosque) return;
+    const claros: Claro[] = bases.claros();
+    const firma = JSON.stringify(claros);
+    if (firma === despejado) return;
+    despejado = firma;
+    arboles.despejar(claros);
+  };
+  let hayBosque = false;
   const capaSuelo = crearCapa(raiz, "capa-suelo", nombres);
   let enPelea = false;
   const capaFlechas = crearCapa(raiz, "capa-flechas", nombres);
@@ -336,6 +358,7 @@ export function crearEscena(
     lienzo.dataset.zoom = String(camara.zoom);
     lienzo.dataset.detalle = detalleDe(camara.zoom);
     insignias.escalar(escalaContraria(camara, geometria));
+    bases.escalar(escalaContraria(camara, geometria));
     const kb = escalaBono(camara, geometria);
     // Cada píldora se desplaza lo justo para verse entera dentro de la vista (no se recorta en el borde).
     for (const [g, p] of posicionBonos) {
@@ -367,6 +390,7 @@ export function crearEscena(
     const s = escalaBase(geometria);
     const k = tamanoInsignia(geometria) / s;
     bases.medir({ escala: s, insignia: [(anchoInsignia("10") / 2) * k, (ALTO_INSIGNIA / 2) * k] });
+    despejar();
     aplicarCamara();
   };
 
@@ -413,6 +437,56 @@ export function crearEscena(
       copias: doble ? [0, -dx] : [0],
       llevaMs: zarpe ? ahora - zarpe.en : 0,
     };
+  };
+
+  /** La ruta marítima dibujada en el mapa entre dos territorios, de punta a punta, o null si no hay. */
+  const rutaDibujada = (desde: string, hasta: string): Punto2[] | null => {
+    const r = rutas.find((x) =>
+      [`${desde}|${hasta}`, `${hasta}|${desde}`].includes(x.dataset.ruta ?? ""),
+    );
+    const a = recursos.anclas[desde];
+    if (!r?.getTotalLength || !a) return null;
+    const largo = r.getTotalLength();
+    const n = Math.max(2, Math.ceil(largo / 12));
+    const puntos = Array.from({ length: n + 1 }, (_, i): Punto2 => {
+      const p = r.getPointAtLength((largo * i) / n);
+      return [p.x, p.y];
+    });
+    const lejos = (p: Punto2 | undefined) => (p ? Math.hypot(p[0] - a[0], p[1] - a[1]) : 0);
+    return lejos(puntos[0]) <= lejos(puntos.at(-1)) ? puntos : puntos.reverse();
+  };
+
+  /** De un punto a otro sin meterse en el agua: en línea recta, salvo que haya una bahía en medio. */
+  const porTierra = (a: Punto2, b: Punto2): Punto2[] => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+    let agua = 0;
+    for (let j = 1; j < n; j++)
+      if (!esTierra(mezcla(a[0], b[0], j / n), mezcla(a[1], b[1], j / n))) agua++;
+    const rodeo = agua > 2 ? rutaPorMar(a, b, (x, y) => !esTierra(x, y), recursos.alto) : null;
+    return rodeo ? [a, ...rodeo.slice(1, -1), b] : [a, b];
+  };
+
+  /** El camino de una tropa: por tierra, de número a número; por una ruta marítima, en nave. */
+  const tramosDe = (por: readonly string[]): Tramo[] => {
+    const tramos: { mar: boolean; camino: Punto2[] }[] = [];
+    const andar = (a: Punto2, b: Punto2) => {
+      const ultimo = tramos.at(-1);
+      const puntos = porTierra(a, b);
+      if (ultimo && !ultimo.mar) ultimo.camino.push(...puntos.slice(1));
+      else tramos.push({ mar: false, camino: puntos });
+    };
+    por.slice(1).forEach((id, i) => {
+      const desde = por[i] ?? "";
+      const [a, b] = [recursos.anclas[desde], recursos.anclas[id]];
+      if (!a || !b) return;
+      const mar = rutaDibujada(desde, id);
+      const [zarpa, llega] = [mar?.[0], mar?.at(-1)];
+      if (!mar || !zarpa || !llega) return andar(a, b);
+      andar(a, zarpa);
+      tramos.push({ mar: true, camino: mar });
+      andar(llega, b);
+    });
+    return tramos;
   };
 
   const clonarContorno = (id: string, clase: string): SVGPathElement | null => {
@@ -579,7 +653,7 @@ export function crearEscena(
     medir,
     aplicarEstado(estado) {
       ultimoEstado = estado;
-      if (Object.values(estado).some((e) => e.lugar)) pedirTeatro();
+      if (Object.values(estado).some((e) => e.lugar ?? e.construido)) pedirTeatro();
       for (const [id, camino] of caminos) {
         const e = estado[id];
         const relleno = pintura.relleno(id, e?.color, rellenoDe(e), (c) => tono(c, e?.resaltado));
@@ -630,6 +704,7 @@ export function crearEscena(
       }
 
       bases.actualizar(estado);
+      despejar();
       insignias.actualizar(estado);
     },
     flechas(lista) {
@@ -768,6 +843,35 @@ export function crearEscena(
         efectos.misil([x + corrido, y], ancla, k, caer, t ? volar : undefined);
       }
     },
+    gesta(g) {
+      const t = enTres();
+      const k = () => escalaContraria(camara, geometria);
+      const { color, ms } = g;
+      if (g.tipo === "marcha") {
+        const [desde, hasta] = [g.por[0], g.por.at(-1)];
+        if (desde === undefined || hasta === undefined) return;
+        const tramos = t ? tramosDe(g.por) : [];
+        if (!t || tramos.length === 0) return escena.viajar(desde, hasta, g.glifo);
+        if (tramos.some((x) => x.mar)) sonar("barco");
+        t.marcha({ tropa: g.tropa, color, tramos, ms, k });
+      } else if (g.tipo === "asedio") {
+        const [a, b] = [recursos.anclas[g.desde], recursos.anclas[g.a]];
+        if (g.piedras.includes(true))
+          window.setTimeout(() => bases.temblar(g.a), ms * CAEN_PIEDRAS);
+        if (t && a && b) t.asedio({ a, b, color, piedras: g.piedras, ms, k: k() });
+      } else if (t) {
+        for (const id of g.en) {
+          const ciudad = bases.ciudad(id);
+          const lugar = ciudad ?? bases.solar(id);
+          if (!lugar) continue;
+          // El tablero ya trae el castillo, o está a punto: no se ve hasta que está levantado.
+          bases.enObras(id, true);
+          window.setTimeout(() => bases.enObras(id, false), ms);
+          const monumento = ciudad?.que.replace(/^[a-z]+-/, "") ?? "";
+          t.obra({ p: lugar.sitio, k: lugar.k, monumento, color, ms });
+        }
+      }
+    },
     origenesAtaque(origenes) {
       const puntos = new Map<string, readonly [number, number]>();
       for (const [id, desde] of Object.entries(origenes)) {
@@ -786,6 +890,12 @@ export function crearEscena(
       if (svg === "") return;
       const mar = raiz.querySelector("#rutas") ?? raiz.querySelector("#tierra");
       crearCapa(raiz, "capa-decorado", mar?.parentNode === raiz ? mar : null).innerHTML = svg;
+    },
+    plantar(lista) {
+      hayBosque = lista.length > 0;
+      despejado = "";
+      arboles.plantar(lista);
+      despejar();
     },
     girarInsignias(grados) {
       giroContrario = grados;

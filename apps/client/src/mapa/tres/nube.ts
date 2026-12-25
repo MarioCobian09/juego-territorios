@@ -3,6 +3,7 @@
 // así no hay que ordenarlas y todo se pinta de una vez.
 import {
   BackSide,
+  Color,
   DynamicDrawUsage,
   Group,
   IcosahedronGeometry,
@@ -34,6 +35,7 @@ export interface Bola {
 const VERTICE = /* glsl */ `
   attribute vec3 aDatos; // calor, semilla, tono
   uniform float uBorde;
+  uniform float uEmpuje;
   varying vec3 vD;
   varying vec3 vN;
   varying vec3 vP;
@@ -52,7 +54,8 @@ const VERTICE = /* glsl */ `
     // El contorno queda detrás de las bolas vecinas (nunca bajo el suelo): solo se ve el de la nube.
     if (uBorde > 0.0) {
       vec4 suelo = projectionMatrix * viewMatrix * vec4(0.0, 0.2, 0.0, 1.0);
-      gl_Position.z = max(gl_Position.z, min(gl_Position.z + 0.0045 * escala.x, suelo.z));
+      float tope = uEmpuje > 1.0 ? 1e6 : suelo.z;
+      gl_Position.z = max(gl_Position.z, min(gl_Position.z + uEmpuje * escala.x, tope));
     }
   }`;
 
@@ -61,6 +64,7 @@ const FRAGMENTO = /* glsl */ `
   uniform vec3 uVista;
   uniform float uBorde;
   uniform float uFirme;
+  uniform vec3 uTinte;
   varying vec3 vD;
   varying vec3 vN;
   varying vec3 vP;
@@ -74,7 +78,7 @@ const FRAGMENTO = /* glsl */ `
     float sol = 0.5 * smoothstep(-0.45, 0.25, luz) + 0.5 * smoothstep(0.1, 0.8, luz);
     vec3 oscuro = mix(vec3(0.13, 0.12, 0.13), vec3(0.66, 0.73, 0.78), vD.z);
     vec3 claro = mix(vec3(0.40, 0.39, 0.41), vec3(1.0, 1.0, 1.0), vD.z);
-    vec3 humo = mix(oscuro, claro, sol);
+    vec3 humo = mix(oscuro, claro, sol) * uTinte;
     // Arde más por el centro de lo que se ve y menos por los bordes.
     float t = vD.x * 1.25 + 0.62 * (dot(n, uVista) - 0.8) + 0.25 * (grano - 0.5);
     vec3 fuego = vec3(0.72, 0.16, 0.08);
@@ -87,6 +91,8 @@ const FRAGMENTO = /* glsl */ `
   }`;
 
 const REDONDA = 0.78;
+/** El color del polvo que levantan los pies, las ruedas y las piedras. */
+export const TIERRA = "#f2d6a2";
 
 export interface Nube {
   objeto: Group;
@@ -97,8 +103,15 @@ export interface Nube {
   liberar(): void;
 }
 
-/** `borde`: grosor del contorno; sin él es polvo, y se transparenta un poco. */
-export function crearNube(max: number, borde = 1): Nube {
+/**
+ * `borde`: grosor del contorno; sin él es polvo, y se transparenta un poco. `perspectiva`: para una
+ * cámara que no es la del mapa. `tinte`: el humo es gris; el polvo del camino, `TIERRA`.
+ */
+export function crearNube(
+  max: number,
+  borde = 1,
+  { perspectiva = false, tinte = "#ffffff" }: { perspectiva?: boolean; tinte?: string } = {},
+): Nube {
   const forma = new IcosahedronGeometry(1, 4);
   const datos = new InstancedBufferAttribute(new Float32Array(max * 3), 3);
   datos.setUsage(DynamicDrawUsage);
@@ -112,6 +125,8 @@ export function crearNube(max: number, borde = 1): Nube {
         uSol: { value: SOL },
         uVista: { value: vista },
         uBorde: { value: grosor },
+        uTinte: { value: new Color(tinte).convertLinearToSRGB() },
+        uEmpuje: { value: perspectiva ? 2.4 : 0.0045 },
         uFirme: { value: borde > 0 ? 1 : 0.62 },
       },
       transparent: borde <= 0,

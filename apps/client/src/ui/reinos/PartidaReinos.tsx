@@ -14,6 +14,8 @@ import { sonar } from "../../audio/efectos";
 import { useApp, type DatosPartida } from "../../estado/app";
 import { dur } from "../../estado/velocidad";
 import { humanoQueDecide } from "../../flujo/relevo";
+import { hayWebGL } from "../../mapa/base3d";
+import { puedeAnimar } from "../../mapa/efectos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
 import { ciudadDe, coronasDe, ejercitoDe } from "../../sesion/comun/reinos";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
@@ -33,7 +35,8 @@ import { Batalla } from "./Batalla";
 import { Mano, Naipe } from "./Cartas";
 import { Casas, type Casa } from "./Casas";
 import { ColaSucesos } from "./cola";
-import { DECORADO } from "./decorado";
+import { ARBOLEDA } from "./arboleda";
+import { useDecorado } from "./decorado";
 import {
   Coronacion,
   EscenaCaida,
@@ -49,9 +52,10 @@ import { Glifo } from "./Glifo";
 import { CORONAS_DEL_MAPA, leccionReinos, objetivoReinos } from "./lecciones";
 import { colorDeEjercito, marcasReinos } from "./marcas";
 import { Mercado } from "./Mercado";
-import { flechasDe, llegadaDe, marchaDe } from "./movimientos";
+import { flechasDe, gestaDe, llegadaDe, sinLosQueMarchan } from "./movimientos";
 import { Puja } from "./Puja";
 import { sobreElMapa } from "./SobreElMapa";
+import { useRetratos } from "./useRetratos";
 import { useSonidosReinos } from "./useSonidosReinos";
 import { useAmbiente } from "../useAmbiente";
 import "../partida/partida.css";
@@ -61,10 +65,12 @@ import "./escenas.css";
 type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<number> };
 type Panel = "chat";
 
+const ANTIGUO = { bosques: ARBOLEDA };
 const SIN_PAUSA: OpcionesJugarBots = { sinPausa: true };
 /** Pasar con la carta sin usar pide un segundo toque antes de estos ms. */
 const ARMADO_MS = 2500;
 const CORONACION_MS = 4200;
+const CALENTAR_MS = 5000;
 
 /** En qué momento exacto de la partida vale un plan: al cambiar, lo elegido se olvida. */
 const claveDe = (e: EstadoReinos, p: PlayerId): string => {
@@ -188,6 +194,28 @@ export function PartidaReinos({
   useEffect(() => {
     if (useApp.getState().restaurada) useApp.setState({ restaurada: false });
   }, []);
+  // La primera batalla no espera a que la gráfica prepare su 3D.
+  useEffect(() => {
+    if (opcionesBots?.sinPausa || !hayWebGL() || !puedeAnimar()) return;
+    let vigente = true;
+    let campo: { calentar(): void; soltar(): void } | null = null;
+    const t = window.setTimeout(
+      () =>
+        void import("./campo3d")
+          .then((m) => {
+            if (!vigente) return;
+            campo = m;
+            m.calentar();
+          })
+          .catch(() => undefined),
+      CALENTAR_MS,
+    );
+    return () => {
+      vigente = false;
+      window.clearTimeout(t);
+      campo?.soltar();
+    };
+  }, [opcionesBots]);
   useEffect(() => {
     if (!armado) return;
     const t = window.setTimeout(() => setArmado(false), ARMADO_MS);
@@ -223,14 +251,18 @@ export function PartidaReinos({
         : suceso?.tipo === "COMPRA"
           ? suceso.compras.map((c) => c.territorio)
           : [];
+  const decorado = useDecorado();
+  const retrato = useRetratos(casas.map((c) => c.css));
+  const gesta = gestaDe(suceso, foto.clave, tablero, cssDe, retrato);
   const estado = marcasReinos({
-    tablero,
+    tablero: sinLosQueMarchan(tablero, suceso, foto.cambiado),
     colorDe,
     tocables: aTocar,
     plan,
     yo: ejercito,
     cobrando: modo === "oro" && plan.ficha === null && plan.compras.length === 0,
     brillan,
+    retrato,
   });
   const toque = (t: TerritoryId | null) => {
     if (aTocar !== null && modo !== "nada") {
@@ -331,7 +363,8 @@ export function PartidaReinos({
               camaraRef={camara}
               misTerritorios={misTierras}
               margenMar={0.35}
-              decorado={DECORADO}
+              decorado={decorado}
+              antiguo={ANTIGUO}
               superposicion={sobreElMapa({
                 suceso,
                 clave: foto.clave,
@@ -345,7 +378,7 @@ export function PartidaReinos({
                 confirmar,
               })}
               flechas={aTocar ? flechasDe(real, ejercito, plan) : []}
-              viaje={marchaDe(suceso, foto.clave, cssDe)}
+              gesta={gesta}
               colocacion={llegadaDe(suceso, foto.clave)}
               estallidos={
                 suceso?.tipo === "ASALTO" && suceso.bajas > 0 && foto.cambiado

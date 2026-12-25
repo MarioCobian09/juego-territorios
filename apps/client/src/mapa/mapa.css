@@ -127,6 +127,9 @@
   transform-box: fill-box;
   transform-origin: 47% 72%;
 }
+.mapa-lienzo .construccion.en-obras {
+  visibility: hidden;
+}
 .mapa-lienzo .construccion.apagada image {
   filter: brightness(0.66);
 }

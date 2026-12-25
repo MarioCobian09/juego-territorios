@@ -236,6 +236,34 @@
   font-size: 1.15rem;
   transform: translateX(-50%);
 }
+/* El campo en 3D y la cuenta de cada tropa, a sus pies. */
+.rn-tres {
+  position: absolute;
+  inset: 0;
+}
+.rn-lienzo {
+  display: block;
+}
+.rn-cuentas b {
+  position: absolute;
+  min-width: 1.5em;
+  padding: 0 5px;
+  border-radius: 12px;
+  background: var(--a);
+  box-shadow: 0 0 0 2px #2e1c0c;
+  color: #fff6dc;
+  font-size: clamp(0.8rem, 3.2vh, 1.1rem);
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  translate: -50% -50%;
+  animation: rn-salta 0.35s ease-out;
+}
+.rn-cuentas .defensor {
+  background: var(--d);
+}
+.rn-cuentas .nadie {
+  opacity: 0;
+}
 .rn-fortaleza {
   position: absolute;
   right: 1%;
@@ -537,23 +565,27 @@
     transform: translateY(-34px);
   }
 }
+/* En medio del campo, que ya está vacío: el escudo de quien gana y lo que se lleva. */
 .rn-gana {
   position: absolute;
-  top: 18%;
-  width: 92px;
+  top: 26%;
+  left: calc(50% - 54px);
+  display: grid;
+  justify-items: center;
+  width: 108px;
   animation: rn-planta 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) both;
 }
-.rn-gana.izq {
-  left: 18%;
-}
-.rn-gana.der {
-  right: 18%;
-}
-.rn-gana.nadie {
-  left: calc(50% - 46px);
+.rn-gana > .glifo {
+  filter: drop-shadow(0 6px 5px rgb(46 28 12 / 0.45));
 }
 .rn-botin {
   display: flex;
+  gap: 4px;
+  margin-top: -8px;
+  padding: 1px 12px 1px 8px;
+  border: 2px solid #2e1c0c;
+  border-radius: 20px;
+  background: #f7e8bd;
   align-items: center;
   justify-content: center;
   color: #4a2d05;

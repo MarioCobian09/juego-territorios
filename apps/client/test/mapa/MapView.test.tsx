@@ -446,15 +446,17 @@ describe("MapView: rótulos y rueda sobre los botones", () => {
       const r = render(vista(true));
       const hayDados = () => r.container.querySelector("#dados") !== null;
       const pasa = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+      // Lo más que espera a una cámara que no se queda quieta: dur(850) + 2000 = 3105 ms.
+      const TOPE = 3200;
       expect(hayDados()).toBe(false);
-      pasa(3000);
+      pasa(TOPE);
       expect(hayDados()).toBe(true);
       r.rerender(vista(false));
       pasa(200);
       r.rerender(vista(true));
       pasa(200);
       expect(hayDados()).toBe(false);
-      pasa(3000);
+      pasa(TOPE);
       expect(hayDados()).toBe(true);
     } finally {
       vi.useRealTimers();

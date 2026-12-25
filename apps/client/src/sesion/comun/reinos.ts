@@ -1,6 +1,7 @@
 // Lo que la pantalla del modo Reinos usa del motor (fuera de `sesion/` solo se importan tipos).
 export {
   avanzarReinos,
+  caminoManiobra,
   BATALLA_ENTRA_MS,
   BATALLA_SALE_MS,
   CIUDADES,

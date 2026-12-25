@@ -90,7 +90,7 @@ export function puerto(t: Taller, en: Object3D, dueno: string): void {
 }
 
 /** Una forma dibujada en planta (x, sur) puesta de pie: de `y` hacia arriba, `alto` de gruesa. */
-function levantar(s: Shape, alto: number, abajo = 1): BufferGeometry {
+export function levantar(s: Shape, alto: number, abajo = 1): BufferGeometry {
   const g = new ExtrudeGeometry(s, { depth: alto, bevelEnabled: false, curveSegments: 10 });
   g.rotateX(-Math.PI / 2);
   if (abajo !== 1) {

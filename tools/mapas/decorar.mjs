@@ -8,6 +8,8 @@ import { pintarRelieve } from "./relieve.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(here, "../../assets/mapas");
+/** Los que también se dibujan como mapa antiguo, en tinta (Reinos, ADR-0047). */
+const ANTIGUOS = new Set(["europa"]);
 
 export async function decorar(mapa) {
   const archivo = path.join(dir, `${mapa}.svg`);
@@ -19,6 +21,8 @@ export async function decorar(mapa) {
   const terreno = path.join(dir, "relieve", `${mapa}.webp`);
   fs.mkdirSync(path.dirname(terreno), { recursive: true });
   await pintarRelieve(svg, def, mapa, terreno);
+  if (ANTIGUOS.has(mapa))
+    await pintarRelieve(svg, def, mapa, path.join(dir, "relieve", `${mapa}-tinta.webp`), true);
   const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
   console.log(`${mapa}: ${kb(Buffer.byteLength(svg))}, terreno ${kb(fs.statSync(terreno).size)}`);
 }

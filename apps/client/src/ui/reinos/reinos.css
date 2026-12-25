@@ -32,8 +32,13 @@
 }
 
 /* --- El mapa, en acuarela sobre pergamino --- */
-.reinos .partida-mapa > .mapa-vista {
+.reinos .partida-mapa > .mapa-vista,
+.mapa-reinos > .mapa-vista {
   background: #bdb98f;
+}
+/* El mapa solo, en la pantalla final. */
+.mapa-reinos {
+  display: contents;
 }
 .reinos .mapa-lienzo #mar rect {
   fill: #bdb98f;
@@ -145,8 +150,14 @@
   paint-order: stroke;
   stroke-linejoin: round;
 }
-.reinos .sin-insignia .rn-ciudad {
-  transform: translateY(-27px);
+/* En el teléfono y con todo el mapa a la vista no caben los nombres: salen al acercarse. */
+@media (max-height: 500px) {
+  .reinos .mapa-lienzo[data-detalle="general"] .rn-ciudad {
+    display: none;
+  }
+  .reinos .mapa-lienzo[data-detalle="general"] .rn-corona {
+    transform: translateX(var(--centro));
+  }
 }
 .reinos .rn-cuantos {
   fill: #fff8e2;

@@ -15,8 +15,9 @@ import {
 } from "../src/index";
 import type { EstadoReinos, GameEvent, GameState, JugadaReinos, Tropa } from "../src/index";
 import { pelear } from "../src/reinos/batalla";
-import { valorTributo } from "../src/reinos/consultas";
+import { caminoManiobra, valorTributo, vecinos } from "../src/reinos/consultas";
 import { tropa } from "../src/reinos/datos";
+import { duracionSuceso } from "../src/reinos/duracion";
 import { CONFIG_REINOS } from "./ayudas-reinos";
 
 function empezar(n: number, semilla: number): { s: GameState; rng: ReturnType<typeof createRng> } {
@@ -306,5 +307,56 @@ describe("reglas", () => {
       false,
     );
     expect(m({ tipo: "PASAR", otro: 1 })).toBe(false);
+  });
+});
+
+describe("lo que se ve en pantalla", () => {
+  it("una maniobra se dibuja por territorios propios, de vecino en vecino", () => {
+    let vistas = 0;
+    let largas = 0;
+    for (const semilla of [3, 11]) {
+      const { s: inicial, rng } = empezar(4, semilla);
+      const azar = createRng(semilla);
+      let s = inicial;
+      while (s.status !== "GAME_OVER" && (s.reinos?.ronda ?? 0) <= 25) {
+        const p = nextActors(s)[0] as string;
+        let visto = s.reinos as EstadoReinos;
+        const nuevos: GameEvent[] = [];
+        s = jugar(s, p, botAction(s, p, azar), rng, nuevos);
+        for (const x of nuevos) {
+          if (x.type !== "REINOS") continue;
+          const { suceso } = x;
+          if (suceso.tipo === "MANIOBRA") {
+            const camino = caminoManiobra(visto, suceso.jugador, suceso.desde, suceso.a);
+            expect([camino[0], camino.at(-1)]).toEqual([suceso.desde, suceso.a]);
+            for (const [i, t] of camino.slice(1).entries())
+              expect(vecinos(camino[i] as string)).toContain(t);
+            // Puede salir de una disputa o acabar en ella, pero no la cruza.
+            for (const t of camino.slice(1, -1))
+              expect(visto.casillas[t]).toMatchObject({ dueno: suceso.jugador, disputa: null });
+            vistas++;
+            if (camino.length > 2) largas++;
+          }
+          visto = avanzarReinos(visto, suceso, s.reinos as EstadoReinos);
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThan(10);
+    expect(largas).toBeGreaterThan(0);
+  });
+
+  it("tarda más lo que tiene más que enseñar: por mar, lejos o levantando un castillo", () => {
+    const tropas = tropa({ lacayo: 1 });
+    const marcha = (desde: string, a: string) =>
+      duracionSuceso({ tipo: "MANIOBRA", jugador: "p1", desde, a, tropas });
+    expect(marcha("francia", "borgona")).toBeLessThan(marcha("francia", "polonia"));
+    expect(marcha("francia", "borgona")).toBeLessThan(marcha("inglaterra", "normandia"));
+    const compra = (que: "lacayo" | "castillo") =>
+      duracionSuceso({
+        ...{ tipo: "COMPRA", jugador: "p1" },
+        ...{ corona: false, gasto: 2 },
+        compras: [{ que, territorio: "francia", cantidad: 1 }],
+      });
+    expect(compra("castillo")).toBeGreaterThan(compra("lacayo"));
   });
 });

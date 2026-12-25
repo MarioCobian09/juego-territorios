@@ -1,15 +1,18 @@
-// Lo construido sobre el terreno: las capitales (ADR-0045), el arsenal y el puerto (ADR-0046). A
-// diferencia de las insignias, es parte del mapa: no cambia de sitio ni de tamaño al acercarse.
+// Lo construido sobre el terreno: las capitales (ADR-0045), el arsenal y el puerto (ADR-0046) y las
+// ciudades de Reinos (ADR-0047). A diferencia de las insignias, es parte del mapa: no cambia de sitio
+// ni de tamaño al acercarse.
 import {
-  LADO_BASE,
   MISIL_BASE,
   PLATAFORMA_BASE,
   RADIO_BASE,
-  SUELO_BASE,
   imagenDe,
+  marcoDe,
   type Construccion,
+  type Estampa,
 } from "./base3d";
-import type { EstadoMapa } from "./tipos";
+import type { Claro } from "./arboles";
+import { ALTO_INSIGNIA } from "./insignias";
+import type { Construido, EstadoMapa } from "./tipos";
 
 const NS = "http://www.w3.org/2000/svg";
 /** Ancho de la base respecto al de su territorio (el lado de un cuadrado con su misma área). */
@@ -20,13 +23,22 @@ const PROPORCION = 0.36;
  */
 const ANCHO_MINIMO = 15;
 const ANCHO_MINIMO_LUGAR = 22;
+/** Las ciudades de Reinos son lo que se disputa: mandan en su territorio. */
+const CIUDAD = { proporcion: 0.5, minimo: 24, tope: 1.2 };
+/** La tropa de Reinos ocupa más que un número: cuántas insignias de ancho y de alto. */
+const TROPA = [2.1, 1.75] as const;
+/** Alto del nombre que va al pie de la ciudad (px a escala 1). */
+const ALTO_ROTULO = 17;
+/** Hasta dónde llega por abajo lo construido: ahí empieza el rótulo. */
+const PIE = { ciudad: 15, castillo: 22 };
 /** Lo que se ve de la base alrededor de su centro en el suelo (unidades del mapa). */
 const CAJA = { izquierda: -20, derecha: 21, arriba: -28, abajo: 14 };
 /** Hasta dónde se busca sitio alrededor del número, y cada cuánto se prueba (unidades del mapa). */
 const ALCANCE = 88;
 const PASO = 8;
 
-const SIGNO: Record<Construccion, string> = { capital: "★", arsenal: "✹", puerto: "⚓" };
+type Tipo = Construccion | "ciudad";
+const SIGNO: Record<Tipo, string> = { capital: "★", arsenal: "✹", puerto: "⚓", ciudad: "♜" };
 
 type Punto = readonly [number, number];
 
@@ -42,9 +54,15 @@ export interface MedidaBases {
  * Escala de la base en un territorio de `lado` unidades: proporcional a él, sin pasar del tamaño
  * normal ni quedar tan pequeña que no se vea.
  */
-export function tamanoBase(lado: number, escala: number, minimo = ANCHO_MINIMO): number {
+export function tamanoBase(
+  lado: number,
+  escala: number,
+  minimo = ANCHO_MINIMO,
+  proporcion = PROPORCION,
+  tope = 1,
+): number {
   const ancho = RADIO_BASE * 2;
-  return Math.max(Math.min(1, (lado * PROPORCION) / ancho), minimo / (ancho * escala));
+  return Math.max(Math.min(tope, (lado * proporcion) / ancho), minimo / (ancho * escala));
 }
 
 /** Lado del cuadrado con la misma área que el territorio, contando puntos de una rejilla dentro. */
@@ -79,20 +97,32 @@ export function sitioBase(
   {
     ocupados = [],
     costa,
+    pie,
+    cerca: centro = ancla,
   }: {
     /** Otras construcciones del territorio: sitio y escala. */
     ocupados?: readonly { sitio: Punto; k: number }[];
     /** Para el puerto: qué puntos son tierra (de quien sea). Se busca la orilla, aunque esté lejos. */
     costa?: { esTierra: (x: number, y: number) => boolean; alcance: number };
+    /** Medio ancho y alto de su rótulo, que va debajo (unidades del mapa). */
+    pie?: Punto;
+    /** De dónde no conviene alejarse, si no es del número. */
+    cerca?: Punto | undefined;
   } = {},
 ): Punto {
   const alcance = costa ? Math.max(ALCANCE, costa.alcance) : ALCANCE;
   const paso = costa ? PASO + 2 : PASO;
   /** Parte del número (0 a 1) que quedaría encima de la base. */
   const pisa = (x: number, y: number, [ax, ay]: Punto) => {
-    const w = Math.min(x + CAJA.derecha * k, ax + mw) - Math.max(x + CAJA.izquierda * k, ax - mw);
-    const h = Math.min(y + CAJA.abajo * k, ay + mh) - Math.max(y + CAJA.arriba * k, ay - mh);
-    return w > 0 && h > 0 ? (w * h) / (4 * mw * mh) : 0;
+    const tapa = (x0: number, x1: number, y0: number, y1: number) => {
+      const w = Math.min(x + x1, ax + mw) - Math.max(x + x0, ax - mw);
+      const h = Math.min(y + y1, ay + mh) - Math.max(y + y0, ay - mh);
+      return w > 0 && h > 0 ? (w * h) / (4 * mw * mh) : 0;
+    };
+    const base = tapa(CAJA.izquierda * k, CAJA.derecha * k, CAJA.arriba * k, CAJA.abajo * k);
+    if (!pie) return base;
+    // Un nombre tapado no se lee: pesa más que un tejado.
+    return base + 2.5 * tapa(-pie[0], pie[0], CAJA.abajo * k, CAJA.abajo * k + pie[1]);
   };
   const cerca = vecinas.filter((v) => Math.hypot(v[0] - ancla[0], v[1] - ancla[1]) < alcance * 2);
   const choca = (x: number, y: number) =>
@@ -122,7 +152,7 @@ export function sitioBase(
       const sinTierra =
         -pisa(x, y, ancla) * 0.75 -
         cerca.reduce((n, v) => n + pisa(x, y, v), 0) * 0.9 -
-        lejos * (costa ? 0.001 : 0.003) +
+        Math.hypot(x - centro[0], y - centro[1]) * (costa ? 0.001 : 0.003) +
         (dx < 0 ? 0.03 : 0);
       if (sinTierra + (costa ? 1.5 : 1) <= nota || choca(x, y)) continue;
       let suelo = 0;
@@ -140,8 +170,15 @@ export function sitioBase(
 
 interface Base {
   id: string;
-  tipo: Construccion;
+  tipo: Tipo;
   g: SVGGElement;
+  /** Lo que lleva escrito al pie (ciudades). */
+  rotulo?: SVGGElement;
+  codigoRotulo?: string;
+  /** Ancho de ese letrero (px a escala 1) y dónde está la ciudad de verdad. */
+  ancho?: number;
+  cerca?: Punto | undefined;
+  amurallada?: boolean;
   /** Dónde está construida (unidades del mapa) y a qué escala. */
   sitio?: Punto;
   k: number;
@@ -159,6 +196,18 @@ export interface CapaBases {
   /** Dónde está en el suelo la plataforma del misil, y a qué escala. */
   plataforma(id: string): { sitio: Punto; k: number } | null;
   medir(medida: MedidaBases): void;
+  /** Contra-escala de los rótulos: no crecen con el mapa. */
+  escalar(contra: number): void;
+  /** Dónde está la ciudad (o el castillo) de un territorio, a qué escala y cuál es, o null si no hay. */
+  ciudad(id: string): { sitio: Punto; k: number; que: string } | null;
+  /** Dónde se levantaría un castillo en un territorio sin ciudad. */
+  solar(id: string): { sitio: Punto; k: number } | null;
+  /** Lo que hay que dejar libre de árboles: la tropa de cada territorio y las ciudades con su nombre. */
+  claros(): Claro[];
+  /** No enseña la ciudad (aunque aún no exista) mientras se levanta su muralla en 3D. */
+  enObras(id: string, si: boolean): void;
+  /** Le ha caído una piedra. */
+  temblar(id: string): void;
   /** Corre las bases que se ven en la copia del mapa (como las insignias). */
   desplazar(desplazamientos: ReadonlyMap<string, number>): void;
 }
@@ -178,11 +227,15 @@ export function crearCapaBases(
   const bases = new Map<string, Base>();
   let medida: MedidaBases | null = null;
   let corridas: ReadonlyMap<string, number> = new Map();
+  let contra = 1;
+  const obras = new Set<string>();
 
   const mover = (b: Base) => {
     if (!b.sitio) return;
     const x = b.sitio[0] + (corridas.get(b.id) ?? 0);
     b.g.setAttribute("transform", `translate(${x} ${b.sitio[1]}) scale(${b.k})`);
+    const pie = b.sitio[1] + (b.amurallada ? PIE.castillo : PIE.ciudad) * b.k;
+    b.rotulo?.setAttribute("transform", `translate(${x} ${pie}) scale(${contra})`);
   };
 
   const colocar = (b: Base) => {
@@ -196,16 +249,22 @@ export function crearCapaBases(
       .filter(([otro]) => otro !== id)
       .map(([, a]) => a);
     b.lado ??= ladoDe(camino);
-    b.k = tamanoBase(
-      b.lado,
-      medida.escala,
-      b.tipo === "capital" ? ANCHO_MINIMO : ANCHO_MINIMO_LUGAR,
-    );
+    const ciudad = b.tipo === "ciudad";
+    b.k = ciudad
+      ? tamanoBase(b.lado, medida.escala, CIUDAD.minimo, CIUDAD.proporcion, CIUDAD.tope)
+      : tamanoBase(b.lado, medida.escala, b.tipo === "capital" ? ANCHO_MINIMO : ANCHO_MINIMO_LUGAR);
+    const [mw, mh] = medida.insignia;
+    /** Unidades del mapa por cada px de una insignia. */
+    const px = mh / (ALTO_INSIGNIA / 2);
+    const insignia: Punto = ciudad ? [mw * TROPA[0], mh * TROPA[1]] : [mw, mh];
     const ocupados = [...bases.values()].flatMap((o) =>
       o !== b && o.id === id && o.sitio ? [{ sitio: o.sitio, k: o.k }] : [],
     );
-    b.sitio = sitioBase(ancla, vecinas, medida.insignia, b.k, dentro, {
+    b.sitio = sitioBase(ancla, vecinas, insignia, b.k, dentro, {
       ocupados,
+      ...(ciudad
+        ? { pie: [((b.ancho ?? 0) / 2) * px, ALTO_ROTULO * px] as const, cerca: b.cerca }
+        : {}),
       ...(b.tipo === "puerto" && Number.isFinite(b.lado)
         ? { costa: { esTierra, alcance: b.lado } }
         : {}),
@@ -213,7 +272,13 @@ export function crearCapaBases(
     mover(b);
   };
 
-  const crear = (id: string, tipo: Construccion): Base => {
+  const sacudir = (b: Base) => {
+    b.g.classList.remove("sube", "tiembla");
+    void b.g.getBoundingClientRect(); // reinicia la animación
+    b.g.classList.add("tiembla");
+  };
+
+  const crear = (id: string, tipo: Tipo, c?: Construido): Base => {
     const g = document.createElementNS(NS, "g");
     g.setAttribute("class", `construccion ${tipo}`);
     g.dataset.territorio = id;
@@ -224,54 +289,110 @@ export function crearCapaBases(
     g.appendChild(signo);
     if (puedeAnimar()) g.classList.add("sube");
     capa.appendChild(g);
-    const b: Base = { id, tipo, g, k: 1 };
+    const b: Base = { id, tipo, g, k: 1, ancho: c?.anchoRotulo ?? 0, cerca: c?.cerca };
     bases.set(`${tipo}:${id}`, b);
     colocar(b);
     return b;
   };
 
-  const pintar = (b: Base, fundador: string, dueno: string) => {
-    const colores = `${fundador}|${dueno}`;
+  const pintar = (b: Base, fundador: string, dueno: string, que: Estampa) => {
+    const colores = `${que}|${fundador}|${dueno}`;
     if (b.colores === colores) return;
     const conquistada = b.colores !== undefined && puedeAnimar();
     b.colores = colores;
-    void imagenDe(b.tipo, fundador, dueno).then((url) => {
+    void imagenDe(que, fundador, dueno).then((url) => {
       if (!url || b.colores !== colores) return;
       let imagen = b.g.querySelector("image");
       if (!imagen) {
         imagen = document.createElementNS(NS, "image");
-        imagen.setAttribute("x", String(-SUELO_BASE.x));
-        imagen.setAttribute("y", String(-SUELO_BASE.y));
-        imagen.setAttribute("width", String(LADO_BASE));
-        imagen.setAttribute("height", String(LADO_BASE));
         b.g.replaceChildren(imagen);
       }
+      const { lado, suelo } = marcoDe(que);
+      imagen.setAttribute("x", String(-suelo.x));
+      imagen.setAttribute("y", String(-suelo.y));
+      imagen.setAttribute("width", String(lado));
+      imagen.setAttribute("height", String(lado));
       imagen.setAttribute("href", url);
-      if (conquistada) {
-        b.g.classList.remove("sube", "tiembla");
-        void b.g.getBoundingClientRect();
-        b.g.classList.add("tiembla");
-      }
+      if (conquistada) sacudir(b);
     });
+  };
+
+  /** La ciudad de Reinos: su dibujo plano mientras llega el 3D, y al pie, su nombre. */
+  const edificar = (b: Base, c: Construido) => {
+    if (!b.g.querySelector("image") && b.colores === undefined) b.g.innerHTML = c.plano;
+    const amurallada = c.que.startsWith("castillo");
+    if (b.codigoRotulo !== c.rotulo || b.amurallada !== amurallada) {
+      if (!b.rotulo) {
+        b.rotulo = document.createElementNS(NS, "g");
+        b.rotulo.setAttribute("class", "rotulo-construido");
+        capa.appendChild(b.rotulo);
+      }
+      b.codigoRotulo = c.rotulo;
+      b.amurallada = amurallada;
+      b.rotulo.innerHTML = c.rotulo;
+      mover(b);
+    }
+    pintar(b, "", c.color, c.que);
   };
 
   return {
     actualizar(estado) {
       const hay = new Set<Base>();
-      const poner = (id: string, tipo: Construccion, fundador: string) => {
+      const poner = (id: string, tipo: Tipo, fundador: string) => {
         const e = estado[id];
         if (!e || !anclas[id]) return;
-        const b = bases.get(`${tipo}:${id}`) ?? crear(id, tipo);
+        const b = bases.get(`${tipo}:${id}`) ?? crear(id, tipo, e.construido);
         hay.add(b);
         b.g.style.display = "";
+        if (b.rotulo) b.rotulo.style.display = "";
         b.g.classList.toggle("apagada", e.resaltado === "atenuado");
-        pintar(b, fundador, e.color);
+        b.g.classList.toggle("en-obras", tipo === "ciudad" && obras.has(id));
+        if (tipo !== "ciudad") pintar(b, fundador, e.color, tipo);
+        else if (e.construido) edificar(b, e.construido);
       };
       for (const [id, e] of Object.entries(estado)) {
         if (e.lugar) poner(id, e.lugar, e.color);
         if (e.cuartel) poner(id, "capital", e.cuartel);
+        if (e.construido) poner(id, "ciudad", "");
       }
-      for (const b of bases.values()) if (!hay.has(b)) b.g.style.display = "none";
+      for (const b of bases.values())
+        if (!hay.has(b)) for (const g of [b.g, b.rotulo]) if (g) g.style.display = "none";
+    },
+    ciudad(id) {
+      const b = bases.get(`ciudad:${id}`);
+      return b?.sitio && b.g.style.display !== "none"
+        ? { sitio: b.sitio, k: b.k, que: b.colores?.split("|")[0] ?? "" }
+        : null;
+    },
+    solar(id) {
+      const g = document.createElementNS(NS, "g");
+      const b: Base = bases.get(`ciudad:${id}`) ?? { id, tipo: "ciudad", g, k: 1 };
+      if (!b.sitio) colocar(b);
+      return b.sitio ? { sitio: b.sitio, k: b.k } : null;
+    },
+    claros() {
+      if (!medida) return [];
+      const [mw, mh] = [medida.insignia[0] * 1.3, medida.insignia[1] * 1.2];
+      const tropa = Object.values(anclas).map(([x, y]) => ({ x, y, mw, mh }));
+      const ciudades = [...bases.values()].flatMap((b) => {
+        if (b.tipo !== "ciudad" || !b.sitio || b.g.style.display === "none") return [];
+        const [x, y] = b.sitio;
+        return [{ x, y: y + 2 * b.k, mw: 20 * b.k, mh: 22 * b.k }];
+      });
+      return [...tropa, ...ciudades];
+    },
+    enObras(id, si) {
+      if (si) obras.add(id);
+      else obras.delete(id);
+      bases.get(`ciudad:${id}`)?.g.classList.toggle("en-obras", si);
+    },
+    temblar(id) {
+      const b = bases.get(`ciudad:${id}`);
+      if (b && puedeAnimar()) sacudir(b);
+    },
+    escalar(nueva) {
+      contra = nueva;
+      for (const b of bases.values()) if (b.rotulo) mover(b);
     },
     puerto: (id) => bases.get(`puerto:${id}`)?.sitio ?? null,
     misil(id) {

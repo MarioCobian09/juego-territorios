@@ -20,7 +20,7 @@ export const CORONAS_DEL_MAPA: Leccion = {
   soloLeer: true,
   titulo: "Coronas doradas y negras",
   texto:
-    "El número es lo que paga la ciudad. Las doradas, además, dan una ventaja (el dibujo redondo); las negras, no.",
+    "El número es lo que paga la ciudad. Las doradas, además, dan una ventaja: toca la ciudad para verla. Las negras, no.",
   territorios: ["francia", "suabia"],
 };
 

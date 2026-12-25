@@ -1,19 +1,24 @@
 // Escena de batalla: las dos huestes frente a frente, por rangos (catapultas, arqueros, caballería y choque
 // general), con sus dados de hueso. El resultado ya lo decidió el motor: aquí solo se ve.
-import { useEffect, useState } from "react";
-import type { Rango, SucesoReinos, TiradaReino, Tropa, Unidad } from "@territorios/shared";
+import { useEffect, useRef, useState } from "react";
+import type { Rango, SucesoReinos, TiradaReino, Tropa } from "@territorios/shared";
 import { BATALLA_ENTRA_MS, tiradaMs, UNIDADES } from "../../sesion/comun/reinos";
 import { sonar } from "../../audio/efectos";
 import { dur } from "../../estado/velocidad";
+import { hayWebGL } from "../../mapa/base3d";
+import { puedeAnimar } from "../../mapa/efectos";
+import type { Campo, Cuenta } from "./campo3d";
 import { Dado } from "./Dado";
+import { figurasDe, vivasDe } from "./formacion";
 import { Glifo } from "./Glifo";
+import { monumentoDe } from "./marcas";
 
 type SucesoBatalla = Extract<SucesoReinos, { tipo: "BATALLA" }>;
 
 /** Con qué número acierta cada rango (el choque general se compara por parejas). */
 const ACIERTA: Partial<Record<Rango, number>> = { asedio: 3, arquero: 5, caballeria: 3 };
-/** Figuras que se dibujan como mucho de cada tipo; el número dice cuántas son. */
-const MAX_FIGURAS: Record<Unidad, number> = { lacayo: 7, arquero: 4, caballeria: 4, asedio: 2 };
+/** Parte de cada tirada en la que ruedan los dados; lo demás es el golpe. */
+const RUEDAN = 0.52;
 
 /** Qué dados valieron en la tirada: los de cada rango por su número; en el choque, quien gana su pareja. */
 export function aciertosDe(t: TiradaReino): { atacante: boolean[]; defensor: boolean[] } {
@@ -64,9 +69,8 @@ function Hueste({
   return (
     <div className={`rn-hueste ${lado}${gana ? " gana" : ""}`}>
       {UNIDADES.filter((u) => tuvo[u] > 0).map((u) => {
-        const figuras = Math.min(MAX_FIGURAS[u], tuvo[u]);
-        // Con más unidades que figuras, caen en proporción (y siempre queda una si queda alguien).
-        const vivas = Math.ceil((queda[u] / tuvo[u]) * figuras);
+        const figuras = figurasDe(u, tuvo[u]);
+        const vivas = vivasDe(u, queda[u], tuvo[u]);
         const frente = ataca === u || ataca === "general";
         return (
           <div key={u} className={`rn-fila rn-fila-${u}${frente ? " frente" : ""}`}>
@@ -125,7 +129,7 @@ export function Batalla({
             setPaso({ i, golpe: true });
             SONIDO[x.rango]();
           },
-          dur(t + ms * 0.52),
+          dur(t + ms * RUEDAN),
         ),
       );
       t += ms;
@@ -133,6 +137,51 @@ export function Batalla({
     relojes.push(window.setTimeout(() => setPaso({ i: tiradas.length, golpe: true }), dur(t)));
     return () => relojes.forEach((r) => window.clearTimeout(r));
   }, [tiradas]);
+
+  // El campo en 3D; si aquí no se puede, los dibujos planos de siempre.
+  const [plano, setPlano] = useState(() => !hayWebGL() || !puedeAnimar());
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [inicio] = useState(() => performance.now());
+  const lienzo = useRef<HTMLDivElement>(null);
+  const campo = useRef<Campo | null>(null);
+  const pasoVisto = useRef(paso);
+  useEffect(() => {
+    pasoVisto.current = paso;
+    campo.current?.paso(paso);
+  }, [paso]);
+  useEffect(() => {
+    if (plano) return;
+    let vigente = true;
+    import("./campo3d")
+      .then((m) => {
+        const padre = lienzo.current;
+        if (!vigente || !padre) return;
+        campo.current = m.campoListo()
+          ? m.crearCampo(
+              padre,
+              {
+                tropas: { atacante: suceso.tropasAtacante, defensor: suceso.tropasDefensor },
+                colores: { atacante: colorAtacante, defensor: colorDefensor },
+                castillo: suceso.castillo,
+                monumento: monumentoDe(suceso.territorio),
+                tiradas: suceso.tiradas,
+                inicio,
+                entraMs: dur(BATALLA_ENTRA_MS * 0.86),
+                golpeMs: (i) => dur(tiradaMs(i) * (1 - RUEDAN)),
+              },
+              setCuentas,
+            )
+          : null;
+        if (campo.current) campo.current.paso(pasoVisto.current);
+        else setPlano(true);
+      })
+      .catch(() => vigente && setPlano(true));
+    return () => {
+      vigente = false;
+      campo.current?.destruir();
+      campo.current = null;
+    };
+  }, [suceso, colorAtacante, colorDefensor, plano, inicio]);
 
   const acabo = paso.i >= tiradas.length;
   const tirada = tiradas[paso.i] ?? null;
@@ -155,37 +204,62 @@ export function Batalla({
           <i />
           <i />
         </div>
+        {!plano && <div className="rn-tres" ref={lienzo} />}
         {lugar && <h2 className="rn-lugar">{lugar}</h2>}
-        {suceso.castillo && (
-          <span className="rn-fortaleza" aria-hidden="true">
-            <Glifo de="castillo" color={colorDefensor} />
-          </span>
-        )}
-        <Hueste
-          lado="izq"
-          color={colorAtacante}
-          queda={a}
-          tuvo={suceso.tropasAtacante}
-          ataca={paso.golpe && tirada && tirada.atacante.length > 0 ? tirada.rango : null}
-          gana={gana === suceso.atacante}
-        />
-        <Hueste
-          lado="der"
-          color={colorDefensor}
-          queda={d}
-          tuvo={suceso.tropasDefensor}
-          ataca={paso.golpe && tirada && tirada.defensor.length > 0 ? tirada.rango : null}
-          gana={gana === suceso.defensor}
-        />
-        {tirada && paso.golpe && (tirada.rango === "arquero" || tirada.rango === "asedio") && (
-          <div className={`rn-proyectiles ${tirada.rango}`} key={`p${paso.i}`} aria-hidden="true">
-            {tirada.atacante.slice(0, 6).map((_, i) => (
-              <i key={`a${i}`} className="ida" style={{ "--k": i } as React.CSSProperties} />
-            ))}
-            {tirada.defensor.slice(0, 6).map((_, i) => (
-              <i key={`d${i}`} className="vuelta" style={{ "--k": i } as React.CSSProperties} />
-            ))}
+        {!plano && (
+          <div className="rn-cuentas">
+            {cuentas.map(({ bando, unidad, x, y }) => {
+              const n = (bando === "atacante" ? a : d)[unidad];
+              return (
+                <b
+                  key={`${bando}${unidad}${n}`}
+                  className={`${bando}${n === 0 ? " nadie" : ""}`}
+                  style={{ left: `${x}%`, top: `${y}%` }}
+                >
+                  {n}
+                </b>
+              );
+            })}
           </div>
+        )}
+        {plano && (
+          <>
+            {suceso.castillo && (
+              <span className="rn-fortaleza" aria-hidden="true">
+                <Glifo de="castillo" color={colorDefensor} />
+              </span>
+            )}
+            <Hueste
+              lado="izq"
+              color={colorAtacante}
+              queda={a}
+              tuvo={suceso.tropasAtacante}
+              ataca={paso.golpe && tirada && tirada.atacante.length > 0 ? tirada.rango : null}
+              gana={gana === suceso.atacante}
+            />
+            <Hueste
+              lado="der"
+              color={colorDefensor}
+              queda={d}
+              tuvo={suceso.tropasDefensor}
+              ataca={paso.golpe && tirada && tirada.defensor.length > 0 ? tirada.rango : null}
+              gana={gana === suceso.defensor}
+            />
+            {tirada && paso.golpe && (tirada.rango === "arquero" || tirada.rango === "asedio") && (
+              <div
+                className={`rn-proyectiles ${tirada.rango}`}
+                key={`p${paso.i}`}
+                aria-hidden="true"
+              >
+                {tirada.atacante.slice(0, 6).map((_, i) => (
+                  <i key={`a${i}`} className="ida" style={{ "--k": i } as React.CSSProperties} />
+                ))}
+                {tirada.defensor.slice(0, 6).map((_, i) => (
+                  <i key={`d${i}`} className="vuelta" style={{ "--k": i } as React.CSSProperties} />
+                ))}
+              </div>
+            )}
+          </>
         )}
         {tirada && (
           <div
@@ -218,9 +292,7 @@ export function Batalla({
           </div>
         )}
         {acabo && (
-          <div
-            className={`rn-gana ${suceso.ganador === suceso.atacante ? "izq" : suceso.ganador === null ? "nadie" : "der"}`}
-          >
+          <div className="rn-gana">
             <Glifo
               de={suceso.ganador === null ? "espadas" : "escudo"}
               color={suceso.ganador === suceso.atacante ? colorAtacante : colorDefensor}

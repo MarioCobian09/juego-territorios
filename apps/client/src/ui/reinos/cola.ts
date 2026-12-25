@@ -6,7 +6,7 @@ import { dur } from "../../estado/velocidad";
 import type { Sesion } from "../../sesion/tipos";
 
 /** Parte de la animación tras la que el tablero cambia (la tropa ya llegó, la moneda ya cayó). */
-const CAMBIA_EN: Partial<Record<SucesoReinos["tipo"], number>> = {
+export const CAMBIA_EN: Partial<Record<SucesoReinos["tipo"], number>> = {
   EXPANSION: 0.72,
   MANIOBRA: 0.8,
   TRIBUTO: 0.8,

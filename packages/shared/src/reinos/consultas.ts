@@ -81,6 +81,31 @@ export function valorTributo(e: EstadoReinos, p: PlayerId, ciudad: TerritoryId):
   return conectados(e, p, ciudad).reduce((n, t) => n + (ciudadDe(t)?.valor ?? 1), 0);
 }
 
+/** Por dónde va una maniobra: el camino más corto por territorios propios sin disputa. */
+export function caminoManiobra(
+  e: EstadoReinos,
+  p: PlayerId,
+  desde: TerritoryId,
+  a: TerritoryId,
+): TerritoryId[] {
+  const pasa = (t: TerritoryId) => {
+    const x = casilla(e, t);
+    return x?.dueno === p && x.disputa === null;
+  };
+  const previo = new Map<TerritoryId, TerritoryId | null>([[desde, null]]);
+  const cola = [desde];
+  for (let t = cola.shift(); t !== undefined && t !== a; t = cola.shift())
+    for (const v of vecinos(t))
+      if (!previo.has(v) && (v === a || pasa(v))) {
+        previo.set(v, t);
+        cola.push(v);
+      }
+  if (!previo.has(a)) return [desde, a];
+  const camino: TerritoryId[] = [];
+  for (let t: TerritoryId | null = a; t !== null; t = previo.get(t) ?? null) camino.unshift(t);
+  return camino;
+}
+
 /** Lo que `p` puede sacar de un territorio suyo para expandirse. */
 export function disponibles(e: EstadoReinos, p: PlayerId, t: TerritoryId): number {
   const x = casilla(e, t);
