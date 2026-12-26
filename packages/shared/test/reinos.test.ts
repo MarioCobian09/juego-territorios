@@ -16,7 +16,7 @@ import {
 import type { EstadoReinos, GameEvent, GameState, JugadaReinos, Tropa } from "../src/index";
 import { pelear } from "../src/reinos/batalla";
 import { caminoManiobra, valorTributo, vecinos } from "../src/reinos/consultas";
-import { tropa } from "../src/reinos/datos";
+import { ciudadDe, tropa } from "../src/reinos/datos";
 import { duracionSuceso } from "../src/reinos/duracion";
 import { CONFIG_REINOS } from "./ayudas-reinos";
 
@@ -280,6 +280,23 @@ describe("reglas", () => {
       expect(r.state.reinos?.casillas.sajonia?.castillo).toBe(true);
     }
     expect(e.casillas.sajonia?.castillo).toBe(true);
+  });
+
+  it("una tierra que se queda sin tropa deja de ser suya, y la pantalla lo cuenta igual", () => {
+    const { e, poner, probar } = tablero("fortificar");
+    poner("francia", "p1", { lacayo: 1 });
+    const vecina = vecinos("francia").find((t) => e.casillas[t] && !ciudadDe(t)) as string;
+    poner(vecina, "p1", { lacayo: 2 });
+    const tropas = tropa({ lacayo: 2 });
+    const r = probar({ tipo: "MANIOBRA", desde: vecina, a: "francia", tropas });
+    if (!r.ok || !r.state.reinos) throw new Error("rechazada");
+    expect(r.state.reinos.casillas[vecina]?.dueno).toBeNull();
+    const visto = avanzarReinos(
+      e,
+      { tipo: "MANIOBRA", jugador: "p1", desde: vecina, a: "francia", tropas },
+      r.state.reinos,
+    );
+    expect(visto.casillas[vecina]?.dueno).toBeNull();
   });
 
   it("las batallas quitan bajas a la vez y acaban con un solo bando o ninguno", () => {

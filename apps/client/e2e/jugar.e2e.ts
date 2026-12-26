@@ -17,6 +17,7 @@ import {
   pasoEnPantalla,
   pildorasRecortadas,
   pulsar,
+  saltarDados,
   textoBarra,
   type EstadoJugador,
 } from "./ayudas";
@@ -67,6 +68,7 @@ async function partida(
   );
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
+  await saltarDados(page);
   const errores: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error") errores.push(`console: ${m.text()}`);

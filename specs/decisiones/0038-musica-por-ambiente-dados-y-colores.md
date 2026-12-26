@@ -24,3 +24,5 @@ La flecha del ganador va a ras del tablero, por debajo de los dados, y solo ocup
 ## Consecuencias
 - El MP3 sigue en el historial de git; quitarlo exige reescribirlo.
 - La música suena también en la versión publicada.
+
+Nota (2026-12-26): cada tramo da ahora dos vueltas antes de cambiar de ambiente; ver ADR-0051.

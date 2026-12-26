@@ -11,6 +11,8 @@ export interface Leccion {
   territorios?: readonly TerritoryId[];
   /** Partes de la pantalla que se iluminan (selector CSS). */
   selector?: string;
+  /** Lo que se explica con dibujos, uno por línea (los pinta quien usa el tutorial). */
+  filas?: readonly { de: string; texto: string }[];
   /** Solo explica: se pasa con «Siguiente». Las demás terminan al hacer lo que piden. */
   soloLeer?: boolean;
 }

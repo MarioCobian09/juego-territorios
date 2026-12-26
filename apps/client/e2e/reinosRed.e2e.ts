@@ -31,7 +31,7 @@ async function pagina(nombre: string, ancho: number, alto: number, tutorial: boo
     hasTouch: tutorial,
   });
   await ctx.addInitScript(
-    `window.__name = (f) => f;${tutorial ? "" : "try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true })); } catch {}"}`,
+    `window.__name = (f) => f;${tutorial ? "" : "try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true, sabeReinos: true })); } catch {}"}`,
   );
   const page = await ctx.newPage();
   page.setDefaultTimeout(10_000);
@@ -44,6 +44,12 @@ let capturas = 0;
 
 /** Cierra o atiende la lección que haya delante. */
 async function leccion(p: Page): Promise<void> {
+  const presenta = p.locator(".rn-presentacion .sigue");
+  if (await presenta.count()) {
+    lecciones.add("presentación");
+    await presenta.click({ timeout: 1500 }).catch(() => undefined);
+    return;
+  }
   const caja = p.locator(".tutorial-globo").first();
   if ((await caja.count()) === 0) return;
   const texto = ((await caja.textContent().catch(() => "")) ?? "").slice(0, 60);

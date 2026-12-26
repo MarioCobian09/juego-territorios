@@ -7,6 +7,7 @@ import type {
   EstadoReinos,
   JugadaReinos,
   PlayerId,
+  SucesoReinos,
   TerritoryId,
 } from "@territorios/shared";
 import { autoActivo } from "../../ayudaAuto";
@@ -17,13 +18,12 @@ import { humanoQueDecide } from "../../flujo/relevo";
 import { hayWebGL } from "../../mapa/base3d";
 import { puedeAnimar } from "../../mapa/efectos";
 import { MapView, type CamaraControl } from "../../mapa/MapView";
-import { ciudadDe, coronasDe, ejercitoDe } from "../../sesion/comun/reinos";
+import { ciudadDe, consejoReinos, coronasDe, ejercitoDe } from "../../sesion/comun/reinos";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
 import type { Sesion } from "../../sesion/tipos";
 import { instalarAtajos, type ManejadoresAtajos } from "../atajos";
 import { Chat, useChatNuevo } from "../Chat";
 import { comoRemota } from "../usarSesion";
-import { IconoHud } from "../iconos/IconoHud";
 import { BotonVelocidad } from "../partida/BotonVelocidad";
 import { GirarTelefono } from "../partida/GirarTelefono";
 import { PanelAjustes } from "../partida/PanelAjustes";
@@ -31,6 +31,7 @@ import { SeccionPartida } from "../partida/SeccionPartida";
 import { Plazo } from "../partida/Plazo";
 import { NOTICIA_MS, useAvisosConexion } from "../partida/useAvisosConexion";
 import { VotacionAusente } from "../partida/VotacionAusente";
+import { alCambiarTutorial, aprender, memoriaTutorial } from "../tutorial/memoria";
 import { Tutorial } from "../tutorial/Tutorial";
 import { Batalla } from "./Batalla";
 import { Mano, Naipe } from "./Cartas";
@@ -45,12 +46,20 @@ import {
   EscenaPujas,
   EscenaRonda,
   PergaminoCerrado,
+  romano,
   Vuelos,
 } from "./Escenas";
+import { finDeBatalla } from "./cronica";
 import { FichaCiudad } from "./FichaCiudad";
-import { jugadaDe, modoDe, planVacio, tocables, tocar, type Plan } from "./flujo";
+import { jugadaDe, modoDe, planDe, planVacio, tocables, tocar, type Plan } from "./flujo";
 import { Glifo } from "./Glifo";
-import { CORONAS_DEL_MAPA, leccionReinos, objetivoReinos } from "./lecciones";
+import { DIBUJO_CARTA, type NombreGlifo } from "./glifos";
+import { contar, guiaReinos } from "./guia";
+import { Letrero, type Hecho } from "./Letrero";
+import { CONSEJO_CARTAS, motivo } from "./saber";
+import { leccionReinos, leccionSuceso, previasReinos } from "./lecciones";
+import { Libro } from "./Libro";
+import { Presentacion } from "./Presentacion";
 import { colorDeEjercito, marcasReinos } from "./marcas";
 import { Mercado } from "./Mercado";
 import { flechasDe, gestaDe, llegadaDe, sinLosQueMarchan } from "./movimientos";
@@ -67,6 +76,31 @@ type SesionConBots = Sesion & { jugarBots?: (o?: OpcionesJugarBots) => Promise<n
 type Panel = "chat";
 
 const ANTIGUO = { bosques: ARBOLEDA };
+const pintarFila = (de: string) => <Glifo de={de as NombreGlifo} color="#8f3322" />;
+const dibujoVelocidad = (doble: boolean) => (
+  <span className="rn-ritmo">
+    <Glifo de={doble ? "caballeria" : "bota"} color="#8f3322" />
+    <b>{doble ? "×2" : "×1"}</b>
+  </span>
+);
+/** En línea la partida no se detiene: una explicación tampoco puede quedarse para siempre. */
+const PAUSA_EN_LINEA_MS = 20_000;
+/** Lo que se guarda en «Qué pasó»: las jugadas, no los cambios de turno. */
+const SE_APUNTA = new Set<SucesoReinos["tipo"]>([
+  "CIUDAD",
+  "EXPANSION",
+  "MANIOBRA",
+  "TRIBUTO",
+  "COMPRA",
+  "FORTIFICA",
+  "ASALTO",
+  "REY",
+  "BATALLA",
+  "ELIMINADO",
+]);
+const HECHOS_MAX = 24;
+/** Lo que ya cuenta la presentación: no se repite en globos. */
+const PRESENTADO = ["reinos-presentacion", "reinos-objetivo", "reinos-ronda"];
 const SIN_PAUSA: OpcionesJugarBots = { sinPausa: true };
 /** Pasar con la carta sin usar pide un segundo toque antes de estos ms. */
 const ARMADO_MS = 2500;
@@ -170,7 +204,11 @@ export function PartidaReinos({
   const [mirada, setMirada] = useState<TerritoryId | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  const [libro, setLibro] = useState(false);
+  const memoria = useSyncExternalStore(alCambiarTutorial, memoriaTutorial, memoriaTutorial);
   const [armado, setArmado] = useState(false);
+  /** La carta en juego, explicada: se cierra sola al pasar a otra cosa. */
+  const [viendoCarta, setViendoCarta] = useState<string | null>(null);
   const [falloBots, setFalloBots] = useState(false);
   /** Quién se fue o volvió: se lee arriba unos segundos. */
   const [noticia, setNoticia] = useState<string | null>(null);
@@ -182,13 +220,28 @@ export function PartidaReinos({
   useAvisosConexion(publico, visor, setNoticia);
   const camara = useRef<CamaraControl>(null);
 
+  /** La lección que se está viendo. */
+  const leccion =
+    meToca && !cerrado && panel === null && !ajustes && !libro
+      ? leccionReinos(real, ejercito, plan, aTocar ?? { elegibles: [], destinos: [] })
+      : null;
+
   function enviar(j: JugadaReinos): void {
     if (humano === null) return;
     const r = sesion.enviar(humano, { type: "REINOS", jugada: j });
     if (!r.ok) {
       sonar("perdida");
       planear(planVacio());
-    } else if (!r.descartada) setGuardado({ clave: "", plan: planVacio() });
+    } else if (!r.descartada) {
+      setGuardado({ clave: "", plan: planVacio() });
+      // Hacerlo es haberlo aprendido (si ya le había salido: antes van las lecciones de leer).
+      if (
+        leccion &&
+        j.tipo !== "PASAR" &&
+        previasReinos(real, leccion).every((l) => memoriaTutorial().aprendidas.includes(l.id))
+      )
+        aprender(leccion.id);
+    }
     setMirada(null);
     setArmado(false);
   }
@@ -248,6 +301,7 @@ export function PartidaReinos({
     decide[0] ?? visor,
     // Solo en las órdenes hay un turno: en pujas y cartas deciden varios a la vez.
     fin || tablero.ronda < 2 || real.fase !== "ordenes",
+    "antigua",
   );
   useSonidosReinos(foto, meToca && !secreto ? clave : null);
 
@@ -288,6 +342,32 @@ export function PartidaReinos({
   const confirmar = () => {
     if (jugada) enviar(jugada);
   };
+  /** Lo último aconsejado: se lee en el letrero hasta que se cambie lo elegido. */
+  const [consejo, setConsejo] = useState<{
+    clave: string;
+    plan: Plan | null;
+    texto: string;
+  } | null>(null);
+  const aconsejar = () => {
+    sonar("toque");
+    if (real.fase === "cartas") {
+      setConsejo({ clave, plan: null, texto: CONSEJO_CARTAS });
+      return;
+    }
+    const j = consejoReinos(real, humano ?? visor);
+    const propuesto = planDe(real, j);
+    planear(propuesto);
+    setMirada(j.tipo === "CIUDAD" ? j.territorio : null);
+    setConsejo({
+      clave,
+      plan: propuesto,
+      texto: `${motivo(j, real)} ${j.tipo === "PASAR" ? "" : "Si te gusta, confirma."}`,
+    });
+  };
+  const aconsejado =
+    consejo?.clave === clave && (consejo.plan === null || consejo.plan === plan)
+      ? consejo.texto
+      : null;
   const miColor = cssDe(ejercito);
 
   // --- Terminar la carta ---
@@ -307,7 +387,8 @@ export function PartidaReinos({
     enviar({ tipo: "PASAR" });
   };
   const cancelar = () => {
-    if (ajustes) setAjustes(false);
+    if (libro) setLibro(false);
+    else if (ajustes) setAjustes(false);
     else if (panel !== null) setPanel(null);
     else if (suceso?.tipo === "BATALLA") cola.saltar();
     else {
@@ -347,12 +428,92 @@ export function PartidaReinos({
   // La carta en juego, siempre a la vista abajo a la izquierda.
   const turno = !ocupada && !fin && real.fase === "ordenes" ? real.turno : null;
   const dosPartes = turno !== null && meToca && turno.orden && turno.extra;
-  const leccion =
-    meToca && !cerrado && panel === null && !ajustes
-      ? leccionReinos(real, ejercito, plan, aTocar ?? { elegibles: [], destinos: [] })
-      : null;
+  // La primera vez que pasa algo nuevo, la escena se detiene y se explica.
+  const aprendiendo = !memoria.sabeReinos && !espectador;
+  const presenta =
+    aprendiendo && real.ronda === 0 && !memoria.aprendidas.includes("reinos-presentacion");
+  const nueva = aprendiendo && !presenta ? leccionSuceso(suceso) : null;
+  const explica = nueva && !memoria.aprendidas.includes(nueva.id) ? nueva : null;
+  const idExplica = explica?.id ?? null;
+  useEffect(() => {
+    if (idExplica === null) return;
+    cola.pausar();
+    const t = remoto ? window.setTimeout(() => aprender(idExplica), PAUSA_EN_LINEA_MS) : 0;
+    return () => {
+      window.clearTimeout(t);
+      cola.reanudar();
+    };
+  }, [idExplica, cola, remoto]);
+  const esperarResultado = () => {
+    cola.pausar();
+    const batalla = foto.clave;
+    if (remoto)
+      window.setTimeout(() => {
+        if (cola.foto().clave === batalla) cola.saltar();
+      }, PAUSA_EN_LINEA_MS / 2);
+  };
   const misTierras = Object.keys(real.casillas).filter((t) => real.casillas[t]?.dueno === ejercito);
   const ganador = casaDe(idGanador);
+  const deQuien =
+    suceso?.tipo === "BATALLA"
+      ? `${casaDe(suceso.atacante)?.nombre} contra ${casaDe(suceso.defensor)?.nombre}`
+      : quienJuega === null
+        ? null
+        : quienJuega === visor && !espectador
+          ? "Tu jugada"
+          : (casaDe(quienJuega)?.nombre ?? null);
+  const guia = guiaReinos({
+    e: suceso === null ? real : tablero,
+    suceso,
+    yo: ejercito,
+    meToca,
+    plan,
+    tocables: aTocar ?? { elegibles: [], destinos: [] },
+    quien: deQuien,
+  });
+
+  // Lo que se va viendo queda apuntado: si algo pasó muy deprisa, se puede leer después.
+  const [apuntes, setApuntes] = useState<{ clave: number; lista: readonly Hecho[] }>({
+    clave: 0,
+    lista: [],
+  });
+  const hechos = apuntes.lista;
+  if (suceso !== null && apuntes.clave !== foto.clave && SE_APUNTA.has(suceso.tipo)) {
+    const css = cssDe("jugador" in suceso ? suceso.jugador : null);
+    const texto =
+      suceso.tipo === "BATALLA"
+        ? finDeBatalla(
+            suceso,
+            {
+              atacante: { nombre: casaDe(suceso.atacante)?.nombre ?? "", yo: false },
+              defensor: { nombre: casaDe(suceso.defensor)?.nombre ?? "", yo: false },
+            },
+            ciudadDe(suceso.territorio)?.nombre ?? null,
+          )
+        : contar(suceso);
+    const quien =
+      suceso.tipo === "BATALLA"
+        ? "Batalla."
+        : `${casaDe("jugador" in suceso ? suceso.jugador : null)?.nombre ?? ""}:`;
+    const hecho: Hecho = { clave: foto.clave, quien, css, texto };
+    setApuntes({ clave: foto.clave, lista: [hecho, ...hechos].slice(0, HECHOS_MAX) });
+  }
+
+  // Si lo que toca pulsar quedó fuera de la vista (se había acercado a otro sitio), se ve todo el mapa.
+  const porTocar = aTocar === null ? "" : `${clave}|${plan.desde}|${plan.ficha}`;
+  useEffect(() => {
+    if (aTocar === null) return;
+    const ids = plan.desde === null ? aTocar.elegibles : aTocar.destinos;
+    if (ids.length === 0) return;
+    const alguno = ids.some((id) => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      if (!r) return true;
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      return x > 0 && y > 0 && x < window.innerWidth && y < window.innerHeight;
+    });
+    if (!alguno) camara.current?.vistaGeneral();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [porTocar]);
 
   return (
     <main
@@ -407,6 +568,22 @@ export function PartidaReinos({
         mia={espectador ? "" : visor}
         jugadas={jugadas}
       />
+      {!fin && !cerrado && (
+        <Letrero
+          guia={
+            aconsejado !== null && guia.mia
+              ? { ...guia, titulo: "Consejo", texto: aconsejado }
+              : guia
+          }
+          alAconsejar={
+            aprendiendo && meToca && real.fase !== "puja" && real.fase !== "mando"
+              ? aconsejar
+              : null
+          }
+          ronda={tablero.ronda > 0 ? `Ronda ${romano(tablero.ronda)}` : ""}
+          hechos={hechos}
+        />
+      )}
       {remoto && <VotacionAusente publico={publico} visor={visor} sesion={sesion} />}
       {noticia !== null && !falloBots && Object.keys(publico.absences ?? {}).length === 0 && (
         <p className="noticia-partida" role="status">
@@ -422,7 +599,20 @@ export function PartidaReinos({
       {/* La carta en juego y, si es mía y tiene dos partes, cuál hago primero. */}
       {turno && (
         <div className={`rn-enjuego${meToca ? " mia" : ""}`} style={conColor(cssDe(quienJuega))}>
-          <Naipe carta={turno.carta} />
+          <button
+            type="button"
+            className="rn-ver-carta"
+            aria-label={`Qué hace ${DIBUJO_CARTA[turno.carta].nombre}`}
+            aria-expanded={viendoCarta === clave}
+            onClick={() => setViendoCarta(viendoCarta === clave ? null : clave)}
+          >
+            <Naipe carta={turno.carta} />
+          </button>
+          {viendoCarta === clave && (
+            <p className="rn-explica" role="status">
+              {DIBUJO_CARTA[turno.carta].texto}
+            </p>
+          )}
           {dosPartes && (
             <button
               type="button"
@@ -438,11 +628,28 @@ export function PartidaReinos({
                 de={plan.extra ? "lacayo" : turno.carta === "asalto" ? "asedio" : "escudo"}
                 color={miColor}
               />
+              <span>
+                {plan.extra
+                  ? "Volver a marchar"
+                  : turno.carta === "asalto"
+                    ? "Disparar primero"
+                    : "Reforzar primero"}
+              </span>
             </button>
           )}
         </div>
       )}
-      {mirada !== null && suceso === null && <FichaCiudad territorio={mirada} tablero={tablero} />}
+      {mirada !== null && suceso === null && (
+        <FichaCiudad
+          territorio={mirada}
+          tablero={tablero}
+          dueno={
+            tablero.casillas[mirada]?.dueno === visor
+              ? "Es tuya"
+              : (casaDe(tablero.casillas[mirada]?.dueno ?? null)?.nombre ?? null)
+          }
+        />
+      )}
 
       {meToca && !cerrado && (real.fase === "puja" || real.fase === "mando") && (
         <Puja
@@ -477,7 +684,7 @@ export function PartidaReinos({
           title={jugada ? "Confirmar la orden" : "Terminar mi carta"}
           onClick={pasar}
         >
-          <i className="rn-primero" aria-hidden="true" />
+          <Glifo de="cuerno" className="rn-primero" />
         </button>
       )}
       {!meToca && !ocupada && !fin && (
@@ -505,6 +712,18 @@ export function PartidaReinos({
           nombreAtacante={casaDe(suceso.atacante)?.nombre ?? ""}
           nombreDefensor={casaDe(suceso.defensor)?.nombre ?? ""}
           lugar={ciudadDe(suceso.territorio)?.nombre ?? null}
+          mio={
+            espectador
+              ? null
+              : suceso.atacante === visor
+                ? "atacante"
+                : suceso.defensor === visor
+                  ? "defensor"
+                  : null
+          }
+          quieta={explica !== null}
+          conCalma={aprendiendo}
+          alAcabar={esperarResultado}
           alSaltar={cola.saltar}
         />
       )}
@@ -531,9 +750,19 @@ export function PartidaReinos({
           aria-pressed={ajustes}
           onClick={() => setAjustes(true)}
         >
-          <IconoHud nombre="ajustes" activo={ajustes} />
+          <Glifo de="engranaje" />
         </button>
-        <BotonVelocidad />
+        <button
+          type="button"
+          className="hud-boton cuadrado"
+          aria-label="Cómo se juega"
+          title="Cómo se juega"
+          aria-pressed={libro}
+          onClick={() => setLibro(true)}
+        >
+          <Glifo de="libro" />
+        </button>
+        <BotonVelocidad dibujo={dibujoVelocidad} />
         {remota && (
           <button
             type="button"
@@ -543,7 +772,7 @@ export function PartidaReinos({
             aria-pressed={panel === "chat"}
             onClick={() => setPanel(panel === "chat" ? null : "chat")}
           >
-            <IconoHud nombre="chat" activo={panel === "chat"} />
+            <Glifo de="pluma" />
             {chat.sinLeer > 0 && (
               <span className="sin-leer" aria-hidden="true">
                 {chat.sinLeer}
@@ -572,7 +801,7 @@ export function PartidaReinos({
         </>
       )}
       {ajustes && (
-        <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
+        <PanelAjustes reinos alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
           {esAnfitrion && !fin && (
             <SeccionPartida
               tiempo={{
@@ -593,12 +822,34 @@ export function PartidaReinos({
           )}
         </PanelAjustes>
       )}
-      {leccion && (
-        <Tutorial
-          modo={publico.config.mode}
-          leccion={leccion}
-          previas={[objetivoReinos(real), CORONAS_DEL_MAPA]}
+      {presenta && (
+        <Presentacion
+          objetivo={real.objetivo}
+          alAcabar={() => PRESENTADO.forEach((id) => aprender(id))}
         />
+      )}
+      {libro && <Libro objetivo={real.objetivo} ahora={guia} alCerrar={() => setLibro(false)} />}
+      {explica && !libro && !ajustes ? (
+        <Tutorial
+          key="suceso"
+          modo={publico.config.mode}
+          reinos
+          leccion={explica}
+          previas={[]}
+          pintar={pintarFila}
+        />
+      ) : (
+        leccion &&
+        !presenta && (
+          <Tutorial
+            key="jugada"
+            modo={publico.config.mode}
+            reinos
+            leccion={leccion}
+            previas={previasReinos(real, leccion)}
+            pintar={pintarFila}
+          />
+        )
       )}
     </main>
   );

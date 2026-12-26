@@ -232,13 +232,13 @@ export function MapView({
     const vista = vistaRef.current;
     const lienzo = lienzoRef.current;
     if (!vista || !lienzo || !listos) return;
-    const nueva = crearEscena(vista, lienzo, listos);
+    const nueva = crearEscena(vista, lienzo, listos, conTinta);
     setEscena(nueva);
     return () => {
       nueva.destruir();
       setEscena(null);
     };
-  }, [listos]);
+  }, [listos, conTinta]);
 
   useEffect(() => {
     escena?.cubrir(llenar);

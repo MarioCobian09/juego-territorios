@@ -22,6 +22,11 @@ const DIBUJOS = {
   bota: `<path d="M10 3h8v12l9 6c2 2 1 6-1 6H10z" fill="currentColor" ${t}/><path d="M10 23h17M10 8h8" ${linea}/>`,
   barco: `<path d="M3 21h26l-4 7H8z" fill="#a8753f" ${t}/><path d="M16 21V3" ${linea}/><path d="M16 4c8 2 9 9 8 13h-8zM15 7c-6 2-8 6-8 10h8z" fill="#f2e3bd" ${t}/><path d="M16 3l5 1-5 2z" fill="#b3261e" ${t}/>`,
   mercenario: `<path d="M6 15c0-8 4-12 10-12s10 4 10 12v6l-5 7H11l-5-7z" fill="#8d8f8a" ${t}/><path d="M9 15h14M16 15v10" stroke="var(--tinta,#2e1c0c)" stroke-width="3"/><path d="M16 3v6" ${linea}/>`,
+  cuerno: `<path d="M8 23C5 30 16 32 23 27" fill="none" stroke="#9c2a1b" stroke-width="1.8" stroke-linecap="round"/><path d="M28.500 4.500C31 17 23 27.500 11 27 6 26.700 2.600 23 2 17.500L4.600 17C6 20.500 8.500 21.800 11.500 21.300 16.500 20.300 18.600 14.500 17.500 7.500Z" fill="#e9d2a0" ${t}/><path d="M8.300 20.600L6.200 25.600 9.800 26.800 11.600 21.300ZM17.800 11.500L28.900 11 28.400 15 17.100 15.300Z" fill="#d99518" ${t}/><ellipse cx="23" cy="6" rx="5.800" ry="2.700" transform="rotate(-14 23 6)" fill="#5a3a1c" ${t}/><path d="M1.200 17.800l3.800-1.200" ${linea} stroke-width="3"/>`,
+  dado: `<rect x="5" y="5" width="22" height="22" rx="4.500" fill="#fbf2d8" ${t}/><g fill="var(--tinta,#2e1c0c)"><circle cx="11" cy="11" r="2.300"/><circle cx="21" cy="11" r="2.300"/><circle cx="16" cy="16" r="2.300"/><circle cx="11" cy="21" r="2.300"/><circle cx="21" cy="21" r="2.300"/></g>`,
+  libro: `<path d="M16 8C12 4.500 7 4.500 2.500 6v20c4.500-1.500 9.500-1.500 13.500 2 4-3.500 9-3.500 13.500-2V6C25 4.500 20 4.500 16 8z" fill="#fbf2d8" ${t}/><path d="M16 8v20M6 11c2.500-.6 5-.3 7 1M6 16c2.500-.6 5-.3 7 1M19 12c2-1.300 4.500-1.600 7-1M19 17c2-1.300 4.500-1.600 7-1" ${linea}/>`,
+  pluma: `<path d="M5 28C9 14 17 5 28 3c0 9-5 16-16 18z" fill="#fbf2d8" ${t}/><path d="M4 30C9 19 16 11 24 7" ${linea}/>`,
+  engranaje: `<path d="M14 3h4l1 4 3 1 3-2 3 3-2 3 1 3 4 1v4l-4 1-1 3 2 3-3 3-3-2-3 1-1 3h-4l-1-3-3-1-3 2-3-3 2-3-1-3-4-1v-4l4-1 1-3-2-3 3-3 3 2 3-1z" fill="#c9963a" ${t}/><circle cx="16" cy="17" r="4.500" fill="#f4e7c4" ${t}/>`,
   dedo: `<path d="M13 29l-6-9c-1-2 1-4 3-2l2 2V6c0-3 4-3 4 0v8l8 2c3 1 3 3 2 7l-2 6z" fill="#f0cfa0" ${t}/>`,
 } as const;
 
@@ -39,16 +44,65 @@ export const glifoSvg = (
 
 export const dibujo = (nombre: NombreGlifo): string => DIBUJOS[nombre];
 
-/** Lo que enseña cada carta: el dibujo grande y, si lo hay, el de su acción extra. */
-export const DIBUJO_CARTA: Record<
-  CartaReino,
-  { nombre: string; centro: NombreGlifo[]; extra: NombreGlifo | null }
-> = {
-  fortificar: { nombre: "Fortificar", centro: ["lacayo"], extra: "escudo" },
-  asalto: { nombre: "Asalto", centro: ["caballeria"], extra: "asedio" },
-  doble: { nombre: "Doble marcha", centro: ["lacayo", "caballeria"], extra: null },
-  tributo: { nombre: "Tributo", centro: ["cofre"], extra: null },
-  rey: { nombre: "Yo, el rey", centro: ["corona"], extra: "moneda" },
+export interface DibujoCarta {
+  nombre: string;
+  /** Con lo que se reconoce en pequeño. */
+  signo: NombreGlifo;
+  /** Sus dos órdenes: al jugarla se hace una. */
+  ordenes: readonly [NombreGlifo, NombreGlifo];
+  /** La primera orden llega a dos sitios. */
+  doble?: boolean;
+  /** Lo que hace además. */
+  extra: NombreGlifo | null;
+  /** En pocas palabras, para contar lo que hace un rival. */
+  corto: string;
+  texto: string;
+}
+
+/** Lo que enseña cada carta: una de sus dos órdenes y, si la hay, su acción extra. */
+export const DIBUJO_CARTA: Record<CartaReino, DibujoCarta> = {
+  fortificar: {
+    nombre: "Fortificar",
+    signo: "escudo",
+    ordenes: ["espadas", "bota"],
+    extra: "escudo",
+    corto: "conquista o mueve, y refuerza una ciudad",
+    texto:
+      "Conquista o mueve tropa. Además, 3 lacayos gratis en una ciudad tuya (4 con castillo): sirve para defenderla.",
+  },
+  asalto: {
+    nombre: "Asalto",
+    signo: "asedio",
+    ordenes: ["espadas", "bota"],
+    extra: "asedio",
+    corto: "conquista o mueve, y dispara sus catapultas",
+    texto: "Conquista o mueve tropa. Además, tus catapultas disparan a un vecino.",
+  },
+  doble: {
+    nombre: "Doble marcha",
+    signo: "espadas",
+    ordenes: ["espadas", "bota"],
+    doble: true,
+    extra: null,
+    corto: "conquista dos tierras o mueve",
+    texto: "Conquista hasta dos vecinos a la vez, o mueve tropa.",
+  },
+  tributo: {
+    nombre: "Tributo",
+    signo: "cofre",
+    ordenes: ["moneda", "castillo"],
+    extra: null,
+    corto: "cobra o compra",
+    texto: "Cobra el oro de tus ciudades unidas, o compra tropas, castillos y coronas.",
+  },
+  rey: {
+    nombre: "Yo, el rey",
+    signo: "corona",
+    ordenes: ["moneda", "castillo"],
+    extra: "corona",
+    corto: "cobra o compra, y empezará la próxima ronda",
+    texto: "Cobra o compra. Además, empiezas tú la próxima ronda.",
+  },
 };
 
 export const NOMBRE_UNIDAD: Record<Unidad, [string, string]> = {

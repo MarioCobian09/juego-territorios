@@ -92,6 +92,21 @@ export class ColaSucesos {
     this.#terminar();
   };
 
+  /** Detiene lo que se está viendo, para explicarlo; `reanudar` lo cuenta desde el principio. */
+  readonly pausar = (): void => {
+    if (this.#reloj) clearTimeout(this.#reloj);
+    this.#reloj = null;
+  };
+  readonly reanudar = (): void => {
+    if (this.#actual !== null && this.#reloj === null) this.#programar(this.#actual.suceso);
+  };
+
+  #programar(suceso: SucesoReinos): void {
+    const ms = dur(duracionSuceso(suceso));
+    const parte = CAMBIA_EN[suceso.tipo] ?? 0.3;
+    this.#reloj = setTimeout(() => this.#cambiar(ms * (1 - parte)), ms * parte);
+  }
+
   #leer(): EstadoReinos | null {
     return this.#sesion.vista("").publico.reinos ?? null;
   }
@@ -162,8 +177,7 @@ export class ColaSucesos {
         continue;
       }
       this.#cambiado = false;
-      const parte = CAMBIA_EN[p.suceso.tipo] ?? 0.3;
-      this.#reloj = setTimeout(() => this.#cambiar(ms * (1 - parte)), ms * parte);
+      this.#programar(p.suceso);
       return this.#publicar({ suceso: p.suceso, clave: this.#foto.clave + 1 });
     }
   }

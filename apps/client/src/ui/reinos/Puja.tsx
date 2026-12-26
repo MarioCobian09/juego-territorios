@@ -37,7 +37,7 @@ export function Puja({
           <Glifo de="mercenario" color={mercenarios} />
         ) : (
           <>
-            <i className="rn-primero" />
+            <Glifo de="cuerno" className="rn-primero" />
             <b>1.º</b>
           </>
         )}

@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { alCambiarVelocidad, cambiarVelocidad, velocidad } from "../../estado/velocidad";
 import { IconoHud } from "../iconos/IconoHud";
 
 /** Alterna la velocidad de las animaciones: normal (×1) o el doble (×2). */
-export function BotonVelocidad() {
+export function BotonVelocidad({ dibujo }: { dibujo?: (doble: boolean) => ReactNode }) {
   const v = useSyncExternalStore(alCambiarVelocidad, velocidad, velocidad);
   const doble = v === 2;
   return (
@@ -17,7 +17,7 @@ export function BotonVelocidad() {
       aria-pressed={doble}
       onClick={() => cambiarVelocidad(doble ? 1 : 2)}
     >
-      <IconoHud nombre={doble ? "x2" : "x1"} activo={doble} />
+      {dibujo ? dibujo(doble) : <IconoHud nombre={doble ? "x2" : "x1"} activo={doble} />}
     </button>
   );
 }

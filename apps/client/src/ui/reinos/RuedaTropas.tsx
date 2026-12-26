@@ -6,6 +6,18 @@ import { sonar } from "../../audio/efectos";
 import { NOMBRE_UNIDAD } from "./glifos";
 import { Glifo } from "./Glifo";
 import { Sello } from "./Sello";
+import { useDespejado } from "./useDespejado";
+
+/** Solo el sello, pegado al territorio elegido. */
+export function SelloSolo({ listo, alConfirmar }: { listo: boolean; alConfirmar(): void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDespejado(ref);
+  return (
+    <div ref={ref} className="rn-rueda solo">
+      <Sello listo={listo} etiqueta="Confirmar" alTocar={alConfirmar} />
+    </div>
+  );
+}
 
 /**
  * Quién marcha: un medallón por tipo de tropa. Tocarlo suma uno; su cinta «−», resta; el estandarte manda a
@@ -31,6 +43,8 @@ export function RuedaTropas({
   listo: boolean;
   alConfirmar(): void;
 }) {
+  const rueda = useRef<HTMLDivElement>(null);
+  useDespejado(rueda);
   const aparecio = useRef(0);
   useEffect(() => {
     aparecio.current = performance.now();
@@ -43,7 +57,7 @@ export function RuedaTropas({
   const detener = (e: React.PointerEvent) => e.stopPropagation();
   const hayMas = UNIDADES.some((u) => cabe(u, 1));
   return (
-    <div className="rn-rueda" style={conColor(color)} onPointerDown={detener}>
+    <div ref={rueda} className="rn-rueda" style={conColor(color)} onPointerDown={detener}>
       {alTodos && (
         <button
           type="button"

@@ -165,6 +165,7 @@ export function crearEscena(
   vista: HTMLElement,
   lienzo: HTMLElement,
   recursos: RecursosMapa,
+  conFiguras = false,
 ): Escena {
   lienzo.innerHTML = recursos.svg;
   const raiz = lienzo.querySelector("svg");
@@ -304,6 +305,7 @@ export function crearEscena(
     mapaAlto: recursos.alto,
     vistaAncho: 0,
     vistaAlto: 0,
+    figuras: conFiguras,
   };
   let camara: Camara = { zoom: 1, x: 0, y: 0 };
   // Copia del mapa para los ataques entre bordes opuestos (ver `envolver`).
@@ -336,7 +338,8 @@ export function crearEscena(
     const margen = 3;
     // Borde superior del texto: bajo la insignia; la línea base queda 0,75 de la letra más abajo.
     const bajada =
-      ((ALTO_INSIGNIA / 2) * factorInsignia(camara.zoom) + margen + PX_NOMBRE * 0.75) / s;
+      ((ALTO_INSIGNIA / 2) * factorInsignia(camara.zoom, conFiguras) + margen + PX_NOMBRE * 0.75) /
+      s;
     for (const [texto, [x, y]] of posicionRotulos) {
       const ancla = recursos.anclas[texto.getAttribute("data-territorio") ?? ""];
       if (!ancla) continue;
@@ -575,7 +578,7 @@ export function crearEscena(
   /** `color` (el del dueño) con el tono de su resaltado: apagado, aclarado o tal cual. */
   const tono = (color: string, resaltado: ResaltadoMapa | undefined): string =>
     resaltado === "atenuado"
-      ? `color-mix(in srgb, ${color} ${enPelea ? 26 : 62}%, #000)`
+      ? `color-mix(in srgb, ${color} ${enPelea ? 26 : 62}%, var(--apagado, #000))`
       : resaltado === "objetivo"
         ? `color-mix(in srgb, ${color} 78%, #fff)`
         : color;

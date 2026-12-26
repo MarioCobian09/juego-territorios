@@ -4,8 +4,7 @@ import { dur } from "../../estado/velocidad";
 import { lacayosIniciales, tropaVacia } from "../../sesion/comun/reinos";
 import { Dado } from "./Dado";
 import { ajustarEnvio, cabeMas, cabeMenos, sitioDelSello, todosAlEnvio, type Plan } from "./flujo";
-import { RuedaTropas } from "./RuedaTropas";
-import { Sello } from "./Sello";
+import { RuedaTropas, SelloSolo } from "./RuedaTropas";
 
 /** Lo que va pegado a un territorio: los dados del asalto, los medallones de la tropa o solo el sello. */
 export function sobreElMapa(d: {
@@ -75,10 +74,6 @@ export function sobreElMapa(d: {
   }
   return {
     territorio,
-    contenido: (
-      <div className="rn-rueda solo" key={territorio}>
-        <Sello listo={d.listo} etiqueta="Confirmar" alTocar={d.confirmar} />
-      </div>
-    ),
+    contenido: <SelloSolo key={territorio} listo={d.listo} alConfirmar={d.confirmar} />,
   };
 }

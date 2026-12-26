@@ -43,6 +43,8 @@ export interface Geometria {
    * o a la derecha (1) y la cámara puede recorrerla.
    */
   envolver?: -1 | 0 | 1;
+  /** Reinos: la tropa se lee desde lejos y crece al acercarse (ADR-0051). */
+  figuras?: boolean;
   /** Zoom máximo (por defecto ZOOM_MAX): la pelea de dados se acerca más. */
   zoomMax?: number;
 }
@@ -206,8 +208,12 @@ export function detalleDe(zoom: number): Detalle {
 
 /** Cuánto más grande que a 1× se ve una insignia con este zoom (SPEC-UX-004 §4: √zoom). */
 export const MAXIMO_INSIGNIA = 1.35;
-export function factorInsignia(zoom: number): number {
-  return Math.min(Math.sqrt(zoom), MAXIMO_INSIGNIA);
+/** Con figuras (Reinos) acercarse sí las agranda: hay sitio y son lo que se quiere ver. */
+export const MAXIMO_FIGURAS = 2.3;
+export function factorInsignia(zoom: number, figuras = false): number {
+  return figuras
+    ? Math.min(zoom ** 0.75, MAXIMO_FIGURAS)
+    : Math.min(Math.sqrt(zoom), MAXIMO_INSIGNIA);
 }
 
 /**
@@ -223,13 +229,14 @@ export const TAMANO_INSIGNIA = 0.8;
  */
 export function tamanoInsignia(g: Geometria): number {
   const lado = Math.min(g.vistaAncho, g.vistaAlto);
+  if (g.figuras === true) return TAMANO_INSIGNIA * (lado < 620 ? 0.86 : 1);
   if (lado < 420) return TAMANO_INSIGNIA * 0.72;
   if (lado < 620) return TAMANO_INSIGNIA * 0.86;
   return TAMANO_INSIGNIA;
 }
 
 export function escalaContraria(c: Camara, g: Geometria): number {
-  return (tamanoInsignia(g) * factorInsignia(c.zoom)) / escalaPantalla(c, g);
+  return (tamanoInsignia(g) * factorInsignia(c.zoom, g.figuras)) / escalaPantalla(c, g);
 }
 
 /** Tamaño en pantalla (px) de los nombres de territorio, a cualquier zoom. */

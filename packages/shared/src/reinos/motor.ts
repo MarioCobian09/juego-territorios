@@ -540,6 +540,8 @@ function ordenar(c: Contexto, p: PlayerId, a: JugadaReinos, rng: Rng): void {
       exigir(cuantas(a.tropas) <= movibles(e, p, a.desde), "INSUFFICIENT_ARMIES");
       const destino = en(e, a.a);
       restar(origen.tropas, a.tropas);
+      // Una tierra es de quien la ocupa: si se van todos, queda sin reclamar.
+      if (cuantas(origen.tropas) === 0) vaciar(origen);
       sumar(destino.dueno === p ? destino.tropas : (destino.disputa?.tropas as Tropa), a.tropas);
       contar(c, { tipo: "MANIOBRA", jugador: p, desde: a.desde, a: a.a, tropas: { ...a.tropas } });
       if (t.maniobraGratis) t.maniobraGratis = false;

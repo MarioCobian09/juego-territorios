@@ -85,6 +85,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0048 a ADR-0050):** preparación y poderes más claros (se usan tocando el mapa), lugares especiales al azar con fortaleza, fábrica, aeropuerto y antimisiles, todo lo de los demás se ve ocurrir, aviso cuando alguien se va y presentación del mapa al empezar.
 
+**Añadido (ADR-0051):** «Reinos» se explica mientras se juega (presentación animada, lecciones, consejos, «Qué pasó», libro de reglas y batalla contada), con música antigua propia y letras mayores.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

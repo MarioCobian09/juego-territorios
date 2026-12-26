@@ -13,7 +13,7 @@ export function EscenaRonda({ ronda, primero }: { ronda: number; primero: Casa |
   return (
     <div className="rn-escena rn-ronda" role="status">
       <div className="rn-banda" style={conColor(primero ? primero.css : "#8f3322")}>
-        <i className="rn-primero" aria-hidden="true" />
+        <Glifo de="cuerno" className="rn-primero" />
         <strong>{romano(ronda)}</strong>
         <span>{primero?.nombre}</span>
       </div>

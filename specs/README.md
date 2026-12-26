@@ -149,6 +149,7 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0048](decisiones/0048-jugar-sin-dudas.md) | Preparación clara, poderes en el mapa y ver todo lo que pasa | Aceptada |
 | [0049](decisiones/0049-lugares-especiales-al-azar.md) | Lugares especiales al azar y tres nuevos | Aceptada |
 | [0050](decisiones/0050-presentacion-al-empezar.md) | Presentación al empezar la partida | Aceptada |
+| [0051](decisiones/0051-reinos-explicado.md) | «Reinos» se explica mientras se juega | Aceptada |
 
 ## Convenciones
 

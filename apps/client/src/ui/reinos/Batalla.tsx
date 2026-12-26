@@ -9,6 +9,7 @@ import { hayWebGL } from "../../mapa/base3d";
 import { puedeAnimar } from "../../mapa/efectos";
 import type { Campo, Cuenta } from "./campo3d";
 import { Dado } from "./Dado";
+import { finDeBatalla, leerTirada } from "./cronica";
 import { figurasDe, vivasDe } from "./formacion";
 import { Glifo } from "./Glifo";
 import { monumentoDe } from "./marcas";
@@ -100,6 +101,10 @@ export function Batalla({
   nombreAtacante,
   nombreDefensor,
   lugar,
+  mio = null,
+  quieta = false,
+  conCalma = false,
+  alAcabar,
   alSaltar,
 }: {
   suceso: SucesoBatalla;
@@ -108,12 +113,20 @@ export function Batalla({
   nombreAtacante: string;
   nombreDefensor: string;
   lugar: string | null;
+  /** En qué bando pelea quien mira. */
+  mio?: "atacante" | "defensor" | null;
+  /** Los dados esperan: se está explicando la batalla. */
+  quieta?: boolean;
+  /** El resultado se queda hasta tocar «Seguir». */
+  conCalma?: boolean;
+  alAcabar?(): void;
   alSaltar(): void;
 }) {
   /** Tirada que se ve (−1: aún llegan) y si ya cayeron los dados. */
   const [paso, setPaso] = useState<{ i: number; golpe: boolean }>({ i: -1, golpe: true });
   const { tiradas } = suceso;
   useEffect(() => {
+    if (quieta) return;
     sonar("tambor", 4);
     const relojes: number[] = [];
     let t = BATALLA_ENTRA_MS;
@@ -136,7 +149,7 @@ export function Batalla({
     });
     relojes.push(window.setTimeout(() => setPaso({ i: tiradas.length, golpe: true }), dur(t)));
     return () => relojes.forEach((r) => window.clearTimeout(r));
-  }, [tiradas]);
+  }, [tiradas, quieta]);
 
   // El campo en 3D; si aquí no se puede, los dibujos planos de siempre.
   const [plano, setPlano] = useState(() => !hayWebGL() || !puedeAnimar());
@@ -190,13 +203,21 @@ export function Batalla({
   const d = contada?.quedaDefensor ?? suceso.tropasDefensor;
   const ok = tirada ? aciertosDe(tirada) : null;
   const gana = acabo ? suceso.ganador : undefined;
+  useEffect(() => {
+    if (acabo && conCalma) alAcabar?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acabo, conCalma]);
+  const bandos = {
+    atacante: { nombre: nombreAtacante, yo: mio === "atacante" },
+    defensor: { nombre: nombreDefensor, yo: mio === "defensor" },
+  };
+  const texto = tirada ? leerTirada(tirada, bandos) : null;
   return (
     <div
       className={`rn-batalla${acabo ? " acabo" : ""}${suceso.castillo ? " con-castillo" : ""}`}
       role="dialog"
       aria-label={`${nombreAtacante} ataca a ${nombreDefensor}${lugar ? ` en ${lugar}` : ""}`}
       style={{ "--a": colorAtacante, "--d": colorDefensor } as React.CSSProperties}
-      onClick={alSaltar}
     >
       <div className="rn-campo">
         <div className="rn-cielo" aria-hidden="true">
@@ -205,7 +226,33 @@ export function Batalla({
           <i />
         </div>
         {!plano && <div className="rn-tres" ref={lienzo} />}
-        {lugar && <h2 className="rn-lugar">{lugar}</h2>}
+        <div className="rn-bandos">
+          <span className="atacante">
+            <small>Ataca</small> {bandos.atacante.yo ? "Tú" : nombreAtacante}
+          </span>
+          <span className="defensor">
+            <small>Defiende</small> {bandos.defensor.yo ? "Tú" : nombreDefensor}
+          </span>
+        </div>
+        <div className="rn-cronica" role="status">
+          {acabo ? (
+            <strong>{finDeBatalla(suceso, bandos, lugar)}</strong>
+          ) : texto ? (
+            <>
+              <strong>{texto.titulo}</strong>
+              <span>{texto.regla}</span>
+              <b className={paso.golpe ? "" : "falta"}>{texto.resultado}</b>
+            </>
+          ) : (
+            <>
+              <strong>Batalla{lugar ? ` por ${lugar}` : ""}</strong>
+              <span>Pelean hasta que solo quede un bando.</span>
+            </>
+          )}
+        </div>
+        <button type="button" className="rn-saltar" onClick={alSaltar}>
+          {acabo ? "Seguir" : "Saltar"}
+        </button>
         {!plano && (
           <div className="rn-cuentas">
             {cuentas.map(({ bando, unidad, x, y }) => {
@@ -214,7 +261,7 @@ export function Batalla({
                 <b
                   key={`${bando}${unidad}${n}`}
                   className={`${bando}${n === 0 ? " nadie" : ""}`}
-                  style={{ left: `${x}%`, top: `${y}%` }}
+                  style={{ left: `${x}%`, top: `max(${y}%, var(--bajo-cronica))` }}
                 >
                   {n}
                 </b>

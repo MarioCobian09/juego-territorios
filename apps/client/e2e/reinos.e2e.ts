@@ -61,7 +61,7 @@ try {
       hasTouch: pantalla.nombre === "movil",
     });
     await ctx.addInitScript(
-      "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true, aprendidas: [] })); } catch {}",
+      "window.__name = (f) => f; try { localStorage.setItem('territorios:tutorial', JSON.stringify({ sabeJugar: true, sabeReinos: true, aprendidas: [] })); } catch {}",
     );
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);

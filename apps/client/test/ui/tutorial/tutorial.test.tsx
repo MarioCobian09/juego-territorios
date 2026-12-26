@@ -10,6 +10,8 @@ import {
   memoriaTutorial,
   olvidarCache,
   repetirTutorial,
+  sabeElTutorial,
+  saltarTutorial,
 } from "../../../src/ui/tutorial/memoria";
 import { Tutorial } from "../../../src/ui/tutorial/Tutorial";
 
@@ -84,9 +86,17 @@ describe("esperar al mapa", () => {
     expect(quietas([c], [{ x: 98, y: 98, ancho: 44, alto: 44 }])).toBe(true);
     expect(quietas([c], [])).toBe(false);
   });
-  it("con algo que señalar, nada se oscurece hasta encontrarlo", () => {
-    render(<Tutorial modo={modo} leccion={colocar} previas={[]} />);
-    expect(document.querySelector(".tutorial")).toHaveClass("espera");
+  it("saltar el del modo normal no salta el de Reinos, ni repetir uno borra el otro", () => {
+    act(() => {
+      saltarTutorial();
+      aprender("colocar-tocar");
+      aprender("reinos-puja");
+    });
+    expect(sabeElTutorial(memoriaTutorial())).toBe(true);
+    expect(sabeElTutorial(memoriaTutorial(), true)).toBe(false);
+    act(() => repetirTutorial(true));
+    expect(memoriaTutorial().aprendidas).toEqual(["colocar-tocar"]);
+    expect(sabeElTutorial(memoriaTutorial())).toBe(true);
   });
 });
 

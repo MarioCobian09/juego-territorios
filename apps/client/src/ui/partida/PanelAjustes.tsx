@@ -10,6 +10,7 @@ import {
   alCambiarTutorial,
   memoriaTutorial,
   repetirTutorial,
+  sabeElTutorial,
   saltarTutorial,
 } from "../tutorial/memoria";
 import "./transicion.css";
@@ -18,15 +19,19 @@ import "./transicion.css";
 export function PanelAjustes({
   alCerrar,
   alSalir,
+  reinos = false,
   children,
 }: {
   alCerrar(): void;
   alSalir(): void;
+  /** Para repetir o saltar el tutorial de este modo. */
+  reinos?: boolean;
   /** La sección «Partida» del anfitrión. */
   children?: ReactNode;
 }) {
   const p = useSyncExternalStore(alCambiarAudio, preferenciasAudio, preferenciasAudio);
   const tutorial = useSyncExternalStore(alCambiarTutorial, memoriaTutorial, memoriaTutorial);
+  const sabe = sabeElTutorial(tutorial, reinos);
   const barra = (clave: "musica" | "efectos", texto: string) => (
     <label>
       {texto}
@@ -69,12 +74,12 @@ export function PanelAjustes({
           type="button"
           className="boton"
           onClick={() => {
-            if (tutorial.sabeJugar) repetirTutorial();
-            else saltarTutorial();
+            if (sabe) repetirTutorial(reinos);
+            else saltarTutorial(reinos);
             alCerrar();
           }}
         >
-          {tutorial.sabeJugar ? "Ver el tutorial en mi turno" : "Saltar el tutorial"}
+          {sabe ? "Ver el tutorial en mi turno" : "Saltar el tutorial"}
         </button>
         {children}
         <div className="ajustes-fila">

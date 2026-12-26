@@ -89,7 +89,7 @@ El reglamento muestra 5 cartas distintas pero no cuántas hay de cada una. Repar
 ### 3.6 Órdenes
 - **Expansión:** de un territorio tuyo a **un** vecino vacío o enemigo, dejando al menos 1 unidad. Vacío: es tuyo ya; si tiene ciudad ganas su corona y cobras su valor. Enemigo: queda en disputa. Con castillo enemigo hace falta llevar un arma de asedio. No se entra en un territorio ya en disputa ni en uno propio.
 - **Doble expansión:** lo mismo hacia hasta dos vecinos del mismo origen.
-- **Maniobra:** mueve unidades de un territorio tuyo a otro a 1 o 2 pasos, por territorios tuyos, que sea tuyo o esté en disputa contigo (ahí se detienen). Donde hay ciudad o castillo queda al menos 1; los demás se pueden dejar vacíos. No se sale de un territorio en disputa.
+- **Maniobra:** mueve unidades de un territorio tuyo a otro a 1 o 2 pasos, por territorios tuyos, que sea tuyo o esté en disputa contigo (ahí se detienen). Donde hay ciudad o castillo queda al menos 1; los demás se pueden dejar vacíos, y entonces quedan sin dueño (ADR-0051). No se sale de un territorio en disputa.
 - **Tributo:** eliges una ciudad tuya y cobras el valor de todas las ciudades conectadas a ella por territorios tuyos, y 1 por cada territorio sin ciudad. Los que están en disputa ni cuentan ni conectan.
 - **Gasto:** compras unidades, castillos y una carta de corona. Las unidades van a ciudades o castillos tuyos que no estén en disputa.
 - El defensor de un territorio en disputa puede expandirse desde él si deja tantas unidades como tenga el atacante.

@@ -9,6 +9,7 @@ import {
   cerrarNavegador,
   jugarUnPaso,
   pulsar,
+  saltarDados,
   resaltados,
   tocarTerritorio,
   type EstadoJugador,
@@ -34,6 +35,7 @@ try {
   await ctx.addInitScript("window.__name = (f) => f;");
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
+  await saltarDados(page);
   await page.goto("http://127.0.0.1:4174/?semilla=1");
   await pulsar(page, "Partida local");
   await pulsar(page, /^Siguiente$/);
@@ -65,7 +67,14 @@ try {
             .innerText({ timeout: 500 })
             .catch(() => "")) === titulo
         ) {
-          vistas.set(titulo, await page.locator(".tutorial-aro").count());
+          vistas.set(
+            titulo,
+            await page
+              .locator(
+                ".tutorial-halo, path.territorio:is(.res-elegible, .res-destino, .res-seleccionado, .res-objetivo)",
+              )
+              .count(),
+          );
           await page.screenshot({
             path: `${CAPTURAS}tutorial-${String(vistas.size).padStart(2, "0")}.png`,
           });

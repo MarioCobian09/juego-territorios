@@ -18,9 +18,9 @@ describe("useAmbiente: la música sigue a quien tiene el turno (ADR-0044)", () =
       initialProps: { quien: "a" },
     });
     act(() => vi.advanceTimersByTime(0));
-    expect(ponerMusica).toHaveBeenLastCalledWith("ganando");
+    expect(ponerMusica).toHaveBeenLastCalledWith("ganando", "moderna");
     rerender({ quien: "c" });
     act(() => vi.advanceTimersByTime(9000));
-    expect(ponerMusica).toHaveBeenLastCalledWith("perdiendo");
+    expect(ponerMusica).toHaveBeenLastCalledWith("perdiendo", "moderna");
   });
 });

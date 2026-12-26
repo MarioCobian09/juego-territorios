@@ -34,7 +34,7 @@ export function Casas({
   const enRonda =
     tablero.fase === "cartas" || tablero.fase === "mando" || tablero.fase === "ordenes";
   return (
-    <ul className="rn-casas" aria-label="Casas">
+    <ul className={`rn-casas${casas.length > 4 ? " muchas" : ""}`} aria-label="Casas">
       {casas.map((c) => {
         const j = tablero.jugadores[c.id];
         const coronas = coronasDe(tablero, c.id);
@@ -68,7 +68,7 @@ export function Casas({
                 {j?.oro ?? 0}
               </span>
             </span>
-            {tablero.primero === c.id && <i className="rn-primero" aria-hidden="true" />}
+            {tablero.primero === c.id && <Glifo de="cuerno" className="rn-primero" />}
             {tablero.mando[c.id] !== undefined && (
               <span
                 key={tablero.mando[c.id]}

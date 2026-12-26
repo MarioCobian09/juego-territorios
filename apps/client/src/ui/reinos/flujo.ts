@@ -299,6 +299,29 @@ export function tocar(e: EstadoReinos, p: PlayerId, plan: Plan, t: TerritoryId |
   return elegibles.includes(t) ? { ...limpio, desde: t } : limpio;
 }
 
+/** El plan que daría esa jugada: así un consejo se ve en el mapa antes de confirmarlo. */
+export function planDe(e: EstadoReinos, j: JugadaReinos): Plan {
+  const plan = planVacio();
+  switch (j.tipo) {
+    case "CIUDAD":
+      return { ...plan, sitio: j.territorio, vecino: j.vecino, cuantos: j.cuantos };
+    case "EXPANDIR":
+      return { ...plan, desde: j.desde, envios: j.envios };
+    case "MANIOBRA":
+      return { ...plan, desde: j.desde, envios: [{ a: j.a, tropas: j.tropas }] };
+    case "TRIBUTO":
+      return { ...plan, sitio: j.ciudad };
+    case "GASTAR":
+      return { ...plan, compras: j.compras, corona: j.corona };
+    case "FORTIFICAR":
+      return { ...plan, extra: e.turno?.orden === true, sitio: j.territorio };
+    case "ASALTO":
+      return { ...plan, extra: e.turno?.orden === true, sitio: j.a };
+    default:
+      return plan;
+  }
+}
+
 /** La jugada lista para enviar, o `null` si aún falta algo. */
 export function jugadaDe(e: EstadoReinos, p: PlayerId, plan: Plan): JugadaReinos | null {
   switch (modoDe(e, plan)) {

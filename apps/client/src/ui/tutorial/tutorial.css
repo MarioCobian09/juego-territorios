@@ -1,36 +1,22 @@
-/* Tutorial en el turno: lo oscuro deja pasar los toques; solo los botones del globo los reciben. */
+/* Tutorial en el turno: no tapa ni oscurece nada; solo los botones del globo reciben toques. */
 .tutorial {
   position: fixed;
   inset: 0;
   z-index: 70;
   pointer-events: none;
 }
-.tutorial-velo {
+.tutorial-halos {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 0.25s ease;
 }
-/* El mapa aún se mueve: nada se oscurece ni se señala hasta que llega. */
-.tutorial.espera > * {
-  opacity: 0;
-  transition-duration: 0.1s;
-}
-.tutorial.espera button {
-  pointer-events: none;
-}
-.tutorial-sombra {
-  fill: rgb(3 9 18 / 0.66);
-}
-.tutorial-hueco {
-  fill: #000;
-}
-.tutorial-aro {
-  fill: none;
+.tutorial-halo {
+  fill: rgb(242 185 51 / 0.1);
   stroke: #f2b933;
-  stroke-width: 3;
-  animation: tutorial-late 1.2s ease-in-out infinite alternate;
+  stroke-width: 3.5;
+  paint-order: stroke;
+  animation: tutorial-late 0.9s ease-in-out infinite alternate;
 }
 .tutorial-globo {
   position: absolute;
@@ -43,7 +29,9 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
   color: #fff;
   line-height: 1.35;
-  transition: opacity 0.25s ease;
+  transition:
+    left 0.25s ease,
+    top 0.25s ease;
 }
 .tutorial-globo strong {
   font-size: 1.1rem;
@@ -75,7 +63,8 @@
 }
 @keyframes tutorial-late {
   to {
-    stroke-opacity: 0.35;
+    stroke-opacity: 0.45;
+    stroke-width: 7;
   }
 }
 @media (prefers-reduced-motion: reduce) {

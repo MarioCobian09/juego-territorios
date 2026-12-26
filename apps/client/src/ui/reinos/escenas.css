@@ -48,7 +48,7 @@
   font-size: 2.6rem;
   letter-spacing: 3px;
 }
-.rn-banda .rn-primero {
+.reinos .rn-banda .rn-primero {
   width: 48px;
   height: 48px;
 }
@@ -224,18 +224,6 @@
     transform: translateX(90px);
   }
 }
-.rn-lugar {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  margin: 0;
-  padding: 3px 26px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
-  background: #8f3322;
-  color: #fff6dc;
-  font-size: 1.15rem;
-  transform: translateX(-50%);
-}
 /* El campo en 3D y la cuenta de cada tropa, a sus pies. */
 .rn-tres {
   position: absolute;
@@ -244,15 +232,18 @@
 .rn-lienzo {
   display: block;
 }
+.rn-cuentas {
+  --bajo-cronica: 104px;
+}
 .rn-cuentas b {
   position: absolute;
   min-width: 1.5em;
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: 12px;
   background: var(--a);
   box-shadow: 0 0 0 2px #2e1c0c;
   color: #fff6dc;
-  font-size: clamp(0.8rem, 3.2vh, 1.1rem);
+  font-size: clamp(0.95rem, 3.4vh, 1.25rem);
   text-align: center;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
   translate: -50% -50%;
@@ -393,7 +384,7 @@
   justify-content: flex-start;
 }
 .rn-dado {
-  --lado: clamp(22px, 6.6vh, 34px);
+  --lado: clamp(26px, 7vh, 40px);
   display: inline-block;
   width: var(--lado);
   height: var(--lado);
@@ -739,7 +730,7 @@ button.rn-coronacion {
   }
   .rn-nombre {
     max-width: 62px;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
   }
   .rn-coronas {
     font-size: 0.95rem;
@@ -820,4 +811,92 @@ button.rn-coronacion {
   width: 72px;
   height: 72px;
   transform: translateX(-50%);
+}
+
+/* --- La batalla, contada: quién pelea, qué se tira y cuántos caen --- */
+.rn-bandos span {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: 24%;
+  overflow: hidden;
+  padding: 3px 12px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--a) 80%, #3b2712);
+  color: #fff6dc;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  white-space: nowrap;
+}
+.rn-bandos .defensor {
+  right: 8px;
+  left: auto;
+  background: color-mix(in srgb, var(--d) 80%, #3b2712);
+}
+.rn-bandos small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.rn-cronica {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  width: min(48%, 460px);
+  padding: 5px 14px 7px;
+  border: 2px solid var(--sepia);
+  border-radius: 8px;
+  background: rgb(251 242 216 / 0.95);
+  color: var(--tinta);
+  font-size: 0.92rem;
+  line-height: 1.25;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.rn-cronica strong {
+  font-size: 1.12rem;
+}
+.rn-cronica b {
+  color: var(--lacre);
+}
+.rn-cronica .falta {
+  visibility: hidden;
+}
+.rn-saltar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  min-width: 76px;
+  min-height: 44px;
+  border: 2px solid var(--sepia);
+  border-radius: 22px;
+  background: linear-gradient(160deg, #fbf2d8, #d3b87e);
+  color: var(--tinta);
+  font-weight: 700;
+  cursor: pointer;
+}
+.acabo .rn-saltar {
+  background: var(--lacre);
+  color: #fff6dc;
+}
+@media (max-height: 500px) {
+  .rn-cronica {
+    padding: 3px 10px 4px;
+    font-size: 0.82rem;
+  }
+  .rn-cronica strong {
+    font-size: 0.95rem;
+  }
+}
+@media (max-height: 500px) {
+  .rn-cuentas {
+    --bajo-cronica: 88px;
+  }
 }

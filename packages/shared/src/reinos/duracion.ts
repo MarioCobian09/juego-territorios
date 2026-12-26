@@ -5,15 +5,15 @@ import { porMar, vecinos } from "./consultas";
 import type { SucesoReinos } from "./tipos";
 
 /** Entrada y salida de la escena de batalla. */
-export const BATALLA_ENTRA_MS = 1500;
-export const BATALLA_SALE_MS = 1500;
+export const BATALLA_ENTRA_MS = 1900;
+export const BATALLA_SALE_MS = 2800;
 
-/** Duración de la tirada `i` de una batalla: las primeras con calma; si se alarga, acelera. */
-export const tiradaMs = (i: number): number => (i < 4 ? 1400 : i < 8 ? 800 : 420);
+/** Duración de la tirada `i` de una batalla: las primeras con calma, para leerlas; si se alarga, acelera. */
+export const tiradaMs = (i: number): number => (i < 4 ? 2300 : i < 8 ? 1300 : 550);
 
 /** Una marcha: más larga si hay que embarcar o si cruza varios territorios. */
 const marchaMs = (desde: TerritoryId, a: TerritoryId): number =>
-  porMar(desde, a) ? 1900 : vecinos(desde).includes(a) ? 1250 : 1800;
+  porMar(desde, a) ? 2300 : vecinos(desde).includes(a) ? 1800 : 2200;
 
 export function duracionSuceso(s: SucesoReinos): number {
   switch (s.tipo) {
@@ -27,16 +27,16 @@ export function duracionSuceso(s: SucesoReinos): number {
     case "RONDA":
       return 1300;
     case "CARTA":
-      return 1200;
+      return 1500;
     case "EXPANSION":
     case "MANIOBRA":
       return marchaMs(s.desde, s.a);
     case "TRIBUTO":
-      return 1700;
+      return 2400;
     case "COMPRA":
-      return s.compras.some((c) => c.que === "castillo") ? 1800 : 1200;
+      return s.compras.some((c) => c.que === "castillo") ? 2600 : 2400;
     case "FORTIFICA":
-      return 950;
+      return 2100;
     case "ASALTO":
       return 2000;
     case "REY":

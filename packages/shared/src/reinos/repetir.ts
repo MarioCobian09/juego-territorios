@@ -77,7 +77,9 @@ export function avanzarReinos(e: EstadoReinos, s: SucesoReinos, final: EstadoRei
       return base;
     }
     case "MANIOBRA": {
-      poner(s.desde, { tropas: juntar(de(s.desde).tropas, s.tropas, -1) });
+      const quedan = juntar(de(s.desde).tropas, s.tropas, -1);
+      if (cuantas(quedan) === 0) casillas[s.desde] = vacia(de(s.desde).castillo);
+      else poner(s.desde, { tropas: quedan });
       const d = de(s.a);
       if (d.dueno === s.jugador || !d.disputa) poner(s.a, { tropas: juntar(d.tropas, s.tropas) });
       else poner(s.a, { disputa: { ...d.disputa, tropas: juntar(d.disputa.tropas, s.tropas) } });

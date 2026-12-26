@@ -96,11 +96,14 @@ export {
   esDeOro,
   esMercenario,
   MAPA_REINOS,
+  PRECIO,
+  PRECIO_CASTILLO,
   PRECIO_CORONA,
   reparto as repartoReinos,
   tropaVacia,
   UNIDADES,
 } from "./reinos/datos";
+export { consejoReinos } from "./reinos/bot";
 export { reinosPara } from "./reinos/publico";
 export { avanzarReinos, tropasEn } from "./reinos/repetir";
 export { BATALLA_ENTRA_MS, BATALLA_SALE_MS, duracionSuceso, tiradaMs } from "./reinos/duracion";

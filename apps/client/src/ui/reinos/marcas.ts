@@ -72,7 +72,7 @@ function rotulo(t: TerritoryId, ventaja: boolean): { rotulo: string; anchoRotulo
   if (!c) return { rotulo: "", anchoRotulo: 0 };
   const mayor = c.ventaja !== null;
   // Ancho aproximado de la letra: basta para dejarlo centrado.
-  const letras = c.nombre.length * 6.3;
+  const letras = c.nombre.length * 7.6;
   const x = -(24 + letras) / 2;
   const premio =
     ventaja && c.ventaja
@@ -138,7 +138,10 @@ export function marcasReinos(d: DatosMarcas): EstadoMapa {
             ? plan.desde === null
               ? "destino"
               : undefined
-            : undefined;
+            : // Lo que ahora no sirve se apaga: lo que se puede tocar salta a la vista.
+              tocables && tocables.elegibles.length + tocables.destinos.length > 0
+              ? "atenuado"
+              : undefined;
     const compras = plan.compras.filter((c) => c.territorio === t);
     const nuevas: Partial<Tropa> = {};
     for (const c of compras) if (c.que !== "castillo") nuevas[c.que] = c.cantidad;

@@ -52,7 +52,7 @@ export function figuras(
   if (tipos.length === 0) return { svg: "", ancho: 0 };
   const porFila = tipos.length > 2 ? 2 : tipos.length;
   const filas = Math.ceil(tipos.length / porFila);
-  const paso = 37;
+  const paso = 40;
   const svg = tipos
     .map((u, i) => {
       const fila = Math.floor(i / porFila);
@@ -62,11 +62,11 @@ export function figuras(
       const mas = nuevas?.[u] ?? 0;
       const n = tropas[u] + mas;
       const texto = String(n);
-      const a = 10 + texto.length * 7;
+      const a = 11 + texto.length * 9;
       return (
         `<g transform="translate(${x} ${y})">${dibujos(u, n, color, retrato)}` +
-        `<rect class="rn-cinta${mas > 0 ? " nueva" : ""}" x="${9 - a / 2 + 4}" y="2" width="${a}" height="15" rx="7.5" style="fill:${color}"/>` +
-        `<text class="rn-cuantos" text-anchor="middle" x="13" y="13.5">${texto}</text></g>`
+        `<rect class="rn-cinta${mas > 0 ? " nueva" : ""}" x="${9 - a / 2 + 4}" y="0" width="${a}" height="19" rx="9.5" style="fill:${color}"/>` +
+        `<text class="rn-cuantos" text-anchor="middle" x="13" y="15">${texto}</text></g>`
       );
     })
     .join("");

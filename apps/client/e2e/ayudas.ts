@@ -205,6 +205,15 @@ let esperasCalculo = 0;
 const textoTarjeta = (page: Page): Promise<string> =>
   page.evaluate(() => document.querySelector(".tarjeta-inferior")?.textContent ?? "0");
 
+/** Los dados tapan los botones hasta que acaban: si estorban a un toque, se saltan como haría cualquiera. */
+export const saltarDados = (page: Page) =>
+  page.addLocatorHandler(page.locator(".batalla-lienzo"), async () => {
+    await page
+      .locator(".batalla-saltar")
+      .dispatchEvent("click", undefined, { timeout: 500 })
+      .catch(() => undefined);
+  });
+
 export async function jugarUnPaso(
   page: Page,
   est: EstadoJugador,

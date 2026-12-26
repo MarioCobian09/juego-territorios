@@ -1,4 +1,5 @@
 // Bots del modo «Reinos»: crecen hacia las ciudades, cobran, reclutan y atacan con ventaja.
+import { createRng } from "../engine/rng";
 import type { GameState, PlayerId, Rng, TerritoryId } from "../protocol/tipos";
 import {
   casilla,
@@ -138,7 +139,8 @@ function maniobra(e: EstadoReinos, p: PlayerId): JugadaReinos | null {
   const lejos = frentes(e, p);
   let mejor: { puntos: number; desde: TerritoryId; a: TerritoryId; n: number } | null = null;
   for (const desde of territoriosDe(e, p)) {
-    const n = movibles(e, p, desde);
+    // Siempre deja a alguien: una tierra vacía deja de ser suya.
+    const n = Math.min(movibles(e, p, desde), cuantas((e.casillas[desde] as Casilla).tropas) - 1);
     if (n < 1) continue;
     for (const a of destinosManiobra(e, p, desde)) {
       const x = e.casillas[a] as Casilla;
@@ -280,6 +282,10 @@ function ciudadInicial(state: GameState, p: PlayerId, rng: Rng): JugadaReinos {
     cuantos: vecino === null ? 0 : Math.floor(lacayosIniciales(e) * 0.4),
   };
 }
+
+/** Lo que haría un bot en su lugar, para proponérselo a quien está aprendiendo: solo mira lo público. */
+export const consejoReinos = (e: EstadoReinos, p: PlayerId): JugadaReinos =>
+  jugadaBot({ reinos: e } as GameState, p, createRng(e.ronda * 100 + e.indice));
 
 /** Lo mínimo cuando a alguien se le acaba el tiempo: elige por él y pasa sus órdenes. */
 export function jugadaSinTiempo(state: GameState, p: PlayerId, rng: Rng): JugadaReinos {

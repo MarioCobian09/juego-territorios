@@ -29,17 +29,21 @@ export function colocarGlobo(
   tam: { ancho: number; alto: number },
   cajas: readonly Caja[],
   pantalla: { ancho: number; alto: number },
+  /** Lo que tampoco conviene tapar, aunque no se señale. */
+  evitar: readonly Caja[] = [],
 ): { x: number; y: number } {
   const xs = [MARGEN, (pantalla.ancho - tam.ancho) / 2, pantalla.ancho - tam.ancho - MARGEN];
   const ys = [(pantalla.alto - tam.alto) / 2, pantalla.alto - tam.alto - MARGEN, MARGEN];
-  if (cajas.length === 0) return { x: xs[1]!, y: ys[0]! };
-  const cx = cajas.reduce((n, c) => n + c.x + c.ancho / 2, 0) / cajas.length;
-  const cy = cajas.reduce((n, c) => n + c.y + c.alto / 2, 0) / cajas.length;
+  if (cajas.length + evitar.length === 0) return { x: xs[1]!, y: ys[0]! };
+  const n = Math.max(1, cajas.length);
+  const medio = cajas.length === 0 ? 0.5 : 0;
+  const cx = pantalla.ancho * medio + cajas.reduce((s, c) => s + c.x + c.ancho / 2, 0) / n;
+  const cy = pantalla.alto * medio + cajas.reduce((s, c) => s + c.y + c.alto / 2, 0) / n;
   let mejor = { x: xs[1]!, y: ys[0]!, nota: Infinity };
   for (const x of xs)
     for (const y of ys) {
       let tapa = 0;
-      for (const c of cajas) {
+      for (const c of [...cajas, ...evitar]) {
         const w = Math.min(x + tam.ancho, c.x + c.ancho) - Math.max(x, c.x);
         const h = Math.min(y + tam.alto, c.y + c.alto) - Math.max(y, c.y);
         if (w > 0 && h > 0) tapa += w * h;
