@@ -2,7 +2,7 @@
 // el ausente recupera su lugar al volver.
 import { describe, expect, it } from "vitest";
 import type { Substitute } from "@territorios/shared";
-import { GRACIA_AUSENCIA_MS, VOTACION_MS } from "../src/rooms/plazos";
+import { GRACIA_AUSENCIA_MS, GRACIA_SIN_MIRAR_MS, VOTACION_MS } from "../src/rooms/plazos";
 import {
   SIN_LIMITE,
   accion,
@@ -143,5 +143,50 @@ describe("votación sobre un ausente", () => {
     m.nucleo.salir(connDe(otros[0]!), true);
     m.reloj.avanzar(60_000);
     expect(jugador(m, ausente)?.substitute).toBeUndefined();
+  });
+});
+
+describe("sigue conectado pero dejó de mirar (ADR-0048)", () => {
+  const mira = (m: ReturnType<typeof montar>, p: string, visible: boolean) =>
+    m.nucleo.recibir(connDe(p), { type: "presence", visible });
+  const votacion = (m: ReturnType<typeof montar>, p: string) => estadoCompleto(m).absences?.[p];
+
+  it("si los demás lo esperan, se vota; al volver a mirar se cierra", () => {
+    const { m, ausente } = partida();
+    mira(m, ausente, false);
+    m.reloj.avanzar(GRACIA_SIN_MIRAR_MS - 1);
+    expect(votacion(m, ausente)).toBeUndefined();
+    m.reloj.avanzar(1);
+    expect(votacion(m, ausente)?.votes).toEqual({});
+    expect(jugador(m, ausente)?.connection).toBe("connected");
+    mira(m, ausente, true);
+    expect(votacion(m, ausente)).toBeUndefined();
+    m.reloj.avanzar(120_000);
+    expect(jugador(m, ausente)?.substitute).toBeUndefined();
+  });
+
+  it("si votan un bot, juega hasta que vuelve a mirar", () => {
+    const { m, ausente, otros, votar } = partida();
+    mira(m, ausente, false);
+    m.reloj.avanzar(GRACIA_SIN_MIRAR_MS);
+    for (const p of otros) votar(p, "bot");
+    expect(jugador(m, ausente)?.substitute).toBe("bot");
+    m.reloj.avanzar(1000);
+    expect(jugador(m, ausente)?.substitute).toBe("bot");
+    m.salida.limpiar();
+    mira(m, ausente, true);
+    expect(jugador(m, ausente)?.substitute).toBeUndefined();
+    expect(eventosDe(m, connDe(otros[0]!))).toContainEqual({
+      type: "PLAYER_CONNECTION",
+      player: ausente,
+      status: "connected",
+    });
+  });
+
+  it("si no le toca a él, nadie lo espera: no se vota", () => {
+    const { m, otros } = partida();
+    mira(m, otros[0]!, false);
+    m.reloj.avanzar(10 * 60_000);
+    expect(votacion(m, otros[0]!)).toBeUndefined();
   });
 });

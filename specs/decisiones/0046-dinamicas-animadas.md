@@ -15,3 +15,5 @@ Estado: aceptada (2026-12-24). Cambia cómo se muestran las del ADR-0043; las re
 - **Sonido:** cuatro efectos sintetizados (carga, misil, plancha de acero y bocina); la explosión es la de siempre.
 - Con movimiento reducido no hay vuelo ni explosión: el número cambia y suena.
 - Todo se deduce del registro público (`ui/partida/dinamicasMapa.ts`); el mapa lo recibe en `escena.dinamica`. Lo que ocurre en el suelo (marca de la explosión, panal, ruta del barco) va dibujado bajo los números en los dos casos.
+
+**Cambio (ADR-0048, ADR-0049):** hay más lugares, y los misiles y escudos se usan desde una barra o tocando el mapa.

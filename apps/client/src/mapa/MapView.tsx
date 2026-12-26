@@ -1,6 +1,13 @@
 // MapView: dibuja el SVG del mapa, la cámara (zoom y arrastre) y las insignias. Solo recibe
 // datos y avisa con `onToque`; no conoce reglas ni acciones (SPEC-ARQ-005 §6).
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { dur } from "../estado/velocidad";
 import type { ReactNode, Ref } from "react";
 import type { TerritoryId } from "@territorios/shared";
@@ -41,6 +48,12 @@ export interface GeometriaBatalla {
   alto: number;
 }
 
+/** Algo pegado al círculo de un territorio. */
+export interface Flotante {
+  territorio: TerritoryId;
+  contenido: ReactNode;
+}
+
 export interface MapViewProps {
   mapaId: string;
   estado: EstadoMapa;
@@ -60,6 +73,8 @@ export interface MapViewProps {
   margenMar?: number;
   /** Contenido pegado al ancla de un territorio (p. ej. la rueda de refuerzos). */
   superposicion?: { territorio: TerritoryId; contenido: ReactNode } | null;
+  /** Botones flotando sobre sus territorios (los misiles y escudos listos). */
+  flotantes?: readonly Flotante[];
   /** Flechas de ataque sobre el mapa. */
   flechas?: readonly Flecha[];
   /** Explosiones en insignias: cada `clave` nueva hace estallar las de `ids`. */
@@ -113,6 +128,8 @@ export interface MapViewProps {
   /** Con esto se ven solo los nombres de estos territorios. */
   nombresDe?: readonly TerritoryId[] | null;
   onHover?: (territorio: TerritoryId | null, sobreCirculo: boolean) => void;
+  /** El mapa ya se ve. */
+  alCargar?: () => void;
   /** Recursos ya cargados (pruebas y demostraciones); si falta, se cargan por `mapaId`. */
   recursos?: RecursosMapa;
 }
@@ -138,9 +155,11 @@ export function MapView({
   misTerritorios = [],
   mostrarNombres = false,
   onHover,
+  alCargar,
   llenar = false,
   margenMar = 0,
   superposicion = null,
+  flotantes = [],
   batalla = null,
   enfoque3d = null,
   flechas,
@@ -168,14 +187,19 @@ export function MapView({
   const alToque = useRef(onToque);
   const alHover = useRef(onHover);
   const alZona = useRef(onZona);
+  const cargado = useRef(alCargar);
   const llenarRef = useRef(llenar);
 
   useEffect(() => {
     alToque.current = onToque;
     alHover.current = onHover;
     alZona.current = onZona;
+    cargado.current = alCargar;
     llenarRef.current = llenar;
-  }, [onToque, onHover, onZona, llenar]);
+  }, [onToque, onHover, onZona, alCargar, llenar]);
+  useEffect(() => {
+    if (escena) cargado.current?.();
+  }, [escena]);
 
   const conTinta = antiguo !== null;
   const bosques = antiguo?.bosques;
@@ -226,41 +250,10 @@ export function MapView({
   // cada cambio sigue midiendo un momento, lo que dura la transición del giro (CSS).
   const idSuper = superposicion?.territorio ?? null;
   const clave3dSuper = enfoque3d?.clave ?? null;
-  useLayoutEffect(() => {
-    if (!escena || idSuper === null) return;
-    const poner = () => {
-      const el = superRef.current;
-      const pos = centroEnPantalla(escena, idSuper);
-      if (!el || !pos) return;
-      el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
-      // Junto a un borde quedaba fuera de la pantalla o bajo los botones (Nueva Zelanda, Groenlandia).
-      const vista = vistaRef.current?.getBoundingClientRect();
-      const caja = el.firstElementChild?.getBoundingClientRect();
-      if (!vista || !caja) return;
-      const [dx, dy] = meterEnZonaLibre(
-        {
-          x: caja.left - vista.left,
-          y: caja.top - vista.top,
-          ancho: caja.width,
-          alto: caja.height,
-        },
-        { ancho: vista.width, alto: vista.height },
-      );
-      if (dx !== 0 || dy !== 0) el.style.transform = `translate(${pos.x + dx}px, ${pos.y + dy}px)`;
-    };
-    let marco = 0;
-    const hasta = performance.now() + 1100;
-    const seguir = () => {
-      poner();
-      marco = performance.now() < hasta ? requestAnimationFrame(seguir) : 0;
-    };
-    seguir();
-    const baja = escena.alCambiarCamara(poner);
-    return () => {
-      cancelAnimationFrame(marco);
-      baja();
-    };
-  }, [escena, idSuper, clave3dSuper]);
+  useLayoutEffect(
+    () => seguirTerritorio(escena, idSuper, superRef, vistaRef),
+    [escena, idSuper, clave3dSuper],
+  );
 
   // Vista 3D: encuadra, inclina y (si hay izquierda y derecha) gira; al salir todo vuelve.
   const clave3d = enfoque3d?.clave ?? null;
@@ -692,6 +685,17 @@ export function MapView({
           {superposicion.contenido}
         </div>
       )}
+      {flotantes.map((f) => (
+        <Pegado
+          key={f.territorio}
+          escena={escena}
+          vistaRef={vistaRef}
+          territorio={f.territorio}
+          clave={clave3dSuper}
+        >
+          {f.contenido}
+        </Pegado>
+      ))}
       {batalla && escena && camaraLista && (
         <div className="mapa-batalla">{batalla.contenido(geoBatalla)}</div>
       )}
@@ -733,6 +737,73 @@ function zonaTocada(vista: Element, p: Punto): string | null {
   if (!placa) return null;
   if (Array.from(vista.querySelectorAll(".insignia rect")).some(dentro)) return null;
   return placa.getAttribute("data-continente");
+}
+
+/**
+ * Mantiene `ref` sobre el círculo del territorio mientras la cámara se mueve (sin pasar por React): con
+ * el mapa girado o inclinado el ancla «plana» no sirve, así que se mide dónde quedó en pantalla. Tras
+ * cada cambio sigue midiendo un momento, lo que dura la transición del giro (CSS).
+ */
+/** Algo que sigue a un territorio. Con cada `clave` nueva (otro enfoque) vuelve a medir. */
+function Pegado({
+  escena,
+  vistaRef,
+  territorio,
+  clave,
+  children,
+}: {
+  escena: Escena | null;
+  vistaRef: RefObject<HTMLDivElement | null>;
+  territorio: TerritoryId;
+  clave: string | null;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => seguirTerritorio(escena, territorio, ref, vistaRef),
+    [escena, territorio, clave, vistaRef],
+  );
+  return (
+    <div ref={ref} className="mapa-superposicion">
+      {children}
+    </div>
+  );
+}
+
+function seguirTerritorio(
+  escena: Escena | null,
+  id: string | null,
+  ref: RefObject<HTMLDivElement | null>,
+  vistaRef: RefObject<HTMLDivElement | null>,
+): (() => void) | undefined {
+  if (!escena || id === null) return undefined;
+  const poner = () => {
+    const el = ref.current;
+    const pos = centroEnPantalla(escena, id);
+    if (!el || !pos) return;
+    el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    // Junto a un borde quedaba fuera de la pantalla o bajo los botones (Nueva Zelanda, Groenlandia).
+    const vista = vistaRef.current?.getBoundingClientRect();
+    const caja = el.firstElementChild?.getBoundingClientRect();
+    if (!vista || !caja) return;
+    const [dx, dy] = meterEnZonaLibre(
+      { x: caja.left - vista.left, y: caja.top - vista.top, ancho: caja.width, alto: caja.height },
+      { ancho: vista.width, alto: vista.height },
+    );
+    if (dx !== 0 || dy !== 0) el.style.transform = `translate(${pos.x + dx}px, ${pos.y + dy}px)`;
+  };
+  let marco = 0;
+  const hasta = performance.now() + 1100;
+  const seguir = () => {
+    poner();
+    marco = performance.now() < hasta ? requestAnimationFrame(seguir) : 0;
+  };
+  seguir();
+  const baja = escena.alCambiarCamara(poner);
+  return () => {
+    cancelAnimationFrame(marco);
+    baja();
+  };
 }
 
 /**

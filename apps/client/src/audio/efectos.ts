@@ -28,6 +28,8 @@ export type Sonido =
   | "misil"
   | "escudo"
   | "barco"
+  | "avion"
+  | "fabrica"
   | "victoria"
   | "derrota"
   // Modo Reinos: los mismos avisos con instrumentos de otra época.
@@ -337,6 +339,21 @@ const RECETAS: Record<Sonido, (m: Motor, n: number) => void> = {
       nota(m, { f: f * 2, dura: 1, sube: 0.1, vol: 0.025, onda: "sawtooth", eco: 0.6 });
     }
     soplo(m, { tipo: "lowpass", f: 500, hasta: 900, en: 0.4, dura: 1.6, sube: 0.6, vol: 0.12 });
+  },
+  // Motores que arrancan, pasan por encima y se alejan.
+  avion: (m) => {
+    soplo(m, { tipo: "bandpass", f: 260, hasta: 1100, q: 0.9, dura: 0.9, sube: 0.5, vol: 0.4 });
+    soplo(m, { tipo: "lowpass", f: 1300, hasta: 240, en: 0.75, dura: 1, sube: 0.1, vol: 0.32 });
+    nota(m, { f: 118, hasta: 176, dura: 0.9, sube: 0.4, vol: 0.07, onda: "sawtooth", eco: 0.3 });
+    nota(m, { f: 176, hasta: 92, en: 0.8, dura: 0.9, sube: 0.08, vol: 0.06, onda: "sawtooth" });
+  },
+  // Prensa que cae dos veces y un silbido de vapor.
+  fabrica: (m) => {
+    for (const en of [0, 0.24]) {
+      nota(m, { f: 150, hasta: 70, en, dura: 0.16, sube: 0.003, vol: 0.3, onda: "triangle" });
+      nota(m, { f: 1240, en, dura: 0.12, sube: 0.002, vol: 0.05, eco: 0.4 });
+    }
+    soplo(m, { tipo: "highpass", f: 3200, en: 0.42, dura: 0.45, sube: 0.05, vol: 0.06, eco: 0.3 });
   },
   victoria: (m) => {
     for (const [i, f] of [392, 523, 659, 784, 1047].entries())

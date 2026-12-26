@@ -1,9 +1,11 @@
 // Sesión local (Fase 1): guarda el GameState completo y es la única pieza que ve las manos y
 // misiones de todos. Aplica las acciones con el motor, guarda tras cada una y mueve a los bots.
 import {
+  actualizarEstado,
   applyAction,
   createGame,
-  esperaBomba,
+  esperaDeBot,
+  recienEmpezada,
   getMap,
   nextActors,
   restoreRng,
@@ -64,6 +66,8 @@ export class SesionLocal implements Sesion {
   /** Todo lo ocurrido desde el principio; null si la partida se restauró (el guardado no lo trae). */
   private completa: GameEvent[] | null;
   private canjeTurno: number;
+  /** Lo que pasó en la última jugada: los bots esperan a que se vea. */
+  private ultimos: readonly GameEvent[];
   private readonly oyentes = new Set<() => void>();
   private botsActivos = false;
   /** Humanos pasados a bot por la ayuda de desarrollo (no se guardan). */
@@ -86,6 +90,8 @@ export class SesionLocal implements Sesion {
     this.registro = (datos.eventos ?? []).slice(-MAX_EVENTOS);
     this.completa = datos.cronica ?? null;
     this.canjeTurno = datos.canjeTurno ?? 0;
+    // Recién empezada, también se ven el primer aviso de turno y lo que trae.
+    this.ultimos = recienEmpezada(datos.state) ? (datos.cronica ?? datos.eventos ?? []) : [];
   }
 
   vista(para: PlayerId): Vista {
@@ -96,6 +102,7 @@ export class SesionLocal implements Sesion {
     const r = applyAction(this.state, jugador, accion, restoreRng(this.state.rngState), Date.now());
     if (!r.ok) return { ok: false, error: r.error }; // un rechazo no cambia nada ni guarda
     this.state = r.state;
+    this.ultimos = r.events;
     for (const e of r.events) {
       if (e.type === "TURN_STARTED") this.canjeTurno = 0;
       else if (e.type === "CARDS_TRADED" && e.player === this.state.currentPlayer) {
@@ -168,14 +175,17 @@ export class SesionLocal implements Sesion {
     const limite = opciones.pasos ?? Number.POSITIVE_INFINITY;
     const pausa = opciones.sinPausa ? 0 : opciones.pausaMs;
     let hechos = 0;
-    let ultima: Action["type"] | null = null;
     try {
       while (hechos < limite && !this.detenida && this.state.status !== "GAME_OVER") {
         if (proximoBot(this.state, (p) => this.esBot(p)) === null) break;
         // La pausa por defecto sigue la velocidad elegida (se lee en cada jugada: puede cambiar).
         const ms =
           pausa ??
-          dur(PAUSA_BOTS_MS + (this.state.reinos?.espera ?? 0) + esperaBomba(this.state, ultima));
+          dur(
+            PAUSA_BOTS_MS +
+              (this.state.reinos?.espera ?? 0) +
+              esperaDeBot(this.state, this.ultimos),
+          );
         if (ms > 0) await esperar(ms);
         else if (hechos > 0 && hechos % JUGADAS_POR_CESION === 0) await esperar(0); // cede el hilo
         if (this.detenida) break;
@@ -187,7 +197,6 @@ export class SesionLocal implements Sesion {
         if (!r.ok) {
           throw new Error(`Acción de bot rechazada (${r.error}): ${bot} ${JSON.stringify(accion)}`);
         }
-        ultima = accion.type;
         hechos++;
       }
     } finally {
@@ -302,7 +311,7 @@ export function restaurarSesionLocal(): SesionLocal | null {
   if (!mapa?.territories.every((t) => t.id in g.estado.territories)) return null;
   if (g.estado.reinos && !Array.isArray(g.estado.reinos.mercenarios)) return null;
   return new SesionLocal({
-    state: g.estado,
+    state: actualizarEstado(g.estado),
     jugadores: g.jugadores,
     rngBots: restaurarRngBots(g.rngBots),
     eventos: g.eventos,

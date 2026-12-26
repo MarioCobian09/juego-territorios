@@ -184,7 +184,19 @@ export class SesionRemota implements Sesion {
       mensaje: (m) => this.recibir(m),
       estado: (e, c) => this.cambioConexion(e, c),
     });
+    if (typeof document !== "undefined")
+      document.addEventListener("visibilitychange", this.avisarPresencia);
   }
+
+  /**
+   * Avisa al servidor de si la partida está a la vista: con el celular bloqueado o en otra app la
+   * conexión puede seguir viva y los demás esperarían sin saber por qué (ADR-0048).
+   */
+  private readonly avisarPresencia = (): void => {
+    if (this.estadoConexion !== "conectada" || this.enlace === null) return;
+    if (this.espejo.you?.role !== "player") return;
+    this.enlace.enviar({ type: "presence", visible: document.visibilityState === "visible" });
+  };
 
   // --- Lo que la interfaz lee ---
 
@@ -306,6 +318,12 @@ export class SesionRemota implements Sesion {
     return true;
   }
 
+  /** Ya se vio todo lo que ha llegado: si un bot esperaba por mí, sigue (ADR-0048). */
+  visto(): void {
+    if (this.estadoConexion !== "conectada" || this.espejo.you?.role !== "player") return;
+    this.enlace?.enviar({ type: "seen", seq: this.espejo.seq });
+  }
+
   // --- Envío ---
 
   /**
@@ -392,6 +410,8 @@ export class SesionRemota implements Sesion {
 
   /** Cierra la conexión (al salir de la partida). */
   cerrar(): void {
+    if (typeof document !== "undefined")
+      document.removeEventListener("visibilitychange", this.avisarPresencia);
     this.liberarCerrojo();
     this.enlace?.cerrar();
     this.enlace = null;
@@ -420,7 +440,12 @@ export class SesionRemota implements Sesion {
     const cambio = espejo !== this.espejo;
     this.espejo = espejo;
     if (m.type === "sync" || (cambio && m.type === "events")) this.desfase = m.t - this.reloj();
-    if (m.type === "sync") this.resyncPedidoEn = null;
+    if (m.type === "sync") {
+      this.resyncPedidoEn = null;
+      // El servidor da por visible a quien acaba de entrar: si no lo está, se le dice.
+      if (typeof document !== "undefined" && document.visibilityState === "hidden")
+        this.avisarPresencia();
+    }
     if (m.type === "private" && m.ack !== undefined) this.anotarAck(m.ack, m.seq);
     if (this.cerrojo !== null && (m.type === "sync" || this.respondeAlCerrojo(m))) {
       this.liberarCerrojo();

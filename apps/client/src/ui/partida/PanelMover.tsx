@@ -98,7 +98,7 @@ export function PanelMover({
     case "mover-cantidad": {
       const lim = limitesCantidad(paso, vista) ?? { min: 1, max: 1 };
       const cantidad = cantidadActual(paso, ui, vista) ?? lim.min;
-      const fijo = lim.min === lim.max;
+      const fijo = lim.max === 1;
       return (
         <>
           {/* La cantidad se elige con − / + / ✓ sobre el destino; esto, para lectores y teclado. */}

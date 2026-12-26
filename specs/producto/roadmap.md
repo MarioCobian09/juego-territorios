@@ -83,6 +83,8 @@ Rediseño pantalla por pantalla antes de la noche de prueba: nombre «Bastión»
 
 **Añadido (ADR-0047):** «Reinos» en 3D: relieve a tinta, las 15 ciudades con su monumento, tropas y bosques en miniatura; marchas, asaltos y castillos que se ven ocurrir, y la batalla en un campo 3D.
 
+**Añadido (ADR-0048 a ADR-0050):** preparación y poderes más claros (se usan tocando el mapa), lugares especiales al azar con fortaleza, fábrica, aeropuerto y antimisiles, todo lo de los demás se ve ocurrir, aviso cuando alguien se va y presentación del mapa al empezar.
+
 ## Historial
 | Fecha | Cambio |
 |---|---|

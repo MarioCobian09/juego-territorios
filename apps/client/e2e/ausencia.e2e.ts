@@ -90,7 +90,8 @@ try {
   ] as const) {
     await abrirApartado(ana, titulo);
     const radio = ana.locator(`input[name="${name}"][value="${value}"]`);
-    await radio.click();
+    // El radio de «Rellenar como» va dentro de su botón: se toca el botón.
+    await (name === "preset" ? radio.locator("..") : radio).click();
     await esperar(() => radio.isChecked(), { mensaje: `${name}=${value}` });
   }
   const invitados: Page[] = [];

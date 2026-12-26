@@ -6,6 +6,7 @@ import type { EstadoMapa, ResaltadoMapa } from "../../mapa/tipos";
 import type { Vista } from "../../sesion/tipos";
 import { cantidadActual, colocadoEn } from "../../flujo/paso";
 import { COLOR_NEUTRAL, infoColor } from "../colores";
+import { lugarEn } from "./dinamicasMapa";
 
 /** Territorios aún sin reclamar. */
 const COLOR_LIBRE = "#5d5648";
@@ -20,6 +21,29 @@ export function resaltarPelea(estado: EstadoMapa, par: readonly TerritoryId[]): 
       id,
       { ...e, resaltado: par.includes(id) ? ("seleccionado" as const) : ("atenuado" as const) },
     ]),
+  );
+}
+
+/**
+ * Eligiendo dónde usar un poder: solo se iluminan los objetivos (y de dónde sale), lo demás se oscurece.
+ */
+export function estadoPoder(
+  estado: EstadoMapa,
+  objetivos: readonly TerritoryId[],
+  marca: ResaltadoMapa,
+  elegido: TerritoryId | null,
+  salida: TerritoryId | null,
+): EstadoMapa {
+  return Object.fromEntries(
+    Object.entries(estado).map(([id, e]) => {
+      const resaltado: ResaltadoMapa | undefined =
+        id === elegido || id === salida
+          ? "seleccionado"
+          : objetivos.includes(id)
+            ? marca
+            : "atenuado";
+      return [id, { ...e, resaltado }];
+    }),
   );
 }
 
@@ -92,11 +116,12 @@ export function estadoMapa(
       if (r === "destino") r = "objetivo";
       else if (r === "elegible") r = undefined;
     } else if (sel === id && r !== undefined) r = "seleccionado";
-    // Dinámicas de mapa: arsenal, puerto y territorios blindados.
+    // Lugares especiales y territorios protegidos (ADR-0049).
     const din = vista.publico.dynamics;
+    const lugar = lugarEn(vista, id);
     estado[id] = {
-      ...(din?.arsenal === id ? { lugar: "arsenal" as const } : {}),
-      ...(din?.port === id ? { lugar: "puerto" as const } : {}),
+      ...(lugar ? { lugar } : {}),
+      ...(lugar === "arsenal" && !din?.loaded.includes(id) ? { gastado: true } : {}),
       ...(din && Object.values(din.shields).includes(id) ? { blindado: true } : {}),
       color: c ? c.css : t.owner === "neutral" ? COLOR_NEUTRAL : COLOR_LIBRE,
       ejercitos:

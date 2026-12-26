@@ -37,3 +37,5 @@ Observaciones del usuario jugando en línea con amigos (reparto por elección). 
 - **Bonos:** la ventana «Jugadores» lista cada continente con su bono, cuántos territorios tiene el jugador y, al tocarlo, cuáles son.
 - **Fronteras:** las curvas entre vértices se suavizan la mitad que antes (`SUAVIDAD` 0,5 en `mapa/suavizar.ts`): más rectas, sin llegar a picos.
 - **Pendiente:** territorios amontonados en Europa del Mundo Clásico (hay que redibujar el mapa) y la mira sobre el mapa de los bonos.
+
+**Cambio (ADR-0048):** 5 s de margen y 30 s de votación; quien sigue conectado pero no mira la partida tiene 25 s.

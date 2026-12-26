@@ -26,6 +26,14 @@ describe("validarMensaje: acepta", () => {
     });
   });
 
+  it("lo que ya se vio y si se está mirando (ADR-0048)", () => {
+    for (const mensaje of [
+      { type: "seen", seq: 12 },
+      { type: "presence", visible: false },
+    ])
+      expect(validarMensaje(mensaje)).toEqual({ ok: true, mensaje });
+  });
+
   it("resync sin más claves", () => {
     expect(validarMensaje({ type: "resync" })).toEqual({ ok: true, mensaje: { type: "resync" } });
   });
@@ -117,6 +125,13 @@ describe("validarMensaje: rechaza con INVALID_ACTION", () => {
     ["tipo de mensaje desconocido", { type: "otro" }],
     ["sin tipo", {}],
     ["resync con claves de más", { type: "resync", extra: 1 }],
+    ["seen sin seq", { type: "seen" }],
+    ["seen con seq negativa", { type: "seen", seq: -1 }],
+    ["seen con seq no entera", { type: "seen", seq: 1.5 }],
+    ["seen con claves de más", { type: "seen", seq: 1, extra: 1 }],
+    ["presence sin visible", { type: "presence" }],
+    ["presence con visible no booleano", { type: "presence", visible: 1 }],
+    ["presence con claves de más", { type: "presence", visible: true, extra: 1 }],
     ["null", null],
     ["undefined", undefined],
     ["arreglo", []],

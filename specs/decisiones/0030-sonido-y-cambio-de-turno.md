@@ -35,3 +35,5 @@ Empieza la parte de «se siente vivo» de la Fase 3. El usuario pidió efectos f
 ## Consecuencias
 - La música viaja con el repositorio: cada clon descarga 89 MB más, y quitarla después del historial exige reescribirlo.
 - Antes de publicarlo fuera de casa hay que confirmar la licencia de la música y conviene un archivo más corto o comprimido.
+
+**Cambio (ADR-0048):** la carta que gana otro jugador ya no se anima; es una línea en la franja de turno.

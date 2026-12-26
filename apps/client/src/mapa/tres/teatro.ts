@@ -29,6 +29,7 @@ import {
   type DatosMarcha,
   type DatosObra,
 } from "./actosReinos";
+import { actoAvion, actoConvoy, type DatosAvion, type DatosConvoy } from "./actosTropas";
 import { crearLuces, mirarMapa } from "./taller";
 
 type Punto = readonly [number, number];
@@ -51,6 +52,9 @@ export interface Teatro {
   armar(a: Punto, ka: number, k: number, color: string, ms: number): void;
   /** Un barco (por `clave`: el mismo no vuelve a zarpar) o `null` para retirarlo. */
   barco(clave: string | null, datos?: () => DatosBarco, llevaMs?: number): void;
+  /** Tropas que van de un territorio a otro (ADR-0049). */
+  avion(d: DatosAvion): void;
+  convoy(d: DatosConvoy): void;
   placa(p: Punto, k: number, ms: number): void;
   romper(p: Punto, k: number, ms: number): void;
   /** Modo Reinos (ADR-0047). */
@@ -243,7 +247,7 @@ export function crearTeatro(padre: HTMLElement, vista: () => Vista): Teatro | nu
     if (marco !== 0 || roto) return;
     const acto = actoMisil({
       ...{ a: [0, 0], b: [50, 0], ka: 1, k: 1, color: "#888888" },
-      ...{ vueloMs: 100, explosionMs: 100 },
+      ...{ vueloMs: 100, explosionMs: 100, vuelta: 0 },
     });
     escena.add(acto.objeto);
     acto.paso(60);
@@ -260,6 +264,8 @@ export function crearTeatro(padre: HTMLElement, vista: () => Vista): Teatro | nu
     listo: () => !roto && !equipoLento,
     misil: (d) => void poner(actoMisil(d)),
     armar: (a, ka, k, color, ms) => void poner(actoArmar(a, ka, k, color, ms)),
+    avion: (d) => void poner(actoAvion(d)),
+    convoy: (d) => void poner(actoConvoy(d)),
     placa: (p, k, ms) => void poner(actoPlaca(p, k, ms)),
     romper: (p, k, ms) => void poner(actoRotura(p, k, ms)),
     marcha: (d) => void poner(actoMarcha(d)),

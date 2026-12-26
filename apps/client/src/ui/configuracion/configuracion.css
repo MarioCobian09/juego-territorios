@@ -1,6 +1,5 @@
-/* Crear la partida: tarjetas de modo, mapa y preparación, y el resumen «Así empezará». */
+/* Crear la partida: tarjetas de modo y mapa, filas de preparación y el resumen «Así empezará». */
 .tarjetas.modos,
-.tarjetas.preparaciones,
 .tarjetas.mapas {
   grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
 }
@@ -23,22 +22,42 @@
 .tarjetas.mapas {
   grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
 }
-.a-mi-manera {
-  display: grid;
-  gap: var(--espacio-3);
-  margin-top: var(--espacio-3);
+.opciones-inicio h3 {
+  margin: var(--espacio-3) 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  opacity: 0.75;
 }
-.botones-opcion {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.botones-opcion > div {
+.rellenar,
+.fila-opcion,
+.fila-botones {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--espacio-2);
 }
-.botones-opcion label {
+.rellenar > span {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+.fila-opcion {
+  justify-content: space-between;
+  padding: var(--espacio-2) 0;
+  border-bottom: 1px solid rgb(127 127 127 / 0.3);
+}
+.fila-opcion:last-child {
+  border-bottom: 0;
+}
+.fila-titulo {
+  display: grid;
+  font-weight: 700;
+}
+.fila-titulo small {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.rellenar label,
+.fila-botones label {
   position: relative;
   display: flex;
   align-items: center;
@@ -49,15 +68,21 @@
   cursor: pointer;
   font-weight: 700;
 }
-.botones-opcion label.elegida {
+.rellenar label {
+  border-style: dashed;
+}
+.rellenar label.elegida,
+.fila-botones label.elegida {
   border-color: #ffb020;
   background: rgb(255 176 32 / 0.18);
 }
-.botones-opcion label:focus-within {
+.rellenar label:focus-within,
+.fila-botones label:focus-within {
   outline: 3px solid #ffb020;
   outline-offset: 2px;
 }
-.botones-opcion input {
+.rellenar input,
+.fila-botones input {
   position: absolute;
   opacity: 0;
   pointer-events: none;

@@ -267,7 +267,12 @@ export function pasoActual(vista: Vista, uiRecibido: EstadoUI): Paso {
 export function limitesCantidad(paso: Paso, vista: Vista): { min: number; max: number } | null {
   if (paso.tipo === "conquista") return { min: paso.minimo, max: paso.maximo };
   if (paso.tipo === "mover-cantidad") {
-    return { min: 1, max: Math.max(1, ejercitos(vista, paso.origen) - 1) };
+    // Se reparte entre los dos: 0 es no mover nada y en negativo van del destino al origen.
+    const vuelta = destinosMover(vista, paso.destino).includes(paso.origen);
+    return {
+      min: vuelta ? 1 - ejercitos(vista, paso.destino) : 0,
+      max: Math.max(1, ejercitos(vista, paso.origen) - 1),
+    };
   }
   return null;
 }

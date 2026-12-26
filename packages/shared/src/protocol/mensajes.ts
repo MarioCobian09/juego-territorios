@@ -80,6 +80,10 @@ export interface PrivateSnapshot {
 export type MensajeCliente =
   | { type: "action"; ref: number; action: Action }
   | { type: "resync" }
+  /** Ya vio en pantalla todo hasta `seq` (acabó la animación): los bots pueden seguir (ADR-0048). */
+  | { type: "seen"; seq: number }
+  /** Dejó de mirar la partida (otra app, pantalla apagada) o volvió (ADR-0048). */
+  | { type: "presence"; visible: boolean }
   | { type: "chat"; text: string };
 
 // --- Servidor → cliente ---

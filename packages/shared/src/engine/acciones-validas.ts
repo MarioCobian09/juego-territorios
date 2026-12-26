@@ -3,8 +3,15 @@
 // (1 y el máximo, o el mínimo y el máximo), no todos los valores posibles.
 import type { Action, Card, CardId, GameState, PlayerId, TerritoryId } from "../protocol/tipos";
 import { neighbors } from "../maps/registro";
-import { connectedOwned, mapOf, ownedBy } from "./consultas";
-import { costas, objetivosBlindaje, objetivosBomba, porPuerto } from "./dinamicas";
+import { mapOf, ownedBy } from "./consultas";
+import {
+  blindado,
+  costas,
+  destinosMovimiento,
+  objetivosBlindaje,
+  objetivosBomba,
+  porPuerto,
+} from "./dinamicas";
 import { colocacionPendiente } from "./preparacion";
 import { bloqueoDeTurno, isValidSet } from "./refuerzo";
 
@@ -110,7 +117,7 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
     }
   }
 
-  // Dinámicas de mapa.
+  // Lugares especiales.
   if (state.dynamics && !bloqueoDeTurno(state, p, true, { canje: true, porColocar: false })) {
     if (fase === "REINFORCE" || fase === "ATTACK") {
       for (const territory of objetivosBomba(state, p))
@@ -129,12 +136,12 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
       const ejercitos = state.territories[from]?.armies ?? 0;
       if (ejercitos < 2) continue;
       const destinos = new Set(neighbors(mapa, from));
-      if (from === state.dynamics?.port) {
+      if (state.dynamics?.places[from] === "port") {
         for (const t of costas(state)) if (porPuerto(state, p, from, t)) destinos.add(t);
       }
       for (const to of destinos) {
         const dueno = state.territories[to]?.owner;
-        if (dueno === undefined || dueno === null || dueno === p) continue;
+        if (dueno === undefined || dueno === null || dueno === p || blindado(state, to)) continue;
         for (let dice = 1; dice <= Math.min(3, ejercitos - 1); dice++) {
           acciones.push({ type: "ATTACK", from, to, dice: dice as 1 | 2 | 3 });
         }
@@ -149,7 +156,7 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
     for (const from of ownedBy(state, p)) {
       const ejercitos = state.territories[from]?.armies ?? 0;
       if (ejercitos < 2) continue;
-      const alcanzables: TerritoryId[] = [...connectedOwned(state, from)].filter((t) => t !== from);
+      const alcanzables: TerritoryId[] = [...destinosMovimiento(state, from)].filter((t) => t !== from);
       for (const to of alcanzables.sort()) {
         for (const count of unoYMaximo(ejercitos - 1)) {
           acciones.push({ type: "FORTIFY", from, to, count });
@@ -167,7 +174,7 @@ function enTurno(state: GameState, p: PlayerId): Action[] {
  * están en la partida. Representantes: `PLACE` con 1 y con todo lo que se puede colocar por
  * territorio propio; `ATTACK` cada par válido × cada número de dados; `AUTO_ATTACK` con
  * `stopAt` 1 si se permite; `MOVE_AFTER_CONQUEST` mínimo y máximo; `FORTIFY` cada par
- * alcanzable con 1 y el máximo; cada grupo de cartas válido (sin `bonusTerritory`);
+ * alcanzable con 1 y el máximo; `BOMB` sin decir desde qué arsenal; cada grupo de cartas válido (sin `bonusTerritory`);
  * `END_PHASE` si se acepta; `CLAIM`, `PLACE_NEUTRAL`, `CONFIRM_PLACEMENT`, `CHOOSE_HQ` y
  * `DEFEND` según el estado.
  */

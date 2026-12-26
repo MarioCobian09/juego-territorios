@@ -14,6 +14,7 @@ import type {
 import type { Manejador } from "./aplicar";
 import { controlsContinent, mapOf, ownedBy, threat } from "./consultas";
 import { alEmpezarTurno } from "./dinamicas";
+import { RITMO_NORMAL, duracionInicio } from "./presentacion";
 
 /** Ejércitos que da el bono de territorio de un canje. */
 const BONO_TERRITORIO = 2;
@@ -123,8 +124,10 @@ export function startTurn(
   now: number,
 ): { state: GameState; events: GameEvent[] } {
   const segundos = state.config.turnTimerSeconds;
-  const deadline = segundos ? now + segundos * 1000 : null;
   const turn = state.turn + 1;
+  // En el primer turno, el tiempo de la presentación del mapa no cuenta (ADR-0050).
+  const antes = turn === 1 && segundos ? Math.round(duracionInicio(state) * RITMO_NORMAL) : 0;
+  const deadline = segundos ? now + segundos * 1000 + antes : null;
   const r = reinforcementsFor(state, playerId);
   const din = alEmpezarTurno(state, playerId);
   const s: GameState = {

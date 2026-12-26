@@ -16,6 +16,7 @@ import type {
 import { applyAction } from "../src/engine/aplicar";
 import { createGame, toPublicState, validateConfig } from "../src/engine/partida";
 import { createRng } from "../src/engine/rng";
+import { RITMO_NORMAL, duracionInicio } from "../src/engine/presentacion";
 import { getMap } from "../src/maps/registro";
 import {
   checkRoundEnd,
@@ -697,7 +698,7 @@ describe("cuartel general", () => {
       type: "TURN_STARTED",
       player: "p1",
       turn: 1,
-      deadline: 5000 + 120_000,
+      deadline: 5000 + 120_000 + Math.round(duracionInicio(r.state) * RITMO_NORMAL),
     });
     expect(r.state.status).toBe("IN_TURN");
     expect(r.state.currentPlayer).toBe("p1");

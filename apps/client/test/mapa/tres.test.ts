@@ -9,6 +9,7 @@ import {
   actoRotura,
   type Zona,
 } from "../../src/mapa/tres/actos";
+import { actoAvion, actoConvoy } from "../../src/mapa/tres/actosTropas";
 import { ALZADO } from "../../src/mapa/tres/taller";
 
 // Lo que pasa en 3D sobre el mapa (ADR-0046): sin pintarlo, dónde está cada cosa en cada momento.
@@ -21,7 +22,7 @@ describe("actos en 3D", () => {
   it("el misil despega del arsenal hacia arriba y cae justo en su objetivo", () => {
     const acto = actoMisil({
       ...{ a: [100, 200], ka: 0.5, b: [400, 120], k: 1, color: "#3366cc" },
-      ...{ vueloMs: 1000, explosionMs: 500 },
+      ...{ vueloMs: 1000, explosionMs: 500, vuelta: 0 },
     });
     const misil = primero(acto.objeto);
     acto.paso(0);
@@ -63,6 +64,59 @@ describe("actos en 3D", () => {
     acto.irse();
     expect(acto.paso(5100)).toBe(true);
     expect(acto.paso(5400)).toBe(false);
+    acto.liberar();
+  });
+
+  it("el avión sale de la pista, vuela y toma tierra en su destino", () => {
+    const acto = actoAvion({
+      ...{ a: [100, 200], b: [500, 100], k: 1, color: "#3366cc", ms: 1000, vuelta: 0 },
+    });
+    const avion = primero(acto.objeto);
+    let cima = 0;
+    for (let ms = 0; ms < 1000; ms += 25) {
+      expect(acto.paso(ms)).toBe(true);
+      const { x, y, z } = avion.position;
+      cima = Math.max(cima, y);
+      expect(cabe(acto.zona(), x, y, z)).toBe(true);
+    }
+    expect(cima).toBeGreaterThan(60);
+    acto.paso(999);
+    expect(avion.position.x).toBeCloseTo(500, -1);
+    expect(avion.position.y).toBeLessThan(2);
+    expect(acto.paso(1000)).toBe(false);
+    acto.liberar();
+  });
+
+  it("si vuela por el borde del mapa, en ningún momento se sale de él", () => {
+    const acto = actoAvion({
+      ...{ a: [1100, 200], b: [900, 100], k: 1, color: "#3366cc", ms: 1000, vuelta: 1000 },
+    });
+    const avion = primero(acto.objeto);
+    acto.paso(1);
+    expect(avion.position.x).toBeCloseTo(100, -1); // donde está de verdad su aeropuerto
+    for (let ms = 0; ms < 1000; ms += 25) {
+      acto.paso(ms);
+      expect(avion.position.x).toBeGreaterThanOrEqual(0);
+      expect(avion.position.x).toBeLessThanOrEqual(1000);
+    }
+    acto.liberar();
+  });
+
+  it("el convoy va por tierra en fila y cruza el mar en barco", () => {
+    const acto = actoConvoy({
+      tramos: [
+        { mar: false, camino: [[0, 0], [100, 0]] }, // prettier-ignore
+        { mar: true, camino: [[100, 0], [200, 0]] }, // prettier-ignore
+      ],
+      ...{ k: 1, color: "#3366cc", ms: 1000 },
+    });
+    const [delante, , , barco] = acto.objeto.children as [Object3D, Object3D, Object3D, Object3D];
+    acto.paso(200);
+    expect([delante.visible, barco.visible]).toEqual([true, false]);
+    acto.paso(800);
+    expect([delante.visible, barco.visible]).toEqual([false, true]);
+    expect(barco.position.x).toBeGreaterThan(110);
+    expect(acto.paso(1000)).toBe(false);
     acto.liberar();
   });
 

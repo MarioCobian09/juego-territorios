@@ -147,9 +147,14 @@ function accionValida(a: unknown): a is Action {
     case "CLAIM":
     case "PLACE_NEUTRAL":
     case "CHOOSE_HQ":
-    case "BOMB":
     case "SHIELD":
       return clavesExactas(a, ["type", "territory"]) && esCadena(a.territory);
+    case "BOMB":
+      return (
+        clavesExactas(a, ["type", "territory"], ["from"]) &&
+        esCadena(a.territory) &&
+        (!Object.hasOwn(a, "from") || esCadena(a.from))
+      );
     case "PLACE":
     case "UNPLACE":
       return (
@@ -196,8 +201,10 @@ function accionValida(a: unknown): a is Action {
 }
 
 /**
- * Valida un mensaje del cliente. Acepta `{type:"action", ref, action}`, `{type:"resync"}` y
- * `{type:"chat", text}` (devuelve el texto ya limpio); todo lo demás se rechaza con `INVALID_ACTION`. Rechaza claves de más y tipos erróneos. No lanza nunca.
+ * Valida un mensaje del cliente. Acepta `{type:"action", ref, action}`, `{type:"resync"}`,
+ * `{type:"seen", seq}`, `{type:"presence", visible}` y `{type:"chat", text}` (devuelve el texto ya
+ * limpio); todo lo demás se rechaza con `INVALID_ACTION`. Rechaza claves de más y tipos erróneos. No
+ * lanza nunca.
  */
 export function validarMensaje(
   x: unknown,
@@ -207,6 +214,18 @@ export function validarMensaje(
     if (!esObjeto(x)) return invalido;
     if (x.type === "resync") {
       return clavesExactas(x, ["type"]) ? { ok: true, mensaje: { type: "resync" } } : invalido;
+    }
+    if (x.type === "seen") {
+      const { seq } = x;
+      return clavesExactas(x, ["type", "seq"]) && esEntero(seq) && seq >= 0
+        ? { ok: true, mensaje: { type: "seen", seq } }
+        : invalido;
+    }
+    if (x.type === "presence") {
+      const { visible } = x;
+      return clavesExactas(x, ["type", "visible"]) && typeof visible === "boolean"
+        ? { ok: true, mensaje: { type: "presence", visible } }
+        : invalido;
     }
     if (x.type === "chat") {
       const text = clavesExactas(x, ["type", "text"]) ? normalizarChat(x.text) : null;

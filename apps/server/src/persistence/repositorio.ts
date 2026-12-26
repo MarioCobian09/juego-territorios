@@ -2,7 +2,7 @@
 // interfaz `Repositorio` no menciona SQLite, así que el paso a PostgreSQL consiste en otra
 // implementación (con `drizzle-orm/pg-core`) sin tocar el núcleo de la sala ni `recuperar.ts`.
 import { and, asc, eq, inArray, lt } from "drizzle-orm";
-import { getMap } from "@territorios/shared";
+import { actualizarEstado, getMap } from "@territorios/shared";
 import type { GameEvent, GameState, PlayerId, RngState } from "@territorios/shared";
 import { abrirBase, type Base, type BaseAbierta } from "./db";
 import { ESQUEMA_ESTADO, acciones, asientos, partidas, type EstadoPartida } from "./esquema";
@@ -301,7 +301,7 @@ class RepositorioSqlite implements Repositorio {
           codigo: f.codigo,
           estado: f.estado,
           seq: f.seq,
-          juego: juego as GameState,
+          juego: actualizarEstado(juego as GameState),
           rngBots: rngDe(f.rngBots),
           asientos: guardados,
           creada: f.creada,

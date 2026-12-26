@@ -1,7 +1,15 @@
 // Temporizador del núcleo (Fase 2, Tarea 5, D8/D9): plazos de turno, defensa y preparación
 // sobre un `RelojFalso`, sin temporizadores reales.
 import { describe, expect, it } from "vitest";
-import { validActions, estadoDeMirada, type Action, type GameEvent } from "@territorios/shared";
+import {
+  RITMO_NORMAL,
+  duracionInicio,
+  estadoDeMirada,
+  validActions,
+  type Action,
+  type GameEvent,
+  type GameState,
+} from "@territorios/shared";
 import {
   SIN_LIMITE,
   accion,
@@ -31,25 +39,31 @@ function enPrimerTurno(extra: Parameters<typeof montar>[0] = {}): Montaje {
   return m;
 }
 
+/** El primer turno suma lo que dura la presentación del mapa (ADR-0050). */
+const primerPlazo = (e: GameState, ms = 30_000) =>
+  ms + Math.round(duracionInicio(e) * RITMO_NORMAL);
+
 const tiposTimedOut = (m: Montaje, conn = "c1") =>
   eventosDe(m, conn).filter((e) => e.type === "TURN_TIMED_OUT");
 
 describe("plazo del turno (30 s)", () => {
-  it("(a) a 29 999 ms no pasa nada; a 30 000 ms llega TURN_TIMED_OUT y empieza el turno siguiente", () => {
+  it("(a) 1 ms antes no pasa nada; al vencer llega TURN_TIMED_OUT y empieza el turno siguiente", () => {
     const m = enPrimerTurno();
     const e0 = enTurno(m);
     const T = m.reloj.ahora();
-    expect(e0.turnDeadline).toBe(T + 30_000);
+    const plazo = primerPlazo(e0);
+    expect(plazo).toBeGreaterThan(30_000);
+    expect(e0.turnDeadline).toBe(T + plazo);
     const quien = e0.currentPlayer;
     const seq0 = m.nucleo.instantanea().seq;
     m.salida.limpiar();
 
-    m.reloj.avanzar(29_999);
+    m.reloj.avanzar(plazo - 1);
     expect(m.salida.enviados).toEqual([]);
     expect(m.nucleo.instantanea().seq).toBe(seq0);
 
     m.reloj.avanzar(1);
-    expect(m.reloj.ahora()).toBe(T + 30_000);
+    expect(m.reloj.ahora()).toBe(T + plazo);
     const ev = m.salida.ultimo("c1", "events");
     expect(ev?.seq).toBe(seq0 + 1);
     expect(ev?.events[0]).toEqual({ type: "TURN_TIMED_OUT", player: quien, phase: "REINFORCE" });
@@ -57,14 +71,14 @@ describe("plazo del turno (30 s)", () => {
     const e1 = enTurno(m);
     expect(e1.currentPlayer).not.toBe(quien);
     expect(e1.turn).toBe(e0.turn + 1);
-    expect(e1.turnDeadline).toBe(T + 60_000); // el turno nuevo empieza con su plazo
+    expect(e1.turnDeadline).toBe(T + plazo + 30_000); // el turno nuevo empieza con su plazo
     expect(tiposTimedOut(m)).toHaveLength(1);
   });
 
   it("el plazo se repite turno tras turno, siempre una sola vez por turno", () => {
     const m = enPrimerTurno();
     m.salida.limpiar();
-    m.reloj.avanzar(30_000 * 5);
+    m.reloj.avanzar(primerPlazo(enTurno(m)) + 30_000 * 4);
     expect(tiposTimedOut(m)).toHaveLength(5);
     expect(m.reloj.pendientes).toBe(1); // un único temporizador por sala
   });
@@ -96,12 +110,13 @@ describe("plazo del turno (30 s)", () => {
     const m = enPrimerTurno();
     const e0 = enTurno(m);
     const T = m.reloj.ahora();
+    const plazo = primerPlazo(e0);
     m.reloj.avanzar(10_000);
     const p = e0.currentPlayer as string;
     m.nucleo.recibir(connDe(p), accion(1, jugadaDe(m, connDe(p), p)));
-    expect(enTurno(m).turnDeadline).toBe(T + 30_000);
+    expect(enTurno(m).turnDeadline).toBe(T + plazo);
     m.salida.limpiar();
-    m.reloj.avanzar(19_999);
+    m.reloj.avanzar(plazo - 10_001);
     expect(tiposTimedOut(m)).toHaveLength(0);
     m.reloj.avanzar(1);
     expect(tiposTimedOut(m)).toHaveLength(1);
@@ -454,12 +469,13 @@ describe("ausentes (D9)", () => {
     const e0 = estadoCompleto(m);
     const p = e0.currentPlayer as string;
     const T = m.reloj.ahora();
+    const plazo = primerPlazo(e0);
     m.nucleo.salir(connDe(p), false);
-    m.reloj.avanzar(29_999);
-    expect(estadoCompleto(m).turn).toBe(e0.turn); // reconnecting: 30 s normales
+    m.reloj.avanzar(plazo - 1);
+    expect(estadoCompleto(m).turn).toBe(e0.turn); // reconnecting: el plazo normal
     m.reloj.avanzar(1);
     expect(estadoCompleto(m).turn).toBe(e0.turn + 1);
-    expect(m.reloj.ahora()).toBe(T + 30_000);
+    expect(m.reloj.ahora()).toBe(T + plazo);
   });
 
   it("con límite de 120 s, un `away` en su turno se resuelve a los 5 s, no a los 120", () => {

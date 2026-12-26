@@ -1,4 +1,4 @@
-// Lo construido sobre el terreno: las capitales (ADR-0045), el arsenal y el puerto (ADR-0046) y las
+// Lo construido sobre el terreno: las capitales (ADR-0045), los lugares especiales (ADR-0049) y las
 // ciudades de Reinos (ADR-0047). A diferencia de las insignias, es parte del mapa: no cambia de sitio
 // ni de tamaño al acercarse.
 import {
@@ -18,8 +18,8 @@ const NS = "http://www.w3.org/2000/svg";
 /** Ancho de la base respecto al de su territorio (el lado de un cuadrado con su misma área). */
 const PROPORCION = 0.36;
 /**
- * Ancho mínimo en pantalla con el mapa entero a la vista (px): menos no se distingue. El arsenal y el
- * puerto, algo más: solo hay uno de cada y todos lo buscan.
+ * Ancho mínimo en pantalla con el mapa entero a la vista (px): menos no se distingue. Los lugares
+ * especiales, algo más: son pocos y todos los buscan.
  */
 const ANCHO_MINIMO = 15;
 const ANCHO_MINIMO_LUGAR = 22;
@@ -38,7 +38,16 @@ const ALCANCE = 88;
 const PASO = 8;
 
 type Tipo = Construccion | "ciudad";
-const SIGNO: Record<Tipo, string> = { capital: "★", arsenal: "✹", puerto: "⚓", ciudad: "♜" };
+const SIGNO: Record<Tipo, string> = {
+  capital: "★",
+  arsenal: "✹",
+  puerto: "⚓\uFE0E",
+  fortaleza: "♖",
+  fabrica: "⚙\uFE0E",
+  aeropuerto: "✈\uFE0E",
+  radar: "◎",
+  ciudad: "♜",
+};
 
 type Punto = readonly [number, number];
 
@@ -182,19 +191,25 @@ interface Base {
   /** Dónde está construida (unidades del mapa) y a qué escala. */
   sitio?: Punto;
   k: number;
-  /** Colores con los que está dibujada (fundador y dueño actual). */
+  /** Cómo está dibujada (qué es, su fundador y su dueño actual) y de quién era. */
   colores?: string;
+  dueno?: string;
+  /** El arsenal, sin misil. */
+  gastado?: boolean;
   /** Tamaño de su territorio (`ladoDe`). */
   lado?: number;
 }
 
 export interface CapaBases {
   actualizar(estado: EstadoMapa): void;
-  /** Dónde está el muelle (o el misil del arsenal) de un territorio, o null si no lo hay. */
+  /** Dónde está el muelle (o la pista, o el misil del arsenal) de un territorio, o null si no lo hay. */
   puerto(id: string): Punto | null;
+  pista(id: string): Punto | null;
   misil(id: string): Punto | null;
   /** Dónde está en el suelo la plataforma del misil, y a qué escala. */
   plataforma(id: string): { sitio: Punto; k: number } | null;
+  /** Enseña el arsenal sin su misil, aunque ya lo tenga (todavía no se ha visto llegar). */
+  descargar(id: string, si: boolean): void;
   medir(medida: MedidaBases): void;
   /** Contra-escala de los rótulos: no crecen con el mapa. */
   escalar(contra: number): void;
@@ -223,12 +238,13 @@ export function crearCapaBases(
   caminos: ReadonlyMap<string, SVGPathElement>,
   esTierra: (x: number, y: number) => boolean,
 ): CapaBases {
-  /** Por `tipo:territorio`: en uno puede haber una capital y, además, el arsenal o el puerto. */
+  /** Por `tipo:territorio`: en uno puede haber una capital y, además, un lugar especial. */
   const bases = new Map<string, Base>();
   let medida: MedidaBases | null = null;
   let corridas: ReadonlyMap<string, number> = new Map();
   let contra = 1;
   const obras = new Set<string>();
+  const descargados = new Set<string>();
 
   const mover = (b: Base) => {
     if (!b.sitio) return;
@@ -298,8 +314,10 @@ export function crearCapaBases(
   const pintar = (b: Base, fundador: string, dueno: string, que: Estampa) => {
     const colores = `${que}|${fundador}|${dueno}`;
     if (b.colores === colores) return;
-    const conquistada = b.colores !== undefined && puedeAnimar();
+    // Tiembla al cambiar de manos, no porque el arsenal gaste o cargue su misil.
+    const conquistada = b.dueno !== undefined && b.dueno !== dueno && puedeAnimar();
     b.colores = colores;
+    b.dueno = dueno;
     void imagenDe(que, fundador, dueno).then((url) => {
       if (!url || b.colores !== colores) return;
       let imagen = b.g.querySelector("image");
@@ -347,8 +365,15 @@ export function crearCapaBases(
         if (b.rotulo) b.rotulo.style.display = "";
         b.g.classList.toggle("apagada", e.resaltado === "atenuado");
         b.g.classList.toggle("en-obras", tipo === "ciudad" && obras.has(id));
-        if (tipo !== "ciudad") pintar(b, fundador, e.color, tipo);
+        if (tipo !== "ciudad")
+          pintar(
+            b,
+            fundador,
+            e.color,
+            tipo === "arsenal" && (e.gastado || descargados.has(id)) ? "arsenal-vacio" : tipo,
+          );
         else if (e.construido) edificar(b, e.construido);
+        if (tipo === "arsenal") b.gastado = e.gastado === true;
       };
       for (const [id, e] of Object.entries(estado)) {
         if (e.lugar) poner(id, e.lugar, e.color);
@@ -386,6 +411,13 @@ export function crearCapaBases(
       else obras.delete(id);
       bases.get(`ciudad:${id}`)?.g.classList.toggle("en-obras", si);
     },
+    descargar(id, si) {
+      if (si) descargados.add(id);
+      else descargados.delete(id);
+      const b = bases.get(`arsenal:${id}`);
+      if (b?.dueno === undefined) return;
+      pintar(b, b.dueno, b.dueno, si || b.gastado ? "arsenal-vacio" : "arsenal");
+    },
     temblar(id) {
       const b = bases.get(`ciudad:${id}`);
       if (b && puedeAnimar()) sacudir(b);
@@ -395,6 +427,7 @@ export function crearCapaBases(
       for (const b of bases.values()) if (b.rotulo) mover(b);
     },
     puerto: (id) => bases.get(`puerto:${id}`)?.sitio ?? null,
+    pista: (id) => bases.get(`aeropuerto:${id}`)?.sitio ?? null,
     misil(id) {
       const b = bases.get(`arsenal:${id}`);
       return b?.sitio ? [b.sitio[0] + MISIL_BASE.x * b.k, b.sitio[1] + MISIL_BASE.y * b.k] : null;

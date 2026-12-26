@@ -14,7 +14,7 @@ import type {
 import type { Manejador } from "./aplicar";
 import { isAdjacent, ownedBy } from "./consultas";
 import { bloqueoDeTurno } from "./refuerzo";
-import { BONO_BLINDAJE, porPuerto } from "./dinamicas";
+import { alConquistar, blindado, porPuerto } from "./dinamicas";
 
 /** Ventana del defensor para elegir dados con `defender-chooses` (SPEC-REG-001 §5.2). */
 const VENTANA_DEFENSA_MS = 5000;
@@ -93,6 +93,7 @@ function validarTerritorios(
   if (origen.armies < 2) return "INSUFFICIENT_ARMIES";
   if (!isAdjacent(state, from, to) && !porPuerto(state, p, from, to)) return "NOT_ADJACENT";
   if (destino.owner === p || destino.owner === null) return "INVALID_TERRITORY";
+  if (blindado(state, to)) return "INVALID_TERRITORY";
   return null;
 }
 
@@ -120,11 +121,7 @@ function aplicarTirada(
 ): Resultado {
   const origen = state.territories[from] as Territorio;
   const destino = state.territories[to] as Territorio;
-  const blindado = state.dynamics?.shields[destino.owner ?? ""] === to;
-  const defensa = blindado
-    ? dadosDefensor.map((d) => Math.min(6, d + BONO_BLINDAJE))
-    : dadosDefensor;
-  const { attackerLosses, defenderLosses } = resolveBattle(dadosAtacante, defensa);
+  const { attackerLosses, defenderLosses } = resolveBattle(dadosAtacante, dadosDefensor);
   const s: GameState = {
     ...state,
     territories: {
@@ -141,8 +138,7 @@ function aplicarTirada(
       from,
       to,
       attackerDice: ordenados(dadosAtacante),
-      defenderDice: ordenados(defensa),
-      ...(blindado ? { shielded: true } : {}),
+      defenderDice: ordenados(dadosDefensor),
       attackerLosses,
       defenderLosses,
     },
@@ -160,16 +156,11 @@ function conquistar(state: GameState, from: TerritoryId, to: TerritoryId, min: n
   const anterior: PlayerId | "neutral" = destino.owner ?? "neutral";
   const origen = state.territories[from] as Territorio;
   let s: GameState = {
-    ...state,
+    ...alConquistar(state, to),
     territories: { ...state.territories, [to]: { owner: atacante, armies: 0 } },
     pendingConquestMove: { from, to, min, max: origen.armies - 1 },
     conqueredThisTurn: true,
   };
-  if (s.dynamics && s.dynamics.shields[anterior] === to) {
-    const shields = { ...s.dynamics.shields };
-    delete shields[anterior];
-    s = { ...s, dynamics: { ...s.dynamics, shields } };
-  }
   const events: GameEvent[] = [
     { type: "TERRITORY_CONQUERED", territory: to, by: atacante, from: anterior },
   ];
@@ -215,10 +206,14 @@ function pausarReloj(state: GameState, ms: number): GameState {
     : { ...state, turnDeadline: state.turnDeadline + ms };
 }
 
-/** Un ataque a una costa no vecina sale por el puerto: en el turno solo vale ese destino. */
+/** Un ataque a una costa no vecina sale por el puerto: en el turno, ese puerto ya no puede ir a otra. */
 function conDestinoDePuerto(state: GameState, from: TerritoryId, to: TerritoryId): GameState {
   if (!state.dynamics || isAdjacent(state, from, to)) return state;
-  return { ...state, dynamics: { ...state.dynamics, portTarget: to } };
+  const { portTargets } = state.dynamics;
+  return {
+    ...state,
+    dynamics: { ...state.dynamics, portTargets: { ...portTargets, [from]: to } },
+  };
 }
 
 // --- Manejadores ---

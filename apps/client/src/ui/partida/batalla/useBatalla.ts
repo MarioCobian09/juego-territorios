@@ -32,6 +32,9 @@ export function useBatalla(sesion: Sesion, visor: PlayerId) {
   const activa = useRef(false);
   const cola = useRef<Batalla[]>([]);
 
+  /** Ya no queda ninguna por ver: los bots del servidor pueden seguir (ADR-0048). */
+  const alAcabar = () => sesion.visto?.();
+
   /** Abre la animación (sin WebGL no hay: el mapa pasa directo al estado nuevo). */
   function abrir(
     resumen: ResumenTirada,
@@ -39,7 +42,7 @@ export function useBatalla(sesion: Sesion, visor: PlayerId) {
     defensor: PlayerId | "neutral" | null | undefined,
     estadoAntes: EstadoMapa,
   ): void {
-    if (!hayWebGL()) return;
+    if (!hayWebGL()) return alAcabar();
     const jugadores = sesion.vista(visor).publico.players;
     const jugadorAt = jugadores[atacante];
     const jugadorDef = defensor && defensor !== "neutral" ? jugadores[defensor] : undefined;
@@ -63,8 +66,10 @@ export function useBatalla(sesion: Sesion, visor: PlayerId) {
 
   function cerrar(): void {
     const siguiente = cola.current.shift();
+    const veia = activa.current;
     activa.current = siguiente !== undefined;
     setBatalla(siguiente ?? null);
+    if (veia && siguiente === undefined) alAcabar();
   }
 
   /** Cambiar de fase deja de mirar el combate: también se olvida lo que esperaba. */

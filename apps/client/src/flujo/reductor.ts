@@ -465,7 +465,7 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       }
       return soloUI(fijarCantidad(ui, paso, vista, () => evento.n));
     case "moverMinimo":
-      return soloUI(fijarCantidad(ui, paso, vista, (min) => min));
+      return soloUI(fijarCantidad(ui, paso, vista, (min) => Math.max(1, min)));
     case "moverMitad":
       return soloUI(fijarCantidad(ui, paso, vista, (_min, max) => Math.ceil(max / 2)));
     case "moverTodosMenosUno":
@@ -481,13 +481,15 @@ export function reducirUI(uiRecibido: EstadoUI, evento: EventoUI, vista: Vista):
       }
       if (paso.tipo === "mover-cantidad") {
         const count = cantidadActual(paso, ui, vista);
-        const existe = accionesDe(vista, "FORTIFY").some(
-          (a) => a.from === paso.origen && a.to === paso.destino,
-        );
-        if (count === null || !existe) return nada;
+        if (count === null) return nada;
+        // Sin cambios no se gasta el movimiento del turno: se vuelve a elegir.
+        if (count === 0) return soloUI({ ...ui, ...SIN_SELECCION, modo: "mover" });
+        const [from, to] = count > 0 ? [paso.origen, paso.destino] : [paso.destino, paso.origen];
+        const existe = accionesDe(vista, "FORTIFY").some((a) => a.from === from && a.to === to);
+        if (!existe) return nada;
         return {
           ui: { ...ui, ...SIN_SELECCION },
-          enviar: [{ type: "FORTIFY", from: paso.origen, to: paso.destino, count }],
+          enviar: [{ type: "FORTIFY", from, to, count: Math.abs(count) }],
         };
       }
       return nada;

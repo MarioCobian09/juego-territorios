@@ -1,12 +1,12 @@
-// «Preparación»: Rápida, Clásica o A mi manera; solo se ofrecen las opciones que sirven.
-import { useState } from "react";
+// «Preparación»: cada opción en su fila, siempre a la vista; solo salen las que sirven. «Rápida» y
+// «Clásica» no son otra opción: rellenan las filas (ADR-0048).
+import { useId } from "react";
 import type { GameConfig } from "@territorios/shared";
 import type { PresetId } from "../../sesion/local/preparacion";
 import {
   opcionesQueAplican,
   preparacionDe,
   TEXTO_PREPARACION,
-  type Preparacion,
 } from "../../sesion/comun/opcionesPartida";
 
 export interface CambioInicio {
@@ -24,23 +24,29 @@ export interface InicioProps {
   alCambiar(cambio: CambioInicio): void;
 }
 
-function Botones<T extends string>({
+function Fila<T extends string>({
   titulo,
+  detalle,
   nombre,
   valor,
   opciones,
   alCambiar,
 }: {
   titulo: string;
+  detalle?: string;
   nombre: string;
   valor: T;
   opciones: readonly (readonly [T, string])[];
   alCambiar(v: T): void;
 }) {
+  const id = useId();
   return (
-    <fieldset className="botones-opcion">
-      <legend>{titulo}</legend>
-      <div>
+    <div className="fila-opcion" role="radiogroup" aria-labelledby={id}>
+      <div className="fila-titulo">
+        <span id={id}>{titulo}</span>
+        {detalle && <small>{detalle}</small>}
+      </div>
+      <div className="fila-botones">
         {opciones.map(([v, texto]) => (
           <label key={v} className={v === valor ? "elegida" : ""}>
             <input
@@ -54,97 +60,98 @@ function Botones<T extends string>({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
+const ATAJOS = ["recommended", "official-2016"] as const;
+
 export function OpcionesInicio({ inicio, jugadores }: { inicio: InicioProps; jugadores: number }) {
   const { config, alElegir, alCambiar } = inicio;
-  const [abierta, setAbierta] = useState(false);
   const aplica = opcionesQueAplican(config.mode.type, jugadores);
   if (!aplica.colocacion) {
     return <p className="detalle">Reinos tiene su propia preparación: no hay nada que elegir.</p>;
   }
-  const elegida: Preparacion = abierta ? "propia" : preparacionDe(config);
+  const puesta = preparacionDe(config);
   return (
-    <>
-      <div className="tarjetas preparaciones">
-        {(Object.keys(TEXTO_PREPARACION) as Preparacion[]).map((p) => (
-          <label key={p} className={`tarjeta${p === elegida ? " elegida" : ""}`}>
+    <div className="opciones-inicio">
+      <div className="rellenar" role="radiogroup" aria-label="Rellenar como">
+        <span aria-hidden="true">Rellenar como</span>
+        {ATAJOS.map((p) => (
+          <label
+            key={p}
+            className={p === puesta ? "elegida" : ""}
+            title={TEXTO_PREPARACION[p].detalle}
+          >
             <input
               type="radio"
               name="preset"
               value={p}
-              checked={p === elegida}
-              onChange={() => {
-                setAbierta(p === "propia");
-                if (p !== "propia") alElegir(p);
-              }}
+              checked={p === puesta}
+              onChange={() => alElegir(p)}
             />
-            <span className="tarjeta-titulo">{TEXTO_PREPARACION[p].nombre}</span>
-            <span className="tarjeta-detalle">{TEXTO_PREPARACION[p].detalle}</span>
+            {TEXTO_PREPARACION[p].nombre}
           </label>
         ))}
       </div>
-      <Botones
-        titulo="Dinámicas de mapa (bomba, puerto y fortaleza)"
+      <h3>Cómo empieza</h3>
+      {aplica.territorios && (
+        <Fila
+          titulo="Territorios"
+          nombre="reparto"
+          valor={config.territoryDistribution}
+          opciones={[
+            ["random", "Al azar"],
+            ["draft", "Cada quien elige"],
+          ]}
+          alCambiar={(reparto) => alCambiar({ reparto })}
+        />
+      )}
+      {aplica.capital && (
+        <Fila
+          titulo="Capital"
+          nombre="capital"
+          valor={config.hqChoice ?? "secret"}
+          opciones={[
+            ["secret", "Cada quien elige"],
+            ["automatic", "Se elige sola"],
+          ]}
+          alCambiar={(capital) => alCambiar({ capital })}
+        />
+      )}
+      <Fila
+        titulo="Ejércitos iniciales"
+        nombre="colocacion"
+        valor={config.initialPlacement}
+        opciones={[
+          ["automatic", "Se ponen solos"],
+          ["one-by-one", "Por turnos"],
+          ["simultaneous", "A la vez, en secreto"],
+        ]}
+        alCambiar={(colocacion) => alCambiar({ colocacion })}
+      />
+      <h3>Durante la partida</h3>
+      <Fila
+        titulo="Lugares especiales"
+        detalle="Misiles, escudos, puertos, fábricas… al azar"
         nombre="dinamicas"
         valor={config.dynamics ? "si" : "no"}
         opciones={[
-          ["no", "Sin ellas"],
-          ["si", "Con dinámicas"],
+          ["no", "Ninguno"],
+          ["si", "Al azar"],
         ]}
         alCambiar={(v) => alCambiar({ dinamicas: v === "si" })}
       />
-      {elegida === "propia" && (
-        <div className="a-mi-manera">
-          {aplica.territorios && (
-            <Botones
-              titulo="Territorios"
-              nombre="reparto"
-              valor={config.territoryDistribution}
-              opciones={[
-                ["random", "Al azar"],
-                ["draft", "Cada quien elige"],
-              ]}
-              alCambiar={(reparto) => alCambiar({ reparto })}
-            />
-          )}
-          {aplica.capital && (
-            <Botones
-              titulo="Capital"
-              nombre="capital"
-              valor={config.hqChoice ?? "secret"}
-              opciones={[
-                ["secret", "La elijo"],
-                ["automatic", "Se elige sola"],
-              ]}
-              alCambiar={(capital) => alCambiar({ capital })}
-            />
-          )}
-          <Botones
-            titulo="Ejércitos iniciales"
-            nombre="colocacion"
-            valor={config.initialPlacement}
-            opciones={[
-              ["automatic", "Se ponen solos"],
-              ["one-by-one", "Por turnos"],
-              ["simultaneous", "A la vez, en secreto"],
-            ]}
-            alCambiar={(colocacion) => alCambiar({ colocacion })}
-          />
-          <Botones
-            titulo="Dados del defensor"
-            nombre="dados"
-            valor={config.defenderDice}
-            opciones={[
-              ["auto-max", "Siempre el máximo"],
-              ["defender-chooses", "El defensor elige"],
-            ]}
-            alCambiar={(dadosDefensor) => alCambiar({ dadosDefensor })}
-          />
-        </div>
-      )}
-    </>
+      <Fila
+        titulo="Dados del defensor"
+        nombre="dados"
+        valor={config.defenderDice}
+        opciones={[
+          ["auto-max", "Siempre el máximo"],
+          ["defender-chooses", "El defensor elige"],
+        ]}
+        alCambiar={(dadosDefensor) => alCambiar({ dadosDefensor })}
+      />
+    </div>
   );
 }

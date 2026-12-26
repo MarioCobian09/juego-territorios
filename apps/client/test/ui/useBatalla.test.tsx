@@ -6,7 +6,8 @@ import type { ResumenTirada } from "../../src/ui/partida/resumen";
 vi.mock("../../src/ui/partida/batalla/BatallaDados", () => ({ hayWebGL: () => true }));
 import { useBatalla } from "../../src/ui/partida/batalla/useBatalla";
 
-const sesion = { vista: () => ({ publico: { players: {} } }) } as unknown as Sesion;
+const visto = vi.fn();
+const sesion = { vista: () => ({ publico: { players: {} } }), visto } as unknown as Sesion;
 const tirada = (dado: number): ResumenTirada => ({
   origen: "a",
   destino: "b",
@@ -44,6 +45,18 @@ describe("useBatalla: tiradas seguidas", () => {
     expect(b.ahora()).toBeNull();
     b.abrir(3);
     expect(b.ahora()).toBe(3);
+  });
+
+  it("avisa de que ya se vio todo solo al acabar la última (el bot del servidor espera)", () => {
+    visto.mockClear();
+    const b = montar();
+    b.cerrarTodo(); // cambiar de fase sin ninguna abierta no dice nada
+    b.abrir(1);
+    b.abrir(2);
+    b.cerrar();
+    expect(visto).not.toHaveBeenCalled();
+    b.cerrar();
+    expect(visto).toHaveBeenCalledTimes(1);
   });
 
   it("no acumula retraso y al cambiar de fase se olvida lo que esperaba", () => {

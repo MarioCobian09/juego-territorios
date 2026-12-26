@@ -9,3 +9,5 @@ Opción al crear la partida («Dinámicas de mapa»), apagada por defecto. No ap
 - **Fortaleza:** quien controla una zona completa puede blindar un territorio propio. Hasta que empiece su turno, quien lo defienda suma 1 a cada dado (tope 6). Se pierde si lo conquistan.
 
 Motor en `packages/shared/src/engine/dinamicas.ts`; los bots usan las tres. Cómo se ven en el mapa: ADR-0046. Los botones de bomba y blindaje solo aparecen cuando se pueden usar.
+
+**Sustituido por ADR-0049** (lugares especiales al azar).

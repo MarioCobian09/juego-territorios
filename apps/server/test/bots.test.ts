@@ -1,8 +1,25 @@
 // Bots del núcleo (Fase 2, Tarea 5, D7): juegan con `botAction`, 700 ms de pausa, RNG propio.
 import { describe, expect, it } from "vitest";
-import { applyAction, type ApplyResult, type GameEvent } from "@territorios/shared";
+import {
+  applyAction,
+  createRng,
+  nextActors,
+  type ApplyResult,
+  type GameEvent,
+} from "@territorios/shared";
+import { ESPERA_DADOS_MS } from "../src/rooms/plazos";
 import type { Motor } from "../src/rooms/tipos";
-import { SIN_LIMITE, arrancar, eventosDe, estadoCompleto, montar, type Montaje } from "./ayudas";
+import {
+  SIN_LIMITE,
+  accion,
+  arrancar,
+  connDe,
+  estadoCompleto,
+  eventosDe,
+  jugadaDe,
+  montar,
+  type Montaje,
+} from "./ayudas";
 
 const CONFIG = {
   mapId: "prueba",
@@ -111,6 +128,56 @@ describe("bots", () => {
     const saltos = instantes.slice(1).map((t, i) => t - (instantes[i] as number));
     // Nunca menos de 700 ms entre dos jugadas de bots (el ausente va a 5 s).
     expect(Math.min(...saltos)).toBeGreaterThanOrEqual(700);
+  });
+
+  describe("tras atacar a un humano espera a que vea los dados (ADR-0048)", () => {
+    /** Avanza hasta que un bot ataca a j1 y su turno sigue; devuelve la sala en ese instante. */
+    function trasUnAtaque(): Montaje {
+      const m = montar({
+        config: { ...CONFIG, initialPlacement: "one-by-one", turnTimerSeconds: null },
+        limite: SIN_LIMITE,
+      });
+      arrancar(m, 1, 2);
+      const conn = connDe("j1");
+      const rng = createRng(5);
+      for (let i = 0; i < 20_000; i++) {
+        m.salida.limpiar();
+        m.reloj.avanzar(100);
+        const s = m.nucleo.instantanea().estado;
+        const ataque = eventosDe(m, conn).some(
+          (e) => e.type === "BATTLE_RESOLVED" && e.defender === "j1",
+        );
+        if (ataque && s.players[s.currentPlayer ?? ""]?.isBot) return m;
+        if (nextActors(estadoCompleto(m)).includes("j1"))
+          m.nucleo.recibir(conn, accion(9000 + i, jugadaDe(m, conn, "j1", rng)));
+      }
+      throw new Error("ningún bot atacó a j1");
+    }
+    const hastaLaSiguiente = (m: Montaje): number => {
+      const { seq } = m.nucleo.instantanea();
+      const t0 = m.reloj.ahora();
+      while (m.nucleo.instantanea().seq === seq) m.reloj.avanzar(50);
+      return m.reloj.ahora() - t0;
+    };
+
+    it("si el humano no dice nada, espera lo que duran", () => {
+      const ms = hastaLaSiguiente(trasUnAtaque());
+      expect(ms).toBeGreaterThan(ESPERA_DADOS_MS);
+      expect(ms).toBeLessThan(ESPERA_DADOS_MS + 3000);
+    });
+
+    it("en cuanto avisa de que ya los vio, sigue", () => {
+      const m = trasUnAtaque();
+      m.reloj.avanzar(2000);
+      m.nucleo.recibir("c1", { type: "seen", seq: m.nucleo.instantanea().seq });
+      expect(hastaLaSiguiente(m)).toBeLessThan(2000);
+    });
+
+    it("si no está mirando, no lo espera", () => {
+      const m = trasUnAtaque();
+      m.nucleo.recibir("c1", { type: "presence", visible: false });
+      expect(hastaLaSiguiente(m)).toBeLessThan(2000);
+    });
   });
 
   it("una jugada de bot rechazada se registra y se sustituye por applyTimeout: la partida no se atasca", () => {

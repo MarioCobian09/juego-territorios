@@ -156,7 +156,7 @@ describe("MapView: pintado", () => {
     ).toBe("6");
   });
 
-  it("ADR-0046: lo blindado lleva su placa, y arsenal y puerto se construyen en el mapa", () => {
+  it("ADR-0046: lo blindado lleva su placa, y los lugares se construyen en el mapa", () => {
     const { rerender, container, onToque } = montar({
       a: { ...estadoBase["a"]!, blindado: true, lugar: "arsenal" },
       b: { ...estadoBase["b"]!, lugar: "puerto" },

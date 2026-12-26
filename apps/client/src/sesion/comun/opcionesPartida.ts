@@ -15,7 +15,7 @@ export const TEXTO_PREPARACION: Record<Preparacion, { nombre: string; detalle: s
     nombre: "Clásica",
     detalle: "Como en la mesa: eligen territorios y el defensor decide cuántos dados tira.",
   },
-  propia: { nombre: "A mi manera", detalle: "Elige cada paso." },
+  propia: { nombre: "Personalizada", detalle: "Elegida opción por opción." },
 };
 
 export const INFO_MODO: Record<
@@ -90,7 +90,7 @@ export function pasosDeInicio(c: GameConfig, jugadores: number): string[] {
         ? "Colocan sus ejércitos a la vez, en secreto"
         : "Colocan sus ejércitos por turnos",
     ...(cuartel ? ["Se revelan las capitales"] : []),
-    ...(c.dynamics ? ["Aparecen el arsenal y el puerto en el mapa"] : []),
+    ...(c.dynamics ? ["Se sortean los lugares especiales del mapa"] : []),
     "Empieza el primer turno",
   ];
 }

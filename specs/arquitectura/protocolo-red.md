@@ -237,3 +237,9 @@ Con `config.dynamics`: estado público `dynamics`, acciones `BOMB` y `SHIELD` (`
 | 2026-12-12 | Acción `UNPLACE` (no la lista `validActions`; lo retirable va en `setupHidden`, que ahora también se llena en la colocación por turnos) y evento `ARMIES_REMOVED` (no se emite en la simultánea). Un `sync` idéntico al estado que ya tiene el cliente no reinicia nada (ADR-0029). |
 | 2026-12-13 | Votación sobre un ausente (ADR-0031): acción `VOTE_ABSENT { player, choice: "bot" \| "skip" }` (no la lista `validActions`; la atiende el servidor en cualquier turno), evento `PLAYER_SUBSTITUTED` y campos `substitute` y `absences` |
 | 2026-12-15 | Mensaje `chat` en los dos sentidos y `round` en el estado público (ADR-0033). |
+
+## Lugares especiales y presencia (ADR-0048, ADR-0049)
+
+- Acciones: `BOMB { territory, from? }` y `SHIELD { territory }`.
+- Eventos: `BOMB_GRANTED`, `TROOPS_PRODUCED`, `BOMB_DROPPED`, `SHIELD_RAISED`.
+- Mensajes del cliente: `seen { seq }` (ya vio hasta ahí; los bots siguen) y `presence { visible }` (dejó de mirar o volvió).

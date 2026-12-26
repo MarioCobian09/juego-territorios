@@ -19,7 +19,7 @@ import { necesitaRelevo, humanoQueDecide } from "../../flujo/relevo";
 import { resaltados } from "../../flujo/resaltados";
 import { reducirUI } from "../../flujo/reductor";
 import { crearEstadoUI, type EstadoUI, type EventoUI } from "../../flujo/tipos";
-import { MapView, type CamaraControl } from "../../mapa/MapView";
+import { MapView, type CamaraControl, type Flotante } from "../../mapa/MapView";
 import type { Flecha } from "../../mapa/flechas";
 import { useApp, type DatosPartida } from "../../estado/app";
 import type { OpcionesJugarBots } from "../../sesion/local/SesionLocal";
@@ -33,6 +33,7 @@ import { Tutorial } from "../tutorial/Tutorial";
 import { leccionDePaso } from "../tutorial/lecciones";
 import { aprender } from "../tutorial/memoria";
 import { continentesDelMapa } from "../../sesion/comun/continentes";
+import { ESPERA_TRASLADO_MS } from "../../sesion/comun/presentacion";
 import { BarraZonas } from "./BarraZonas";
 import { estadoPorZonas } from "./zonas";
 import { marcarMisionVista, misionVista } from "./mision/memoriaMision";
@@ -55,9 +56,12 @@ import { CalculoEjercitos, type FilaCalculo } from "./CalculoEjercitos";
 import { ConfirmarPais, RuedaPais } from "./RuedaPais";
 import { COLOR_NEUTRAL, infoColor } from "../colores";
 import { sonar } from "../../audio/efectos";
-import { ultimoCambioTurno } from "./cambioTurno";
+import { primerTurno, ultimoCambioTurno } from "./cambioTurno";
+import { mapaInicio } from "./inicio/mapaInicio";
+import { PresentacionInicio } from "./inicio/PresentacionInicio";
+import { usePresentacion } from "./inicio/usePresentacion";
 import { useSiluetasCartas } from "./cartas/siluetasCartas";
-import { estadoMapa, resaltarPelea } from "./estadoMapa";
+import { estadoMapa, estadoPoder, resaltarPelea } from "./estadoMapa";
 import { FranjaCombate } from "./FranjaCombate";
 import { FuerzasCombate } from "./FuerzasCombate";
 import { PanelAjustes } from "./PanelAjustes";
@@ -71,13 +75,26 @@ import { PanelAcciones, type ExtrasPanel } from "./PanelAcciones";
 import { PanelCartas } from "./PanelCartas";
 import { IconoHud } from "../iconos/IconoHud";
 import { EsperaPreparacion } from "./EsperaPreparacion";
-import { EstadisticasDePartida } from "./EstadisticasDePartida";
 import { SeccionPartida, textoTiempo } from "./SeccionPartida";
+import { NOTICIA_MS, useAvisosConexion } from "./useAvisosConexion";
 import { VotacionAusente } from "./VotacionAusente";
 import { PanelJugadores } from "./PanelJugadores";
 import { PanelBonos } from "./PanelBonos";
-import { Dinamicas } from "./Dinamicas";
-import { ultimaDinamica, vaPorMar } from "./dinamicasMapa";
+import { Apuntado, BarraPoderes } from "./BarraPoderes";
+import {
+  AL_APUNTAR,
+  poderDelLugar,
+  poderesDe,
+  proteccion,
+  puertoHacia,
+  textoDelLugar,
+  trasElMisil,
+  usable,
+  EXPLICACION,
+  type NombrePoder,
+  type PoderUsable,
+} from "./poderes";
+import { ultimaDinamica, ultimoTraslado, vaPorMar } from "./dinamicasMapa";
 import { PanelMision } from "./PanelMision";
 import { Plazo } from "./Plazo";
 import { Registro } from "./Registro";
@@ -126,8 +143,12 @@ function useEsAncha(): boolean {
   );
 }
 
-/** Cuánto se queda a la vista una noticia del servidor. */
-const NOTICIA_MS = 4500;
+/** Hacia dónde van las tropas según el reparto elegido (0: no se mueve nada). */
+function flechaMovida({ origen, destino }: { origen: string; destino: string }, n: number) {
+  if (n === 0) return [];
+  const [desde, hasta] = n > 0 ? [origen, destino] : [destino, origen];
+  return [{ desde, hasta, tipo: "movida" as const }];
+}
 
 export function Partida({ opcionesBots, antiReboteMs = 300 }: PartidaProps = {}) {
   const sesion = useApp((s) => s.sesion);
@@ -212,7 +233,6 @@ function PartidaActiva({
   const [confirmado, setConfirmado] = useState<PlayerId | null>(null);
   const [panel, setPanel] = useState<PanelLateral | null>(null);
   const [ajustes, setAjustes] = useState(false);
-  const [verEstadisticas, setVerEstadisticas] = useState(false);
   /** Vista de zonas (el mapa pintado por bono) y la zona elegida en ella. */
   const [zonas, setZonas] = useState<{ elegida: string | null } | null>(null);
   const listaZonas = useMemo(() => continentesDelMapa(partida.mapa), [partida.mapa]);
@@ -222,6 +242,23 @@ function PartidaActiva({
   const [, setCartaGuardada] = useState<string | null>(null);
   const remota = comoRemota(sesion);
   const chat = useChatNuevo(remota, panel === "chat");
+  /** Poder que se está apuntando en el mapa (ADR-0048), el objetivo ya tocado y el arsenal elegido. */
+  const [apuntando, setApuntando] = useState<{
+    nombre: PoderUsable;
+    objetivo: string | null;
+    desde?: string | undefined;
+  } | null>(null);
+  /** Aviso corto sobre los poderes: `donde` parpadea en el mapa y, con `foco`, la cámara va allí. */
+  const [nota, setNota] = useState<{
+    texto: string;
+    donde?: readonly string[];
+    foco?: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (nota === null) return;
+    const id = window.setTimeout(() => setNota(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [nota]);
   /** Nombres de los territorios sobre el mapa (apagados de entrada: se ven feos al acercar). */
   const [verNombres, setVerNombres] = useState(false);
   /** Paso en el que el jugador invirtió la visibilidad por defecto del menú de acciones. */
@@ -286,8 +323,26 @@ function PartidaActiva({
     : (vista.publico.currentPlayer ?? visor);
   // Cambio de turno: la franja del jugador que empieza (y la carta que ganó el anterior, ADR-0030). El
   // turno con el que se abre la pantalla no se anuncia.
-  const cambio = useMemo(() => ultimoCambioTurno(registro), [registro]);
+  const cambio = useMemo(
+    () => ultimoCambioTurno(registro) ?? primerTurno(vista.publico),
+    [registro, vista],
+  );
   const [turnoVisto, setTurnoVisto] = useState(() => cambio?.clave ?? null);
+  // Las tropas que movió quien termina se ven llegar antes de anunciar al siguiente.
+  const traslado = useMemo(() => ultimoTraslado(registro, vista), [registro, vista]);
+  const [trasladoVisto, setTrasladoVisto] = useState(() => traslado?.clave ?? null);
+  const claveTraslado =
+    traslado !== null && traslado.clave !== trasladoVisto && !fin && hayTransicion()
+      ? traslado.clave
+      : null;
+  const trasladando = claveTraslado !== null;
+  // La presentación del principio (ADR-0050); al acabar se anuncia quién empieza.
+  const [mapaCargado, setMapaCargado] = useState(false);
+  const { ahora: presentacion, saltar: saltarPresentacion } = usePresentacion(
+    vista.publico,
+    { tapada: relevo, lista: mapaCargado },
+    () => setTurnoVisto(null),
+  );
   const origenes = useMemo(() => origenesDeAtaque(registro), [registro]);
   const canje = useMemo(() => ultimoCanje(registro), [registro]);
   const [canjeVisto, setCanjeVisto] = useState(() => canje?.clave ?? null);
@@ -363,6 +418,8 @@ function PartidaActiva({
     }
   }, [contadorEventos, registro, visor, vista]);
 
+  useAvisosConexion(vista.publico, visor, setNoticia);
+
   const finalizada = registro[registro.length - 1];
   const gane = finalizada?.type === "GAME_OVER" && finalizada.winner === visor;
 
@@ -414,6 +471,14 @@ function PartidaActiva({
     },
   });
   const hayBatalla = batalla !== null;
+  // Poderes (ADR-0048): los de quien mira, y el que esté apuntando en el mapa.
+  const poderes =
+    !espectador && !fin && (remoto || humano === visor) ? poderesDe(vista, nombres.territorio) : [];
+  const poderApuntado =
+    apuntando && !hayBatalla && !relevo
+      ? poderes.find((p) => p.nombre === apuntando.nombre && p.estado === "listo")
+      : undefined;
+  const mira = apuntando && poderApuntado ? { ...poderApuntado, nombre: apuntando.nombre } : null;
   // Una batalla se ve siempre con el mapa normal.
   const viendoZonas = zonas !== null && !hayBatalla && !fin;
   // Las cartas y la misión son privadas: solo con un humano al mando (o si es el único humano).
@@ -461,6 +526,13 @@ function PartidaActiva({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fin, hayBatalla, irAResultados]);
 
+  const trasladoTapado = hayBatalla || relevo || zonas !== null || mision !== null;
+  useEffect(() => {
+    if (claveTraslado === null || trasladoTapado) return;
+    const id = window.setTimeout(() => setTrasladoVisto(claveTraslado), dur(ESPERA_TRASLADO_MS));
+    return () => window.clearTimeout(id);
+  }, [claveTraslado, trasladoTapado]);
+
   // Dados rotos en la tirada que se está viendo: los números del combate bajan con cada uno.
   const [bajas, setBajas] = useState({ clave: 0, a: 0, d: 0 });
   // Lo que hacen los demás (bots; en línea, también los otros jugadores): la flecha con la mira de
@@ -468,10 +540,11 @@ function PartidaActiva({
   const deBot = ataqueBot(registro, (p) => p !== humano);
   const { publico: p0 } = vista;
   const fuerzas = useMemo(() => fuerzasDe(p0), [p0]);
-  useAmbiente(fuerzas, p0.currentPlayer ?? visor, p0.status !== "IN_TURN" || (p0.round ?? 1) < 2);
+  // Neutra en la preparación y en la primera ronda (`round` cuenta las rondas ya completas).
+  useAmbiente(fuerzas, p0.currentPlayer ?? visor, p0.status !== "IN_TURN" || (p0.round ?? 0) < 1);
   useSonidos({
     fase: etapaDePaso(paso, vista.publico.phase).actual,
-    menuAbierto: panel !== null || ajustes || verEstadisticas,
+    menuAbierto: panel !== null || ajustes,
     luchando: batalla !== null || ataqueAuto !== null,
     deBot,
   });
@@ -630,11 +703,60 @@ function PartidaActiva({
   }
 
   /** Abre la vista de zonas (o cambia la elegida). */
+  function usarPoder(nombre: PoderUsable, objetivo: string): void {
+    setApuntando(null);
+    setNota(null);
+    if (nombre === "puerto") {
+      const puerto = puertoHacia(vista, objetivo);
+      if (puerto === null) return;
+      // Desde aquí es un ataque como otro cualquiera: origen el puerto, destino la costa tocada.
+      despachar({ tipo: "cancelar" });
+      despachar({ tipo: "tocarTerritorio", id: puerto });
+      despachar({ tipo: "tocarTerritorio", id: objetivo });
+      return;
+    }
+    const r = sesion.enviar(
+      visor,
+      nombre === "misil"
+        ? { type: "BOMB", territory: objetivo, ...(salida !== null ? { from: salida } : {}) }
+        : { type: "SHIELD", territory: objetivo },
+    );
+    if (!r.ok) setAviso("La jugada no se pudo aplicar. Inténtalo de nuevo.");
+  }
+
+  /** Empieza a apuntar (`desde`: el arsenal tocado en el mapa) o, si no se puede, dice por qué. */
+  function pulsarPoder(nombre: NombrePoder, desde?: string): void {
+    const p = poderes.find((x) => x.nombre === nombre);
+    if (!p) return;
+    sonar("toque");
+    if (p.estado !== "listo" || !usable(nombre)) {
+      setApuntando(null);
+      setNota({
+        texto: p.motivo,
+        donde: p.protege ?? p.lugares,
+        foco: p.protege !== undefined,
+      });
+      return;
+    }
+    setNota(null);
+    setApuntando(
+      apuntando?.nombre === nombre && desde === undefined
+        ? null
+        : { nombre, objetivo: null, desde },
+    );
+  }
+
   function verZona(id: string | null): void {
     aprender("zonas");
+    setApuntando(null);
     setPanel(null);
     setMision(null);
     setZonas({ elegida: id });
+  }
+
+  /** Cambia el objetivo sin dejar de apuntar. */
+  function apuntar(objetivo: string | null): void {
+    setApuntando((a) => a && { ...a, objetivo });
   }
 
   function alToque(id: string | null): void {
@@ -648,6 +770,19 @@ function PartidaActiva({
       setZonas({ elegida: z === zonas?.elegida ? null : z });
       return;
     }
+    if (mira) {
+      if (id !== null && mira.objetivos.includes(id)) {
+        sonar("toque");
+        if (mira.nombre === "puerto") usarPoder("puerto", id);
+        else apuntar(id);
+        return;
+      }
+      const porque = id !== null && mira.nombre === "misil" ? proteccion(vista, id, "misil") : null;
+      if (porque !== null) setNota({ texto: porque });
+      else if (elegido !== null) apuntar(null);
+      else setApuntando(null);
+      return;
+    }
     if (id === null) {
       despachar({ tipo: "tocarTerritorio", id: null });
       return;
@@ -658,12 +793,19 @@ function PartidaActiva({
     if (r === "elegible" || r === "destino" || quitable) {
       sonar("toque");
       despachar({ tipo: "tocarTerritorio", id });
+    } else {
+      // Tocar un sitio en el que no se puede jugar: si está protegido, o qué lugar especial es.
+      const lugar = poderDelLugar(vista, id);
+      const texto =
+        proteccion(vista, id, "ataque") ??
+        (lugar === null ? null : `${textoDelLugar(vista, id)}. ${EXPLICACION[lugar]}`);
+      if (texto !== null) setNota({ texto });
     }
   }
 
   const cancelar = (): void => {
     if (ajustes) setAjustes(false);
-    if (verEstadisticas) setVerEstadisticas(false);
+    else if (mira) setApuntando(null);
     else if (viendoZonas) setZonas(null);
     else if (viendoMision) setMision(null);
     else if (panel !== null) setPanel(null);
@@ -671,6 +813,12 @@ function PartidaActiva({
     else if (paso.tipo.startsWith("ataque-") || paso.tipo.startsWith("mover-")) {
       despachar({ tipo: "cancelar" }); // lo mismo que el botón «Cancelar» del panel
     } else despachar({ tipo: "tocarTerritorio", id: null });
+  };
+
+  /** ✕ sobre el territorio: se deja de mover y se vuelve a elegir de dónde salen. */
+  const cancelarMover = (): void => {
+    despachar({ tipo: "cancelar" });
+    despachar({ tipo: "elegirMoverTropas" });
   };
 
   /** Suma o resta 1 al contador enfocado según el paso (colocar, mover tropas, conquista o «hasta quedarme»). */
@@ -692,6 +840,8 @@ function PartidaActiva({
   const avisoRobo = !remoto && robo !== null && humanos.length > 1;
   function manejadoresActuales(): ManejadoresAtajos {
     if (avisoRobo) return { principal: () => principal.current?.() };
+    if (presentacion && !relevo)
+      return { principal: saltarPresentacion, cancelar: saltarPresentacion };
     return relevo || fin
       ? {}
       : {
@@ -954,7 +1104,7 @@ function PartidaActiva({
             ? [{ desde: paso.origen, hasta: hover.id, tipo: "mueve" as const }]
             : []
           : paso.tipo === "mover-cantidad"
-            ? [{ desde: paso.origen, hasta: paso.destino, tipo: "movida" as const }]
+            ? flechaMovida(paso, cantidadActual(paso, ui, vista) ?? 0)
             : [];
   // Desde el puerto a una costa lejana no hay flecha: zarpa un barco (ADR-0046).
   const flechas: Flecha[] = flechasPlanas.map((f) =>
@@ -970,15 +1120,41 @@ function PartidaActiva({
   const rival =
     parAtaque && duenoRival && duenoRival !== "neutral" ? publico.players[duenoRival] : undefined;
 
+  const elegido =
+    mira && apuntando?.objetivo && mira.objetivos.includes(apuntando.objetivo)
+      ? apuntando.objetivo
+      : null;
+  /** El objetivo que se enseña: el tocado o, con ratón, el que está bajo el cursor. */
+  const previsto = elegido ?? (hover && mira?.objetivos.includes(hover.id) ? hover.id : null);
+  /** De dónde sale: el arsenal tocado (o el primero cargado) o el puerto que llega a esa costa. */
+  const salida =
+    mira === null || mira.nombre === "escudo"
+      ? null
+      : mira.nombre === "puerto"
+        ? previsto !== null
+          ? puertoHacia(vista, previsto)
+          : null
+        : (mira.listos.find((t) => t === apuntando?.desde) ?? mira.listos[0] ?? null);
+
   // Mapa de la pelea: el de antes de la tirada, con solo los dos territorios en color.
   const base = batalla?.estadoAntes ?? estado;
-  const estadoVisible = viendoZonas
-    ? estadoPorZonas(base, listaZonas, zonas.elegida)
-    : viendoMision
-      ? estadoMision(base, infoMision, mision.elegida)
-      : parAtaque && (luchando || esperandoDefensa)
-        ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
-        : base;
+  const estadoVisible = presentacion
+    ? mapaInicio(base, publico, presentacion)
+    : mira
+      ? estadoPoder(
+          base,
+          mira.objetivos,
+          mira.nombre === "escudo" ? "elegible" : "objetivo",
+          elegido,
+          salida,
+        )
+      : viendoZonas
+        ? estadoPorZonas(base, listaZonas, zonas.elegida)
+        : viendoMision
+          ? estadoMision(base, infoMision, mision.elegida)
+          : parAtaque && (luchando || esperandoDefensa)
+            ? resaltarPelea(base, [parAtaque.origen, parAtaque.destino])
+            : base;
   // Zonas y misión: la cámara encuadra lo elegido dejando libre la franja de abajo.
   const bajo = ventanaAlto <= 500;
   const franja = (inf: number) => ({ x: 30, sup: bajo ? 72 : 96, inf });
@@ -1003,7 +1179,17 @@ function PartidaActiva({
             margen: aireZonas,
             sinCopia: true,
           }
-      : enfoque3d;
+      : nota?.foco && nota.donde
+        ? {
+            clave: `nota-${nota.donde.join()}`,
+            foco: nota.donde,
+            inclinacion: 0,
+            margen: franja(60),
+            sinCopia: true,
+          }
+        : mira
+          ? null
+          : enfoque3d;
   const zonasDeMision = viendoMision
     ? infoMision.partes
         .filter((p) => p.zona !== null && (mision.elegida === null || p.id === mision.elegida))
@@ -1021,13 +1207,18 @@ function PartidaActiva({
     color: base[id]?.color ?? COLOR_NEUTRAL,
   });
   const enTransicion =
-    cambio !== null && cambio.clave !== turnoVisto && !batalla && !fin && hayTransicion();
-  // Bomba, misil y blindaje se ven con el mapa despejado: tras el aviso de turno y los dados.
-  const suceso = ultimaDinamica(registro, vista);
+    presentacion !== null ||
+    (cambio !== null && cambio.clave !== turnoVisto && !batalla && !fin && hayTransicion());
+  // Misiles, fábricas y escudos se ven con el mapa despejado: tras el aviso de turno y los dados.
+  const suceso = trasladando ? traslado : ultimaDinamica(registro, vista);
   const dinamica = suceso && {
     ...suceso,
     enEspera:
-      enTransicion || mostrandoCalculo || relevo || hayBatalla || viendoZonas || viendoMision,
+      relevo ||
+      hayBatalla ||
+      viendoZonas ||
+      viendoMision ||
+      (!trasladando && (enTransicion || mostrandoCalculo)),
   };
   const jugadorTransicion = (id: PlayerId): JugadorTransicion => {
     const j = publico.players[id];
@@ -1146,7 +1337,9 @@ function PartidaActiva({
       hover !== null && etiquetaOrigen === null && !batalla
       ? {
           color: colorTerritorio(hover.id),
-          texto: nombres.territorio(hover.id),
+          texto: [nombres.territorio(hover.id), textoDelLugar(vista, hover.id)]
+            .filter(Boolean)
+            .join(" · "),
           disponibles: null,
         }
       : eligiendo
@@ -1198,79 +1391,135 @@ function PartidaActiva({
   const superposicion =
     batalla || viendoZonas || viendoMision
       ? null
-      : eligiendo && ui.seleccion !== null
-        ? {
-            territorio: ui.seleccion,
-            contenido: (
-              <ConfirmarPais
-                key={ui.seleccion}
-                titulo={paso.tipo === "reclamar" ? "Elegir este territorio" : "Elegir este cuartel"}
-                onConfirmar={() => despachar({ tipo: "confirmar" })}
-              />
-            ),
-          }
-        : movimiento && limMover
+      : mira
+        ? previsto !== null && mira.nombre !== "puerto"
           ? {
-              territorio: movimiento.destino,
+              territorio: previsto,
               contenido: (
-                <RuedaPais
-                  color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                  total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
-                  todoAqui={false}
-                  puedeSubir={cantidadMover < limMover.max}
-                  puedeBajar={cantidadMover > limMover.min}
-                  onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
-                  onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
-                  onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
-                  onConfirmar={() => despachar({ tipo: "confirmarMover" })}
+                <Apuntado
+                  nombre={mira.nombre}
+                  resultado={
+                    mira.nombre === "misil"
+                      ? `${publico.territories[previsto]?.armies ?? 0} → ${trasElMisil(publico.territories[previsto]?.armies ?? 0)}`
+                      : "Nadie podrá atacarlo"
+                  }
+                  elegido={elegido !== null}
+                  onSi={() => usarPoder(mira.nombre, previsto)}
+                  onNo={() => apuntar(null)}
                 />
               ),
             }
-          : conquista
+          : null
+        : eligiendo && ui.seleccion !== null
+          ? {
+              territorio: ui.seleccion,
+              contenido: (
+                <ConfirmarPais
+                  key={ui.seleccion}
+                  titulo={
+                    paso.tipo === "reclamar" ? "Elegir este territorio" : "Elegir este cuartel"
+                  }
+                  onConfirmar={() => despachar({ tipo: "confirmar" })}
+                />
+              ),
+            }
+          : movimiento && limMover
             ? {
-                territorio: conquista.to,
+                territorio: movimiento.destino,
                 contenido: (
                   <RuedaPais
                     color={activo ? infoColor(activo.color).css : "#4aa3e8"}
-                    total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                    total={(publico.territories[movimiento.destino]?.armies ?? 0) + cantidadMover}
                     todoAqui={false}
-                    puedeSubir={cantidadConquista < conquista.max}
-                    puedeBajar={cantidadConquista > conquista.min}
-                    onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })}
-                    onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })}
-                    onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                    puedeSubir={cantidadMover < limMover.max}
+                    puedeBajar={cantidadMover > limMover.min}
+                    onSubir={() => despachar({ tipo: "elegirCantidad", n: cantidadMover + 1 })}
+                    onBajar={() => despachar({ tipo: "elegirCantidad", n: cantidadMover - 1 })}
+                    onTodos={() => despachar({ tipo: "elegirCantidad", n: limMover.max })}
                     onConfirmar={() => despachar({ tipo: "confirmarMover" })}
+                    onCancelar={cancelarMover}
                   />
                 ),
               }
-            : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+            : conquista
               ? {
-                  territorio: idRueda,
+                  territorio: conquista.to,
                   contenido: (
                     <RuedaPais
-                      color={
-                        esNeutralRueda
-                          ? "#8e98a3"
-                          : activo
-                            ? infoColor(activo.color).css
-                            : "#4aa3e8"
+                      color={activo ? infoColor(activo.color).css : "#4aa3e8"}
+                      total={(publico.territories[conquista.to]?.armies ?? 0) + cantidadConquista}
+                      todoAqui={false}
+                      puedeSubir={cantidadConquista < conquista.max}
+                      puedeBajar={cantidadConquista > conquista.min}
+                      onSubir={() =>
+                        despachar({ tipo: "elegirCantidad", n: cantidadConquista + 1 })
                       }
-                      total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
-                      todoAqui={
-                        restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
+                      onBajar={() =>
+                        despachar({ tipo: "elegirCantidad", n: cantidadConquista - 1 })
                       }
-                      puedeSubir={restoRueda > 0}
-                      puedeBajar={valorRueda > 0}
-                      onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
-                      onBajar={() => despachar({ tipo: "restar", id: idRueda })}
-                      onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                      onTodos={() => despachar({ tipo: "elegirCantidad", n: conquista.max })}
+                      onConfirmar={() => despachar({ tipo: "confirmarMover" })}
                     />
                   ),
                 }
-              : null;
+              : ruedaAqui && idRueda !== null && !mostrandoCalculo && enColocacion
+                ? {
+                    territorio: idRueda,
+                    contenido: (
+                      <RuedaPais
+                        color={
+                          esNeutralRueda
+                            ? "#8e98a3"
+                            : activo
+                              ? infoColor(activo.color).css
+                              : "#4aa3e8"
+                        }
+                        total={(publico.territories[idRueda]?.armies ?? 0) + pendienteRueda}
+                        todoAqui={
+                          restoRueda === 0 && valorRueda > 0 && estado[idRueda]?.todoAqui === true
+                        }
+                        puedeSubir={restoRueda > 0}
+                        puedeBajar={valorRueda > 0}
+                        onSubir={() => despachar({ tipo: "sumar", id: idRueda })}
+                        onBajar={() => despachar({ tipo: "restar", id: idRueda })}
+                        onTodos={() => despachar({ tipo: "todosAqui", id: idRueda })}
+                      />
+                    ),
+                  }
+                : null;
+
+  // Sobre tus arsenales y fortalezas listos: un atajo para apuntar.
+  const flotantes: Flotante[] =
+    mira || hayBatalla || viendoZonas || viendoMision || mostrandoCalculo || enTransicion
+      ? []
+      : poderes
+          .filter((p) => p.estado === "listo" && (p.nombre === "misil" || p.nombre === "escudo"))
+          .flatMap((p) => p.listos.map((territorio) => ({ territorio, nombre: p.nombre })))
+          .filter((f) => f.territorio !== superposicion?.territorio)
+          .map(({ territorio, nombre }) => {
+            const titulo = nombre === "misil" ? "Lanzar misil" : "Poner escudo";
+            return {
+              territorio,
+              contenido: (
+                <button
+                  type="button"
+                  className="poder poder-flotante"
+                  data-estado="listo"
+                  aria-label={titulo}
+                  title={titulo}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => pulsarPoder(nombre, territorio)}
+                >
+                  <IconoHud nombre={nombre} />
+                </button>
+              ),
+            };
+          });
 
   return (
-    <main className={`pantalla partida${viendoZonas || viendoMision ? " viendo-zonas" : ""}`}>
+    <main
+      className={`pantalla partida${viendoZonas || viendoMision ? " viendo-zonas" : ""}${presentacion ? " presentando" : ""}`}
+    >
       <h1 className="solo-lector">Partida</h1>
       <GirarTelefono />
       {ataqueAuto && (
@@ -1351,7 +1600,16 @@ function PartidaActiva({
             alTerminar={() => setAvisoVisto(claveAviso)}
           />
         )}
-      {enTransicion && cambio && !cartelEliminado && (
+      {presentacion && (
+        <PresentacionInicio
+          presentacion={presentacion}
+          publico={publico}
+          estado={base}
+          yo={!espectador && (remoto || humanos.length === 1) ? visor : null}
+          alSaltar={saltarPresentacion}
+        />
+      )}
+      {enTransicion && !presentacion && !trasladando && cambio && !cartelEliminado && (
         <TransicionTurno
           key={cambio.clave}
           jugadores={publico.turnOrder.map(jugadorTransicion)}
@@ -1389,20 +1647,12 @@ function PartidaActiva({
           alTerminar={() => setCanjeVisto(canje.clave)}
         />
       )}
-      {verEstadisticas && (
-        <EstadisticasDePartida
-          sesion={sesion}
-          codigo={remoto ? codigoSala : null}
-          publico={publico}
-          alCerrar={() => setVerEstadisticas(false)}
-        />
-      )}
       {ajustes && (
         <PanelAjustes alCerrar={() => setAjustes(false)} alSalir={irAInicio}>
           {ajustesDePartida}
         </PanelAjustes>
       )}
-      {etiquetaOrigen !== null && (
+      {etiquetaOrigen !== null && mira === null && (
         <div className="etiquetas-ataque" aria-hidden="true">
           {/* La misma tarjeta que la de abajo al colocar (TarjetaInferior), en fila. */}
           <TarjetaInferior
@@ -1495,16 +1745,6 @@ function PartidaActiva({
         <button
           type="button"
           className="hud-boton cuadrado"
-          aria-label="Estadísticas"
-          title="Estadísticas"
-          aria-pressed={verEstadisticas}
-          onClick={() => setVerEstadisticas(true)}
-        >
-          <IconoHud nombre="estadisticas" activo={verEstadisticas} />
-        </button>
-        <button
-          type="button"
-          className="hud-boton cuadrado"
           aria-label="Nombres de territorios"
           title="Nombres de territorios"
           aria-pressed={verNombres}
@@ -1531,16 +1771,6 @@ function PartidaActiva({
               </span>
             )}
           </button>
-        )}
-        {!espectador && !hayBatalla && (remoto || humano === visor) && (
-          <Dinamicas
-            vista={vista}
-            nombres={nombres}
-            alElegir={(accion) => {
-              const r = sesion.enviar(visor, accion);
-              if (!r.ok) setAviso("La jugada no se pudo aplicar. Inténtalo de nuevo.");
-            }}
-          />
         )}
         <BotonVelocidad />
         {remoto && <Plazo sesion={sesion} pausado={hayBatalla} />}
@@ -1574,6 +1804,7 @@ function PartidaActiva({
         !ajustes &&
         !viendoZonas &&
         !viendoMision &&
+        !mira &&
         !cartaPendiente &&
         avisoPreparacion === null &&
         cartelEliminado === null && (
@@ -1678,11 +1909,13 @@ function PartidaActiva({
               estado={estadoVisible}
               onToque={alToque}
               onZona={verZona}
+              alCargar={() => setMapaCargado(true)}
               camaraRef={camara}
               misTerritorios={misTerritorios}
               mostrarNombres={verNombres}
               llenar={ancha}
               margenMar={0.3}
+              flotantes={flotantes}
               onHover={(id, circulo) => {
                 setHover(id === null ? null : { id, circulo });
                 // Al colocar, el − / + se muda al territorio bajo el cursor y se queda en él.
@@ -1690,6 +1923,7 @@ function PartidaActiva({
                   id !== null &&
                   id !== selRueda &&
                   !batalla &&
+                  !mira &&
                   !viendoZonas &&
                   !viendoMision &&
                   objetivosRueda.includes(id)
@@ -1698,7 +1932,22 @@ function PartidaActiva({
               }}
               superposicion={superposicion}
               enfoque3d={enfoque}
-              flechas={viendoZonas || viendoMision ? [] : flechas}
+              flechas={
+                mira
+                  ? salida !== null && previsto !== null
+                    ? [
+                        {
+                          desde: salida,
+                          hasta: previsto,
+                          tipo: "apunta" as const,
+                          porMar: vaPorMar(vista, salida, previsto),
+                        },
+                      ]
+                    : []
+                  : viendoZonas || viendoMision
+                    ? []
+                    : flechas
+              }
               zonasResaltadas={zonasDeMision}
               nombresDe={
                 viendoMision
@@ -1715,7 +1964,7 @@ function PartidaActiva({
               parpadeo={
                 mostrandoCalculo && filaCalculo !== null
                   ? (filasCalculo[filaCalculo]?.territorios ?? [])
-                  : []
+                  : (nota?.donde ?? [])
               }
               batalla={
                 batalla
@@ -1763,31 +2012,51 @@ function PartidaActiva({
               !viendoZonas &&
               !viendoMision &&
               !enTransicion &&
-              etiquetaOrigen === null && (
+              (etiquetaOrigen === null || mira !== null) && (
                 <TarjetaInferior
-                  color={tarjetaAbajo.color}
-                  texto={tarjetaAbajo.texto}
-                  disponibles={tarjetaAbajo.disponibles}
+                  color={mira ? activo.color : tarjetaAbajo.color}
+                  texto={mira ? AL_APUNTAR[mira.nombre] : tarjetaAbajo.texto}
+                  disponibles={mira ? null : tarjetaAbajo.disponibles}
                   retener={mostrandoCalculo}
                 />
               )}
-            {mostrandoCalculo && activo && !enTransicion && !cartaPendiente && !viendoMision && (
-              <CalculoEjercitos
-                key={claveCalculo}
-                titulo={
-                  paso.tipo === "inicio-turno" ? "Refuerzos del turno" : "Ejércitos iniciales"
-                }
-                filas={filasCalculo}
-                total={totalCalculo}
-                color={activo.color}
-                alFila={setFilaCalculo}
-                alTerminar={() => {
-                  if (claveCalculo !== null) setCalculoHecho((h) => new Set(h).add(claveCalculo));
-                  // Tras explicar de dónde salen los refuerzos se pasa directo a colocarlos.
-                  if (paso.tipo === "inicio-turno") despachar({ tipo: "empezarTurno" });
-                }}
-              />
-            )}
+            {!hayBatalla &&
+              !viendoZonas &&
+              !viendoMision &&
+              !mostrandoCalculo &&
+              !enTransicion &&
+              !cartaPendiente &&
+              panel === null && (
+                <BarraPoderes
+                  poderes={poderes}
+                  apuntando={mira?.nombre ?? null}
+                  nota={nota?.texto ?? null}
+                  alPulsar={pulsarPoder}
+                />
+              )}
+            {/* Con dados a la vista espera: aún se está viendo la última pelea del turno anterior. */}
+            {mostrandoCalculo &&
+              activo &&
+              !enTransicion &&
+              !hayBatalla &&
+              !cartaPendiente &&
+              !viendoMision && (
+                <CalculoEjercitos
+                  key={claveCalculo}
+                  titulo={
+                    paso.tipo === "inicio-turno" ? "Refuerzos del turno" : "Ejércitos iniciales"
+                  }
+                  filas={filasCalculo}
+                  total={totalCalculo}
+                  color={activo.color}
+                  alFila={setFilaCalculo}
+                  alTerminar={() => {
+                    if (claveCalculo !== null) setCalculoHecho((h) => new Set(h).add(claveCalculo));
+                    // Tras explicar de dónde salen los refuerzos se pasa directo a colocarlos.
+                    if (paso.tipo === "inicio-turno") despachar({ tipo: "empezarTurno" });
+                  }}
+                />
+              )}
           </div>
           <div className="partida-pie">
             <div

@@ -7,7 +7,7 @@ import { Carta } from "./cartas/Carta";
 import type { SiluetaCarta } from "./cartas/siluetasCartas";
 import "./transicion.css";
 
-/** Cuánto dura el premio de carta y el cambio de jugador (ms base). */
+/** Cuánto dura el premio de carta (solo la propia) y el cambio de jugador (ms base). */
 const PREMIO_MS = 2100;
 const TURNO_MS = 1500;
 
@@ -28,8 +28,8 @@ export function hayTransicion(): boolean {
 
 /**
  * Paso de un turno a otro (ADR-0030), sin parar la partida ni atrapar toques: primero el premio (la
- * carta que ganó quien termina; boca arriba solo para él) y luego la franja del jugador que empieza,
- * con todos en orden de turno.
+ * carta que ganó quien mira) y luego la franja del jugador que empieza, con todos en orden de turno. La
+ * carta de los demás solo se dice en la franja: no hay nada que ver y tapaba lo que juega el siguiente.
  */
 export function TransicionTurno({
   jugadores,
@@ -57,7 +57,7 @@ export function TransicionTurno({
   } | null;
   alTerminar(): void;
 }) {
-  const [etapa, setEtapa] = useState<"premio" | "turno">(premio ? "premio" : "turno");
+  const [etapa, setEtapa] = useState<"premio" | "turno">(premio?.esMio ? "premio" : "turno");
   const terminar = useRef(alTerminar);
   useEffect(() => {
     terminar.current = alTerminar;
@@ -102,9 +102,7 @@ export function TransicionTurno({
             </span>
           </div>
         </div>
-        <p className="transicion-texto">
-          {premio.esMio ? "Ganaste una carta" : `${premio.jugador.nombre} ganó una carta`}
-        </p>
+        <p className="transicion-texto">Ganaste una carta</p>
       </div>
     );
   }
@@ -120,7 +118,12 @@ export function TransicionTurno({
       }
     >
       <div className="turno-franja">
-        <p className="transicion-rotulo">{rotulo ?? `Turno ${turno}`}</p>
+        <p className="transicion-rotulo">
+          {rotulo ??
+            (premio && !premio.esMio
+              ? `${premio.jugador.nombre} ganó una carta`
+              : `Turno ${turno}`)}
+        </p>
         <p className="turno-nombre">{esMio ? "Tu turno" : (entra?.nombre ?? "")}</p>
         <ol className="turno-orden">
           {jugadores.map((j) => (

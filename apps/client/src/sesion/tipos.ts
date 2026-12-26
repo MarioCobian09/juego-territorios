@@ -93,6 +93,11 @@ export interface Sesion {
    * tienen completos. La partida en línea los pide al servidor cuando termina.
    */
   cronica?(): GameEvent[] | null;
+  /**
+   * En línea: ya terminó de verse lo que ha llegado hasta ahora (los dados de una batalla). Un bot que
+   * esperaba para seguir jugando, sigue (ADR-0048).
+   */
+  visto?(): void;
   /** ¿Se está guardando bien la partida? (opcional: la sesión local sí lo informa; false si el navegador no deja guardar). */
   guardadoOk?(): boolean;
 }

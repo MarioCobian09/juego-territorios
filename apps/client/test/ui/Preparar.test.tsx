@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Preparar } from "../../src/ui/Preparar";
 import { useApp } from "../../src/estado/app";
@@ -51,16 +51,22 @@ describe("Preparar", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/al menos 3 jugadores/);
   });
 
-  it("Rápida, Clásica o A mi manera, con el resumen de cómo empezará", async () => {
+  it("todas las opciones a la vista; Rápida y Clásica solo las rellenan", async () => {
     render(<Preparar />);
     await userEvent.click(screen.getByRole("radio", { name: /Cuartel General/ }));
     await avanzar(3);
     const resumen = () => screen.getByRole("region", { name: "Así empezará" });
     expect(screen.getByRole("radio", { name: /Rápida/ })).toBeChecked();
-    expect(screen.queryByRole("group", { name: "Capital" })).toBeNull();
-    await userEvent.click(screen.getByRole("radio", { name: /A mi manera/ }));
+    const de = (grupo: string, opcion: string) =>
+      within(screen.getByRole("radiogroup", { name: grupo })).getByRole("radio", { name: opcion });
+    expect(de("Territorios", "Al azar")).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Clásica" }));
+    expect(de("Territorios", "Cada quien elige")).toBeChecked();
+    expect(de("Dados del defensor", "El defensor elige")).toBeChecked();
     await userEvent.click(screen.getByRole("radio", { name: "A la vez, en secreto" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Se elige sola" }));
+    await userEvent.click(de("Capital", "Se elige sola"));
+    // Ya no es ni Rápida ni Clásica: ningún atajo queda marcado.
+    expect(screen.getByRole("radio", { name: "Clásica" })).not.toBeChecked();
     expect(resumen()).toHaveTextContent("La capital de cada quien se elige sola");
     expect(resumen()).toHaveTextContent("a la vez, en secreto");
     await userEvent.click(empezar());

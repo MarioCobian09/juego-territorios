@@ -11,11 +11,31 @@ import {
   WebGLRenderer,
 } from "three";
 import { marcoDe, type Estampa, type Miniatura } from "../base3d";
-import { arsenal, capital, placa, puerto } from "./modelos";
+import { aeropuerto, arsenal, capital, fabrica, fortaleza, placa, puerto, radar } from "./modelos";
 import { colorReal, crearLuces, crearTaller, mirarMapa, type Taller } from "./taller";
 
 /** Cuánto está girado todo lo construido sobre el mapa: de esquina, se ven dos paredes. */
 export const GIRO_BASE = 0.42;
+type Modelo = (t: Taller, en: Group, dueno: string) => void;
+/** Los que ocupan más, algo más pequeños: caben en el mismo marco con su sombra. */
+const reducido =
+  (modelo: Modelo, k: number): Modelo =>
+  (t, en, dueno) => {
+    const g = new Group();
+    modelo(t, g, dueno);
+    g.scale.setScalar(k);
+    en.add(g);
+  };
+/** Los lugares especiales (ADR-0049), por lo que se pide dibujar. */
+const LUGARES: Partial<Record<Estampa, Modelo>> = {
+  arsenal,
+  "arsenal-vacio": (t, en, dueno) => arsenal(t, en, dueno, false),
+  puerto,
+  fortaleza: reducido(fortaleza, 0.86),
+  fabrica: reducido(fabrica, 0.86),
+  aeropuerto: reducido(aeropuerto, 0.88),
+  radar: reducido(radar, 0.94),
+};
 /** Las figuras miran al sureste: se les ve la cara. */
 const GIRO_FIGURA = -0.62;
 const MINIATURAS: readonly string[] = ["lacayo", "arquero", "caballeria", "asedio"];
@@ -54,9 +74,9 @@ async function modelar(
     return false;
   }
   base.rotation.y = GIRO_BASE;
+  const lugar = LUGARES[tipo];
   if (tipo === "capital") capital(taller, base, fundador, dueno);
-  else if (tipo === "arsenal") arsenal(taller, base, dueno);
-  else if (tipo === "puerto") puerto(taller, base, dueno);
+  else if (lugar) lugar(taller, base, dueno);
   else {
     const m = await import("./medieval");
     const [, clase, nombre = ""] = /^(ciudad|castillo)-(.*)$/.exec(tipo) ?? [];

@@ -29,6 +29,7 @@ import { GirarTelefono } from "../partida/GirarTelefono";
 import { PanelAjustes } from "../partida/PanelAjustes";
 import { SeccionPartida } from "../partida/SeccionPartida";
 import { Plazo } from "../partida/Plazo";
+import { NOTICIA_MS, useAvisosConexion } from "../partida/useAvisosConexion";
 import { VotacionAusente } from "../partida/VotacionAusente";
 import { Tutorial } from "../tutorial/Tutorial";
 import { Batalla } from "./Batalla";
@@ -171,6 +172,14 @@ export function PartidaReinos({
   const [ajustes, setAjustes] = useState(false);
   const [armado, setArmado] = useState(false);
   const [falloBots, setFalloBots] = useState(false);
+  /** Quién se fue o volvió: se lee arriba unos segundos. */
+  const [noticia, setNoticia] = useState<string | null>(null);
+  useEffect(() => {
+    if (noticia === null) return;
+    const t = window.setTimeout(() => setNoticia(null), NOTICIA_MS);
+    return () => window.clearTimeout(t);
+  }, [noticia]);
+  useAvisosConexion(publico, visor, setNoticia);
   const camara = useRef<CamaraControl>(null);
 
   function enviar(j: JugadaReinos): void {
@@ -399,6 +408,11 @@ export function PartidaReinos({
         jugadas={jugadas}
       />
       {remoto && <VotacionAusente publico={publico} visor={visor} sesion={sesion} />}
+      {noticia !== null && !falloBots && Object.keys(publico.absences ?? {}).length === 0 && (
+        <p className="noticia-partida" role="status">
+          {noticia}
+        </p>
+      )}
       {falloBots && (
         <p className="noticia-partida" role="alert">
           Un bot se quedó parado. Sal al inicio y continúa la partida.

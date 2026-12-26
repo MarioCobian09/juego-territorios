@@ -13,6 +13,7 @@ import type {
 import type { Manejador } from "./aplicar";
 import { drawTurnCard } from "./ataque";
 import { activePlayers, connectedOwned } from "./consultas";
+import { destinosMovimiento } from "./dinamicas";
 import { bloqueoDeTurno, startTurn } from "./refuerzo";
 import { checkRoundEnd } from "./victoria";
 
@@ -80,7 +81,8 @@ function esTerritorio(state: GameState, t: unknown): t is TerritoryId {
 /**
  * FORTIFY: en FORTIFY, o en ATTACK si no hay nada pendiente (pasa la fase implícitamente, sin
  * PHASE_CHANGED). Mueve `count` ejércitos entre dos territorios propios distintos unidos por una
- * cadena de territorios propios, dejando ≥ 1 en el origen, y termina el turno.
+ * cadena de territorios propios (o por un aeropuerto propio), dejando ≥ 1 en el origen, y termina el
+ * turno.
  */
 export const fortify: Manejador<"FORTIFY"> = (state, playerId, action, rng, now) => {
   const fasePermitida = state.phase === "FORTIFY" || state.phase === "ATTACK";
@@ -99,7 +101,8 @@ export const fortify: Manejador<"FORTIFY"> = (state, playerId, action, rng, now)
   const destino = state.territories[to] as GameState["territories"][TerritoryId];
   if (origen.owner !== playerId || destino.owner !== playerId) return rechazo("NOT_OWNER");
   if (from === to) return rechazo("INVALID_TERRITORY");
-  if (!connectedOwned(state, from).has(to)) return rechazo("NOT_CONNECTED");
+  if (!destinosMovimiento(state, from).has(to)) return rechazo("NOT_CONNECTED");
+  const porAire = !connectedOwned(state, from).has(to);
   const count: unknown = action.count;
   if (
     typeof count !== "number" ||
@@ -124,7 +127,17 @@ export const fortify: Manejador<"FORTIFY"> = (state, playerId, action, rng, now)
   return {
     ok: true,
     state: fin.state,
-    events: [{ type: "ARMIES_MOVED", from, to, count, reason: "fortify" }, ...fin.events],
+    events: [
+      {
+        type: "ARMIES_MOVED",
+        from,
+        to,
+        count,
+        reason: "fortify",
+        ...(porAire ? { air: true } : {}),
+      },
+      ...fin.events,
+    ],
     privateEvents: fin.privateEvents,
   };
 };

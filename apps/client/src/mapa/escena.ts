@@ -148,6 +148,18 @@ const MARGEN_BONO = 4;
 const MARGEN_SVG = 1.6;
 /** Lo que tarda en caer y encajar la placa del blindaje. */
 const CAIDA_PLACA_MS = 950;
+/** El avión y el camión vistos de lado, mientras no hay 3D (unidades de una insignia). */
+const GLIFO_AVION =
+  '<path d="M15 0c0-2-2-3-4-3H3l-6-9h-3l3 9h-6l-3-4h-2l1.6 7L-14 7h2l3-4h6l-3 9h3l6-9h8c2 0 4-1 4-3z" fill="#f6f4ec" stroke="#15191c" stroke-width="1.6" stroke-linejoin="round"/>';
+const GLIFO_CAMION =
+  '<g stroke="#15191c" stroke-width="1.6" stroke-linejoin="round"><path d="M-13-7H4V5h-17z" fill="#7d8a5c"/><path d="M4-3h6l3 4v4H4z" fill="#f6f4ec"/><circle cx="-8" cy="6" r="3" fill="#2b2f33"/><circle cx="8" cy="6" r="3" fill="#2b2f33"/></g>';
+
+/** Territorios cuyo número cambia con lo que va a verse: hasta entonces se queda como estaba. */
+function numerosQueCambian(d: DinamicaMapa): readonly string[] {
+  if (d.tipo === "turno") return d.fabricas;
+  if (d.tipo === "traslado") return [d.desde, d.hasta];
+  return d.tipo === "bomba" ? [d.territorio] : [];
+}
 
 export function crearEscena(
   vista: HTMLElement,
@@ -270,8 +282,10 @@ export function crearEscena(
     return true;
   });
   const efectos = crearCapaEfectos(capaSuelo, crearCapa(raiz, "capa-aire", null));
-  /** Territorio cuyo número espera a un misil que aún no ha salido. */
-  let enEspera: string | null = null;
+  /** Territorios cuyo número espera a algo que aún no se ha visto: un misil, un avión, una fábrica. */
+  let esperando: readonly string[] = [];
+  /** Arsenales cuyo misil nuevo aún no se ha visto llegar. */
+  let sinCargar: readonly string[] = [];
   /** Territorio blindado cuya placa no se ve porque aún tiene que caer. */
   let placaEnEspera: string | null = null;
 
@@ -464,6 +478,16 @@ export function crearEscena(
       if (!esTierra(mezcla(a[0], b[0], j / n), mezcla(a[1], b[1], j / n))) agua++;
     const rodeo = agua > 2 ? rutaPorMar(a, b, (x, y) => !esTierra(x, y), recursos.alto) : null;
     return rodeo ? [a, ...rodeo.slice(1, -1), b] : [a, b];
+  };
+
+  /**
+   * De un territorio a otro que queda más cerca por el borde del mapa: cuánto se corre el origen para que el
+   * viaje sea recto y, si no se ve la copia pegada a ese lado, el ancho en el que da la vuelta.
+   */
+  const porElBorde = (desde: string, hasta: string) => {
+    const corrido = escena.ladoEnvolver(hasta, desde) * recursos.ancho;
+    const seVe = (geometria.envolver ?? 0) !== 0;
+    return { corrido, vuelta: corrido !== 0 && !seVe ? recursos.ancho : 0 };
   };
 
   /** El camino de una tropa: por tierra, de número a número; por una ruta marítima, en nave. */
@@ -776,39 +800,96 @@ export function crearEscena(
       insignias.sumar(id, n);
     },
     dinamica(d) {
-      if (enEspera !== null && (d?.tipo !== "bomba" || d.territorio !== enEspera)) {
-        insignias.soltar(enEspera);
-        enEspera = null;
-      }
+      const cambian = d ? numerosQueCambian(d) : [];
+      for (const id of esperando) if (!cambian.includes(id)) insignias.soltar(id);
+      esperando = cambian;
+      for (const id of cambian) insignias.retener(id);
+      // El misil nuevo no está en el arsenal hasta que se ve llegar.
+      const porLlegar = d?.tipo === "turno" ? d.misiles : [];
+      for (const id of sinCargar) if (!porLlegar.includes(id)) bases.descargar(id, false);
+      sinCargar = porLlegar;
+      for (const id of sinCargar) bases.descargar(id, true);
       if (placaEnEspera !== null && (d?.tipo !== "escudo" || d.territorio !== placaEnEspera)) {
         insignias.encajarPlaca(placaEnEspera);
         placaEnEspera = null;
       }
       if (!d) return;
-      const { territorio: id } = d;
-      const ancla = recursos.anclas[id];
-      if (!ancla) return;
-      if (d.tipo === "bomba") {
-        insignias.retener(id);
-        enEspera = id;
-      }
       const t = enTres();
       // La placa no asoma antes de caer, aunque el estado ya la traiga.
       if (d.tipo === "escudo" && t) {
-        insignias.esperarPlaca(id);
-        placaEnEspera = id;
+        insignias.esperarPlaca(d.territorio);
+        placaEnEspera = d.territorio;
       }
       if (d.enEspera) return;
+      esperando = []; // a partir de aquí, cada número se suelta cuando le toca
       const k = escalaEfectos();
-      if (d.tipo === "bomba-lista") {
-        const suelo = bases.plataforma(id) ?? { sitio: ancla, k: k / 2 };
-        const color = ultimoEstado[id]?.color ?? "#5f6b75";
-        efectos.armar(
-          bases.misil(id) ?? ancla,
-          k,
-          t ? (ms) => t.armar(suelo.sitio, suelo.k, k, color, ms) : undefined,
-        );
-      } else if (d.tipo === "escudo") {
+      const colorDe = (id: string) => ultimoEstado[id]?.color ?? "#5f6b75";
+      if (d.tipo === "turno") {
+        sinCargar = [];
+        for (const [i, id] of d.misiles.entries()) {
+          const ancla = recursos.anclas[id];
+          if (!ancla) continue;
+          const armar = () => {
+            const suelo = bases.plataforma(id) ?? { sitio: ancla, k: k / 2 };
+            efectos.armar(
+              bases.misil(id) ?? ancla,
+              k,
+              t
+                ? (ms) => {
+                    t.armar(suelo.sitio, suelo.k, k, colorDe(id), ms);
+                    window.setTimeout(() => bases.descargar(id, false), ms * 0.96);
+                  }
+                : undefined,
+            );
+            if (!t || !puedeAnimar()) bases.descargar(id, false);
+          };
+          if (i === 0 || !puedeAnimar()) armar();
+          else window.setTimeout(armar, dur(i * 260));
+        }
+        const dar = () => {
+          if (destruida) return;
+          sonar("fabrica");
+          for (const id of d.fabricas) {
+            insignias.soltar(id);
+            insignias.sumar(id, d.cuantos);
+          }
+        };
+        if (d.fabricas.length === 0) return;
+        if (puedeAnimar()) window.setTimeout(dar, dur(d.misiles.length > 0 ? 700 : 150));
+        else dar();
+        return;
+      }
+      if (d.tipo === "traslado") {
+        const { desde, hasta, por } = d;
+        const ms = dur(d.ms);
+        const [a, b] = [desde, hasta].map((id) => bases.pista(id) ?? recursos.anclas[id]);
+        insignias.soltar(desde);
+        insignias.sumar(desde, -d.cuantos);
+        const llegar = () => {
+          if (destruida) return;
+          insignias.soltar(hasta);
+          insignias.sumar(hasta, d.cuantos);
+        };
+        if (!a || !b || !puedeAnimar()) return llegar();
+        if (por) {
+          const tramos = t ? tramosDe(por) : [];
+          if (t && tramos.length > 0) t.convoy({ tramos, k, color: colorDe(desde), ms });
+          else escena.viajar(desde, hasta, GLIFO_CAMION);
+          window.setTimeout(llegar, ms * 0.95);
+          return;
+        }
+        sonar("avion");
+        const { corrido, vuelta } = porElBorde(desde, hasta);
+        const color = colorDe(desde);
+        if (t) t.avion({ a: [a[0] + corrido, a[1]], b, k, color, ms, vuelta });
+        else escena.viajar(desde, hasta, GLIFO_AVION);
+        window.setTimeout(llegar, ms * 0.95);
+        return;
+      }
+      const { territorio: id } = d;
+      const ancla = recursos.anclas[id];
+      if (!ancla) return;
+      if (d.tipo === "escudo") {
         const onda = () => efectos.onda(caminos.get(id), ancla, k);
         placaEnEspera = null;
         if (!t) {
@@ -820,10 +901,9 @@ export function crearEscena(
         window.setTimeout(onda, ms * GOLPE_PLACA);
         window.setTimeout(() => insignias.encajarPlaca(id), ms * 0.97);
       } else {
-        enEspera = null;
         const desde = d.desde ?? id;
         const [x, y] = bases.misil(desde) ?? recursos.anclas[desde] ?? ancla;
-        const corrido = escena.ladoEnvolver(id, desde) * recursos.ancho;
+        const { corrido, vuelta } = porElBorde(desde, id);
         const suelo = bases.plataforma(desde) ?? { sitio: [x, y] as const, k: k / 2 };
         const caer = () => {
           insignias.soltar(id);
@@ -836,9 +916,10 @@ export function crearEscena(
             ka: suelo.k,
             b: ancla,
             k,
-            color: ultimoEstado[desde]?.color ?? "#5f6b75",
+            color: colorDe(desde),
             vueloMs,
             explosionMs: dur(1500),
+            vuelta,
           });
         efectos.misil([x + corrido, y], ancla, k, caer, t ? volar : undefined);
       }

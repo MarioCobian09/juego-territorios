@@ -1,0 +1,155 @@
+/* Presentación del principio (ADR-0050): el mapa solo, sin botones, y abajo qué es lo que se enciende. */
+.inicio-partida {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 var(--espacio-3) max(18px, env(safe-area-inset-bottom));
+  border: 0;
+  background: linear-gradient(transparent 62%, rgb(3 14 20 / 0.72));
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.inicio-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  max-width: 1000px;
+}
+.inicio-jugador,
+.inicio-lugar {
+  animation: inicio-entra 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.inicio-jugador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 3px solid rgb(0 0 0 / 0.5);
+  border-radius: 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 55%);
+  color: var(--sobre, #fff);
+  font-size: 1.1rem;
+  text-shadow: var(--sombra, 0 1px 0 rgb(0 0 0 / 0.45));
+}
+.inicio-jugador strong {
+  overflow: hidden;
+  max-width: 9em;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.inicio-jugador span:last-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.inicio-lugar {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 132px;
+  padding: 6px 6px 10px;
+  border-radius: 12px;
+  background: rgb(6 22 30 / 0.78);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  opacity: 0.6;
+  transition: opacity 0.25s ease;
+}
+.inicio-lugar.ahora,
+.inicio-lugar:only-child {
+  opacity: 1;
+}
+.inicio-lugar strong {
+  font-weight: 900;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+}
+.inicio-dibujo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 76px;
+}
+.inicio-dibujo img {
+  width: 104px;
+  height: 104px;
+  margin: -18px 0 -10px;
+}
+.inicio-dibujo svg {
+  width: 46px;
+  height: 46px;
+}
+.inicio-dibujo b {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: #10202a;
+  font-size: 0.8rem;
+}
+@keyframes inicio-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.7);
+  }
+}
+/* Lo que aún está a oscuras no enseña su número. */
+.partida.presentando .mapa-lienzo .insignia.sin-insignia {
+  opacity: 0;
+}
+
+/* Mientras tanto no hay más que mapa; los botones vuelven al acabar. */
+.partida .hud-superior,
+.partida .hud-botones,
+.partida .mapa-controles,
+.partida .partida-pie {
+  transition: opacity 0.35s ease;
+}
+.partida.presentando :is(.hud-superior, .hud-botones, .mapa-controles, .partida-pie) {
+  opacity: 0;
+}
+@media (max-height: 500px) {
+  .inicio-partida {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .inicio-fila {
+    gap: 5px;
+  }
+  .inicio-jugador {
+    padding: 5px 11px;
+    font-size: 0.9rem;
+  }
+  .inicio-lugar {
+    width: 98px;
+    padding: 3px 4px 6px;
+    font-size: 0.68rem;
+  }
+  .inicio-lugar strong {
+    font-size: 0.74rem;
+  }
+  .inicio-dibujo {
+    width: 64px;
+    height: 46px;
+  }
+  .inicio-dibujo img {
+    width: 68px;
+    height: 68px;
+    margin: -14px 0 -8px;
+  }
+  .inicio-dibujo svg {
+    width: 32px;
+    height: 32px;
+  }
+}

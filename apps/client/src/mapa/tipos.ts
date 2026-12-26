@@ -1,6 +1,6 @@
 // Tipos públicos del mapa. El mapa solo recibe datos: no conoce reglas ni acciones.
 import type { TerritoryId } from "@territorios/shared";
-import type { EstampaCiudad, Miniatura } from "./base3d";
+import type { EstampaCiudad, Lugar, Miniatura } from "./base3d";
 
 /** Resaltado de un territorio (SPEC-UX-001 §5). */
 /** `objetivo`: se puede atacar (más claro, sin contorno). */
@@ -22,8 +22,10 @@ export interface EstadoTerritorio {
   todoAqui?: boolean;
   /** Aquí está el cuartel general de alguien: color CSS de su dueño original (modo Cuartel General). */
   cuartel?: string;
-  /** Lugar de las dinámicas de mapa construido aquí (ADR-0046). */
-  lugar?: "arsenal" | "puerto";
+  /** Lugar especial construido aquí (ADR-0049). */
+  lugar?: Lugar;
+  /** El arsenal ya gastó su misil: se le ve la plataforma vacía. */
+  gastado?: boolean;
   /** Ciudad o castillo levantado aquí (modo Reinos, ADR-0047). */
   construido?: Construido;
   /** Blindado: el número va sobre una placa de acero (ADR-0046). */
@@ -92,15 +94,35 @@ export interface CamaraControl {
   zoom(): number;
 }
 
-/** Algo que pasa en el mapa con las dinámicas (ADR-0046): cada `clave` nueva se ve una sola vez. */
-export interface DinamicaMapa {
+/** Algo que pasa en los lugares especiales (ADR-0046, ADR-0049): cada `clave` nueva se ve una sola vez. */
+export type DinamicaMapa = {
   clave: string;
-  /** Se recibe la bomba en el arsenal, cae sobre un territorio, o uno queda blindado. */
-  tipo: "bomba-lista" | "bomba" | "escudo";
-  territorio: string;
-  /** Bomba: de dónde sale el misil y cuántos ejércitos quita. */
-  desde?: string | undefined;
-  quitados?: number | undefined;
-  /** Aún no toca verlo (hay algo delante): el número de la víctima ya espera al misil. */
+  /** Aún no toca verlo (hay algo delante): los números que van a cambiar ya esperan. */
   enEspera?: boolean;
-}
+} & (
+  | {
+      /** Empieza un turno: los arsenales que cargan su misil y las fábricas que dan `cuantos` ejércitos. */
+      tipo: "turno";
+      misiles: readonly TerritoryId[];
+      fabricas: readonly TerritoryId[];
+      cuantos: number;
+    }
+  | {
+      /** Cae un misil sobre `territorio`; de dónde sale y cuántos ejércitos quita. */
+      tipo: "bomba";
+      territorio: TerritoryId;
+      desde?: TerritoryId | undefined;
+      quitados?: number | undefined;
+    }
+  | { tipo: "escudo"; territorio: TerritoryId }
+  /** Unas tropas pasan de un territorio a otro: por `por`, o en avión si no hay camino. */
+  | {
+      tipo: "traslado";
+      desde: TerritoryId;
+      hasta: TerritoryId;
+      cuantos: number;
+      por: readonly TerritoryId[] | null;
+      /** Lo que tarda (ms base). */
+      ms: number;
+    }
+);

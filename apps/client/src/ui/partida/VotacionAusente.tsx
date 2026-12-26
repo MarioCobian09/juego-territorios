@@ -13,7 +13,7 @@ const OPCIONES: { valor: Substitute; texto: string }[] = [
 ];
 
 /**
- * «Beto se desconectó»: los demás votan si juega un bot por él o si se saltan sus turnos (ADR-0031).
+ * «Beto se desconectó» (o tiene la partida en segundo plano y le toca, ADR-0048): los demás votan si juega un bot por él o si se saltan sus turnos (ADR-0031).
  * No para la partida: es una tarjeta bajo la barra de fases. Quien no puede votar solo la lee.
  */
 export function VotacionAusente({
@@ -48,7 +48,8 @@ export function VotacionAusente({
       style={{ "--c": infoColor(jugador.color).css } as React.CSSProperties}
     >
       <p className="votacion-titulo" role="status">
-        <strong>{jugador.name}</strong> se desconectó
+        <strong>{jugador.name}</strong>{" "}
+        {jugador.connection === "connected" ? "no está mirando la partida" : "se desconectó"}
       </p>
       <p className="votacion-detalle">
         {puedo ? "¿Qué hacemos mientras vuelve?" : "Los jugadores están votando qué hacer."}{" "}

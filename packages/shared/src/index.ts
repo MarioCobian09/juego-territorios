@@ -43,12 +43,25 @@ export {
 } from "./engine/sugerencias";
 export { validActions } from "./engine/acciones-validas";
 export {
+  PRODUCCION_FABRICA,
+  aSalvoDeMisiles,
+  actualizarEstado,
+  blindado,
   costas,
-  esperaBomba,
+  listosDe,
   objetivosBlindaje,
   objetivosBomba,
   porPuerto,
 } from "./engine/dinamicas";
+export {
+  ESPERA_TRASLADO_MS,
+  RITMO_NORMAL,
+  duracionInicio,
+  escenasDeInicio,
+  esperaDeBot,
+  recienEmpezada,
+} from "./engine/presentacion";
+export type { EscenaInicio } from "./engine/presentacion";
 export { joinLobby, leaveLobby, setConnection, setSpectators } from "./engine/sala";
 export type { ResultadoSala } from "./engine/sala";
 export {

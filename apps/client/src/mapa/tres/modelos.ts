@@ -1,9 +1,10 @@
-// Los modelos: lo que se construye en el mapa (capital, arsenal y puerto), el misil, el barco y la
-// placa del blindaje. Propios y hechos con formas sencillas (ADR-0010).
+// Los modelos: lo que se construye en el mapa (la capital y los lugares especiales), el misil, el
+// barco, el avión y la placa del blindaje. Propios y hechos con formas sencillas (ADR-0010).
 import {
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
+  IcosahedronGeometry,
   Path,
   Shape,
   Vector2,
@@ -66,13 +67,158 @@ export function misil(t: Taller, dueno: string): Group {
 /** Dónde está el misil en el arsenal (sin el giro de la construcción). */
 export const PLATAFORMA = { x: -8, y: 3, z: 1 };
 
-export function arsenal(t: Taller, en: Object3D, dueno: string): void {
+/** `cargado`: con su misil en pie; si no, solo queda la marca del despegue. */
+export function arsenal(t: Taller, en: Object3D, dueno: string, cargado = true): void {
   const { x, y, z } = PLATAFORMA;
   t.pieza(en, tubo(9.5, 10.5, 2, 8), HORMIGON, [x, 1, z]);
-  const m = misil(t, dueno);
-  m.position.set(x, y, z);
-  en.add(m);
+  if (cargado) {
+    const m = misil(t, dueno);
+    m.position.set(x, y, z);
+    en.add(m);
+  } else {
+    t.pieza(en, tubo(5.4, 5.4, 0.4, 10), NEGRO, [x, 2.2, z], { contorno: false });
+    t.pieza(en, tubo(2.6, 2.6, 0.4, 10), "#4a4f55", [x, 2.5, z], { contorno: false });
+  }
   nave(t, en, 10, 4, dueno);
+}
+
+const PIEDRA = "#c4bcab";
+const PIEDRA_SOMBRA = "#9d9585";
+
+/** Cuatro torreones unidos por una muralla y, en medio, el torreón mayor con su bandera. */
+export function fortaleza(t: Taller, en: Object3D, dueno: string): void {
+  t.pieza(en, caja(25, 8, 3), PIEDRA_SOMBRA, [0, 4, -9]);
+  for (const x of [-13, 13]) t.pieza(en, caja(3, 8, 17), PIEDRA_SOMBRA, [x, 4, 0]);
+  t.pieza(en, caja(12, 15, 9), PIEDRA, [0, 7.5, -2]);
+  for (const x of [-4.7, 0, 4.7])
+    for (const z of [-5.2, 1.2]) t.pieza(en, caja(2.6, 2.6, 2.6), PIEDRA, [x, 16.2, z]);
+  t.pieza(en, tubo(0.45, 0.45, 13, 6), NEGRO, [0, 22, -2], { contorno: false });
+  t.pieza(en, caja(9, 5, 0.7), claro(dueno), [4.7, 25.4, -2]);
+  t.pieza(en, caja(25, 8, 3), PIEDRA, [0, 4, 9]);
+  t.pieza(en, arco(3.4, 0.5), NEGRO, [0, 2.4, 10.6], { contorno: false });
+  t.pieza(en, caja(6.8, 2.6, 0.5), NEGRO, [0, 1.3, 10.85], { contorno: false });
+  for (const [x, z] of [
+    [-13, -9],
+    [13, -9],
+    [-13, 9],
+    [13, 9],
+  ] as const) {
+    t.pieza(en, tubo(4.1, 4.6, 12, 8), PIEDRA, [x, 6, z]);
+    t.pieza(en, tubo(5.2, 4.6, 2.6, 8), PIEDRA, [x, 13, z]);
+    t.pieza(en, tubo(3.8, 3.8, 0.7, 8), claro(dueno), [x, 14.4, z], { contorno: false });
+  }
+}
+
+/** Un diente del tejado de la fábrica: sube en rampa y cae a plomo. */
+const diente = (ancho: number, alto: number, fondo: number) => {
+  const s = new Shape();
+  s.moveTo(-ancho / 2, 0);
+  s.lineTo(ancho / 2, 0);
+  s.lineTo(-ancho / 2, alto);
+  s.closePath();
+  return new ExtrudeGeometry(s, { depth: fondo, bevelEnabled: false });
+};
+
+/** Nave con tejado de sierra del dueño y dos chimeneas que echan humo. */
+export function fabrica(t: Taller, en: Object3D, dueno: string): void {
+  for (const [x, alto] of [
+    [5, 21],
+    [12, 17],
+  ] as const) {
+    t.pieza(en, tubo(1.9, 2.8, alto), MURO, [x, alto / 2, -8]);
+    t.pieza(en, tubo(2.15, 2.3, 3), ROJO, [x, alto - 3, -8], { contorno: false });
+    for (const [dx, dy, r] of [
+      [0.6, 2.4, 2.5],
+      [3.4, 5.4, 3.3],
+    ] as const)
+      t.pieza(en, new IcosahedronGeometry(r, 1), "#e6ebef", [x + dx, alto + dy, -8]);
+  }
+  t.pieza(en, caja(30, 9, 14), MURO, [-2, 4.5, 1]);
+  for (const x of [-12, -2, 8]) t.pieza(en, diente(10, 6.4, 14), claro(dueno), [x, 9, -6]);
+  t.pieza(en, caja(8, 6.4, 0.5), NEGRO, [-9.5, 3.2, 8.2], { contorno: false });
+  for (const x of [0.5, 5.5, 10.5])
+    t.pieza(en, caja(3.4, 3, 0.4), CRISTAL, [x, 5, 8.2], { contorno: false });
+  t.pieza(en, caja(5, 4.4, 4.4), "#e0a63a", [6.5, 2.2, 12.6]);
+  t.pieza(en, caja(5, 4.4, 4.4), "#e0a63a", [12.4, 2.2, 11.4]);
+}
+
+/** Avión de transporte, con el morro hacia +x y la panza en el suelo. Mide unos 30 de largo. */
+export function avion(t: Taller, color: string): Group {
+  const g = new Group();
+  const TUMBADO = [0, 0, -Math.PI / 2] as const;
+  /** Un ala vista desde arriba, en flecha: `x` del encastre, su cuerda, hasta dónde llega y cuánto se echa atrás. */
+  const ala = (x: number, cuerda: number, lejos: number, atras: number, punta: number) => {
+    const s = new Shape();
+    s.moveTo(x, 0);
+    s.lineTo(x - atras, lejos);
+    s.lineTo(x - atras - punta, lejos);
+    s.lineTo(x - cuerda, 0);
+    s.lineTo(x - atras - punta, -lejos);
+    s.lineTo(x - atras, -lejos);
+    s.closePath();
+    return s;
+  };
+  t.pieza(g, levantar(ala(5.5, 8, 17, 8, 3.4), 1.1), claro(color), [0, 2.2, 0]);
+  for (const z of [-7, 7])
+    t.pieza(g, tubo(1.3, 1.1, 4.4, 10), MURO, [2.6, 1.8, z], { giro: TUMBADO });
+  t.pieza(g, tubo(2.7, 2.7, 19), MURO, [0.5, 3.6, 0], { giro: TUMBADO });
+  t.pieza(g, tubo(0.9, 2.7, 4.6), MURO, [12.2, 3.6, 0], { giro: TUMBADO });
+  t.pieza(g, tubo(2.7, 1.1, 5.4), MURO, [-11.6, 3.9, 0], { giro: TUMBADO });
+  t.pieza(g, caja(2.4, 1.7, 3.6), CRISTAL, [10.4, 5.2, 0], { contorno: false });
+  t.pieza(g, levantar(ala(-9.8, 4.4, 7, 3.4, 2), 0.8), claro(color), [0, 4.4, 0]);
+  t.pieza(g, caja(4.2, 7.4, 0.9), claro(color), [-12.4, 8.6, 0], { giro: [0, 0, 0.32] });
+  return g;
+}
+
+/** Camión de tropa con la lona de su dueño, el morro hacia +x. */
+export function camion(t: Taller, color: string): Group {
+  const g = new Group();
+  const RUEDA = [Math.PI / 2, 0, 0] as const;
+  for (const x of [-7, 0, 8])
+    for (const z of [-4.2, 4.2])
+      t.pieza(g, tubo(2.3, 2.3, 1.8, 10), NEGRO, [x, 2.3, z], { contorno: false, giro: RUEDA });
+  t.pieza(g, caja(23, 1.8, 7.4), "#5a6168", [0, 3.6, 0]);
+  t.pieza(g, caja(14, 7.4, 8.8), claro(color), [-4.4, 8.2, 0]);
+  t.pieza(g, caja(6.6, 6.6, 8), MURO, [7.4, 7.8, 0]);
+  t.pieza(g, caja(0.5, 2.8, 6.6), CRISTAL, [10.8, 9, 0], { contorno: false });
+  return g;
+}
+
+/** La pista con un avión listo, la torre de control y la terminal. */
+export function aeropuerto(t: Taller, en: Object3D, dueno: string): void {
+  t.pieza(en, caja(44, 1, 13), "#5a6168", [0, 0.5, 6]);
+  for (const x of [-17, -8.5, 0, 8.5, 17])
+    t.pieza(en, caja(4.4, 0.3, 1), MURO, [x, 1.1, 6], { contorno: false });
+  t.pieza(en, caja(4.6, 13, 4.6), MURO, [-13, 6.5, -9]);
+  t.pieza(en, tubo(5.4, 3.8, 5, 6), CRISTAL, [-13, 15.4, -9]);
+  t.pieza(en, tubo(3.8, 5.4, 1.6, 6), claro(dueno), [-13, 18.7, -9]);
+  nave(t, en, 6, -9, dueno);
+  const a = avion(t, dueno);
+  a.position.set(3, 1.4, 6);
+  a.scale.setScalar(0.8);
+  en.add(a);
+}
+
+/** Una antena de plato que mira al cielo y, al lado, los interceptores en su lanzador. */
+export function radar(t: Taller, en: Object3D, dueno: string): void {
+  t.pieza(en, tubo(8.4, 9.6, 3, 8), HORMIGON, [-7, 1.5, 0]);
+  t.pieza(en, tubo(2.2, 3.4, 9), MURO, [-7, 7, 0]);
+  const plato = new Group();
+  t.pieza(plato, tubo(10.6, 3, 4.4, 18), MURO, [0, 2.2, 0]);
+  t.pieza(plato, tubo(9.4, 9.4, 0.4, 18), claro(dueno), [0, 4.5, 0], { contorno: false });
+  t.pieza(plato, tubo(3.4, 3.4, 0.4, 14), MURO, [0, 4.8, 0], { contorno: false });
+  t.pieza(plato, tubo(0.5, 0.5, 6.4, 6), NEGRO, [0, 7.6, 0], { contorno: false });
+  t.pieza(plato, new IcosahedronGeometry(1.6, 1), ROJO, [0, 11, 0]);
+  plato.position.set(-7, 12.6, 0);
+  plato.rotation.set(0.62, 0, -0.42);
+  en.add(plato);
+  t.pieza(en, caja(13, 3.4, 11), HORMIGON, [11, 1.7, 5]);
+  t.pieza(en, caja(11, 6.4, 8.4), claro(dueno), [11, 6.6, 5]);
+  for (const x of [7.8, 11, 14.2])
+    for (const z of [2.8, 7]) {
+      t.pieza(en, tubo(1.25, 1.25, 3.4, 8), MURO, [x, 11, z]);
+      t.pieza(en, tubo(0.2, 1.25, 2.6, 8), ROJO, [x, 14, z]);
+    }
 }
 
 export function puerto(t: Taller, en: Object3D, dueno: string): void {

@@ -62,21 +62,29 @@ export interface GameConfig {
   // Sala
   allowSpectators: boolean;
   fogOfWar: boolean; // variante futura
-  /** Dinámicas de mapa: arsenal, puerto y fortaleza (ADR-0043). Apagadas por defecto. */
+  /** Lugares especiales sorteados por el mapa (ADR-0043, ADR-0049). Apagados por defecto. */
   dynamics?: boolean;
 }
 
+/**
+ * Lo que puede haber en un lugar especial: misiles, ataques por mar, blindaje, ejércitos gratis, tropas por
+ * el aire o protección contra misiles.
+ */
+export type PlaceType = "arsenal" | "port" | "fortress" | "factory" | "airport" | "radar";
+
 export interface Dinamicas {
-  arsenal: TerritoryId;
-  port: TerritoryId;
-  /** Quién tiene una bomba sin usar. */
-  bombs: PlayerId[];
-  /** Quién la usó y en su próximo turno no recibe otra. */
-  resting: PlayerId[];
-  /** Territorio blindado de cada quien, hasta que empieza su turno. */
-  shields: Record<PlayerId, TerritoryId>;
-  /** Costa lejana atacada por el puerto en este turno. */
-  portTarget: TerritoryId | null;
+  /** Dónde está cada lugar especial (sorteados al empezar). */
+  places: Record<TerritoryId, PlaceType>;
+  /** Arsenales y fortalezas listos para usarse. */
+  loaded: TerritoryId[];
+  /** Los que ya se usaron: en el próximo turno de su dueño descansan. */
+  resting: TerritoryId[];
+  /** Territorios a los que ya les cayó un misil en este turno. */
+  struck: TerritoryId[];
+  /** Qué protege cada fortaleza (no se puede atacar), hasta que empieza el turno de su dueño. */
+  shields: Record<TerritoryId, TerritoryId>;
+  /** Costa lejana atacada desde cada puerto en este turno. */
+  portTargets: Record<TerritoryId, TerritoryId>;
 }
 
 /** Qué se hace con un jugador ausente: juega un bot por él o se saltan sus turnos (ADR-0031). */
@@ -121,8 +129,8 @@ export type Action =
   | { type: "MOVE_AFTER_CONQUEST"; count: number }
   | { type: "FORTIFY"; from: TerritoryId; to: TerritoryId; count: number }
   | { type: "REINOS"; jugada: JugadaReinos } // modo Reinos (SPEC-REG-004)
-  // Dinámicas de mapa
-  | { type: "BOMB"; territory: TerritoryId }
+  // Lugares especiales
+  | { type: "BOMB"; territory: TerritoryId; from?: TerritoryId } // sin `from`, el primer arsenal listo
   | { type: "SHIELD"; territory: TerritoryId }
   | { type: "END_PHASE" }; // refuerzo→ataque (si ya colocó todo), ataque→fortificar, fortificar→fin del turno
 
@@ -162,12 +170,18 @@ export type GameEvent =
       defenderDice: number[];
       attackerLosses: number;
       defenderLosses: number;
-      /** El defensor estaba blindado: sus dados ya incluyen el +1. */
-      shielded?: boolean;
     }
-  | { type: "BOMB_GRANTED"; player: PlayerId }
-  | { type: "BOMB_DROPPED"; player: PlayerId; territory: TerritoryId; removed: number }
-  | { type: "SHIELD_RAISED"; player: PlayerId; territory: TerritoryId }
+  | { type: "BOMB_GRANTED"; player: PlayerId; territories: TerritoryId[] } // arsenales que se cargan
+  | {
+      type: "BOMB_DROPPED";
+      player: PlayerId;
+      territory: TerritoryId;
+      removed: number;
+      from: TerritoryId;
+    }
+  /** Cada una de esas fábricas da `count` ejércitos, que se quedan en ella. */
+  | { type: "TROOPS_PRODUCED"; player: PlayerId; territories: TerritoryId[]; count: number }
+  | { type: "SHIELD_RAISED"; player: PlayerId; territory: TerritoryId; from: TerritoryId }
   | {
       type: "TERRITORY_CONQUERED";
       territory: TerritoryId;
@@ -180,6 +194,8 @@ export type GameEvent =
       to: TerritoryId;
       count: number;
       reason: "conquest" | "fortify";
+      /** Por el aeropuerto: los dos territorios no están unidos. */
+      air?: true;
     }
   | { type: "CARD_AWARDED"; player: PlayerId } // público: solo indica que recibió una carta
   | { type: "PLAYER_ELIMINATED"; player: PlayerId; by: PlayerId; cardsTransferred: number }
@@ -246,7 +262,7 @@ export interface PublicGameState {
   pendingConquestMove: { from: TerritoryId; to: TerritoryId; min: number; max: number } | null;
   pendingDefense: { territory: TerritoryId; deadline: number } | null;
   headquarters: Record<PlayerId, TerritoryId> | null; // visible tras HQ_REVEALED
-  /** Solo con las dinámicas de mapa activadas. */
+  /** Solo con los lugares especiales activados. */
   dynamics?: Dinamicas;
   tradesCount: number;
   conqueredThisTurn: boolean;

@@ -11,11 +11,23 @@ export const ESPERA_AUSENTE_MS = 5000;
 /** ADR-0031: espera al decidir por un ausente cuyos turnos se saltan. */
 export const ESPERA_SALTO_MS = 1000;
 
-/** ADR-0031: margen para volver (recargar, cambiar de red) antes de abrir la votación. */
-export const GRACIA_AUSENCIA_MS = 20_000;
+/**
+ * Lo más que un bot espera a que atacante y defensor vean caer los dados (a velocidad normal, unos 5 s y
+ * lo que tarda en acercarse la cámara). Si avisan antes de que ya los vieron, sigue antes (ADR-0048).
+ */
+export const ESPERA_DADOS_MS = 6500;
+
+/**
+ * ADR-0031: margen para volver (un corte, recargar) antes de abrir la votación. Es corto a propósito: si
+ * vuelve, la votación se cierra sola (ADR-0048).
+ */
+export const GRACIA_AUSENCIA_MS = 5000;
+
+/** ADR-0048: lo mismo para quien sigue conectado pero no mira la partida cuando le toca a él. */
+export const GRACIA_SIN_MIRAR_MS = 25_000;
 
 /** ADR-0031: cuánto dura la votación sobre un ausente. */
-export const VOTACION_MS = 20_000;
+export const VOTACION_MS = 30_000;
 
 /** D8: la colocación simultánea y la elección de cuartel duran 3× `turnTimerSeconds`. */
 const FACTOR_SIMULTANEO = 3;

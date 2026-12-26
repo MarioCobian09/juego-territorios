@@ -154,6 +154,7 @@ export class ServidorFalso {
       this.chat(m.text, c.player, jugador?.name ?? "Espectador");
       return;
     }
+    if (m.type !== "action") return; // «seen» y «presence» no cambian la partida
     if (c.player === null) {
       this.error(c, "INVALID_ACTION", m.ref);
       return;

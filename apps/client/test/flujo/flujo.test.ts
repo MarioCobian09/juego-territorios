@@ -564,6 +564,19 @@ describe("SPEC-UX-001 §4.6 mover tropas y fin de turno", () => {
     expect(fin.enviadas[1]).toEqual([{ type: "FORTIFY", from: "A", to: "F", count: 4 }]);
   });
 
+  it("se reparte en los dos sentidos: 0 no gasta el movimiento y en negativo vuelven (ADR-0048)", () => {
+    const v = mover("FORTIFY");
+    const c = correr(v, [{ tipo: "elegirMoverTropas" }, tocar("A"), tocar("F")]);
+    const con = (n: number) =>
+      correr(v, [{ tipo: "elegirCantidad", n }, { tipo: "confirmarMover" }], c.ui);
+    expect(con(0).enviadas.flat()).toEqual([]);
+    expect(con(0).paso.tipo).toBe("mover-origen");
+    expect(con(-1).enviadas[1]).toEqual([{ type: "FORTIFY", from: "F", to: "A", count: 1 }]);
+    // Siempre queda al menos 1 en cada territorio.
+    const tope = correr(v, [{ tipo: "elegirCantidad", n: -99 }], c.ui).ui.cantidad;
+    expect(tope).toBe(1 - (v.publico.territories["F"]?.armies ?? 0));
+  });
+
   it("tocar otra vez el destino o el origen deshace la elección (ADR-0029)", () => {
     const v = mover("FORTIFY");
     const c = correr(v, [{ tipo: "elegirMoverTropas" }, tocar("A"), tocar("F")]);

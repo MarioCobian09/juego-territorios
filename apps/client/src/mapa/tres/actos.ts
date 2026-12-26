@@ -63,20 +63,29 @@ const azar = (i: number, j = 0) => {
   const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-const alrededor = (x: number, z: number, r: number, alto: number): Zona => ({
+export const alrededor = (x: number, z: number, r: number, alto: number): Zona => ({
   x0: x - r,
   x1: x + r,
   y0: z - r - alto * ALZADO,
   y1: z + r,
 });
-const unir = (a: Zona, b: Zona): Zona => ({
+export const unir = (a: Zona, b: Zona): Zona => ({
   x0: Math.min(a.x0, b.x0),
   y0: Math.min(a.y0, b.y0),
   x1: Math.max(a.x1, b.x1),
   y1: Math.max(a.y1, b.y1),
 });
 /** Algo de radio `r` en el aire y la sombra que echa en el suelo. */
-const conSombra = (x: number, alto: number, z: number, r: number): Zona =>
+/** Si el viaje cruza el borde del mapa (de ancho `vuelta`), sale por un lado y entra por el otro. */
+export const alBorde =
+  (vuelta: number) =>
+  (x: number): number =>
+    vuelta > 0 ? ((x % vuelta) + vuelta) % vuelta : x;
+/** Lo que hay que ver de ese viaje: el mapa de lado a lado. */
+export const deLadoALado = (z: Zona, vuelta: number): Zona =>
+  vuelta > 0 ? { ...z, x0: 0, x1: vuelta } : z;
+
+export const conSombra = (x: number, alto: number, z: number, r: number): Zona =>
   unir(
     { x0: x - r, x1: x + r, y0: z - alto * ALZADO - r, y1: z - alto * ALZADO + r },
     alrededor(x - (alto * SOL.x) / SOL.y, z - (alto * SOL.z) / SOL.y, r, 0),
@@ -233,6 +242,8 @@ export interface DatosMisil {
   color: string;
   vueloMs: number;
   explosionMs: number;
+  /** Ancho del mapa si el vuelo cruza su borde (`a` va entonces fuera de él); si no, 0. */
+  vuelta: number;
 }
 
 /** Despega en vertical, sube hacia quien mira, da la vuelta y cae en picado. */
@@ -271,13 +282,15 @@ export function actoMisil(d: DatosMisil): Acto {
   let cayo = false;
 
   const total = vueloMs + explosionMs;
-  const caja = unir(
+  const dentro = alBorde(d.vuelta);
+  const camino = unir(
     unir(alrededor(...d.a, 40 * k, 0), alrededor(...d.b, 95 * k, 120 * k)),
     unir(
       alrededor((d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2, largo / 2 + 25 * k, cima + 25 * k),
       conSombra((d.a[0] + d.b[0]) / 2, cima, (d.a[1] + d.b[1]) / 2, 40 * k),
     ),
   );
+  const caja = deLadoALado(camino, d.vuelta);
   return {
     objeto,
     nubes: [nube],
@@ -285,7 +298,7 @@ export function actoMisil(d: DatosMisil): Acto {
     foco: () =>
       cayo
         ? { x: d.b[0], alto: 0, z: d.b[1], lado: 115 * k }
-        : { x: p.x, alto: p.y, z: p.z, lado: 34 * k, sombra: 1 - (0.45 * p.y) / cima },
+        : { x: dentro(p.x), alto: p.y, z: p.z, lado: 34 * k, sombra: 1 - (0.45 * p.y) / cima },
     paso(ms) {
       const bolas: Bola[] = [];
       const t = ms / vueloMs;
@@ -295,7 +308,7 @@ export function actoMisil(d: DatosMisil): Acto {
         const u = avance(t);
         vuelo.getPoint(u, p);
         vuelo.getTangent(Math.min(0.995, Math.max(0.005, u)), rumbo);
-        cohete.position.copy(p);
+        cohete.position.set(dentro(p.x), p.y, p.z);
         cohete.quaternion.setFromUnitVectors(ARRIBA, rumbo);
         cohete.quaternion.multiply(vuelta.setFromAxisAngle(ARRIBA, ms / 260));
         // Más alto, más cerca de quien mira.
@@ -310,7 +323,7 @@ export function actoMisil(d: DatosMisil): Acto {
         if (t < nace || v >= 1) continue;
         vuelo.getPoint(avance(nace), lugarHumo);
         bolas.push({
-          x: lugarHumo.x + k * (azar(i, 1) - 0.5) * 5 * v,
+          x: dentro(lugarHumo.x + k * (azar(i, 1) - 0.5) * 5 * v),
           y: Math.max(k * 2, lugarHumo.y),
           z: lugarHumo.z + k * (azar(i, 2) - 0.5) * 5 * v,
           radio: k * mezcla(2.6, 7, frena(v)) * (0.65 + 0.6 * azar(i, 3)),
@@ -327,7 +340,7 @@ export function actoMisil(d: DatosMisil): Acto {
         const a = i * 2.4;
         const r = d.ka * mezcla(6, 18 + 14 * azar(i, 7), frena(v));
         bolas.push({
-          x: d.a[0] + Math.cos(a) * r,
+          x: dentro(d.a[0] + Math.cos(a) * r),
           y: 3 * d.ka,
           z: d.a[1] + Math.sin(a) * r,
           radio: d.ka * mezcla(4, 9, frena(v)) * (0.7 + 0.5 * azar(i, 8)),
@@ -381,7 +394,7 @@ export function actoArmar(a: Punto, ka: number, k: number, color: string, ms: nu
       const fuera = suave(tramo(0, 0.34, t)) * (1 - suave(tramo(0.72, 1, t)));
       cohete.position.y = 3 * ka + fuera * 26 * k + Math.sin(ahora / 210) * 1.5 * k * fuera;
       cohete.rotation.y = suave(t) * Math.PI * 2;
-      cohete.scale.setScalar(mezcla(ka, k * 1.5, fuera));
+      cohete.scale.setScalar(mezcla(ka * Math.max(0.001, tramo(0, 0.1, t)), k * 1.5, fuera));
       nube.pintar(
         Array.from({ length: VAPOR }, (_, i): Bola => {
           const nace = 0.6 * (i / VAPOR);
@@ -496,7 +509,7 @@ export function actoBarco(d: DatosBarco): Acto & { irse(): void } {
   let ultimo = 0;
   let nuevo = -1;
 
-  const dentro = (v: number) => (d.vuelta > 0 ? ((v % d.vuelta) + d.vuelta) % d.vuelta : v);
+  const dentro = alBorde(d.vuelta);
   /** Dónde está con la parte `u` del camino hecha. */
   const lugar = (u: number): Punto => {
     const i = Math.min(1, Math.max(0, u)) * (d.camino.length - 1);

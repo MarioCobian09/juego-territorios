@@ -42,6 +42,7 @@ export function RuedaPais({
   onSubir,
   onBajar,
   onConfirmar,
+  onCancelar,
   onTodos,
 }: {
   /** Color CSS del jugador. */
@@ -56,6 +57,8 @@ export function RuedaPais({
   onBajar(): void;
   /** Si se da, un botón ✓ junto al «+» confirma el reparto (tras conquistar). */
   onConfirmar?(): void;
+  /** Si se da, un botón ✕ junto al ✓ deja todo como estaba (mover tropas). */
+  onCancelar?(): void;
   /** Si se da, un botón «Todos» bajo el círculo pone el máximo de una vez (sin tocar «+» tantas veces). */
   onTodos?(): void;
 }) {
@@ -120,6 +123,17 @@ export function RuedaPais({
           onClick={tras(onConfirmar)}
         >
           ✓
+        </button>
+      )}
+      {onCancelar && (
+        <button
+          type="button"
+          className="circulo-boton circulo-cancelar"
+          title="Cancelar"
+          onPointerDown={detener}
+          onClick={tras(onCancelar)}
+        >
+          ✕
         </button>
       )}
     </div>

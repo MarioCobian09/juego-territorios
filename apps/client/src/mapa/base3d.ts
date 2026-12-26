@@ -1,5 +1,5 @@
-// Lo que se construye en el mapa: la base militar de cada capital (ADR-0045), el arsenal y el puerto de
-// las dinámicas con la placa del blindaje (ADR-0046) y, en Reinos, las ciudades, la tropa y las naves
+// Lo que se construye en el mapa: la base militar de cada capital (ADR-0045), los lugares especiales
+// (ADR-0049) con la placa del blindaje (ADR-0046) y, en Reinos, las ciudades, la tropa y las naves
 // (ADR-0047). Aquí, sus medidas; el 3D está en `tres/` y se carga solo cuando hace falta.
 
 /** Lado del dibujo en unidades del mapa, y dónde queda en él el centro del suelo. */
@@ -26,8 +26,10 @@ export const SUELO_NAO = { x: 40, y: 56 };
 /** Parte de su caída (0 a 1) en la que la placa del blindaje toca el suelo. */
 export const GOLPE_PLACA = 0.62;
 
+/** Un lugar especial del mapa (ADR-0049). */
+export type Lugar = "arsenal" | "puerto" | "fortaleza" | "fabrica" | "aeropuerto" | "radar";
 /** Lo que puede haber construido en un territorio. */
-export type Construccion = "capital" | "arsenal" | "puerto";
+export type Construccion = "capital" | Lugar;
 export type Miniatura = "lacayo" | "arquero" | "caballeria" | "asedio";
 /** Una ciudad de Reinos (`ciudad-roma`), o amurallada (`castillo-roma`; `castillo-` a secas, en el campo). */
 export type EstampaCiudad = `ciudad-${string}` | `castillo-${string}`;
@@ -35,7 +37,14 @@ export type EstampaCiudad = `ciudad-${string}` | `castillo-${string}`;
 export type EstampaBosque = `${"abetos" | "robles" | "palmeras"}-${0 | 1 | 2}`;
 /** Lo que se guarda como imagen. */
 export type Estampa =
-  Construccion | "placa" | EstampaCiudad | EstampaBosque | Miniatura | "nao" | "serpiente";
+  | Construccion
+  | "arsenal-vacio"
+  | "placa"
+  | EstampaCiudad
+  | EstampaBosque
+  | Miniatura
+  | "nao"
+  | "serpiente";
 
 /** El marco de cada imagen: su lado, dónde queda el suelo y con cuántos puntos se dibuja. */
 export function marcoDe(tipo: Estampa): {

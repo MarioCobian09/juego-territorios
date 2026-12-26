@@ -128,11 +128,13 @@ export function lineaRegistro(e: GameEvent, n: Nombrador): string | null {
         ? `Un bot juega por ${n.jugador(e.player)} hasta que vuelva.`
         : `Se saltan los turnos de ${n.jugador(e.player)} hasta que vuelva.`;
     case "BOMB_GRANTED":
-      return `${n.jugador(e.player)} recibió una bomba del arsenal.`;
+      return `${n.jugador(e.player)} recibió ${e.territories.length === 1 ? "un misil" : `${e.territories.length} misiles`}.`;
+    case "TROOPS_PRODUCED":
+      return `Las fábricas de ${n.jugador(e.player)} dieron ${e.count * e.territories.length} ejércitos.`;
     case "BOMB_DROPPED":
-      return `${n.jugador(e.player)} bombardeó ${n.territorio(e.territory)}: ${plural(e.removed, "baja", "bajas")}.`;
+      return `${n.jugador(e.player)} lanzó un misil a ${n.territorio(e.territory)}: ${plural(e.removed, "baja", "bajas")}.`;
     case "SHIELD_RAISED":
-      return `${n.jugador(e.player)} blindó ${n.territorio(e.territory)}.`;
+      return `${n.jugador(e.player)} protegió ${n.territorio(e.territory)}.`;
     case "TURN_TIMED_OUT":
       return `Se acabó el tiempo de ${n.jugador(e.player)}.`;
     case "GAME_OVER":

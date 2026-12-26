@@ -1,12 +1,16 @@
 import type { Vista } from "../../sesion/tipos";
 import { continentesDelMapa } from "../../sesion/comun/continentes";
+import { LUGAR } from "./dinamicasMapa";
+import { EXPLICACION, NOMBRE_LUGAR, poderDelLugar } from "./poderes";
 
 /** Ventana de bonos: cada región (o continente) con su bono, quién la tiene y qué territorios la forman. */
 export function PanelBonos({ vista }: { vista: Vista }) {
   const { territories, players } = vista.publico;
   const continentes = continentesDelMapa(vista.publico.config.mapId);
-  const nombreDe = (id: string) =>
-    continentes.flatMap((c) => c.territorios).find((t) => t.id === id)?.nombre ?? id;
+  // Qué hace cada lugar especial de esta partida; dónde están se ve en el mapa.
+  const lugares = new Map(
+    Object.entries(vista.publico.dynamics?.places ?? {}).map(([id, tipo]) => [LUGAR[tipo], id]),
+  );
   const hechos = vista.publico.tradesCount;
   const valores = Array.from({ length: Math.max(6, hechos + 1) }, (_, i) =>
     vista.ayudas.valorCanje(i),
@@ -19,14 +23,19 @@ export function PanelBonos({ vista }: { vista: Vista }) {
         Al empezar tu turno recibes uno por cada 3 territorios que tengas (mínimo 3), más el bono de
         cada zona completa y lo que canjees con cartas.
       </p>
-      {vista.publico.dynamics && (
+      {lugares.size > 0 && (
         <>
-          <h3>Dinámicas de mapa</h3>
-          <p className="detalle">
-            Arsenal ({nombreDe(vista.publico.dynamics.arsenal)}): si es tuyo al empezar tu turno,
-            recibes una bomba. Puerto ({nombreDe(vista.publico.dynamics.port)}): desde él atacas una
-            costa lejana. Con una zona completa puedes blindar un territorio.
-          </p>
+          <h3>Lugares especiales</h3>
+          {[...lugares].map(([lugar, id]) => {
+            const poder = poderDelLugar(vista, id);
+            return (
+              poder && (
+                <p key={lugar} className="detalle">
+                  <strong>{NOMBRE_LUGAR[lugar]}</strong> · {EXPLICACION[poder]}
+                </p>
+              )
+            );
+          })}
         </>
       )}
       <h3>Zonas</h3>

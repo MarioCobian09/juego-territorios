@@ -146,6 +146,9 @@ No hace falta leer todo de una vez. Sigue este recorrido; cada paso agrega detal
 | [0045](decisiones/0045-terreno-y-bases-con-un-solo-sol.md) | Terreno y bases con un solo sol | Aceptada |
 | [0046](decisiones/0046-dinamicas-animadas.md) | Las dinámicas de mapa se ven en el mapa | Aceptada |
 | [0047](decisiones/0047-reinos-en-3d.md) | «Reinos» en 3D: relieve, ciudades, tropas, marchas y batalla | Aceptada |
+| [0048](decisiones/0048-jugar-sin-dudas.md) | Preparación clara, poderes en el mapa y ver todo lo que pasa | Aceptada |
+| [0049](decisiones/0049-lugares-especiales-al-azar.md) | Lugares especiales al azar y tres nuevos | Aceptada |
+| [0050](decisiones/0050-presentacion-al-empezar.md) | Presentación al empezar la partida | Aceptada |
 
 ## Convenciones
 

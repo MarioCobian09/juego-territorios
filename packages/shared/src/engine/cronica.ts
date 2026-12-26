@@ -25,6 +25,13 @@ export function aplicarAlTablero(t: Tablero, e: GameEvent): Tablero {
       return sumar(e.territory, -e.count);
     case "BOMB_DROPPED":
       return sumar(e.territory, -e.removed);
+    case "TROOPS_PRODUCED": {
+      const suyas = e.territories.flatMap((id) => {
+        const x = t[id];
+        return x ? [[id, { ...x, armies: x.armies + e.count }] as const] : [];
+      });
+      return { ...t, ...Object.fromEntries(suyas) };
+    }
     case "BATTLE_RESOLVED": {
       const a = t[e.from];
       const d = t[e.to];

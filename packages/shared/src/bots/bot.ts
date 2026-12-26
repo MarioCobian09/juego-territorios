@@ -154,7 +154,7 @@ export function botAction(
       if (obligatorio) return delTipo(acciones, "TRADE_CARDS")[0] as Action;
     }
   }
-  // Dinámicas: la bomba sobre el enemigo con más ejércitos; el blindaje, donde más amenazan.
+  // Lugares especiales: el misil, al enemigo con más ejércitos; el blindaje, donde más amenazan.
   const bombas = delTipo(acciones, "BOMB");
   if (bombas.length > 0) {
     const fuerza = (t: string) => state.territories[t]?.armies ?? 0;

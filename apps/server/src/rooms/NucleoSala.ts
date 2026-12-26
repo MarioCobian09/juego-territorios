@@ -7,13 +7,14 @@ import { ajustarDefensa } from "./defensa";
 import {
   MAX_NOMBRE,
   MAX_PAYLOAD_BYTES,
+  RITMO_NORMAL,
   absenceVoteResult,
   applyAction,
   applyTimeout,
   castAbsenceVote,
   clearAbsence,
   createGame,
-  esperaBomba,
+  esperaDeBot,
   joinLobby,
   leaveLobby,
   nextActors,
@@ -28,7 +29,6 @@ import {
   validarMensaje,
   validateConfig,
   votersFor,
-  type Action,
   type ErrorCode,
   type GameConfig,
   type GameEvent,
@@ -54,8 +54,10 @@ import { Bots } from "./bots";
 import { Chat } from "./chat";
 import {
   ESPERA_AUSENTE_MS,
+  ESPERA_DADOS_MS,
   ESPERA_SALTO_MS,
   GRACIA_AUSENCIA_MS,
+  GRACIA_SIN_MIRAR_MS,
   PAUSA_BOT_MS,
   clavePreparacion,
   enPreparacion,
@@ -252,11 +254,15 @@ export class NucleoSala {
   #cancelarPlan: (() => void) | null = null;
   /** Ms en que mueve el bot pendiente (se fija al aparecer y se limpia al mover). */
   #botEn: number | null = null;
-  /** Última jugada, si fue de un bot (tras una bomba se espera a que caiga). */
-  #ultimaDeBot: Action["type"] | null = null;
+  /** Lo que acaba de pasar: antes de seguir, un bot espera a que se vea (ADR-0046). */
+  #ultimos: readonly GameEvent[] = [];
+  /** Quiénes están viendo los dados de su batalla y hasta cuándo se les espera (ADR-0048). */
+  #viendo: { seq: number; quienes: Set<PlayerId>; hasta: number } | null = null;
   /** Ms en que se resuelve la decisión de un ausente (D9) y la decisión a la que corresponde. */
   #ausenteEn: number | null = null;
   #claveAusente: string | null = null;
+  /** Quienes dejaron de mirar la partida sin desconectarse (otra app, pantalla apagada; ADR-0048). */
+  readonly #ocultos = new Set<PlayerId>();
   /** Desde cuándo falta cada jugador y el temporizador de las votaciones (ADR-0031). */
   readonly #faltaDesde = new Map<PlayerId, number>();
   #cancelarVotaciones: (() => void) | null = null;
@@ -559,6 +565,7 @@ export class NucleoSala {
     this.#conexiones.set(conn, this.#nuevaConexion("player", player));
     // Al volver recupera su lugar: se cierra la votación y deja de jugar un bot por él.
     this.#faltaDesde.delete(player);
+    this.#ocultos.delete(player);
     const estado = clearAbsence(setConnection(this.#estado, player, "connected"), player);
     if (estado !== this.#estado) {
       const eventos: GameEvent[] = [{ type: "PLAYER_CONNECTION", player, status: "connected" }];
@@ -682,6 +689,8 @@ export class NucleoSala {
     const player = c.player as PlayerId;
     const plaza = this.#plazas.get(player);
     if (plaza) plaza.conn = null;
+    this.#ocultos.delete(player);
+    this.#yaLoVio(player, Infinity);
 
     if (consentido && this.#estado.status === "LOBBY") {
       const r = leaveLobby(this.#estado, player);
@@ -798,6 +807,13 @@ export class NucleoSala {
 
     if (m.type === "chat") {
       this.#recibirChat(conn, c, m.text);
+      return;
+    }
+
+    if (m.type === "seen" || m.type === "presence") {
+      if (c.player === null) return;
+      if (m.type === "seen") this.#yaLoVio(c.player, m.seq);
+      else this.#cambiarPresencia(c.player, m.visible);
       return;
     }
 
@@ -1061,6 +1077,10 @@ export class NucleoSala {
     };
     this.#estado = this.#conPlazoPreparacion(estado);
     this.#seq++;
+    if (origen.critico) {
+      this.#ultimos = eventos;
+      this.#anotarBatalla(eventos);
+    }
     const transmitir = (): void => {
       if (this.#cerrada) return;
       this.#reconciliarPlazas();
@@ -1170,6 +1190,48 @@ export class NucleoSala {
   // --- Plazos, bots y ausentes ---
 
   /**
+   * Una tirada de dados se ve en grande en las pantallas del atacante y del defensor, y tarda varios
+   * segundos: apunta a quiénes hay que esperar antes de que siga un bot (ADR-0048).
+   */
+  #anotarBatalla(eventos: readonly GameEvent[]): void {
+    const quienes = new Set<PlayerId>();
+    for (const e of eventos) {
+      if (e.type !== "BATTLE_RESOLVED") continue;
+      for (const p of [e.attacker, e.defender])
+        if (this.#plazas.get(p)?.conn && !this.#ocultos.has(p)) quienes.add(p);
+    }
+    if (quienes.size === 0) return;
+    this.#viendo = { seq: this.#seq, quienes, hasta: this.#reloj.ahora() + ESPERA_DADOS_MS };
+  }
+
+  /** `player` ya vio todo hasta `seq`; si no falta nadie más, el bot sigue. */
+  #yaLoVio(player: PlayerId, seq: number): void {
+    const v = this.#viendo;
+    if (v === null || seq < v.seq || !v.quienes.delete(player) || v.quienes.size > 0) return;
+    this.#viendo = null;
+    if (this.#botEn === null) return;
+    this.#botEn = null;
+    this.#planificar();
+  }
+
+  /** Alguien dejó de mirar la partida o volvió: al volver recupera su lugar, como si reconectara. */
+  #cambiarPresencia(player: PlayerId, visible: boolean): void {
+    if (visible) this.#ocultos.delete(player);
+    else {
+      this.#ocultos.add(player);
+      this.#yaLoVio(player, Infinity);
+    }
+    const estado = visible ? clearAbsence(this.#estado, player) : this.#estado;
+    if (estado === this.#estado) {
+      this.#revisarAusencias();
+      return;
+    }
+    this.#faltaDesde.delete(player);
+    const evento: GameEvent = { type: "PLAYER_CONNECTION", player, status: "connected" };
+    this.#publicar(estado, [evento], [], sistema("CONEXION"), undefined, true);
+  }
+
+  /**
    * D8: el motor no fija plazos en la preparación; el núcleo estampa en `turnDeadline` el
    * vencimiento de la decisión en curso (`plazoPreparacion`) y lo mantiene mientras sea la misma
    * decisión (mismo reclamo, misma ronda o misma fase). Fuera de la preparación no toca nada.
@@ -1195,8 +1257,9 @@ export class NucleoSala {
   }
 
   /**
-   * ADR-0031: abre la votación sobre cada jugador que falta más de `#graciaMs`, aplica los
-   * resultados y se programa para el siguiente vencimiento. Sin nadie que pueda votar, espera.
+   * ADR-0031: abre la votación sobre cada jugador que falta más de `#graciaMs` (o que tiene a los demás
+   * esperando sin mirar la partida, ADR-0048), aplica los resultados y se programa para el siguiente
+   * vencimiento. Sin nadie que pueda votar, espera.
    */
   #revisarAusencias(): void {
     this.#cancelarVotaciones?.();
@@ -1208,7 +1271,14 @@ export class NucleoSala {
     let proximo = Infinity;
     for (const id of Object.keys(this.#estado.players)) {
       const p = s.players[id];
-      if (!p || p.isBot || p.connection === "connected") continue;
+      if (!p || p.isBot) continue;
+      const conectado = p.connection === "connected";
+      if (conectado && !(this.#ocultos.has(id) && nextActors(s).includes(id))) {
+        // Está mirando, o nadie lo espera: si se votaba porque no miraba, ya no hace falta.
+        this.#faltaDesde.delete(id);
+        if (s.absences?.[id]) s = clearAbsence(s, id);
+        continue;
+      }
       if (p.eliminated) {
         s = clearAbsence(s, id);
         continue;
@@ -1218,10 +1288,11 @@ export class NucleoSala {
       if (!abierta) {
         const desde = this.#faltaDesde.get(id) ?? ahora;
         this.#faltaDesde.set(id, desde);
-        if (ahora >= desde + this.#graciaMs) {
+        const abre = desde + (conectado ? GRACIA_SIN_MIRAR_MS : this.#graciaMs);
+        if (ahora >= abre) {
           s = openAbsenceVote(s, id, ahora + VOTACION_MS);
           proximo = Math.min(proximo, ahora + VOTACION_MS);
-        } else proximo = Math.min(proximo, desde + this.#graciaMs);
+        } else proximo = Math.min(proximo, abre);
         continue;
       }
       const resultado = absenceVoteResult(s, id, ahora);
@@ -1275,8 +1346,12 @@ export class NucleoSala {
       candidatos.push({ en: vence, tipo: "plazo" });
 
     if (hayBot) {
+      const espera = Math.round(esperaDeBot(s, this.#ultimos) * RITMO_NORMAL);
       this.#botEn ??=
-        ahora + PAUSA_BOT_MS + (s.reinos?.espera ?? 0) + esperaBomba(s, this.#ultimaDeBot);
+        Math.max(ahora, this.#viendo?.hasta ?? 0) +
+        PAUSA_BOT_MS +
+        (s.reinos?.espera ?? 0) +
+        espera;
       candidatos.push({ en: this.#botEn, tipo: "bot" });
     } else {
       this.#botEn = null;
@@ -1397,7 +1472,6 @@ export class NucleoSala {
         this.#reloj.ahora(),
       );
       if (r.ok) {
-        this.#ultimaDeBot = accion.type;
         this.#publicar(r.state, r.events, r.privateEvents, {
           jugador: p,
           accion,

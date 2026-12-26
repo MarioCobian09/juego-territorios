@@ -146,6 +146,8 @@ export function ConfiguracionPartida({
               <dd>{TEXTO_COLOCACION[sala.ajustes.colocacion]}</dd>
               <dt>Dados del defensor</dt>
               <dd>{TEXTO_DADOS_DEFENSOR[sala.ajustes.dadosDefensor]}</dd>
+              <dt>Lugares especiales</dt>
+              <dd>{sala.ajustes.dinamicas ? "Sí, al azar" : "No"}</dd>
               <dt>Espectadores</dt>
               <dd>{sala.ajustes.espectadores ? "Permitidos" : "No permitidos"}</dd>
             </>

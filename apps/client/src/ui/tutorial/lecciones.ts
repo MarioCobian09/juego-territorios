@@ -211,7 +211,8 @@ export function leccionDePaso(
       return {
         id: "mover-cantidad",
         titulo: "¿Cuántos?",
-        texto: "Ajusta con − y +, y confirma con ✓. Con eso acaba tu turno.",
+        texto:
+          "Ajusta con − y +, y confirma con ✓: con eso acaba tu turno. Con ✕ lo dejas como estaba.",
         selector: RUEDA,
       };
     default:
